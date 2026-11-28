@@ -66,7 +66,7 @@ class JanaButiranProgram
             $slots = [];
             if ($definition instanceof DefinisiLebihMasa || $definition instanceof DefinisiPerjalanan) {
                 foreach ($program->bilangan()->orderBy('id')->get() as $line) {
-                    if ($definition instanceof DefinisiLebihMasa ? ($line->kumpulan !== 'jemputan' || $line->kategori !== 'AKP') : !in_array($line->kategori,['Pegawai','Guru','AKP'],true)) continue;
+                    if ($definition instanceof DefinisiLebihMasa ? ($line->kumpulan !== 'jemputan' || $line->kategori !== 'Urus Setia — AKP') : !in_array($line->kategori,['Pegawai','Guru','AKP','Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP'],true)) continue;
                     // Bound a single synchronous operation; never silently truncate.
                     abort_if($line->bilangan > 10000 || count($slots)+$line->bilangan > 10000,422,'Bilangan melebihi had penjanaan satu OS.');
                     for ($i=1;$i<=$line->bilangan;$i++) $slots['person:'.$line->id.':'.$i]=(int)$line->klasifikasi;
