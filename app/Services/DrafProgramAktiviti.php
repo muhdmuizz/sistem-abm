@@ -65,6 +65,17 @@ class DrafProgramAktiviti
             $previousServices = $program?->perkhidmatan_terpilih ?? [];
             $services = $data['perkhidmatan_terpilih'] ?? $previousServices;
             $selected = array_key_exists('os_terpilih', $data) ? array_values(array_unique(array_map('intval', $data['os_terpilih']))) : $previous;
+            if (array_key_exists('os_terpilih', $data)) {
+                $travelIds = \App\Models\RujukanOs::where('kod_objek','21000')
+                    ->whereIn('butiran_perbelanjaan',DefinisiPerjalanan::LABELS)->pluck('id')->all();
+                $selected = array_values(array_diff($selected,$travelIds));
+                $kind = $metadata['jenis'] ?? null;
+                if ($kind !== null) {
+                    $matching = app(PilihanOsProgram::class)->choices($actor,$bid)
+                        ->first(fn ($os) => $os->kod_objek === '21000' && $os->butiran_perbelanjaan === 'Perjalanan Sara Hidup ('.$kind.')');
+                    if ($matching) $selected[] = $matching->id;
+                }
+            }
             sort($selected);
             foreach (array_diff($selected, $previous) as $id) {
                 $os = $this->guard->catalogue($bid, $id);
