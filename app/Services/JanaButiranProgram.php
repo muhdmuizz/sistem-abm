@@ -81,7 +81,7 @@ class JanaButiranProgram
                     }
                     app(DrafButiranAnggaran::class)->padam($estimate->id,$source->id,[
                         'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
-                        'semakan_butiran'=>$source->semakan,'reason'=>$reason]);
+                        'semakan_butiran'=>$source->semakan,'reason'=>$reason],true);
                 }
             }
             $bySlot=$existing->whereNotNull('program_slot')->keyBy('program_slot');
