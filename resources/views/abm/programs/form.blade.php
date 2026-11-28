@@ -59,7 +59,7 @@ $services = old('os_checklist') ? old('perkhidmatan_terpilih',[]) : ($program?->
 $services = is_array($services) ? $services : [];
 $checkedOs = array_filter(old('os_checklist') ? (array) old('os_terpilih', []) : $defaultOs, 'is_scalar');
 @endphp
-<div class="data-table"><table><thead><tr><th>Pilih</th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Tindakan</th></tr></thead><tbody>
+<div class="data-table"><table><thead><tr><th>Pilih</th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
 @foreach($osChoices as $choice)
 @php
 $estimate = $estimates->get($choice->id);
@@ -67,14 +67,17 @@ $isPackage = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan ===
 $isIktisas = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan === \App\Services\PilihanOsProgram::IKTISAS;
 $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true);
 @endphp
-<tr><td><input type="checkbox" name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>{{ in_array($choice->id,$savedOs,true) ? 'Belum Lengkap' : '—' }}</td><td>
+<tr><td><input type="checkbox" name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>@if(isset($summary['os'][$choice->id]))<strong>{{ $summary['os'][$choice->id]['status'] }}</strong>
+@if($summary['os'][$choice->id]['incomplete'])<div class="small">{{ $summary['os'][$choice->id]['incomplete'] }} butiran perlu semakan</div>@endif
+@if($summary['os'][$choice->id]['issue'])<div class="small">{{ $summary['os'][$choice->id]['issue'] }}</div>@endif
+@else — @endif</td><td class="grid-numeric">@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td>
 @if($program && in_array($choice->id, $savedOs, true))
 @if($estimate?->diaktifkan)<a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id]) }}">Buka</a>
 @else<a class="button" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
 @else — @endif
 </td></tr>
 @if($isPackage || $isIktisas)
-<tr data-os-details="{{ $isPackage ? 'pakej' : 'iktisas' }}" @if(!$isChecked) hidden @endif><td></td><td colspan="4">
+<tr data-os-details="{{ $isPackage ? 'pakej' : 'iktisas' }}" @if(!$isChecked) hidden @endif><td></td><td colspan="5">
 @if($isPackage)
 <fieldset class="program-package" data-program-package @disabled(!$isChecked)><legend>Komponen Pakej</legend>
 @foreach(\App\Services\DrafProgramAktiviti::KOMPONEN as $component)<label><input type="checkbox" name="maklumat[komponen][]" value="{{ $component }}" @checked(in_array($component,$selectedComponents,true))> {{ $component }}</label>@endforeach
@@ -89,7 +92,8 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 </td></tr>
 @endif
 @endforeach
-</tbody></table></div>
+</tbody><tfoot><tr><th colspan="3" scope="row">Jumlah</th><td><strong>{{ $summary['status'] }}</strong></td><td class="grid-numeric"><strong><x-abm-money :amount="$summary['total']" /></strong></td><td></td></tr></tfoot></table></div>
+<p class="small">Jumlah butiran lengkap yang telah disimpan. Perubahan draf dikira selepas disimpan.</p>
 @foreach(array_diff($savedOs, $osChoices->pluck('id')->all()) as $retained)
 <input type="hidden" name="os_terpilih[]" value="{{ $retained }}">
 @endforeach
