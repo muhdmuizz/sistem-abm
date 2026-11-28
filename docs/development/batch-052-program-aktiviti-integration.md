@@ -63,3 +63,7 @@ Automatically select the eligible matching OS21000 Umum/Sukan/Kokurikulum accord
 ## Owner-approved headcount row restriction — 28 November 2026
 
 OS14000 and all three programme travel variants restrict manual add/copy/delete and paste expansion of programme-linked rows. Section D is the only row-count authority; audited reconciliation can remove unused surplus generated rows subject to existing safeguards. Standalone unrelated rows and requirement-driven programme rows retain existing add/copy/delete. Iktisas meal quantity remains inherited. No migration. Automated and local acceptance pending.
+
+## Pakej entry action — 28 November 2026
+
+Owner directed OS29000 Pakej's Tambah Aktiviti action to open the existing Tambah Program/ Aktiviti wizard. Preselect eligible Pakej in Section E when arriving through this action; existing programme and component editing and Iktisas Umum entry are unchanged. This is the navigation action only, not an additional restriction on existing direct records or a new financial rule. Browser regression adjusted; automated and local verification pending. No migration.
