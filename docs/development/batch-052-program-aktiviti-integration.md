@@ -71,3 +71,7 @@ Owner directed OS29000 Pakej's Tambah Aktiviti action to open the existing Tamba
 ## Programme-only travel entry — 28 November 2026
 
 New OS21000 Perjalanan Sara Hidup Umum, Sukan and Kokurikulum rows must be generated through Program/ Aktiviti. The direct editor replaces row creation with Tambah Aktiviti opening the existing programme form with matching Jenis preselected. Block direct new travel source creation and copying, including paste expansion. Preserve existing records and authorised edits; Tuntutan Perbelanjaan Pertukaran and other OS are unchanged. This supersedes earlier standalone-entry allowance for the three named travel variants only. No migration. Updated legacy travel fixture and browser regression; verification pending.
+
+## OS25000 exclusion — owner decision, 28 November 2026
+
+Remove OS25000 Bahan-bahan Makanan dan Minuman from Program/ Aktiviti selection, new association and generation. Eight existing eligible variants remain. Standalone OS25000 retains its approved inactive Tujuan field, catalogue, rates and formulas. Historical programme-linked OS25000 records are preserved for authorised direct editing, not regenerated or copied into new associations. No migration or deletion; verification pending.
