@@ -52,6 +52,7 @@ $rows = is_array($rows) ? array_values($rows) : [];
 $savedOs = $program?->os_terpilih ?? [];
 $packageOs = $osChoices->first(fn($os) => $os->kod_objek === '29000' && $os->butiran_perbelanjaan === \App\Services\PilihanOsProgram::PAKEJ);
 $defaultOs = $savedOs;
+if (!$program && request()->boolean('pakej') && $packageOs) { $defaultOs[] = $packageOs->id; }
 if ($program?->kaedah === 'Pakej' && $packageOs && !in_array($packageOs->id,$defaultOs,true)) { $defaultOs[] = $packageOs->id; }
 $services = old('os_checklist') ? old('perkhidmatan_terpilih',[]) : ($program?->perkhidmatan_terpilih ?? []);
 $services = is_array($services) ? $services : [];
