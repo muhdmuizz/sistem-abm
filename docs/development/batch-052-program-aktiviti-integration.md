@@ -75,3 +75,7 @@ New OS21000 Perjalanan Sara Hidup Umum, Sukan and Kokurikulum rows must be gener
 ## OS25000 exclusion — owner decision, 28 November 2026
 
 Remove OS25000 Bahan-bahan Makanan dan Minuman from Program/ Aktiviti selection, new association and generation. Eight existing eligible variants remain. Standalone OS25000 retains its approved inactive Tujuan field, catalogue, rates and formulas. Historical programme-linked OS25000 records are preserved for authorised direct editing, not regenerated or copied into new associations. No migration or deletion; verification pending.
+
+## Tujuan refinement — owner decision, 28 November 2026
+
+OS27000 Bekalan Alat Pejabat displays Tujuan with Operasi Pejabat (standalone, default) or an existing authorised programme selecting this OS. Resolve programme name by stable Program/ Aktiviti ID; retain the canonical source payload and existing financial rules. This supersedes the direct-entry inactive column 04 rule for Operasi Pejabat. Existing standalone drafts display Operasi Pejabat; existing programme-linked drafts display their programme. New rows can select a programme; existing linked identities remain protected. Canonical dates/duration mapping remains as approved and is deferred to output integration. No schema migration; automated and local verification pending.
