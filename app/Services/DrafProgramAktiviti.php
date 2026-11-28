@@ -145,7 +145,7 @@ class DrafProgramAktiviti
             $path = 'rekod.maklumat.'.$group;
             $rules[$path] = ['sometimes','array',$this->listRule()];
             $rules[$path.'.*'] = 'required|array:kategori,klasifikasi,catatan,bilangan';
-            $rules[$path.'.*.kategori'] = ['bail','required','string', Rule::in($group === 'jemputan' ? ['Pegawai','AKP'] :
+            $rules[$path.'.*.kategori'] = ['bail','required','string', Rule::in($group === 'jemputan' ? ['Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP','Pegawai','AKP'] :
                 ['Pegawai','Guru','AKP','Murid Rendah','Murid Menengah','Lain-lain'])];
             $rules[$path.'.*.klasifikasi'] = ['bail','nullable','integer','min:1', $this->integerTypeRule()];
             $rules[$path.'.*.catatan'] = 'nullable|string';
@@ -220,8 +220,8 @@ class DrafProgramAktiviti
                 $note = isset($row['catatan']) ? trim($row['catatan']) : null;
                 if ($note === '') { $note = null; }
                 $valid = match ($category) {
-                    'Pegawai','Guru' => $classification !== null && $classification >= 9 && $note === null,
-                    'AKP' => $classification !== null && $classification >= 1 && $classification <= 8 && $note === null,
+                    'Pegawai','Guru','Jemputan — Pegawai','Urus Setia — Pegawai' => $classification !== null && $classification >= 9 && $note === null,
+                    'AKP','Jemputan — AKP','Urus Setia — AKP' => $classification !== null && $classification >= 1 && $classification <= 8 && $note === null,
                     'Murid Rendah','Murid Menengah' => $classification !== null && $classification >= 1 && $classification <= 6 && $note === null,
                     'Lain-lain' => $classification === null && $note !== null,
                 };
