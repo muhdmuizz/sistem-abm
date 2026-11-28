@@ -59,8 +59,9 @@
         classification.closest('label').hidden = other;
         note.disabled = !other; note.required = other;
         row.querySelector('[data-note-label]').hidden = !other;
-        const min = ['Pegawai', 'Guru'].includes(category) ? 9 : 1;
-        const max = category === 'AKP' ? 8 : category.startsWith('Murid') ? 6 : null;
+        const gradeCategory = category.split(' — ').pop();
+        const min = ['Pegawai', 'Guru'].includes(gradeCategory) ? 9 : 1;
+        const max = gradeCategory === 'AKP' ? 8 : category.startsWith('Murid') ? 6 : null;
         classification.min = String(min);
         if (max) classification.max = String(max); else classification.removeAttribute('max');
         row.querySelector('[data-class-label]').textContent = category === 'Murid Rendah' ? 'Tahun' : category === 'Murid Menengah' ? 'Tingkatan' : 'Gred';
