@@ -130,6 +130,13 @@ class TravelSpreadsheetTest extends TestCase
         if($component===\App\Services\DefinisiPerjalanan::VEHICLE)$r=array_replace($r,['jarak'=>'150','kadar'=>null]);
         return $this->row($place,array_replace($r,$extra));
     }
+    private function legacyRow(Bidaan $bid, Anggaran $estimate, array $row): \App\Models\ButiranAnggaran
+    {
+        $definition = new \App\Services\DefinisiPerjalanan(2028);
+        return \App\Models\ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$bid->ptj_id,
+            'tempat_bertugas_id'=>$row['tempat_bertugas_id'],'semakan'=>1,'data_sumber'=>$definition->source($definition->validate([$row])[0])]);
+    }
+
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);
@@ -170,10 +177,12 @@ class TravelSpreadsheetTest extends TestCase
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$d=new \App\Services\DefinisiPerjalanan(2028);$this->gridCapture('travel-empty',$this->get($url)->assertOk());
         $rows=[$this->row($place),$this->claimRow($place,$d::HOTEL),$this->claimRow($place,$d::COMBINED,$d::VEHICLE),$this->claimRow($place,$d::COMBINED,$d::TAXI)];
         foreach(['Bayaran Tambang Kereta Api','Bayaran Tambang Kapal/ Bot','Bayaran Kapal Terbang'] as $c)$rows[]=$this->claimRow($place,$c);
-        $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertOk();$this->assertSame(7,$estimate->butiran()->count());$response=$this->get($url)->assertOk();$this->assertSame(['3240','10560','3600','4322.9628','4322.9628','4322.9628','4322.9628'],$response->viewData('records')->pluck('preview')->all());$this->gridCapture('travel-populated',$response);
+        $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertUnprocessable();
+        foreach($rows as $row)$this->legacyRow($bid,$estimate,$row);
+        $this->assertSame(7,$estimate->butiran()->count());$response=$this->get($url)->assertOk();$this->assertSame(['3240','10560','3600','4322.9628','4322.9628','4322.9628','4322.9628'],$response->viewData('records')->pluck('preview')->all());$this->gridCapture('travel-populated',$response);
         $source=$estimate->butiran()->orderBy('id')->first();$saved=$this->row($place,['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan]);$audit=RekodAudit::count();$this->postJson($url,$this->payload($bid,$estimate,[$saved]))->assertOk();$this->assertSame($audit,RekodAudit::count());$this->assertNull($source->fresh()->data_sumber->kadar);
         $saved['bil_hari']='2.5';$this->postJson($url,$this->payload($bid,$estimate,[$saved]))->assertOk();$this->assertSame('2.5',$source->fresh()->data_sumber->bil_hari);
-        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['bil_bulan'=>null])]))->assertOk();$response=$this->get($url)->assertOk();$this->assertNull($response->viewData('records')->last()['preview']);$this->gridCapture('travel-partial',$response);$this->assertDatabaseCount('hasil_pengiraan',0);
+        $this->legacyRow($bid,$estimate,$this->row($place,['bil_bulan'=>null]));$response=$this->get($url)->assertOk();$this->assertNull($response->viewData('records')->last()['preview']);$this->gridCapture('travel-partial',$response);$this->assertDatabaseCount('hasil_pengiraan',0);
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PemantauBidaan);$response=$this->get($url)->assertOk();$this->assertFalse($response->viewData('editable'));$this->gridCapture('travel-readonly',$response);
     }
     public function test_invalid_inactive_derived_grade_category_location_and_date_injections_are_atomic(): void
@@ -186,11 +195,11 @@ class TravelSpreadsheetTest extends TestCase
     }
     public function test_live_permission_phase_scope_source_and_bid_revision_guards(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$data=$this->payload($bid,$estimate,[$this->row($place)]);$this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$legacy=$this->legacyRow($bid,$estimate,$this->row($place));$data=$this->payload($bid,$estimate,[$this->row($place,['butiran_id'=>$legacy->id,'semakan_butiran'=>$legacy->semakan,'bil_hari'=>'4'])]);$this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();
         $source=$estimate->butiran()->sole();$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan+1])]))->assertConflict();
-        $outside=\App\Models\TempatBertugas::create(['ptj_id'=>$this->other->id,'nama'=>'Sektor Perancangan','jenis'=>'sektor']);$this->postJson($url,$this->payload($bid,$estimate,[$this->row($outside)]))->assertForbidden();
+        $outside=\App\Models\TempatBertugas::create(['ptj_id'=>$this->other->id,'nama'=>'Sektor Perancangan','jenis'=>'sektor']);$this->postJson($url,$this->payload($bid,$estimate,[$this->row($outside,['butiran_id'=>$source->id,'semakan_butiran'=>$source->fresh()->semakan])]))->assertForbidden();
         TetapanAksesPtj::where('rujukan_os_id',$this->os->id)->update(['dibenarkan'=>false]);$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place)]))->assertNotFound();
-        TetapanAksesPtj::where('rujukan_os_id',$this->os->id)->update(['dibenarkan'=>true]);$this->phase->forceFill(['dibuka'=>false])->save();$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place)]))->assertForbidden();
+        TetapanAksesPtj::where('rujukan_os_id',$this->os->id)->update(['dibenarkan'=>true]);$this->phase->forceFill(['dibuka'=>false])->save();$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['butiran_id'=>$source->id,'semakan_butiran'=>$source->fresh()->semakan])]))->assertForbidden();
     }
     public function test_three_variants_exact_mappings_and_pertukaran_separation(): void
     {
@@ -201,8 +210,9 @@ class TravelSpreadsheetTest extends TestCase
     }
     public function test_copy_switch_component_and_delete_preserve_independent_source(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place)]))->assertOk();$source=$estimate->butiran()->sole();
-        $copy=app(\App\Services\DrafButiranAnggaran::class)->salin($estimate->id,$source->id,['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'semakan_butiran'=>$source->semakan]);$this->assertNotSame($source->id,$copy->id);
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$source=$this->legacyRow($bid,$estimate,$this->row($place));
+        try { app(\App\Services\DrafButiranAnggaran::class)->salin($estimate->id,$source->id,['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'semakan_butiran'=>$source->semakan]); $this->fail('Expected programme-only copy rejection.'); } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) { $this->assertSame(422,$e->getStatusCode()); }
+        $copy=$this->legacyRow($bid,$estimate,$this->row($place));$this->assertNotSame($source->id,$copy->id);
         $this->postJson($url,$this->payload($bid,$estimate,[$this->claimRow($place,\App\Services\DefinisiPerjalanan::COMBINED,\App\Services\DefinisiPerjalanan::TAXI,['butiran_id'=>$copy->id,'semakan_butiran'=>$copy->semakan])]))->assertOk();$this->assertSame('3',$source->fresh()->data_sumber->bil_hari);$this->assertNull($copy->fresh()->data_sumber->bil_hari);
         $this->postJson($url,$this->payload($bid,$estimate,[],[['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan]]))->assertOk();$this->assertNull($source->fresh());$this->assertNotNull($copy->fresh());
     }
