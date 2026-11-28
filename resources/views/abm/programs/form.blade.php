@@ -6,7 +6,8 @@
 <script src="{{ asset('programs.js') }}" defer></script>
 @php
 $scalar = fn($value) => is_scalar($value) ? (string)$value : '';
-$value = fn($field) => $scalar(old('maklumat.'.$field, in_array($field,['tarikh_mula','tarikh_tamat']) ? $program?->{$field}?->toDateString() : $program?->{$field}));
+$entryJenis = !$program && in_array(request()->query('jenis'),\App\Services\DrafProgramAktiviti::JENIS,true) ? request()->query('jenis') : null;
+$value = fn($field) => $scalar(old('maklumat.'.$field, in_array($field,['tarikh_mula','tarikh_tamat']) ? $program?->{$field}?->toDateString() : ($field==='jenis' ? ($program?->jenis ?? $entryJenis) : $program?->{$field})));
 $workplace = $scalar(old('tempat_bertugas_id',$program?->tempat_bertugas_id ?? ($places->count()===1 ? $places->first()->id : null)));
 $selectedComponents = old('maklumat.komponen',$program?->komponen->pluck('komponen')->all() ?? []);
 $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
