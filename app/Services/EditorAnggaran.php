@@ -70,6 +70,10 @@ class EditorAnggaran
                 unset($row['program_choice']);
                 $existing = isset($row['butiran_id']) ? $estimate->butiran()->whereKey($row['butiran_id'])->firstOrFail() : null;
                 $linkedId = $program?->id ?? $existing?->program_aktiviti_id ?? $choice;
+                if ($definition instanceof DefinisiAlatPejabat && ($linkedId === null || $linkedId === '')) {
+                    abort_if(isset($row['tujuan']) && $row['tujuan'] !== 'Operasi Pejabat',422,'Pilih Operasi Pejabat atau Program/ Aktiviti yang sah.');
+                    $row['tujuan'] = 'Operasi Pejabat';
+                }
                 if (!$existing && $definition instanceof DefinisiLebihMasa && is_string($row['tujuan'] ?? null) && str_starts_with($row['tujuan'],'Program #')) {
                     abort(422,'Butiran Program/ Aktiviti dijana melalui Seksyen D.');
                 }
