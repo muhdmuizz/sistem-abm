@@ -49,6 +49,10 @@ class DrafButiranAnggaran
             $workplaceId = (int) $data['tempat_bertugas_id'];
             $programId = isset($data['program_aktiviti_id']) ? (int)$data['program_aktiviti_id'] : $source?->program_aktiviti_id;
             if ($source) { abort_unless($source->program_aktiviti_id === $programId,409); }
+            if (!$source && $programId === null) {
+                $travelOs = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+                abort_if($travelOs->kod_objek === '21000' && in_array($travelOs->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true),422,'Tambah Aktiviti melalui Program/ Aktiviti.');
+            }
             if ($programId !== null) {
                 $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
                 $os = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
@@ -178,7 +182,8 @@ class DrafButiranAnggaran
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
             $this->currentSource($bid, $estimate, $source, $data);
-            abort_if($source->program_aktiviti_id && in_array($this->guard->catalogue($bid,$estimate->rujukan_os_id)->kod_objek,['14000','21000'],true),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
+            $copyOs = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+            abort_if(($copyOs->kod_objek === '21000' && in_array($copyOs->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true)) || ($source->program_aktiviti_id && in_array($copyOs->kod_objek,['14000','21000'],true)),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             abort_if($source->hasilPengiraan()->exists(), 409,
                 'Butiran berpengiraan memerlukan pengiraan semula yang diluluskan sebelum disalin.');
