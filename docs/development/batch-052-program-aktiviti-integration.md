@@ -83,3 +83,7 @@ OS27000 Bekalan Alat Pejabat displays Tujuan with Operasi Pejabat (standalone, d
 ## Batch 052 Step 5 — programme totals and completeness (28 November 2026)
 
 Draft implementation extends Batch 051's saved-source completeness to eligible programme OS using existing adapter validation and exact preview calculations. Programme summary evaluates scoped linked records, current inherited fields/grades, required headcount slots, selected grouped components and metadata completeness. Incomplete sources do not contribute amounts; grouped sources retain their all-components-complete subtotal rule. Section E displays per-OS status and saved complete amounts, and a final Jumlah. OS25000 historical associations are excluded from programme totals as owner directed. No duplicate financial storage, new rate/rounding policy, migration or submission transition. Verification and local acceptance pending; Step 6 end-to-end validation remains outstanding.
+
+## Local Step 5 acceptance — 28 November 2026
+
+Owner reported successful local verification of Section E saved totals and completeness. This confirms the requested local check only; full PostgreSQL/browser and end-to-end coverage remains pending. Reconciliation with dev preserves the merged Fotostat correction and existing MDs.
