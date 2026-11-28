@@ -67,3 +67,7 @@ OS14000 and all three programme travel variants restrict manual add/copy/delete 
 ## Pakej entry action — 28 November 2026
 
 Owner directed OS29000 Pakej's Tambah Aktiviti action to open the existing Tambah Program/ Aktiviti wizard. Preselect eligible Pakej in Section E when arriving through this action; existing programme and component editing and Iktisas Umum entry are unchanged. This is the navigation action only, not an additional restriction on existing direct records or a new financial rule. Browser regression adjusted; automated and local verification pending. No migration.
+
+## Programme-only travel entry — 28 November 2026
+
+New OS21000 Perjalanan Sara Hidup Umum, Sukan and Kokurikulum rows must be generated through Program/ Aktiviti. The direct editor replaces row creation with Tambah Aktiviti opening the existing programme form with matching Jenis preselected. Block direct new travel source creation and copying, including paste expansion. Preserve existing records and authorised edits; Tuntutan Perbelanjaan Pertukaran and other OS are unchanged. This supersedes earlier standalone-entry allowance for the three named travel variants only. No migration. Updated legacy travel fixture and browser regression; verification pending.
