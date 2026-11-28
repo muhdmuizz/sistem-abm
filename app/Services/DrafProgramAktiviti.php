@@ -78,7 +78,8 @@ class DrafProgramAktiviti
             }
             $before = $program ? $this->snapshot($program) : ['exists' => false];
             if ($program && $this->values($program) === $metadata && $program->tempat_bertugas_id === $place && $previous === $selected && $previousServices === $services) {
-                return $program;
+                if ($selected) app(JanaButiranProgram::class)->sync($bid,$program,$data['reason'] ?? null);
+                return $program->fresh();
             }
             $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (&$program, $actor, $bid, $cycle, $place, $metadata, $before, $authority, $selected, $services) {
                 $created = $program === null;
@@ -101,6 +102,7 @@ class DrafProgramAktiviti
                     ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id,
                     tempatBertugasId: $place, kitaranId: $cycle->id);
             });
+            if ($selected) app(JanaButiranProgram::class)->sync($bid,$program->fresh(),$data['reason'] ?? null);
             return $program->fresh();
         });
     }

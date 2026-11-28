@@ -229,13 +229,17 @@ SQL);
         $package = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::PAKEJ)->sole();
         $iktisas = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::IKTISAS)->sole();
         $data = $this->programInput($this->programMetadata(['komponen'=>['Penginapan']]),null,[
-            'os_checklist'=>'1','os_terpilih'=>[$package->id,$iktisas->id],'perkhidmatan_terpilih'=>['Percetakan (Banner)']]);
+            'os_checklist'=>'1','os_terpilih'=>[$package->id,$iktisas->id],'perkhidmatan_terpilih'=>['Percetakan (Banner)','Makan Minum (Program)']]);
         $this->post($this->url('store'),$data)->assertRedirect();
         $program = ProgramAktiviti::sole();
         $this->assertSame('Pakej',$program->kaedah);
         $this->assertSame(['Penginapan'],$program->komponen()->pluck('komponen')->all());
-        $this->assertSame(['Percetakan (Banner)'],$program->perkhidmatan_terpilih);
-        $this->assertDatabaseCount('butiran_anggaran',0);
+        $this->assertContains('Percetakan (Banner)',$program->perkhidmatan_terpilih);
+        $this->assertContains('Makan Minum (Program)',$program->perkhidmatan_terpilih);
+        $this->assertDatabaseCount('butiran_anggaran',2);
+        $group = \App\Models\ButiranAnggaran::whereHas('anggaran',fn($q)=>$q->where('rujukan_os_id',$iktisas->id))->sole();
+        $meal = collect($group->data_sumber->komponen)->firstWhere('kategori2','Makan Minum (Program)');
+        $this->assertSame('30',$meal->bil_unit);
     }
 
     public function test_removed_child_lists_are_full_replacements_and_same_names_stay_independent(): void

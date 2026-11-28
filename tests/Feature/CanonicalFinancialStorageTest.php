@@ -356,6 +356,8 @@ class CanonicalFinancialStorageTest extends TestCase
         $migration = require database_path('migrations/2026_11_14_020000_create_canonical_financial_storage.php');
         // Roll dependent modules back before the parent, preserving restrictive FKs.
         $serviceChoices = require database_path('migrations/2026_11_28_000002_add_programme_service_choices.php');
+        $generation = require database_path('migrations/2026_11_28_000003_add_programme_generated_row_identity.php');
+        $generation->down();
         $serviceChoices->down();
         $programmeLinks->down();
         $payrollDrafts->down();
@@ -375,6 +377,7 @@ class CanonicalFinancialStorageTest extends TestCase
         $payrollDrafts->up();
         $programmeLinks->up();
         $serviceChoices->up();
+        $generation->up();
         $this->assertDatabaseCount('draf_pratonton_gaji', 0);
         $this->assertDatabaseCount('cadangan_item_anggaran', 0);
         $this->assertDatabaseCount('pautan_fotostat', 0);

@@ -25,9 +25,9 @@ class DrafButiranAnggaran
      * Null source ID means a distinct new source; an edit must supply its existing ID.
      * Revisions are technical stale-write checks, never formal submission versions.
      */
-    public function simpan(int $estimateId, ?int $sourceId, array $input): ButiranAnggaran
+    public function simpan(int $estimateId, ?int $sourceId, array $input, ?string $generatedSlot = null, ?int $generatedGrade = null): ButiranAnggaran
     {
-        return DB::transaction(function () use ($estimateId, $sourceId, $input) {
+        return DB::transaction(function () use ($estimateId, $sourceId, $input, $generatedSlot, $generatedGrade) {
             [$actor, $bid, $estimate, $source] = $this->lockedContext($estimateId, $sourceId);
             $cycleId = $bid->kitaran_id;
 
@@ -68,7 +68,7 @@ class DrafButiranAnggaran
             app(PautanFotostat::class)->beforeSave($bid,$estimate,$source,$data['data_sumber'],$workplaceId,$data['reason'] ?? null);
             $encoded = $this->sourceJson($data['data_sumber']);
             $unchanged = $source !== null && $source->tempat_bertugas_id === $workplaceId &&
-                $this->sourceJson($source->data_sumber) === $encoded;
+                $this->sourceJson($source->data_sumber) === $encoded && ($generatedSlot === null || ($source->program_grade === $generatedGrade && $source->program_slot === $generatedSlot));
             if ($unchanged) {
                 app(PautanFotostat::class)->afterSave($source,$data['reason'] ?? null);
                 return $source;
@@ -77,14 +77,15 @@ class DrafButiranAnggaran
                 'Butiran berpengiraan memerlukan pengiraan semula yang diluluskan; rekod asal dikekalkan.');
             $before = $source ? $this->snapshot($source, $bid, $estimate) : ['exists' => false,
                 'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan];
-            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (&$source, $bid, $estimate, $workplaceId, $encoded, $before, $authority, $programId) {
+            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (&$source, $bid, $estimate, $workplaceId, $encoded, $before, $authority, $programId, $generatedSlot, $generatedGrade) {
                 $created = $source === null;
                 if ($created) {
                     $source = new ButiranAnggaran;
-                    $source->forceFill(['anggaran_id' => $estimate->id, 'ptj_id' => $bid->ptj_id, 'semakan' => 0, 'program_aktiviti_id' => $programId]);
+                    $source->forceFill(['anggaran_id' => $estimate->id, 'ptj_id' => $bid->ptj_id, 'semakan' => 0, 'program_aktiviti_id' => $programId, 'program_slot' => $generatedSlot, 'program_grade' => $generatedGrade]);
                 }
                 $source->forceFill(['tempat_bertugas_id' => $workplaceId,
                     'data_sumber' => json_decode($encoded, false, 512, JSON_THROW_ON_ERROR)]);
+                if ($generatedSlot !== null) { $source->program_slot = $generatedSlot; $source->program_grade = $generatedGrade; }
                 $source->semakan++;
                 $source->save();
                 $estimate->semakan++;
@@ -271,7 +272,7 @@ class DrafButiranAnggaran
         return ['butiran_id' => $source->id, 'anggaran_id' => $estimate->id, 'bidaan_id' => $bid->id,
             'tempat_bertugas_id' => $source->tempat_bertugas_id,
             // Explicit validated source representation preserves JSON object/list and decimal text types.
-            ...($source->program_aktiviti_id ? ['program_aktiviti_id' => $source->program_aktiviti_id] : []),
+            ...($source->program_aktiviti_id ? ['program_aktiviti_id' => $source->program_aktiviti_id, 'program_slot' => $source->program_slot, 'program_grade' => $source->program_grade] : []),
             'data_sumber_json' => $this->sourceJson($source->data_sumber),
             'semakan_butiran' => $source->semakan, 'semakan_anggaran' => $estimate->semakan, 'semakan_bidaan' => $bid->semakan];
     }
