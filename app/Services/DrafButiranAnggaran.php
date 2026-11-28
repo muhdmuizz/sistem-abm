@@ -52,6 +52,7 @@ class DrafButiranAnggaran
             if ($programId !== null) {
                 $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
                 $os = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+                abort_if(!$source && $generatedSlot === null && in_array($os->kod_objek,['14000','21000'],true),422,'Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.');
                 abort_unless(PilihanOsProgram::supports($os) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true) && $program->tempat_bertugas_id === $workplaceId,422);
             }
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycleId,
@@ -177,6 +178,7 @@ class DrafButiranAnggaran
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
             $this->currentSource($bid, $estimate, $source, $data);
+            abort_if($source->program_aktiviti_id && in_array($this->guard->catalogue($bid,$estimate->rujukan_os_id)->kod_objek,['14000','21000'],true),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             abort_if($source->hasilPengiraan()->exists(), 409,
                 'Butiran berpengiraan memerlukan pengiraan semula yang diluluskan sebelum disalin.');
@@ -214,9 +216,9 @@ class DrafButiranAnggaran
 
 
     /** Authorised removal of a source-only draft. Calculated records require the later deletion/recalculation workflow. */
-    public function padam(int $estimateId, int $sourceId, array $input): void
+    public function padam(int $estimateId, int $sourceId, array $input, bool $reconcileProgramme = false): void
     {
-        DB::transaction(function () use ($estimateId,$sourceId,$input) {
+        DB::transaction(function () use ($estimateId,$sourceId,$input,$reconcileProgramme) {
             [$actor,$bid,$estimate,$source]=$this->lockedContext($estimateId,$sourceId);
             $data=Validator::make(['rekod'=>$input],[
                 'rekod'=>'required|array:semakan_bidaan,semakan_anggaran,semakan_butiran,reason,sahkan_meter,semakan_meter',
@@ -227,6 +229,7 @@ class DrafButiranAnggaran
             $authority=$this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,
                 $bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$source->tempat_bertugas_id);
             $this->currentSource($bid,$estimate,$source,$data);
+            abort_if(!$reconcileProgramme && $source->program_aktiviti_id && in_array($this->guard->catalogue($bid,$estimate->rujukan_os_id)->kod_objek,['14000','21000'],true),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
             abort_if($source->hasilPengiraan()->exists(),409,'Butiran berpengiraan tidak boleh dipadam melalui draf ini.');
             app(PautanFotostat::class)->beforeDelete($bid,$estimate,$source,$data);
             $bid->refresh();$estimate->refresh();
