@@ -110,14 +110,14 @@
      const pick=document.createElement('select');pick.setAttribute('aria-label','Pilih Program/ Aktiviti');option(pick,'','Tujuan biasa / pilih Program');programs.forEach(p=>option(pick,p.id,p.nama||('Program #'+p.id)));pick.addEventListener('change',()=>{if(pick.value){applyProgram(row,pick.value);render();dirty();}});cell.append(pick);
     }
     if(!active(row,column)){cell.textContent='Tidak berkenaan';return;}
-    if(!editable||!row.editable||row.readonly_fields?.includes(name)){const value=fixed(row,column)?reference(row).kadar:row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceReference(row,column)?.label??plain(value);if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
+    if(!editable||!row.editable||(row.readonly_fields?.includes(name)&&!(column.options==='programmePurpose'&&!row.butiran_id&&!scopedProgram))){const value=fixed(row,column)?reference(row).kadar:row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceReference(row,column)?.label??plain(value);if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
     const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=name;input.id='grid-'+row.key+'-'+name;
     input.setAttribute('aria-label',column.label+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
     if(column.type==='decimal'||column.type==='text'||column.type==='date'){
      input.type=column.type==='date'?'date':'text';if(column.type==='date'){input.min=column.min;input.max=column.max;}if(column.type==='decimal')input.inputMode='decimal';
      input.maxLength=column.maxLength??(column.money?180:128);
      const value=fixed(row,column)?reference(row).kadar:row[name];input.value=column.money?money.format(value)==='—'?'':money.format(value):plain(value);
-     if(column.money){exactHelp(cell,value);input.addEventListener('focus',()=>{if(!input.readOnly)input.value=plain(row[name]);});input.addEventListener('blur',()=>{if(!input.readOnly){input.value=plain(row[name])===''?'':money.format(row[name]);exactHelp(cell,row[name]);}});}
+     if(column.money){exactHelp(cell,value);input.addEventListener('focus',()=>{if(!input.readOnly)input.value=column.options==='programmePurpose'&&row.program_choice?'program:'+row.program_choice:plain(row[name]);});input.addEventListener('blur',()=>{if(!input.readOnly){input.value=plain(row[name])===''?'':money.format(row[name]);exactHelp(cell,row[name]);}});}
      if(fixed(row,column)){input.readOnly=true;input.dataset.fixedRate='';}
     }
     else{
@@ -130,7 +130,7 @@
      input.value=plain(row[name]);
     }
     input.addEventListener(column.type==='select'?'change':'input',()=>{
-     if(!input.isConnected||input.readOnly)return;if(column.options==='programmePurpose'){if(input.value.startsWith('program:')){applyProgram(row,input.value.slice(8));render();dirty();return;}row[name]=input.value||'Operasi Pejabat';dirty();return;}row[name]=column.money?(money.normalise(input.value)??input.value):input.value;if(row.notices){delete row.notices[name];cell.querySelector('.grid-cell-notice')?.remove();}
+     if(!input.isConnected||input.readOnly)return;if(column.options==='programmePurpose'){if(input.value.startsWith('program:')){applyProgram(row,input.value.slice(8));render();dirty();return;}delete row.program_choice;row.readonly_fields=[];row[name]='Operasi Pejabat';render();dirty();return;}row[name]=column.money?(money.normalise(input.value)??input.value):input.value;if(row.notices){delete row.notices[name];cell.querySelector('.grid-cell-notice')?.remove();}
      if(column.type==='select'&&(childSelector||column.refreshOnSelect)){
       if(name===selector&&columns.some(c=>c.key===childSelector&&c.dependsOn===selector))row[childSelector]=null;
       for(const c of inputColumns)if(c.resetOn?.includes(name))row[c.key]=null;
@@ -157,7 +157,7 @@
  });
  form.querySelector('[data-grid-copy]')?.addEventListener('click',()=>{
   const selected=rows.filter(r=>r.selected&&!r.deleted&&r.editable&&!lockedRow(r));
-  for(const r of selected){const copy=add();fieldNames.forEach(f=>copy[f]=r[f]);r.selected=false;}
+  for(const r of selected){const copy=add();fieldNames.forEach(f=>copy[f]=r[f]);if(r.program_choice&&!headcountDriven)applyProgram(copy,r.program_choice);r.selected=false;}
   if(selected.length){render();dirty();}
  });
  form.querySelector('[data-grid-remove]')?.addEventListener('click',()=>{
