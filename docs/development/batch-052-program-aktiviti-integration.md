@@ -43,3 +43,7 @@ Applies to Perjalanan Sara Hidup (Umum), (Sukan) and (Kokurikulum). Generate one
 ## OS29000 Iktisas (Umum) — owner decision, 28 November 2026
 
 For selected Makan Minum services (Mesyuarat, Program, Majlis Persaraan), inherit Bil. Orang from the combined Jemputan/ Urus Setia and Peserta headcounts in Section D. Keep the respective approved reference rates and Bil. Unit × Kadar formula; no additional duration multiplier. Other Iktisas service generation rules remain under discussion. OS24000 and OS25000 inheritance discussion deferred by owner. Design only; not implemented.
+
+## Owner-approved remaining OS generation rule — 28 November 2026
+
+For selected OS without established headcount-based generation, create one mandatory initial Butiran Anggaran row per selected OS, linked by Program/ Aktiviti ID. Make the programme available as a Tujuan choice in the respective editor wherever applicable. Additional rows may be added by Penyedia Anggaran by selecting that programme in Tujuan; these share the same stable programme identity, not a name-based match. Keep the programme Belum Lengkap until associated required rows pass validation. Existing OS-specific inputs, rates and formulas remain authoritative. This is a minimum of one row, not a maximum. For grouped Iktisas/Pakej, retain selected service/component metadata; the exact component expansion is not separately approved. OS14000, OS21000 and Iktisas Makan Minum retain their approved headcount rules. No new meal rates for now. Design recorded; generation/inheritance implementation pending.
