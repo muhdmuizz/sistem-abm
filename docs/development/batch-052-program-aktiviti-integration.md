@@ -87,3 +87,8 @@ Draft implementation extends Batch 051's saved-source completeness to eligible p
 ## Local Step 5 acceptance — 28 November 2026
 
 Owner reported successful local verification of Section E saved totals and completeness. This confirms the requested local check only; full PostgreSQL/browser and end-to-end coverage remains pending. Reconciliation with dev preserves the merged Fotostat correction and existing MDs.
+
+
+## Step 6 regression correction — 29 November 2026
+
+[CI 46147154802](https://github.com/muhdmuizz/sistem-abm/actions/runs/46147154802) at `682e720503bddcab253974d20d288d954284e275`: isolated PostgreSQL suite 589 passed / 2 failed (7,563 assertions); build and Chromium skipped. Two legacy expectations conflicted with approved Batch 052 rules: OS27000 now displays Tujuan, and OS14000 must reject manually added programme-linked headcount rows. Correct regression expectations while retaining standalone entry, scope checks and atomic rejection assertions. No application code, database schema, financial rule or reference change. Rerun pending.
