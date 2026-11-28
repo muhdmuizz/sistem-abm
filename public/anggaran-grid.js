@@ -2,7 +2,7 @@
  const form=document.querySelector('[data-anggaran-grid]'); if(!form)return;
  const body=form.querySelector('[data-grid-body]'),error=form.querySelector('[data-grid-error]'),status=form.querySelector('[data-grid-status]');
  const references=JSON.parse(form.dataset.references),places=JSON.parse(form.dataset.places),editable=form.dataset.editable==='yes';
- const programs=JSON.parse(form.dataset.programChoices||'[]'), scopedProgram=form.dataset.programId, headcountDriven=form.dataset.headcountDriven==='yes', fixedCount=headcountDriven&&!!scopedProgram;
+ const programs=JSON.parse(form.dataset.programChoices||'[]'), scopedProgram=form.dataset.programId, headcountDriven=form.dataset.headcountDriven==='yes', fixedCount=form.dataset.travelOnly==='yes'||(headcountDriven&&!!scopedProgram);
  const lockedRow=r=>headcountDriven&&!!r.program_choice;
  const rows=JSON.parse(form.dataset.records); let next=0,submitting=false;
  rows.forEach(r=>r.key=++next);
