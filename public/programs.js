@@ -45,6 +45,19 @@
         syncOsDetails();
     }));
     syncOsDetails();
+    const jenis = form.querySelector('#program-jenis');
+    function syncTravel() {
+        form.querySelectorAll('[data-travel-kind]').forEach(input => {
+            input.checked = !!jenis?.value && input.dataset.travelKind === jenis.value;
+            input.disabled = true;
+            const row = input.closest('tr');
+            row.classList.toggle('travel-unavailable', !input.checked);
+            const action = row.lastElementChild?.querySelector('a');
+            if (action) action.hidden = !input.checked;
+        });
+    }
+    jenis?.addEventListener('change', syncTravel);
+    syncTravel();
     const place = form.querySelector('#program-place');
     const placeInput = form.querySelector('#program-place-search');
     place?.addEventListener('change', dirty);
