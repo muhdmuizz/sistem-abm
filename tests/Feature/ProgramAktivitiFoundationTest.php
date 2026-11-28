@@ -166,9 +166,22 @@ SQL);
         $this->assertSame($expected, $actual);
     }
 
-    public function test_programme_checklist_and_scoped_financial_source_link(): void
+    public function test_food_supplies_are_excluded_from_programme_checklist(): void
     {
         $os = \App\Models\RujukanOs::create(['kod_objek'=>'25000','butiran_perbelanjaan'=>'Bahan-bahan Makanan dan Minuman']);
+        $code = \App\Models\KodAktiviti::create(['aktiviti_kewangan_id'=>$this->activity->id,'kod_aktiviti'=>'010801']);
+        \App\Models\PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,
+            'kod_aktiviti_id'=>$code->id,'singkatan_sumber'=>'PPN','butiran_asal'=>$os->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
+        TetapanAksesPtj::create(['kategori_ptj'=>'PPD','aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'dibenarkan'=>true]);
+        $this->programDenied(fn () => $this->programSave(null,null,['os_terpilih'=>[$os->id]]),422);
+        $this->assertDatabaseCount('butiran_anggaran',0);
+        $this->assertFalse(\App\Services\PilihanOsProgram::supports($os));
+    }
+
+    public function test_programme_checklist_and_scoped_financial_source_link(): void
+    {
+        $this->activity->forceFill(['nama'=>'Pengurusan Pentadbiran Negeri'])->save();
+        $os = \App\Models\RujukanOs::create(['kod_objek'=>'27000','butiran_perbelanjaan'=>'Bekalan Alat Pejabat']);
         $code = \App\Models\KodAktiviti::create(['aktiviti_kewangan_id'=>$this->activity->id,'kod_aktiviti'=>'010801']);
         \App\Models\PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,
             'kod_aktiviti_id'=>$code->id,'singkatan_sumber'=>'PPN','butiran_asal'=>$os->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
