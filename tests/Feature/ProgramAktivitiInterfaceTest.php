@@ -240,6 +240,26 @@ SQL);
         $group = \App\Models\ButiranAnggaran::whereHas('anggaran',fn($q)=>$q->where('rujukan_os_id',$iktisas->id))->sole();
         $meal = collect($group->data_sumber->komponen)->firstWhere('kategori2','Makan Minum (Program)');
         $this->assertSame('30',$meal->bil_unit);
+        $before=$this->get($this->url('edit',$program))->assertOk()->viewData('summary');
+        $this->assertSame('Belum Lengkap',$before['status']);
+        $this->assertSame('0',$before['total']);
+        $estimate=$group->anggaran;
+        $definition=new \App\Services\DefinisiUmumBerkumpulan(2028);
+        $row=$definition->project($group->data_sumber);
+        unset($row['tempoh']);
+        $row['tempat_bertugas_id']=$program->tempat_bertugas_id;
+        $row['butiran_id']=$group->id;
+        $row['semakan_butiran']=$group->semakan;
+        foreach($row['komponen'] as &$component) if($component['kategori2']==='Percetakan (Banner)') $component['bil_unit']='1';
+        unset($component);
+        app(\App\Services\EditorAnggaran::class)->save($estimate->id,[
+            'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
+            'rekod'=>[$row],'padam'=>[]],$program->id);
+        $after=$this->get($this->url('edit',$program))->assertOk()->assertSee('RM 690.00')->viewData('summary');
+        $this->assertSame('Lengkap',$after['os'][$iktisas->id]['status']);
+        $this->assertSame('Belum Lengkap',$after['os'][$package->id]['status']);
+        $this->assertSame('Belum Lengkap',$after['status']);
+        $this->assertSame('690',$after['total']);
     }
 
     public function test_removed_child_lists_are_full_replacements_and_same_names_stay_independent(): void
