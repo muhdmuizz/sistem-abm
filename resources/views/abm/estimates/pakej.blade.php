@@ -16,7 +16,7 @@
  data-editable="{{ $editable ? 'yes' : 'no' }}" data-bid-revision="{{ $bid->semakan }}" data-estimate-revision="{{ $estimate->semakan }}">
 @csrf
 <div class="notice error" role="alert" tabindex="-1" data-pakej-error hidden></div>
-@if($editable)<div class="grid-toolbar"><button type="button" class="button" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button><button type="button" class="button" data-undo-activity hidden>Batal Padam</button></div>@endif
+@if($editable)<div class="grid-toolbar">@if($groupLabel==='Pakej')<a class="button" data-create-programme href="{{ route('programs.create',[$bid->id,'pakej'=>1]) }}"><x-abm-icon name="plus"/>Tambah Aktiviti</a>@else<button type="button" class="button" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button>@endif<button type="button" class="button" data-undo-activity hidden>Batal Padam</button></div>@endif
 <div data-activities></div>
 <p class="empty-state" data-pakej-empty>Tiada aktiviti {{ $groupLabel }}.@if($editable) Tambah aktiviti untuk mula menyediakan draf.@endif</p>
 <noscript><p class="notice error">Aktifkan JavaScript untuk menyediakan Pakej.</p></noscript>
