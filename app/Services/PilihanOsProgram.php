@@ -22,7 +22,6 @@ class PilihanOsProgram
         '14000' => ['Bayaran Lebih Masa'],
         '21000' => DefinisiPerjalanan::LABELS,
         '24000' => ['Sewaan'],
-        '25000' => ['Bahan-bahan Makanan dan Minuman'],
         '27000' => ['Bekalan Alat Pejabat'],
         '29000' => ['Perkhidmatan Iktisas dan Perkhidmatan Lain Yang Dibeli dan Hospitaliti', 'Pakej (Mesyuarat/ Bengkel/ Kursus)'],
     ];
