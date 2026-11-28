@@ -832,13 +832,10 @@ for(const fixture of ['pakej-empty','pakej-populated','pakej-partial','pakej-rea
 {
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/pakej-grouped-empty.html');
 await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();if(!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled())throw Error('Empty Pakej save left busy button');
-await page.locator('[data-add-activity]').click();const group=page.locator('.pakej-activity').first();
-await group.locator('[data-shared=tujuan]').fill('Bengkel Pengurusan');await group.locator('[data-shared=tarikh_mula]').fill('2028-02-28');await group.locator('[data-shared=tarikh_tamat]').fill('2028-03-01');
+const programmeLink=page.locator('[data-create-programme]');
+if(!/\/program\/tambah\?pakej=1$/.test(await programmeLink.getAttribute('href')||''))throw Error('Pakej programme entry link');
+await page.goto('http://127.0.0.1:4173/pakej-grouped-populated.html');const group=page.locator('.pakej-activity').first();
 if(await group.locator('[data-calendar-days]').textContent()!=='3')throw Error('Pakej calendar duration');
-for(const [name,qty,rate,days] of [['Penginapan','10','180','2'],['Makan Minum','20','35','3'],['Sewaan Dewan','1','500','3']]){
- await group.getByRole('button',{name:'Tambah Komponen',exact:true}).click();const row=group.locator('tbody tr').last();
- await row.locator('[data-field=kategori1]').selectOption(name);await row.locator('[data-field=bil_unit]').fill(qty);await row.locator('[data-field=kadar]').focus();await row.locator('[data-field=kadar]').fill(rate);await row.locator('[data-field=bil_hari]').fill(days);
-}
 if(await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Grouped Pakej subtotal');
 const first=group.locator('tbody tr').first();if(!(await first.locator('[data-field=bil_hari]').getAttribute('aria-label')).startsWith('Bil. Malam')||await first.locator('[data-basis]').textContent()!=='RM sebilik semalam')throw Error('Pakej night basis');
 await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await first.locator('[data-field=bil_hari]').inputValue()!=='2'||await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Dates overwrote charged duration');
