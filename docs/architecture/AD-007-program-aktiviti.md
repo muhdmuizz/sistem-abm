@@ -143,3 +143,7 @@ Implementation/verification is recorded in the Batch 038 checkpoint below; local
 ## Owner-approved Section E consolidation — 28 November 2026
 
 Section C retains Peringkat and Tarikh Mula/Tamat only. Section E is the single expenditure selection point: selecting OS29000 Pakej derives Kaedah Pelaksanaan = Pakej; otherwise Bukan Pakej. Retain the derived attribute for programme reporting. Select the four existing Pakej components here (at least one when Pakej is selected), not in Section C. Selecting OS29000 Iktisas (Umum) reveals the existing service categories and options from its reference. Both may be selected; no new exclusivity, rates, formulas or direct-entry restriction. These are programme-level selection metadata; automatic generation/inheritance remain later Batch 052 scope.
+
+## Jemputan / Urus Setia distinction — 28 November 2026
+
+The existing combined Section D group now offers Jemputan — Pegawai, Jemputan — AKP, Urus Setia — Pegawai and Urus Setia — AKP. Pegawai retain grades 9 and above; AKP retain grades 1–8. OS14000 generates only Urus Setia — AKP; OS21000 includes all four and eligible Peserta. Meals continue to count all participants. Existing ambiguous historical Pegawai/AKP categories are retained in storage, not guessed; choose the specific role on editing before relying on overtime generation. Additive constraint migration; local and automated verification pending.
