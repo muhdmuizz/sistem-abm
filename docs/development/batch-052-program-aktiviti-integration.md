@@ -59,3 +59,7 @@ The existing combined Section D group now offers Jemputan — Pegawai, Jemputan 
 ## OS21000 selection refinement — 28 November 2026
 
 Automatically select the eligible matching OS21000 Umum/Sukan/Kokurikulum according to Section B Jenis Program/ Aktiviti; freeze all travel checkboxes and derive selection server-side on checklist save. No forced activation of unavailable mappings. Existing linked-row removal protections apply when Jenis changes. No migration; verification pending.
+
+## Owner-approved headcount row restriction — 28 November 2026
+
+OS14000 and all three programme travel variants restrict manual add/copy/delete and paste expansion of programme-linked rows. Section D is the only row-count authority; audited reconciliation can remove unused surplus generated rows subject to existing safeguards. Standalone unrelated rows and requirement-driven programme rows retain existing add/copy/delete. Iktisas meal quantity remains inherited. No migration. Automated and local acceptance pending.
