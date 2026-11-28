@@ -69,7 +69,7 @@ class EditorAnggaranController extends Controller
         $programChoices = \App\Services\PilihanOsProgram::supports($os)
             ? app(\App\Services\RuangProgramAktiviti::class)->query($request->user(),$record)->whereJsonContains('os_terpilih',$os->id)->get(['id','nama','tempat_bertugas_id','tarikh_mula','tarikh_tamat'])->map(fn($p)=>['id'=>$p->id,'nama'=>$p->nama,'place'=>$p->tempat_bertugas_id,'tujuan'=>\App\Services\JanaButiranProgram::purpose($p,$definition),'tarikh_mula'=>$p->tarikh_mula?->toDateString(),'tarikh_tamat'=>$p->tarikh_tamat?->toDateString(),'meal_count'=>(string)\Brick\Math\BigInteger::of($p->jumlah('jemputan'))->plus($p->jumlah('peserta'))])->values()
             : collect();
-        $visible=$sources->map(function($source) use($definition,$access,$photocopier,$meter,$pairVisible,$record) {
+        $visible=$sources->map(function($source) use($definition,$access,$photocopier,$meter,$pairVisible,$record,$programChoices) {
             $meta=[];
             if($pairVisible&&($photocopier||$meter)){
                 $link=\Illuminate\Support\Facades\DB::table('pautan_fotostat')->where($photocopier?'sewaan_id':'meter_id',$source->id)->first();
@@ -87,6 +87,10 @@ class EditorAnggaranController extends Controller
                 $meta['program_grade']=$source->program_grade;
                 $meta['program_slot']=$source->program_slot;
                 $meta['readonly_fields']=['tempat_bertugas_id','tujuan','tarikh_mula','tarikh_tamat'];
+            }
+            if ($definition instanceof DefinisiAlatPejabat) {
+                $associated = $programChoices->firstWhere('id',$source->program_aktiviti_id);
+                $meta['tujuan'] = $source->program_aktiviti_id ? ($associated['nama'] ?? 'Program #'.$source->program_aktiviti_id) : 'Operasi Pejabat';
             }
             $valid=$definition->readable($source->data_sumber);
             return ['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan,
