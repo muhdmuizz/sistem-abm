@@ -60,7 +60,7 @@ class EditorAnggaran
             abort_unless($estimate->semakan===(int)$data['semakan_anggaran'] && $bid->diaktifkan && $estimate->diaktifkan,409);
             $program = $programId === null ? null : $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
             if ($program) {
-                abort_unless(PilihanOsProgram::supports($os) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true),404);
+                abort_unless((PilihanOsProgram::supports($os) || ($existing && $os->kod_objek === '25000')) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true),404);
                 $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$program->tempat_bertugas_id);
             }
             $rowPrograms = [];
