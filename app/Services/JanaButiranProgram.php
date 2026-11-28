@@ -56,6 +56,7 @@ class JanaButiranProgram
     {
         foreach ($program->os_terpilih ?? [] as $id) {
             $os = app(KawalanPenyediaanKewangan::class)->catalogue($bid,$id);
+            if ($os->kod_objek === '25000') continue; // Historical associations remain readable; never generate new ones.
             $definition = app(KatalogDefinisiAnggaran::class)->untuk($os,$bid);
             abort_unless($definition && PilihanOsProgram::supports($os),422);
             $estimate = $bid->anggaran()->where('rujukan_os_id',$id)->first();
