@@ -357,6 +357,8 @@ class CanonicalFinancialStorageTest extends TestCase
         // Roll dependent modules back before the parent, preserving restrictive FKs.
         $serviceChoices = require database_path('migrations/2026_11_28_000002_add_programme_service_choices.php');
         $generation = require database_path('migrations/2026_11_28_000003_add_programme_generated_row_identity.php');
+        $headcountRoles = require database_path('migrations/2026_11_28_000004_distinguish_programme_invitees_and_secretariat.php');
+        $headcountRoles->down();
         $generation->down();
         $serviceChoices->down();
         $programmeLinks->down();
@@ -378,6 +380,7 @@ class CanonicalFinancialStorageTest extends TestCase
         $programmeLinks->up();
         $serviceChoices->up();
         $generation->up();
+        $headcountRoles->up();
         $this->assertDatabaseCount('draf_pratonton_gaji', 0);
         $this->assertDatabaseCount('cadangan_item_anggaran', 0);
         $this->assertDatabaseCount('pautan_fotostat', 0);
