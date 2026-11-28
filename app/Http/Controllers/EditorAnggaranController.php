@@ -48,7 +48,7 @@ class EditorAnggaranController extends Controller
         $sources = (clone $query)->paginate(25)->withQueryString();
         $references = $definition->references();
         $completeness = null;
-        if ($definition instanceof DefinisiAlatPejabat || ($definition instanceof DefinisiBahanMentah && isset($references['Bukan Pukal']))) {
+        if ($program || $definition instanceof DefinisiAlatPejabat || ($definition instanceof DefinisiBahanMentah && isset($references['Bukan Pukal']))) {
             $completeness = app(KelengkapanAnggaran::class)->ringkasan(
                 $definition,
                 $query->without('tempatBertugas')->cursor(),
