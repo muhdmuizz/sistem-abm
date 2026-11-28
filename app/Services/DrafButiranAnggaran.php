@@ -57,7 +57,7 @@ class DrafButiranAnggaran
                 $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
                 $os = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
                 abort_if(!$source && $generatedSlot === null && in_array($os->kod_objek,['14000','21000'],true),422,'Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.');
-                abort_unless(PilihanOsProgram::supports($os) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true) && $program->tempat_bertugas_id === $workplaceId,422);
+                abort_unless((PilihanOsProgram::supports($os) || ($source && $os->kod_objek === '25000')) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true) && $program->tempat_bertugas_id === $workplaceId,422);
             }
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycleId,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
