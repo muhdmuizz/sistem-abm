@@ -65,7 +65,7 @@ $isPackage = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan ===
 $isIktisas = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan === \App\Services\PilihanOsProgram::IKTISAS;
 $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true);
 @endphp
-<tr><td><input type="checkbox" name="os_terpilih[]" value="{{ $choice->id }}" @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>{{ in_array($choice->id,$savedOs,true) ? 'Belum Lengkap' : '—' }}</td><td>
+<tr><td><input type="checkbox" name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>{{ in_array($choice->id,$savedOs,true) ? 'Belum Lengkap' : '—' }}</td><td>
 @if($program && in_array($choice->id, $savedOs, true))
 @if($estimate?->diaktifkan)<a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id]) }}">Buka</a>
 @else<a class="button" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
