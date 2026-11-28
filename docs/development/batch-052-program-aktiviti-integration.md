@@ -55,3 +55,7 @@ Draft implementation uses the existing audited activation and source-save servic
 ## Jemputan / Urus Setia distinction — 28 November 2026
 
 The existing combined Section D group now offers Jemputan — Pegawai, Jemputan — AKP, Urus Setia — Pegawai and Urus Setia — AKP. Pegawai retain grades 9 and above; AKP retain grades 1–8. OS14000 generates only Urus Setia — AKP; OS21000 includes all four and eligible Peserta. Meals continue to count all participants. Existing ambiguous historical Pegawai/AKP categories are retained in storage, not guessed; choose the specific role on editing before relying on overtime generation. Additive constraint migration; local and automated verification pending.
+
+## OS21000 selection refinement — 28 November 2026
+
+Automatically select the eligible matching OS21000 Umum/Sukan/Kokurikulum according to Section B Jenis Program/ Aktiviti; freeze all travel checkboxes and derive selection server-side on checklist save. No forced activation of unavailable mappings. Existing linked-row removal protections apply when Jenis changes. No migration; verification pending.
