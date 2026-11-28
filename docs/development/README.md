@@ -736,3 +736,7 @@ Owner authorised checklist and existing editor linkage only. See [Batch 052](bat
 Batch 052 refinement (28 November): owner approved deriving Kaedah Pelaksanaan from Section E and moving the Pakej and Iktisas detail selections there. See AD-007 and Batch 052. Additive service-choice migration; draft, not merged, verification/local acceptance pending.
 
 Batch 052 Steps 3–4 draft: owner approved inheritance and generation rules recorded in the batch MD. Additive generated-slot migration and existing audited source/activation integration; CI, performance and local acceptance pending. Step 5 authoritative completeness and totals remain deferred.
+
+## Batch 052 Step 5 — programme totals and completeness (28 November 2026)
+
+Draft implementation extends Batch 051's saved-source completeness to eligible programme OS using existing adapter validation and exact preview calculations. Programme summary evaluates scoped linked records, current inherited fields/grades, required headcount slots, selected grouped components and metadata completeness. Incomplete sources do not contribute amounts; grouped sources retain their all-components-complete subtotal rule. Section E displays per-OS status and saved complete amounts, and a final Jumlah. OS25000 historical associations are excluded from programme totals as owner directed. No duplicate financial storage, new rate/rounding policy, migration or submission transition. Verification and local acceptance pending; Step 6 end-to-end validation remains outstanding.
