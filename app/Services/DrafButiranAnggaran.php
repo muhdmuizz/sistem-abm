@@ -183,6 +183,7 @@ class DrafButiranAnggaran
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
             $this->currentSource($bid, $estimate, $source, $data);
             $copyOs = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+            abort_if($source->program_aktiviti_id && $copyOs->kod_objek === '25000',422,'OS25000 tidak lagi tersedia melalui Program/ Aktiviti.');
             abort_if(($copyOs->kod_objek === '21000' && in_array($copyOs->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true)) || ($source->program_aktiviti_id && in_array($copyOs->kod_objek,['14000','21000'],true)),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             abort_if($source->hasilPengiraan()->exists(), 409,
