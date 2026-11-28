@@ -2,7 +2,8 @@
  const form=document.querySelector('[data-anggaran-grid]'); if(!form)return;
  const body=form.querySelector('[data-grid-body]'),error=form.querySelector('[data-grid-error]'),status=form.querySelector('[data-grid-status]');
  const references=JSON.parse(form.dataset.references),places=JSON.parse(form.dataset.places),editable=form.dataset.editable==='yes';
- const programs=JSON.parse(form.dataset.programChoices||'[]'), scopedProgram=form.dataset.programId;
+ const programs=JSON.parse(form.dataset.programChoices||'[]'), scopedProgram=form.dataset.programId, headcountDriven=form.dataset.headcountDriven==='yes', fixedCount=headcountDriven&&!!scopedProgram;
+ const lockedRow=r=>headcountDriven&&!!r.program_choice;
  const rows=JSON.parse(form.dataset.records); let next=0,submitting=false;
  rows.forEach(r=>r.key=++next);
  const columns=JSON.parse(form.dataset.columns),inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
@@ -88,12 +89,12 @@
    for(let i=0;i<columns.length+2;i++)tr.append(document.createElement('td'));
    const cells=tr.children;
    columns.forEach((column,index)=>{if(column.numeric||column.type==='decimal')cells[index+2].classList.add('grid-numeric');});
-   if(row.editable&&editable&&row.selectable!==false){
+   if(row.editable&&editable&&row.selectable!==false&&!lockedRow(row)){
     const check=document.createElement('input');check.type='checkbox';check.dataset.rowSelect='';check.checked=!!row.selected;check.setAttribute('aria-label','Pilih '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
     check.addEventListener('input',event=>event.stopPropagation());check.addEventListener('change',event=>{row.selected=check.checked;event.stopPropagation();});cells[0].append(check);
    }else cells[0].textContent='—';
    cells[1].textContent=row.butiran_id?'#'+row.butiran_id:'Baharu';if(row.program_grade!=null){const grade=document.createElement('div');grade.className='small';grade.textContent='Gred '+row.program_grade;cells[1].append(grade);}if(row.origin_url){const a=document.createElement('a');a.href=row.origin_url;a.textContent=row.origin_label;cells[1].append(document.createElement('br'),a);}
-   if(!fieldNames.includes('tujuan')&&programs.length&&editable&&row.editable&&!row.butiran_id&&!row.program_choice){
+   if(!fieldNames.includes('tujuan')&&programs.length&&editable&&row.editable&&!row.butiran_id&&!row.program_choice&&!headcountDriven){
     const pick=document.createElement('select');pick.setAttribute('aria-label','Program/ Aktiviti');option(pick,'','Pilih Program');programs.forEach(p=>option(pick,p.id,p.nama||('Program #'+p.id)));pick.addEventListener('change',()=>{if(pick.value){applyProgram(row,pick.value);render();dirty();}});cells[1].append(pick);
    }
    if(row.program_choice&&!fieldNames.includes('tujuan')){const p=programs.find(p=>String(p.id)===String(row.program_choice));if(p){const label=document.createElement('div');label.textContent=p.nama||('Program #'+p.id);cells[1].append(label);}}
@@ -105,7 +106,7 @@
    inputColumns.forEach((column,index)=>{
     const name=column.key;
     const cell=cells[columns.indexOf(column)+2];
-    if(name==='tujuan'&&editable&&row.editable&&!row.butiran_id&&!row.program_choice&&programs.length){
+    if(name==='tujuan'&&editable&&row.editable&&!row.butiran_id&&!row.program_choice&&programs.length&&!headcountDriven){
      const pick=document.createElement('select');pick.setAttribute('aria-label','Pilih Program/ Aktiviti');option(pick,'','Tujuan biasa / pilih Program');programs.forEach(p=>option(pick,p.id,p.nama||('Program #'+p.id)));pick.addEventListener('change',()=>{if(pick.value){applyProgram(row,pick.value);render();dirty();}});cell.append(pick);
     }
     if(!active(row,column)){cell.textContent='Tidak berkenaan';return;}
@@ -123,7 +124,7 @@
      option(input,'','Pilih '+column.label);
      if(column.dependsOn){const branch=(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references);const choices=column.valuesByParent?(column.valuesByParent[row[column.dependsOn]]||[]):Object.keys(branch||{}).filter(v=>v!=='');choices.filter(v=>(name!=='gred'||gradeMatches(v,row))&&(!branch?.[v]?.rejected||v===plain(row[name]))).forEach(v=>option(input,v,branch?.[v]?.label??v));input.disabled=!choices.length;if(row[column.dependsOn]&&Object.hasOwn(branch||{},'')){input.options[0].textContent='Tidak berkenaan';}}
      else if(column.options==='values')column.values.filter(v=>name!=='jawatan'||(columns.find(c=>c.key==='gred')?.valuesByParent?.[v]||[]).some(g=>gradeMatches(g,row))).forEach(v=>option(input,v,v));
-     else if(column.options==='references')Object.keys(references).forEach(v=>option(input,v,v));else places.forEach(p=>option(input,p.id,p.nama));
+     else if(column.options==='references')Object.keys(references).filter(v=>!(headcountDriven&&name==='tujuan'&&!row.program_choice&&v.startsWith('Program #'))||v===plain(row[name])).forEach(v=>option(input,v,v));else places.forEach(p=>option(input,p.id,p.nama));
      if(!column.strictValues&&(name!=='gred'||gradeMatches(plain(row[name]),row))&&plain(row[name])&&!Array.from(input.options).some(o=>o.value===plain(row[name])))option(input,row[name],plain(row[name]));
      input.value=plain(row[name]);
     }
@@ -147,18 +148,19 @@
  }
  function add(){const r={key:++next,compatible:true,editable:true};fieldNames.forEach(key=>r[key]=key==='tempat_bertugas_id'&&places.length===1?places[0].id:null);if(scopedProgram)applyProgram(r,scopedProgram);rows.push(r);return r;}
  form.querySelector('[data-grid-add]')?.addEventListener('click',async()=>{
+  if(fixedCount)return;
   const count=Number(form.querySelector('[data-grid-add-count]').value);
   if(!Number.isSafeInteger(count)||count<1){error.hidden=false;error.textContent='Masukkan bilangan baris bulat positif.';return;}
   for(let i=0;i<count;i++){add();if(i&&i%100===0)await new Promise(requestAnimationFrame);}
   render();dirty();body.lastElementChild?.querySelector('[data-field]')?.focus();
  });
  form.querySelector('[data-grid-copy]')?.addEventListener('click',()=>{
-  const selected=rows.filter(r=>r.selected&&!r.deleted&&r.editable);
+  const selected=rows.filter(r=>r.selected&&!r.deleted&&r.editable&&!lockedRow(r));
   for(const r of selected){const copy=add();fieldNames.forEach(f=>copy[f]=r[f]);r.selected=false;}
   if(selected.length){render();dirty();}
  });
  form.querySelector('[data-grid-remove]')?.addEventListener('click',()=>{
-  for(let i=rows.length-1;i>=0;i--){const r=rows[i];if(!r.selected||!r.editable||r.deleted)continue;r.selected=false;if(r.butiran_id)r.deleted=true;else rows.splice(i,1);}
+  for(let i=rows.length-1;i>=0;i--){const r=rows[i];if(!r.selected||!r.editable||r.deleted||lockedRow(r))continue;r.selected=false;if(r.butiran_id)r.deleted=true;else rows.splice(i,1);}
   render();dirty();
  });
  form.querySelector('[data-grid-undo]')?.addEventListener('click',()=>{rows.forEach(r=>r.deleted=false);render();dirty();});
@@ -169,6 +171,7 @@
   const input=event.target.closest('[data-field]'),text=event.clipboardData?.getData('text/plain');
   if(!input||!text||!/[\t\n]/.test(text)||!editable)return;
   const data=tsv(text),start=fieldNames.indexOf(input.dataset.field),visible=rows.filter(r=>!r.deleted),first=visible.findIndex(r=>r.key===Number(input.closest('tr').dataset.key));
+  if(fixedCount&&first+data.length>visible.length){event.preventDefault();error.hidden=false;error.textContent='Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.';return;}
   if(data.some(line=>line.length+start>fieldNames.length)){error.hidden=false;error.textContent='Tampal hanya lajur input: '+inputColumns.map(c=>c.label).join(', ')+'.';event.preventDefault();return;}
   event.preventDefault();
   if(data.some(line=>line.some((value,j)=>{const c=inputColumns[start+j];return c.strictValues&&value!==''&&!(c.values||Object.keys(references)).includes(value);}))) {error.hidden=false;error.textContent='Pilih Jawatan yang terpakai daripada senarai.';return;}
