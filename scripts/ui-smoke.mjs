@@ -1383,4 +1383,28 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  const entry=page.getByRole('link',{name:'Tambah Aktiviti',exact:true});if(!/\/program\/tambah\?jenis=Umum$/.test(await entry.getAttribute('href')||''))throw Error('Travel programme entry link');
 }
 
+{
+ const url = 'http://127.0.0.1:4173/payroll-permanent.html';
+ const endpoint = '**/gaji-emolumen/draf';
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto(url);
+ await page.locator('[data-editor-lock]').waitFor({state:'hidden'});
+ const rows = page.locator('[data-summary-rows] [data-payroll-summary]');
+ const names = await rows.locator('[data-summary-name]').allTextContents();
+ if (JSON.stringify(names) !== JSON.stringify(['Sekolah B','Sekolah A'])) throw Error('Permanent payroll order did not reopen');
+ await page.screenshot({path:'storage/app/ui-qa/payroll-permanent-desktop.png',fullPage:true});
+ let payload;
+ await page.route(endpoint, async route => {
+  payload = route.request().postDataJSON();
+  await route.fulfill({status:409,contentType:'application/json',body:'{}'});
+ });
+ await rows.first().locator('[data-exclude-workplace]').click();
+ await page.locator('[data-save-status]').filter({hasText:'Draf telah berubah'}).waitFor();
+ if (payload.revision !== 1 || payload.snapshot.included.length !== 1) throw Error('Permanent payroll autosave lost scope or revision');
+ if (await rows.count() !== 1) throw Error('Permanent payroll conflict discarded edits');
+ await page.setViewportSize({width:390,height:900});
+ if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Permanent payroll mobile overflow');
+ await page.screenshot({path:'storage/app/ui-qa/payroll-permanent-conflict-mobile.png',fullPage:true});
+ await page.unroute(endpoint);
+}
 await browser.close();

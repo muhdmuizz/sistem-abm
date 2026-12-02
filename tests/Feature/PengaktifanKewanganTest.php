@@ -181,6 +181,24 @@ SQL);
         $this->putJson($url, ['revision' => 1, 'snapshot' => ['included' => ['office'], 'workplaces' => []]])->assertForbidden();
         $service = app(\App\Services\DrafGajiEmolumen::class);
         $this->assertSame($snapshot, $service->bukaRumusan($bid->id)['draft']);
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $environment = app()->environment();
+            app()->instance('env', 'local');
+            try {
+                $page = $this->get(route('gaji.permanent', $bid->id))->assertOk();
+                $directory = storage_path('app/ui-qa');
+                if (! is_dir($directory)) {
+                    mkdir($directory, 0775, true);
+                }
+                file_put_contents($directory.'/payroll-permanent.html',
+                    str_replace('http://localhost', 'http://127.0.0.1:4173', $page->getContent()));
+                foreach (['abm.js', 'abm.css', 'abm-money.js', 'anggaran-grid.css', 'gaji-calculation.js', 'gaji-preview.js'] as $asset) {
+                    copy(public_path($asset), $directory.'/'.$asset);
+                }
+            } finally {
+                app()->instance('env', $environment);
+            }
+        }
         $this->assertStringNotContainsString('AKAUNTAN', DB::table('draf_gaji_emolumen')->value('payload'));
 
         $this->putJson($url, ['revision' => 1, 'snapshot' => [
