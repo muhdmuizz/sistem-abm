@@ -760,3 +760,8 @@ Owner reported successful local verification of Section E saved totals and compl
 ## Step 6 regression correction — 29 November 2026
 
 [CI 46147154802](https://github.com/muhdmuizz/sistem-abm/actions/runs/46147154802) at `682e720503bddcab253974d20d288d954284e275`: isolated PostgreSQL suite 589 passed / 2 failed (7,563 assertions); build and Chromium skipped. Two legacy expectations conflicted with approved Batch 052 rules: OS27000 now displays Tujuan, and OS14000 must reject manually added programme-linked headcount rows. Correct regression expectations while retaining standalone entry, scope checks and atomic rejection assertions. No application code, database schema, financial rule or reference change. Rerun pending.
+
+
+## Step 6 browser correction — 2 December 2026
+
+[CI 46169536705](https://github.com/muhdmuizz/sistem-abm/actions/runs/46169536705) at `14ee580`: 591 PostgreSQL tests passed (7,572 assertions) and the production build passed. Chromium found that the shared Jawatan filter hid all Uniform options because Uniform has no Gred column. Apply that filter only to rows with an inherited programme grade. Update the office-supplies browser assertion to expect the approved Operasi Pejabat purpose in the request. Full rerun pending.
