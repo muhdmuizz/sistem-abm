@@ -38,40 +38,8 @@
     const positions = new Set([...preview.querySelectorAll('#jik-jawatan-options option')].map(option => option.value));
     const rates = JSON.parse(preview.dataset.salaryRates);
     // PP 9/1991 (Utama) and SPP 10/2008 (Khas), matched to the MOF grade codes.
-    const itjuRates = new Map([
-        ['VU5', '2500.00'], ['VU6', '1500.00'], ['VU7', '1000.00'],
-        ['VK5', '2500.00'], ['VK6', '1500.00'], ['VK7', '1000.00'],
-    ]);
-
-    const itkItkaRates = new Map();
-    const housingRates = new Map();
-    const livingRates = new Map();
-    for (const [allowance, grade, location, , rate] of JSON.parse(preview.dataset.allowanceRates)) {
-        if (allowance === 'Imbuhan Tetap Keraian' || allowance === 'Imbuhan Tetap Khidmat Awam') {
-            itkItkaRates.set(grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Imbuhan Tetap Perumahan') {
-            housingRates.set('ITP:' + grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Bayaran Imbuhan Perumahan Wilayah') {
-            housingRates.set(location + ':' + grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Bayaran Imbuhan Sara Hidup') {
-            livingRates.set(location + ':' + grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Bayaran Imbuhan Wilayah') {
-            livingRates.set('BIW:' + grade, rate.replaceAll(',', ''));
-        }
-    }
-
     const district = preview.dataset.workplaceDistrict.trim();
-    const otherDistricts = ['Besut', 'Hulu Terengganu', 'Kuala Nerus', 'Marang', 'Setiu'];
-    const bipwLocality = ['Kuala Terengganu', 'Dungun'].includes(district) ? district
-        : ['Kemaman', ...otherDistricts].includes(district) ? 'Kawasan lain' : '';
-    const bishLocality = ['Kuala Terengganu', 'Dungun', 'Kemaman'].includes(district) ? district
-        : otherDistricts.includes(district) ? 'Kawasan lain' : '';
-
-    function allowanceGrade(code) {
-        const executiveGrade = /^(?:VU|VK)(\d+)$/.exec(code);
-        if (executiveGrade) return { '5': 'A', '6': 'B', '7': 'C' }[executiveGrade[1]];
-        return /^[A-Z]*(\d+)$/.exec(code)?.[1];
-    }
+    const lookupAllowance = AbmPayroll.allowanceLookup(JSON.parse(preview.dataset.allowanceRates), district);
 
     function money(cents) {
         const digits = cents.toString().padStart(3, '0');
@@ -431,23 +399,19 @@
             for (const [key, value] of Object.entries(values)) cells[key].textContent = value ?? '—';
         }
         function recalculateAllowances() {
-            const eligibleForItju = /^(?:VU|VK)\d+$/.test(grade.value);
+            const { itjuEligible: eligibleForItju, itju, itkItka, housing, living } = lookupAllowance(
+                grade.value, housingAllowance.value, livingAllowance.value,
+            );
             itjuMonthly.disabled = !eligibleForItju;
             itjuMonthly.placeholder = '—';
-            itjuMonthly.value = itjuRates.get(grade.value) ?? '';
+            itjuMonthly.value = itju;
             itjuMonthly.title = eligibleForItju
                 ? (itjuMonthly.value ? 'Kadar ITJU mengikut gred.' : 'Kadar ITJU belum tersedia untuk gred ini.')
                 : 'ITJU hanya untuk Gred VU atau VK.';
 
-            const referenceGrade = allowanceGrade(grade.value);
-            // Grade 11 ITK requires university lecturer status and qualifying service.
-            itkItkaMonthly.value = referenceGrade === '11' ? '' : (itkItkaRates.get(referenceGrade) ?? '');
-            const housingLocality = housingAllowance.value === 'BIPW' ? bipwLocality : housingAllowance.value;
-            housingMonthly.value = housingRates.get(housingLocality + ':' + referenceGrade) ?? '';
-            const livingLocality = livingAllowance.value === 'BISH' ? bishLocality : livingAllowance.value;
-            livingMonthly.value = livingAllowance.value === 'legacy'
-                ? legacyLivingRate
-                : (livingRates.get(livingLocality + ':' + referenceGrade) ?? '');
+            itkItkaMonthly.value = itkItka;
+            housingMonthly.value = housing;
+            livingMonthly.value = livingAllowance.value === 'legacy' ? legacyLivingRate : living;
             const livingCents = parseMoney(livingMonthly.value.trim());
             livingRate.textContent = livingCents === null ? '—' : money(livingCents);
             const housingCents = parseMoney(housingMonthly.value);

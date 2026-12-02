@@ -49,3 +49,30 @@ for (const [vacant, months] of [[false, 12n], [true, 3n]]) {
     assert.equal(annualise(null, vacant), null);
 }
 console.log('OS12000 and OS13000 annualisation checks passed.');
+
+const { allowanceLookup } = globalThis.AbmPayroll;
+const referenceRows = [
+    ['Imbuhan Tetap Keraian', 'A', '', '', '4,000.00'],
+    ['Imbuhan Tetap Keraian', '11', '', '', '500.00'],
+    ['Imbuhan Tetap Khidmat Awam', '9', '', '', '300.00'],
+    ['Imbuhan Tetap Perumahan', '9', '', '', '300.00'],
+    ['Bayaran Imbuhan Perumahan Wilayah', '9', 'Dungun', '', '700.00'],
+    ['Bayaran Imbuhan Perumahan Wilayah', '9', 'Kawasan lain', '', '600.00'],
+    ['Bayaran Imbuhan Sara Hidup', '9', 'Kemaman', '', '300.00'],
+    ['Bayaran Imbuhan Sara Hidup', '9', 'Kawasan lain', '', '250.00'],
+    ['Bayaran Imbuhan Wilayah', '9', '', '', '500.00'],
+];
+const kemaman = allowanceLookup(referenceRows, 'Kemaman');
+assert.deepEqual(kemaman('N9', 'BIPW', 'BISH'), {
+    itjuEligible: false, itju: '', itkItka: '300.00', housing: '600.00', living: '300.00',
+});
+assert.equal(kemaman('VK5', '', '').itju, '2500.00');
+assert.equal(kemaman('VU5', '', '').itkItka, '4000.00');
+assert.equal(kemaman('N11', '', '').itkItka, '');
+assert.equal(kemaman('N9', 'ITP', 'BIW').living, '500.00');
+assert.equal(kemaman('N9', 'ITP', 'BIW').housing, '300.00');
+assert.equal(allowanceLookup(referenceRows, ' Dungun ')('N9', 'BIPW', '').housing, '700.00');
+assert.equal(allowanceLookup(referenceRows, 'Besut')('N9', '', 'BISH').living, '250.00');
+assert.equal(allowanceLookup(referenceRows, '')('N9', 'BIPW', 'BISH').housing, '');
+assert.equal(allowanceLookup(referenceRows, '')('N9', 'BIPW', 'BISH').living, '');
+console.log('Allowance grade and locality checks passed.');

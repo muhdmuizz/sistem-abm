@@ -45,5 +45,56 @@
         return { annual, otherYearly, total };
     }
 
-    globalThis.AbmPayroll = Object.freeze({ os11000, os12000, annualise, parseMoney });
+    function allowanceGrade(code) {
+        const executiveGrade = /^(?:VU|VK)(\d+)$/.exec(code);
+        if (executiveGrade) return { '5': 'A', '6': 'B', '7': 'C' }[executiveGrade[1]];
+        return /^[A-Z]*(\d+)$/.exec(code)?.[1];
+    }
+
+    function allowanceLookup(referenceRows, workplaceDistrict) {
+        const itjuRates = new Map([
+            ['VU5', '2500.00'], ['VU6', '1500.00'], ['VU7', '1000.00'],
+            ['VK5', '2500.00'], ['VK6', '1500.00'], ['VK7', '1000.00'],
+        ]);
+
+        const itkItkaRates = new Map();
+        const housingRates = new Map();
+        const livingRates = new Map();
+        for (const [allowance, grade, location, , rate] of referenceRows) {
+            if (allowance === 'Imbuhan Tetap Keraian' || allowance === 'Imbuhan Tetap Khidmat Awam') {
+                itkItkaRates.set(grade, rate.replaceAll(',', ''));
+            } else if (allowance === 'Imbuhan Tetap Perumahan') {
+                housingRates.set('ITP:' + grade, rate.replaceAll(',', ''));
+            } else if (allowance === 'Bayaran Imbuhan Perumahan Wilayah') {
+                housingRates.set(location + ':' + grade, rate.replaceAll(',', ''));
+            } else if (allowance === 'Bayaran Imbuhan Sara Hidup') {
+                livingRates.set(location + ':' + grade, rate.replaceAll(',', ''));
+            } else if (allowance === 'Bayaran Imbuhan Wilayah') {
+                livingRates.set('BIW:' + grade, rate.replaceAll(',', ''));
+            }
+        }
+
+        const district = workplaceDistrict.trim();
+        const otherDistricts = ['Besut', 'Hulu Terengganu', 'Kuala Nerus', 'Marang', 'Setiu'];
+        const bipwLocality = ['Kuala Terengganu', 'Dungun'].includes(district) ? district
+            : ['Kemaman', ...otherDistricts].includes(district) ? 'Kawasan lain' : '';
+        const bishLocality = ['Kuala Terengganu', 'Dungun', 'Kemaman'].includes(district) ? district
+            : otherDistricts.includes(district) ? 'Kawasan lain' : '';
+
+        return (grade, housing, living) => {
+            const referenceGrade = allowanceGrade(grade);
+            const housingLocality = housing === 'BIPW' ? bipwLocality : housing;
+            const livingLocality = living === 'BISH' ? bishLocality : living;
+            return {
+                itjuEligible: /^(?:VU|VK)\d+$/.test(grade),
+                itju: itjuRates.get(grade) ?? '',
+                // Grade 11 ITK requires qualifying university lecturer service.
+                itkItka: referenceGrade === '11' ? '' : itkItkaRates.get(referenceGrade) ?? '',
+                housing: housingRates.get(housingLocality + ':' + referenceGrade) ?? '',
+                living: livingRates.get(livingLocality + ':' + referenceGrade) ?? '',
+            };
+        };
+    }
+
+    globalThis.AbmPayroll = Object.freeze({ os11000, os12000, annualise, parseMoney, allowanceLookup });
 })();

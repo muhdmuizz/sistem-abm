@@ -11,3 +11,7 @@ Permanent scoped drafts, OS12000–OS13000 verification and production integrati
 ## OS12000 and OS13000 annualisation
 
 Preview now uses the tested exact-cent annualisation for fixed allowances, Elaun-elaun Lain and monthly Sumbangan Berkanun. Node checks passed for 12-month Isi and three-month Kosong rows, zero versus blank amounts, invalid allowances and totals with other allowances only. Eligibility, locality and reference lookups remain outside this check. Permanent scoped drafts, browser and CI verification pending.
+
+## Allowance lookup regression checks
+
+The preview uses the tested grade and district lookup with the existing reference rows. Covered VU/VK ITJU, ITK/ITKA, the grade 11 exception, ITP and BIW versus district-dependent BIPW and BISH, and missing district. Tests use representative fixtures. Full reference and browser verification and permanent drafts remain pending.
