@@ -783,3 +783,7 @@ Owner reported successful local verification of Section E saved totals and compl
 ## Batch 052 Windows synchronisation — 2 December 2026
 
 The owner reported `[DONE] Batch 052 (74f1c82) synced and migrations checked.` This confirms Windows synchronisation and the four targeted migration checks. The final browser recheck of Section E after synchronisation remains unconfirmed. The earlier local Step 5 acceptance still stands.
+
+## Batch 053 — Gaji & Emolumen (in progress)
+
+[Batch 053](batch-053-gaji-emolumen.md) starts with executable OS11000 calculation checks in the existing preview. Permanent scoped drafts and OS12000–OS13000 verification are pending.

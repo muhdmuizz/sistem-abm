@@ -4,6 +4,7 @@
 @section('content')
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
+<script src="{{ asset('gaji-calculation.js') }}" defer></script>
 <script src="{{ asset('gaji-preview.js') }}" defer></script>
 
 <div class="page-heading">

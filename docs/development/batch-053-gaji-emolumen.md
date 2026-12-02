@@ -1,0 +1,9 @@
+# Batch 053 — Gaji & Emolumen
+
+Baseline `afae32a07159aa66bf3f62812d5dcdb626660f8d`. Scope authorised after Batch 052 local sync. [Merged preview #118](https://github.com/muhdmuizz/sistem-abm/pull/118), its development notes and existing personnel and allowance references remain the basis for the JIK, Terperinci and Rumusan workflow.
+
+## First implementation — OS11000
+
+The existing preview calls a testable exact-cent calculator. Cover the four approved TPG month splits, missing inputs, three months of Gaji Median for Kosong and the existing VU7 KGT cases. Verified with Node v24.22.3 using `node scripts/gaji-calculation.test.mjs` and preview JavaScript syntax check. Full CI and local browser verification pending.
+
+Permanent scoped drafts, OS12000–OS13000 verification and production integration remain pending. The existing per-account preview snapshot stays isolated. No migration in this first change.
