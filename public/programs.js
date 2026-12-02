@@ -30,34 +30,37 @@
     };
     form.addEventListener('change', showObjectiveDescriptions);
     showObjectiveDescriptions();
-    const mode = form.querySelector('#program-kaedah');
-    const packageFields = form.querySelector('[data-program-package]');
-    let previousMode = mode.value;
-    function packageState() {
-        packageFields.hidden = mode.value !== 'Pakej';
-        packageFields.disabled = mode.value !== 'Pakej';
-    }
-    mode.addEventListener('change', () => {
-        const checked = [...packageFields.querySelectorAll('input:checked')];
-        if (mode.value !== 'Pakej' && checked.length) {
-            if (!window.confirm('Komponen Pakej akan dikosongkan dalam draf apabila disimpan. Teruskan?')) {
-                mode.value = previousMode; return;
-            }
-            checked.forEach(input => { input.checked = false; });
-        }
-        previousMode = mode.value; packageState();
-    });
-    packageState();
-    form.querySelectorAll('[data-program-search]').forEach(input => {
-        input.addEventListener('input', event => {
-            event.stopPropagation();
-            const select = document.getElementById(input.dataset.programSearch);
-            const query = input.value.toLocaleLowerCase();
-            for (const option of select.options) {
-                option.hidden = !!option.value && !option.selected && !option.text.toLocaleLowerCase().includes(query);
-            }
+    function syncOsDetails() {
+        form.querySelectorAll('[data-os-component]').forEach(input => {
+            const row = form.querySelector('[data-os-details="'+input.dataset.osComponent+'"]');
+            row.hidden = !input.checked;
+            row.querySelector('fieldset').disabled = !input.checked;
         });
-    });
+        const output = form.querySelector('[data-derived-mode]');
+        if (output) output.textContent = form.querySelector('[data-os-component="pakej"]')?.checked ? 'Pakej' : 'Bukan Pakej';
+    }
+    form.querySelectorAll('[data-os-component]').forEach(input => input.addEventListener('change', () => {
+        const row = form.querySelector('[data-os-details="'+input.dataset.osComponent+'"]');
+        if (!input.checked) row.querySelectorAll('input:checked').forEach(child => child.checked = false);
+        syncOsDetails();
+    }));
+    syncOsDetails();
+    const jenis = form.querySelector('#program-jenis');
+    function syncTravel() {
+        form.querySelectorAll('[data-travel-kind]').forEach(input => {
+            input.checked = !!jenis?.value && input.dataset.travelKind === jenis.value;
+            input.disabled = true;
+            const row = input.closest('tr');
+            row.classList.toggle('travel-unavailable', !input.checked);
+            const action = row.lastElementChild?.querySelector('a');
+            if (action) action.hidden = !input.checked;
+        });
+    }
+    jenis?.addEventListener('change', syncTravel);
+    syncTravel();
+    const place = form.querySelector('#program-place');
+    const placeInput = form.querySelector('#program-place-search');
+    place?.addEventListener('change', dirty);
     let nextRow = 1000000;
     function classify(row) {
         const category = row.querySelector('[data-person-category]').value;
@@ -69,8 +72,9 @@
         classification.closest('label').hidden = other;
         note.disabled = !other; note.required = other;
         row.querySelector('[data-note-label]').hidden = !other;
-        const min = ['Pegawai', 'Guru'].includes(category) ? 9 : 1;
-        const max = category === 'AKP' ? 8 : category.startsWith('Murid') ? 6 : null;
+        const gradeCategory = category.split(' — ').pop();
+        const min = ['Pegawai', 'Guru'].includes(gradeCategory) ? 9 : 1;
+        const max = gradeCategory === 'AKP' ? 8 : category.startsWith('Murid') ? 6 : null;
         classification.min = String(min);
         if (max) classification.max = String(max); else classification.removeAttribute('max');
         row.querySelector('[data-class-label]').textContent = category === 'Murid Rendah' ? 'Tahun' : category === 'Murid Menengah' ? 'Tingkatan' : 'Gred';
@@ -115,7 +119,7 @@
         });
     });
     form.addEventListener('input', () => { if(status) status.textContent = 'Perubahan belum disimpan.'; });
-    form.addEventListener('submit', () => { if(status) status.textContent = 'Menyimpan draf…'; });
+    form.addEventListener('submit', event => { if (status && !event.defaultPrevented) status.textContent = 'Menyimpan draf…'; });
     const errors = document.querySelector('[data-program-errors]');
     if (errors) {
         if (status) dirty();
@@ -130,8 +134,10 @@
             const message = document.createElement('span');
             message.className = 'program-field-error'; message.id = `program-error-${number++}`;
             message.textContent = values.join(' ');
-            target.setAttribute('aria-invalid', 'true'); target.setAttribute('aria-describedby', message.id);
-            target.closest('label')?.append(message);
+            const control = target === place && placeInput ? placeInput : target;
+            control.setAttribute('aria-invalid', 'true'); control.setAttribute('aria-describedby', message.id);
+            if (control === placeInput) placeInput.after(message);
+            else control.closest('label')?.append(message);
         }
         errors.focus();
     }

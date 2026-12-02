@@ -187,14 +187,16 @@ class OvertimeSpreadsheetTest extends TestCase
         }
         $this->os->pemetaan()->delete();$this->assertNull($c->untuk($this->os,$bid));
     }
-    public function test_registered_programme_choice_is_scoped_and_workplace_checked(): void
+    public function test_registered_programme_choice_is_scoped_and_manual_headcount_addition_rejected(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$otherPlace=\App\Models\TempatBertugas::create(['ptj_id'=>$this->owner->id,'nama'=>'Sektor Lain','jenis'=>'sektor']);
         $teras=\App\Models\TerasStrategik::forceCreate(['nombor'=>1,'tajuk'=>'Teras']);$strategi=\App\Models\StrategiRpm::forceCreate(['teras_strategik_id'=>$teras->id,'nombor'=>1,'tajuk'=>'Strategi']);$prakarsa=\App\Models\PrakarsaRpm::forceCreate(['strategi_id'=>$strategi->id,'nombor'=>1,'tajuk'=>'Prakarsa']);
         $p=\App\Models\ProgramAktiviti::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$this->owner->id,'tempat_bertugas_id'=>$place->id,'kitaran_id'=>$this->cycle->id,'tahun_kitaran'=>2028,'teras_strategik_id'=>$teras->id,'strategi_id'=>$strategi->id,'prakarsa_id'=>$prakarsa->id,'created_by'=>$this->operator->id,'nama'=>'Mesyuarat Pengurusan','semakan'=>0]);
         $d=app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($this->os,$bid);$key='Program #'.$p->id.' — '.$p->nama;$this->assertArrayHasKey($key,$d->references());$url=$this->gridUrl($bid,$estimate);
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($otherPlace,['tujuan'=>$key])]))->assertUnprocessable();
-        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tujuan'=>$key])]))->assertOk();
+        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tujuan'=>$key])]))->assertUnprocessable();
+        $this->assertDatabaseCount('butiran_anggaran',0);
+        $this->assertDatabaseCount('rekod_audit',0);
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::Superadmin);
         $adminDefinition=app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($this->os,$bid);$this->assertArrayHasKey($key,$adminDefinition->references());
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PenyediaBidaan);$this->workspaceRole(Peranan::PenyediaAnggaran);

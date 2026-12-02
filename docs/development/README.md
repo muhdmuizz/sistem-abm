@@ -735,3 +735,41 @@ Owner approved Nama Syarikat for OS24000 Sewaan Mesin Fotostat dan Riso and link
 - [PR #119](https://github.com/muhdmuizz/sistem-abm/pull/119) remains draft for Batch 052; workplace picker refinements and OS checklist scope are recorded in the branch's batch MD. Actual programme-linked generation is pending; owner direction is a single workflow with automatic reliable prepopulation, OS14000 restricted to Urus Setia (AKP). Remaining OS mappings and UI details need resolution.
 - [PR #53](https://github.com/muhdmuizz/sistem-abm/pull/53) remains open: its two proposed helper/test files are absent from dev. The approved 30-column contract is documented in AD-008, but reconcile the proposed reusable code when implementing Excel; do not merge obsolete assumptions or discard the work prematurely.
 - Existing six-step plan and ADs remain authoritative. Pending: complete programme integration, permanent payroll persistence, broader OS completeness and official financial outputs, submission/review/finalisation, reporting/Excel, all-OS end-to-end validation and operational readiness. Owner's four-sheet workbook direction is recorded in AD-010. Backup and restore verification follow AD-012; actual Windows backup and isolated restore are not yet confirmed.
+
+## Batch 052 programme scope — 26 November 2026
+
+[PR #119](https://github.com/muhdmuizz/sistem-abm/pull/119) contains programme workplace-picker refinements. The owner selected seven OS groups for programme linkage; see [Batch 052](batch-052-program-aktiviti-integration.md). Checklist persistence, inherited fields and calculations are pending.
+
+## Batch 052 — 28 November 2026 (draft PR #119)
+
+Owner authorised checklist and existing editor linkage only. See [Batch 052](batch-052-program-aktiviti-integration.md). Additive migration for selections and stable draft programme ID; automatic generation, programme inheritance, calculations and completeness deferred. CI and local acceptance pending. Owner confirmed database dump/list and complete Git bundle; encrypted backup and isolated restore remain unverified.
+
+Batch 052 refinement (28 November): owner approved deriving Kaedah Pelaksanaan from Section E and moving the Pakej and Iktisas detail selections there. See AD-007 and Batch 052. Additive service-choice migration; draft, not merged, verification/local acceptance pending.
+
+Batch 052 Steps 3–4 draft: owner approved inheritance and generation rules recorded in the batch MD. Additive generated-slot migration and existing audited source/activation integration; CI, performance and local acceptance pending. Step 5 authoritative completeness and totals remain deferred.
+
+## Batch 052 Step 5 — programme totals and completeness (28 November 2026)
+
+Draft implementation extends Batch 051's saved-source completeness to eligible programme OS using existing adapter validation and exact preview calculations. Programme summary evaluates scoped linked records, current inherited fields/grades, required headcount slots, selected grouped components and metadata completeness. Incomplete sources do not contribute amounts; grouped sources retain their all-components-complete subtotal rule. Section E displays per-OS status and saved complete amounts, and a final Jumlah. OS25000 historical associations are excluded from programme totals as owner directed. No duplicate financial storage, new rate/rounding policy, migration or submission transition. Verification and local acceptance pending; Step 6 end-to-end validation remains outstanding.
+
+## Local Step 5 acceptance — 28 November 2026
+
+Owner reported successful local verification of Section E saved totals and completeness. This confirms the requested local check only; full PostgreSQL/browser and end-to-end coverage remains pending. Reconciliation with dev preserves the merged Fotostat correction and existing MDs.
+
+
+## Step 6 regression correction — 29 November 2026
+
+[CI 46147154802](https://github.com/muhdmuizz/sistem-abm/actions/runs/46147154802) at `682e720503bddcab253974d20d288d954284e275`: isolated PostgreSQL suite 589 passed / 2 failed (7,563 assertions); build and Chromium skipped. Two legacy expectations conflicted with approved Batch 052 rules: OS27000 now displays Tujuan, and OS14000 must reject manually added programme-linked headcount rows. Correct regression expectations while retaining standalone entry, scope checks and atomic rejection assertions. No application code, database schema, financial rule or reference change. Rerun pending.
+
+
+## Step 6 browser correction — 2 December 2026
+
+[CI 46169536705](https://github.com/muhdmuizz/sistem-abm/actions/runs/46169536705) at `14ee580`: 591 PostgreSQL tests passed (7,572 assertions) and the production build passed. Chromium found that the shared Jawatan filter hid all Uniform options because Uniform has no Gred column. Apply that filter only to rows with an inherited programme grade. Update the office-supplies browser assertion to expect the approved Operasi Pejabat purpose in the request. Full rerun pending.
+
+
+[CI 46840034946](https://github.com/muhdmuizz/sistem-abm/actions/runs/46840034946) at `63e857b` passed 591 PostgreSQL tests (7,572 assertions), the build and the Uniform browser check. Chromium then reached a second legacy OS27000 assertion that prohibited the approved Tujuan field. Replace that requirement with a positive Operasi Pejabat default check and retain the assertions for the other inactive fields. Full rerun pending.
+
+
+## Step 6 verification — 2 December 2026
+
+[CI 46841139817](https://github.com/muhdmuizz/sistem-abm/actions/runs/46841139817) passed at application head `011306d07672fe6213e6c8c3c0d390ae0d55f398`: 591 tests / 7,572 assertions on PHP 8.4.28 and isolated PostgreSQL 18.7, production build and Chromium browser checks. Owner confirmed local Step 5 earlier. Merge checkpoint and final Windows synchronisation pending.

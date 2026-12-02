@@ -139,3 +139,23 @@ Implementation/verification is recorded in the Batch 038 checkpoint below; local
 ## Batch 038 implementation checkpoint — 16 November 2026
 
 [PR #87](https://github.com/muhdmuizz/sistem-abm/pull/87) merged at `9f294dc9a33c6b6dbb544e0505fa7b0bfe83a42d`. The approved rental editor and dependency/linkage rules above are implemented and cloud-verified at `75809c99be402bf0d0805837286557e2519d247a`: [CI 43817060723](https://github.com/muhdmuizz/sistem-abm/actions/runs/43817060723), 521 tests / 5,233 assertions, build/exact-money/Chromium passed. See [Batch 038](../development/batch-038-fotostat-meter-linkage.md) for guard coverage and reviewed/uninspected states. One additive linkage migration and local acceptance remain pending. Programme association/inheritance and official financial outputs/totals/completeness/submission remain deferred; direct entry remains available. No reference/rate/catalogue/mapping/export-schema changes. AD-008 remains Draft; this does not mark the broader AD implemented.
+
+## Owner-approved Section E consolidation — 28 November 2026
+
+Section C retains Peringkat and Tarikh Mula/Tamat only. Section E is the single expenditure selection point: selecting OS29000 Pakej derives Kaedah Pelaksanaan = Pakej; otherwise Bukan Pakej. Retain the derived attribute for programme reporting. Select the four existing Pakej components here (at least one when Pakej is selected), not in Section C. Selecting OS29000 Iktisas (Umum) reveals the existing service categories and options from its reference. Both may be selected; no new exclusivity, rates, formulas or direct-entry restriction. These are programme-level selection metadata; automatic generation/inheritance remain later Batch 052 scope.
+
+## Jemputan / Urus Setia distinction — 28 November 2026
+
+The existing combined Section D group now offers Jemputan — Pegawai, Jemputan — AKP, Urus Setia — Pegawai and Urus Setia — AKP. Pegawai retain grades 9 and above; AKP retain grades 1–8. OS14000 generates only Urus Setia — AKP; OS21000 includes all four and eligible Peserta. Meals continue to count all participants. Existing ambiguous historical Pegawai/AKP categories are retained in storage, not guessed; choose the specific role on editing before relying on overtime generation. Additive constraint migration; local and automated verification pending.
+
+## Pakej entry action — 28 November 2026
+
+Owner directed OS29000 Pakej's Tambah Aktiviti action to open the existing Tambah Program/ Aktiviti wizard. Preselect eligible Pakej in Section E when arriving through this action; existing programme and component editing and Iktisas Umum entry are unchanged. This is the navigation action only, not an additional restriction on existing direct records or a new financial rule. Browser regression adjusted; automated and local verification pending. No migration.
+
+## Programme-only travel entry — 28 November 2026
+
+New OS21000 Perjalanan Sara Hidup Umum, Sukan and Kokurikulum rows must be generated through Program/ Aktiviti. The direct editor replaces row creation with Tambah Aktiviti opening the existing programme form with matching Jenis preselected. Block direct new travel source creation and copying, including paste expansion. Preserve existing records and authorised edits; Tuntutan Perbelanjaan Pertukaran and other OS are unchanged. This supersedes earlier standalone-entry allowance for the three named travel variants only. No migration. Updated legacy travel fixture and browser regression; verification pending.
+
+## OS25000 exclusion — owner decision, 28 November 2026
+
+Remove OS25000 Bahan-bahan Makanan dan Minuman from Program/ Aktiviti selection, new association and generation. Eight existing eligible variants remain. Standalone OS25000 retains its approved inactive Tujuan field, catalogue, rates and formulas. Historical programme-linked OS25000 records are preserved for authorised direct editing, not regenerated or copied into new associations. No migration or deletion; verification pending.

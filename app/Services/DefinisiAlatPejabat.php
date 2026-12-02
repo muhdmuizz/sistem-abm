@@ -24,6 +24,7 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
     {
         return [
             ['key'=>'tempat_bertugas_id','context'=>true,'label'=>'Tempat Bertugas','type'=>'select','options'=>'places','width'=>230],
+            ['key'=>'tujuan','context'=>true,'label'=>'Tujuan','type'=>'select','options'=>'programmePurpose','width'=>330],
             ['key'=>'kategori1','label'=>'Kategori1 — Kategori','type'=>'select','options'=>'references','width'=>270],
             ['key'=>'kategori2','label'=>'Kategori2 — Bekalan','type'=>'select','dependsOn'=>'kategori1','width'=>350],
             ['key'=>'bil_unit','label'=>'Bil. Unit','type'=>'decimal','width'=>150],
@@ -50,8 +51,9 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
     {
         $refs=$references ?? $this->references();
         $v=Validator::make(['rekod'=>$rows],[
-            'rekod'=>'present|array','rekod.*'=>'required|array:butiran_id,semakan_butiran,tempat_bertugas_id,'.implode(',',self::FIELDS),
+            'rekod'=>'present|array','rekod.*'=>'required|array:butiran_id,semakan_butiran,tempat_bertugas_id,tujuan,'.implode(',',self::FIELDS),
             'rekod.*.butiran_id'=>'sometimes|required|integer|min:1|distinct','rekod.*.semakan_butiran'=>'sometimes|required|integer|min:0','rekod.*.tempat_bertugas_id'=>'required|integer|min:1',
+            'rekod.*.tujuan'=>'nullable|string|max:1000',
             'rekod.*.kategori1'=>['nullable','string',Rule::in(array_keys($refs))],'rekod.*.kategori2'=>'nullable|string|max:255',
             'rekod.*.bil_unit'=>['nullable','string','max:128','regex:/^-?\d+(?:\.\d+)?$/D'],
         ]);

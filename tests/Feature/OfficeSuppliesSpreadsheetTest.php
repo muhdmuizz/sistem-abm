@@ -208,13 +208,13 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $this->assertSame('1.20',$refs['Alat Tulis Pejabat']['Klip Kertas Segitiga Saiz 31MM']['kadar']);$this->assertSame('36.00',$refs['Alat Tulis Pejabat']['Tali Pengikat Rafia Saiz 100 Meter']['kadar']);
     }
 
-    public function test_exact_formula_partial_drafts_and_no_invented_unit_or_programme_fields(): void
+    public function test_exact_formula_partial_drafts_and_approved_purpose_column(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$d=new \App\Services\DefinisiAlatPejabat;
         $this->assertSame('280',$d->preview($d->source($d->validate([$this->row($place)])[0])));
         $r=$this->row($place,['kategori1'=>'Alat Tulis Pejabat','kategori2'=>'Klip Kertas Segitiga Saiz 31MM','bil_unit'=>'3600.102875']);$this->assertSame('4320.12345',$d->preview($d->source($r)));
         $this->assertNull($d->preview($d->source($this->row($place,['bil_unit'=>null]))));$this->assertNull($d->preview($d->source($this->row($place,['kategori2'=>null]))));
-        $keys=array_column($d->columns(),'key');foreach(['unit','kategori3','tujuan','tarikh_mula','tarikh_tamat','kekerapan','bil_bulan'] as $key)$this->assertNotContains($key,$keys);
+        $keys=array_column($d->columns(),'key');$this->assertContains('tujuan',$keys);foreach(['unit','kategori3','tarikh_mula','tarikh_tamat','kekerapan','bil_bulan'] as $key)$this->assertNotContains($key,$keys);
     }
 
     public function test_http_save_reopen_edit_noop_partial_readonly_and_accounting_fixtures(): void

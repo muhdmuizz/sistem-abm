@@ -25,14 +25,15 @@ class DrafButiranAnggaran
      * Null source ID means a distinct new source; an edit must supply its existing ID.
      * Revisions are technical stale-write checks, never formal submission versions.
      */
-    public function simpan(int $estimateId, ?int $sourceId, array $input): ButiranAnggaran
+    public function simpan(int $estimateId, ?int $sourceId, array $input, ?string $generatedSlot = null, ?int $generatedGrade = null): ButiranAnggaran
     {
-        return DB::transaction(function () use ($estimateId, $sourceId, $input) {
+        return DB::transaction(function () use ($estimateId, $sourceId, $input, $generatedSlot, $generatedGrade) {
             [$actor, $bid, $estimate, $source] = $this->lockedContext($estimateId, $sourceId);
             $cycleId = $bid->kitaran_id;
 
             $data = Validator::make(['rekod' => $input], [
-                'rekod' => 'required|array:tempat_bertugas_id,data_sumber,semakan_bidaan,semakan_anggaran,semakan_butiran,reason',
+                'rekod' => 'required|array:tempat_bertugas_id,data_sumber,semakan_bidaan,semakan_anggaran,semakan_butiran,reason,program_aktiviti_id',
+                'rekod.program_aktiviti_id' => 'sometimes|required|integer|min:1',
                 'rekod.tempat_bertugas_id' => 'required|integer|min:1',
                 'rekod.data_sumber' => ['present', function ($attribute, $value, $fail) {
                     if (! $value instanceof stdClass) {
@@ -46,6 +47,18 @@ class DrafButiranAnggaran
             ])->validate()['rekod'];
 
             $workplaceId = (int) $data['tempat_bertugas_id'];
+            $programId = isset($data['program_aktiviti_id']) ? (int)$data['program_aktiviti_id'] : $source?->program_aktiviti_id;
+            if ($source) { abort_unless($source->program_aktiviti_id === $programId,409); }
+            if (!$source && $programId === null) {
+                $travelOs = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+                abort_if($travelOs->kod_objek === '21000' && in_array($travelOs->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true),422,'Tambah Aktiviti melalui Program/ Aktiviti.');
+            }
+            if ($programId !== null) {
+                $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
+                $os = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+                abort_if(!$source && $generatedSlot === null && in_array($os->kod_objek,['14000','21000'],true),422,'Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.');
+                abort_unless((PilihanOsProgram::supports($os) || ($source && $os->kod_objek === '25000')) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true) && $program->tempat_bertugas_id === $workplaceId,422);
+            }
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycleId,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
             // Do not allow a workplace-limited user to take another workplace's source.
@@ -60,7 +73,7 @@ class DrafButiranAnggaran
             app(PautanFotostat::class)->beforeSave($bid,$estimate,$source,$data['data_sumber'],$workplaceId,$data['reason'] ?? null);
             $encoded = $this->sourceJson($data['data_sumber']);
             $unchanged = $source !== null && $source->tempat_bertugas_id === $workplaceId &&
-                $this->sourceJson($source->data_sumber) === $encoded;
+                $this->sourceJson($source->data_sumber) === $encoded && ($generatedSlot === null || ($source->program_grade === $generatedGrade && $source->program_slot === $generatedSlot));
             if ($unchanged) {
                 app(PautanFotostat::class)->afterSave($source,$data['reason'] ?? null);
                 return $source;
@@ -69,14 +82,15 @@ class DrafButiranAnggaran
                 'Butiran berpengiraan memerlukan pengiraan semula yang diluluskan; rekod asal dikekalkan.');
             $before = $source ? $this->snapshot($source, $bid, $estimate) : ['exists' => false,
                 'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan];
-            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (&$source, $bid, $estimate, $workplaceId, $encoded, $before, $authority) {
+            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (&$source, $bid, $estimate, $workplaceId, $encoded, $before, $authority, $programId, $generatedSlot, $generatedGrade) {
                 $created = $source === null;
                 if ($created) {
                     $source = new ButiranAnggaran;
-                    $source->forceFill(['anggaran_id' => $estimate->id, 'ptj_id' => $bid->ptj_id, 'semakan' => 0]);
+                    $source->forceFill(['anggaran_id' => $estimate->id, 'ptj_id' => $bid->ptj_id, 'semakan' => 0, 'program_aktiviti_id' => $programId, 'program_slot' => $generatedSlot, 'program_grade' => $generatedGrade]);
                 }
                 $source->forceFill(['tempat_bertugas_id' => $workplaceId,
                     'data_sumber' => json_decode($encoded, false, 512, JSON_THROW_ON_ERROR)]);
+                if ($generatedSlot !== null) { $source->program_slot = $generatedSlot; $source->program_grade = $generatedGrade; }
                 $source->semakan++;
                 $source->save();
                 $estimate->semakan++;
@@ -117,7 +131,7 @@ class DrafButiranAnggaran
                         $fail('Rekod mesti senarai baris yang tersusun.');
                     }
                 }],
-                'kelompok.rekod.*' => 'required|array:butiran_id,tempat_bertugas_id,data_sumber,semakan_butiran',
+                'kelompok.rekod.*' => 'required|array:butiran_id,tempat_bertugas_id,data_sumber,semakan_butiran,program_aktiviti_id',
                 'kelompok.rekod.*.butiran_id' => 'sometimes|required|integer|min:1|distinct',
             ])->validate()['kelompok'];
 
@@ -168,6 +182,9 @@ class DrafButiranAnggaran
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
             $this->currentSource($bid, $estimate, $source, $data);
+            $copyOs = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
+            abort_if($source->program_aktiviti_id && $copyOs->kod_objek === '25000',422,'OS25000 tidak lagi tersedia melalui Program/ Aktiviti.');
+            abort_if(($copyOs->kod_objek === '21000' && in_array($copyOs->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true)) || ($source->program_aktiviti_id && in_array($copyOs->kod_objek,['14000','21000'],true)),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             abort_if($source->hasilPengiraan()->exists(), 409,
                 'Butiran berpengiraan memerlukan pengiraan semula yang diluluskan sebelum disalin.');
@@ -183,7 +200,7 @@ class DrafButiranAnggaran
             $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (&$copy, $source, $bid, $estimate, $workplaceId, $encoded, $before, $authority) {
                 $copy = new ButiranAnggaran;
                 $copy->forceFill(['anggaran_id' => $estimate->id, 'ptj_id' => $bid->ptj_id,
-                    'tempat_bertugas_id' => $workplaceId, 'semakan' => 1,
+                    'tempat_bertugas_id' => $workplaceId, 'semakan' => 1, 'program_aktiviti_id' => $source->program_aktiviti_id,
                     'data_sumber' => json_decode($encoded, false, 512, JSON_THROW_ON_ERROR)]);
                 $copy->save();
                 $estimate->semakan++;
@@ -205,9 +222,9 @@ class DrafButiranAnggaran
 
 
     /** Authorised removal of a source-only draft. Calculated records require the later deletion/recalculation workflow. */
-    public function padam(int $estimateId, int $sourceId, array $input): void
+    public function padam(int $estimateId, int $sourceId, array $input, bool $reconcileProgramme = false): void
     {
-        DB::transaction(function () use ($estimateId,$sourceId,$input) {
+        DB::transaction(function () use ($estimateId,$sourceId,$input,$reconcileProgramme) {
             [$actor,$bid,$estimate,$source]=$this->lockedContext($estimateId,$sourceId);
             $data=Validator::make(['rekod'=>$input],[
                 'rekod'=>'required|array:semakan_bidaan,semakan_anggaran,semakan_butiran,reason,sahkan_meter,semakan_meter',
@@ -218,6 +235,7 @@ class DrafButiranAnggaran
             $authority=$this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,
                 $bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$source->tempat_bertugas_id);
             $this->currentSource($bid,$estimate,$source,$data);
+            abort_if(!$reconcileProgramme && $source->program_aktiviti_id && in_array($this->guard->catalogue($bid,$estimate->rujukan_os_id)->kod_objek,['14000','21000'],true),422,'Ubah bilangan dalam Seksyen D Program/ Aktiviti.');
             abort_if($source->hasilPengiraan()->exists(),409,'Butiran berpengiraan tidak boleh dipadam melalui draf ini.');
             app(PautanFotostat::class)->beforeDelete($bid,$estimate,$source,$data);
             $bid->refresh();$estimate->refresh();
@@ -263,6 +281,7 @@ class DrafButiranAnggaran
         return ['butiran_id' => $source->id, 'anggaran_id' => $estimate->id, 'bidaan_id' => $bid->id,
             'tempat_bertugas_id' => $source->tempat_bertugas_id,
             // Explicit validated source representation preserves JSON object/list and decimal text types.
+            ...($source->program_aktiviti_id ? ['program_aktiviti_id' => $source->program_aktiviti_id, 'program_slot' => $source->program_slot, 'program_grade' => $source->program_grade] : []),
             'data_sumber_json' => $this->sourceJson($source->data_sumber),
             'semakan_butiran' => $source->semakan, 'semakan_anggaran' => $estimate->semakan, 'semakan_bidaan' => $bid->semakan];
     }

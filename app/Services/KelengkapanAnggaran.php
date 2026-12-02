@@ -7,7 +7,7 @@ use Brick\Math\BigDecimal;
 class KelengkapanAnggaran
 {
     public function ringkasan(
-        DefinisiBahanMentah|DefinisiAlatPejabat $definition,
+        DefinisiAnggaran $definition,
         iterable $sources,
         array $references,
         array $visibleIds,
@@ -46,11 +46,27 @@ class KelengkapanAnggaran
         ];
     }
 
-    private function semak(
-        DefinisiBahanMentah|DefinisiAlatPejabat $definition,
+    public function semak(
+        DefinisiAnggaran $definition,
         mixed $source,
         array $references,
     ): array {
+        if (!($definition instanceof DefinisiBahanMentah || $definition instanceof DefinisiAlatPejabat)) {
+            if (!$definition->readable($source)) return [null,'Semak butiran tersimpan dan pilihan rujukan.'];
+            $project = $definition->project($source);
+            if ($definition instanceof DefinisiSewaanUmum && ($source->kategori1 ?? null) === 'Berkontrak'
+                && (empty($source->tarikh_mula) || empty($source->tarikh_tamat))) {
+                return [null,'Lengkapkan tarikh kontrak.'];
+            }
+            if ($definition instanceof DefinisiUmumBerkumpulan) {
+                foreach ($project['komponen'] ?? [] as $component) {
+                    if (in_array($component['kategori2'] ?? null,['Bayaran Penceramah','Bayaran Fasilitator','Bayaran Yuran'],true)
+                        && trim($component['nama'] ?? '') === '') return [null,'Isi Nama Pegawai bagi perkhidmatan berkaitan.'];
+                }
+            }
+            $amount = $definition->preview($source);
+            return $amount === null ? [null,'Lengkapkan input khusus OS dan kadar berkaitan.'] : [$amount,null];
+        }
         if (! $definition->readable($source, $references)) {
             return [null, 'Semak butiran tersimpan dan pilihan rujukan.'];
         }

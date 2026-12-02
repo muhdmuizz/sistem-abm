@@ -262,11 +262,11 @@ await strategy.selectOption(strategyId);
 if (await initiative.isDisabled()) throw Error('Prakarsa not enabled');
 const initiativeId=await initiative.locator('option').evaluateAll(options=>options.find(o=>o.value&&!o.disabled).value);
 await initiative.selectOption(initiativeId);
-const mode=page.locator('#program-kaedah');
-await mode.selectOption('Pakej');
+const mode=page.locator('[data-os-component="pakej"]');
+await mode.check();
 await page.getByLabel('Penginapan',{exact:true}).check();
 if (!(await page.locator('[data-program-package]').isVisible())) throw Error('Package not revealed');
-await mode.selectOption('Bukan Pakej');
+await mode.uncheck();
 if (await page.getByLabel('Penginapan',{exact:true}).isChecked()) throw Error('Package not explicitly cleared');
 if (await page.locator('[data-program-package]').isVisible()) throw Error('Package not hidden');
 const group=page.locator('[data-person-group="peserta"]');
@@ -832,13 +832,10 @@ for(const fixture of ['pakej-empty','pakej-populated','pakej-partial','pakej-rea
 {
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/pakej-grouped-empty.html');
 await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();if(!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled())throw Error('Empty Pakej save left busy button');
-await page.locator('[data-add-activity]').click();const group=page.locator('.pakej-activity').first();
-await group.locator('[data-shared=tujuan]').fill('Bengkel Pengurusan');await group.locator('[data-shared=tarikh_mula]').fill('2028-02-28');await group.locator('[data-shared=tarikh_tamat]').fill('2028-03-01');
+const programmeLink=page.locator('[data-create-programme]');
+if(!/\/program\/tambah\?pakej=1$/.test(await programmeLink.getAttribute('href')||''))throw Error('Pakej programme entry link');
+await page.goto('http://127.0.0.1:4173/pakej-grouped-populated.html');const group=page.locator('.pakej-activity').first();
 if(await group.locator('[data-calendar-days]').textContent()!=='3')throw Error('Pakej calendar duration');
-for(const [name,qty,rate,days] of [['Penginapan','10','180','2'],['Makan Minum','20','35','3'],['Sewaan Dewan','1','500','3']]){
- await group.getByRole('button',{name:'Tambah Komponen',exact:true}).click();const row=group.locator('tbody tr').last();
- await row.locator('[data-field=kategori1]').selectOption(name);await row.locator('[data-field=bil_unit]').fill(qty);await row.locator('[data-field=kadar]').focus();await row.locator('[data-field=kadar]').fill(rate);await row.locator('[data-field=bil_hari]').fill(days);
-}
 if(await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Grouped Pakej subtotal');
 const first=group.locator('tbody tr').first();if(!(await first.locator('[data-field=bil_hari]').getAttribute('aria-label')).startsWith('Bil. Malam')||await first.locator('[data-basis]').textContent()!=='RM sebilik semalam')throw Error('Pakej night basis');
 await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await first.locator('[data-field=bil_hari]').inputValue()!=='2'||await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Dates overwrote charged duration');
@@ -1215,13 +1212,14 @@ for(const fixture of ['office-empty','office-populated','office-partial','office
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');await page.locator('[data-anggaran-grid]').waitFor();
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Office supplies overflow '+fixture);
-  for(const k of ['tujuan','tarikh_mula','tarikh_tamat','kategori3','unit','kekerapan','bil_bulan','kadar'])if(await page.locator('[data-field='+k+']').count())throw Error('Office inactive/derived input '+k);
+  for(const k of ['tarikh_mula','tarikh_tamat','kategori3','unit','kekerapan','bil_bulan','kadar'])if(await page.locator('[data-field='+k+']').count())throw Error('Office inactive/derived input '+k);
   for(const side of ['left','right']){await page.locator('.anggaran-grid-scroll').evaluate((el,side)=>el.scrollLeft=side==='left'?0:el.scrollWidth,side);await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'-'+side+'.png',fullPage:true});}
  }
 }
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/office-populated.html');
 {
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']');
+ if(await field('tujuan').inputValue()!=='Operasi Pejabat')throw Error('Office standalone purpose default');
  if(await row().locator('[data-output=preview]').textContent()!=='280.00'||await field('kategori1').locator('option').count()!==5)throw Error('Office category/reference formula');
  await field('kategori1').selectOption('Alat Tulis Pejabat');if(await field('kategori2').inputValue()!==''||await row().locator('[data-output=preview]').textContent()!=='—')throw Error('Office dependent reset');
  await field('kategori2').selectOption('Klip Kertas Segitiga Saiz 31MM');if(await row().locator('[data-output=kadar]').textContent()!=='1.20')throw Error('Office approved clip duplicate rate');
@@ -1231,7 +1229,7 @@ await page.setViewportSize({width:1440,height:900});await page.goto('http://127.
  await field('kategori2').selectOption('Klip Kertas Segitiga Saiz 31MM');
  let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.bil_unit':['Semak bilangan unit.']}})});});
  await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak bilangan'));
- if(payload.rekod[0].bil_unit!=='3600.102875'||Object.keys(payload.rekod[0]).some(k=>['kadar','unit','tujuan','tarikh_mula','tarikh_tamat','kategori3','kekerapan','bil_bulan','preview'].includes(k)))throw Error('Office source payload separation');
+ if(payload.rekod[0].bil_unit!=='3600.102875'||payload.rekod[0].tujuan!=='Operasi Pejabat'||Object.keys(payload.rekod[0]).some(k=>['kadar','unit','tarikh_mula','tarikh_tamat','kategori3','kekerapan','bil_bulan','preview'].includes(k)))throw Error('Office source payload separation');
  if(await field('bil_unit').getAttribute('aria-invalid')!=='true')throw Error('Office validation field error');
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await field('bil_unit').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/office-validation-'+width+'.png',fullPage:true});}
  await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));if(await field('bil_unit').inputValue()!=='3600.102875')throw Error('Office stale response loses exact quantity');await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
@@ -1380,7 +1378,8 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  if(payload.rekod[0].kadar!=='4320.12345'||payload.rekod[0].kategori2!==null||payload.rekod[0].jarak!==null||payload.rekod[0].bil_hari!==null||['kategori3','preview','tempoh','bil_unit','jam'].some(k=>k in payload.rekod[0]))throw Error('Travel inactive/derived payload leakage');
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await field('kadar').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/travel-validation-'+width+'.png',fullPage:true});}
  await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));await field('kadar').focus();if(await field('kadar').inputValue()!=='4320.12345')throw Error('Travel stale response loses fare');await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
- await row().locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();const copy=page.locator('[data-grid-body] tr').last();await copy.locator('[data-field=kadar]').focus();await copy.locator('[data-field=kadar]').fill('99');await copy.locator('[data-field=kadar]').blur();if(await field('kadar').inputValue()==='99')throw Error('Travel copy shares fare');await copy.locator('[data-row-select]').check();await page.locator('[data-grid-remove]').click();
+ if(await page.locator('[data-grid-add], [data-grid-copy], [data-grid-remove]').count())throw Error('Travel direct row management remains available');
+ const entry=page.getByRole('link',{name:'Tambah Aktiviti',exact:true});if(!/\/program\/tambah\?jenis=Umum$/.test(await entry.getAttribute('href')||''))throw Error('Travel programme entry link');
 }
 
 await browser.close();

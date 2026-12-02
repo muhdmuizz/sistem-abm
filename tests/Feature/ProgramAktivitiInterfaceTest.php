@@ -64,6 +64,13 @@ class ProgramAktivitiInterfaceTest extends TestCase
         $this->phase->skop()->create(['jenis_skop' => 'global']);
         TetapanAksesPtj::create(['kategori_ptj' => 'PPD', 'aktiviti_kewangan_id' => $this->activity->id,
             'rujukan_os_id' => null, 'dibenarkan' => true]);
+        foreach ([\App\Services\PilihanOsProgram::PAKEJ=>'010810',\App\Services\PilihanOsProgram::IKTISAS=>'010801'] as $label=>$code) {
+            $os = \App\Models\RujukanOs::create(['kod_objek'=>'29000','butiran_perbelanjaan'=>$label]);
+            \App\Models\PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,
+                'kod_aktiviti_id'=>\App\Models\KodAktiviti::where('kod_aktiviti',$code)->sole()->id,
+                'singkatan_sumber'=>'PPN','butiran_asal'=>$label,'status_sumber'=>'Aktif']);
+            TetapanAksesPtj::create(['kategori_ptj'=>'PPD','aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'dibenarkan'=>true]);
+        }
         $this->actor = User::factory()->create(['name'=>'Penyedia Anggaran']);
         $this->actor->forceFill(['is_active' => true, 'ptj_id' => $this->ptj->id,
             'tempat_bertugas_id' => $this->place->id, 'google_subject' => 'verified-program-fixture'])->save();
@@ -215,6 +222,44 @@ SQL);
         $this->capture('program-conflict',$response);
         $this->assertSame('Current saved',$program->fresh()->nama);
         $this->assertDatabaseCount('rekod_audit',2);
+    }
+
+    public function test_section_e_derives_package_mode_and_saves_service_choices(): void
+    {
+        $package = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $iktisas = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::IKTISAS)->sole();
+        $data = $this->programInput($this->programMetadata(['komponen'=>['Penginapan']]),null,[
+            'os_checklist'=>'1','os_terpilih'=>[$package->id,$iktisas->id],'perkhidmatan_terpilih'=>['Percetakan (Banner)','Makan Minum (Program)']]);
+        $this->post($this->url('store'),$data)->assertRedirect();
+        $program = ProgramAktiviti::sole();
+        $this->assertSame('Pakej',$program->kaedah);
+        $this->assertSame(['Penginapan'],$program->komponen()->pluck('komponen')->all());
+        $this->assertContains('Percetakan (Banner)',$program->perkhidmatan_terpilih);
+        $this->assertContains('Makan Minum (Program)',$program->perkhidmatan_terpilih);
+        $this->assertDatabaseCount('butiran_anggaran',2);
+        $group = \App\Models\ButiranAnggaran::whereHas('anggaran',fn($q)=>$q->where('rujukan_os_id',$iktisas->id))->sole();
+        $meal = collect($group->data_sumber->komponen)->firstWhere('kategori2','Makan Minum (Program)');
+        $this->assertSame('30',$meal->bil_unit);
+        $before=$this->get($this->url('edit',$program))->assertOk()->viewData('summary');
+        $this->assertSame('Belum Lengkap',$before['status']);
+        $this->assertSame('0',$before['total']);
+        $estimate=$group->anggaran;
+        $definition=new \App\Services\DefinisiUmumBerkumpulan(2028);
+        $row=$definition->project($group->data_sumber);
+        unset($row['tempoh']);
+        $row['tempat_bertugas_id']=$program->tempat_bertugas_id;
+        $row['butiran_id']=$group->id;
+        $row['semakan_butiran']=$group->semakan;
+        foreach($row['komponen'] as &$component) if($component['kategori2']==='Percetakan (Banner)') $component['bil_unit']='1';
+        unset($component);
+        app(\App\Services\EditorAnggaran::class)->save($estimate->id,[
+            'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
+            'rekod'=>[$row],'padam'=>[]],$program->id);
+        $after=$this->get($this->url('edit',$program))->assertOk()->assertSee('RM 690.00')->viewData('summary');
+        $this->assertSame('Lengkap',$after['os'][$iktisas->id]['status']);
+        $this->assertSame('Belum Lengkap',$after['os'][$package->id]['status']);
+        $this->assertSame('Belum Lengkap',$after['status']);
+        $this->assertSame('690',$after['total']);
     }
 
     public function test_removed_child_lists_are_full_replacements_and_same_names_stay_independent(): void

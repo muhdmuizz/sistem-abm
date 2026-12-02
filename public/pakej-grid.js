@@ -2,6 +2,8 @@
  const form=document.querySelector('[data-pakej-grid]');if(!form)return;
  const container=form.querySelector('[data-activities]'),error=form.querySelector('[data-pakej-error]'),status=form.querySelector('[data-pakej-status]');
  const groups=JSON.parse(form.dataset.records),places=JSON.parse(form.dataset.places),references=JSON.parse(form.dataset.references),editable=form.dataset.editable==='yes',money=globalThis.AbmMoney;
+ const programs=JSON.parse(form.dataset.programChoices||'[]'),scopedProgram=form.dataset.programId;
+ function applyProgram(g,id){const p=programs.find(x=>String(x.id)===String(id));if(!p)return;g.program_choice=p.id;g.tempat_bertugas_id=p.place;g.tempat_bertugas=places.find(x=>String(x.id)===String(p.place))?.nama;g.tujuan=p.tujuan;g.tarikh_mula=p.tarikh_mula;g.tarikh_tamat=p.tarikh_tamat;}
  const shared=['tempat_bertugas_id','tujuan','tarikh_mula','tarikh_tamat'],allColumns=JSON.parse(form.dataset.columns),selector=form.dataset.referenceSelector,childSelector=form.dataset.referenceChildSelector,kindLabel=form.dataset.groupLabel,totalLabel=form.dataset.totalLabel;
  const componentColumns=allColumns.filter(c=>!shared.includes(c.key)&&c.key!=='tempoh');
  const inputColumns=componentColumns.filter(c=>c.type!=='output'),fields=inputColumns.map(c=>c.key);
@@ -26,6 +28,8 @@
  function render(){
   container.replaceChildren();
   for(const g of groups.filter(g=>!g.deleted)){
+   const selectedProgram=programs.find(p=>String(p.id)===String(g.program_choice));
+   if(selectedProgram)for(const c of g.komponen||[])if(String(c.kategori2||'').startsWith('Makan Minum ('))c.bil_unit=selectedProgram.meal_count;
    const section=document.createElement('details');section.className='pakej-activity';section.dataset.activity=g.key;section.open=!!g.open;
    section.innerHTML='<summary><span class="pakej-title"><span data-title></span><span class="small pakej-meta" data-meta></span></span><span class="pakej-total" data-summary-total></span></summary><div data-content></div>';
    section.addEventListener('toggle',()=>g.open=section.open);const content=section.querySelector('[data-content]');
@@ -34,7 +38,8 @@
    const sharedBox=document.createElement('div');sharedBox.className='pakej-shared';
    for(const [key,label,type] of [['tempat_bertugas_id','Tempat Bertugas','select'],['tujuan','Nama Program/ Aktiviti','text'],['tarikh_mula','Tarikh Mula','date'],['tarikh_tamat','Tarikh Tamat','date']]){
     const wrap=document.createElement('label');wrap.textContent=label;let input;
-    if(canEdit){input=document.createElement(type==='select'?'select':'input');input.dataset.shared=key;input.setAttribute('aria-label',label+' '+identity(g));
+    if(canEdit&&key==='tujuan'&&!g.butiran_id&&!g.program_choice&&programs.length){const pick=document.createElement('select');pick.setAttribute('aria-label','Pilih Program/ Aktiviti');for(const p of [{id:'',nama:'Tujuan biasa / pilih Program'},...programs]){const o=document.createElement('option');o.value=p.id;o.textContent=p.nama||('Program #'+p.id);pick.append(o);}pick.addEventListener('change',()=>{if(pick.value){applyProgram(g,pick.value);render();dirty();}});wrap.append(pick);}
+    if(canEdit&&!g.program_choice){input=document.createElement(type==='select'?'select':'input');input.dataset.shared=key;input.setAttribute('aria-label',label+' '+identity(g));
      if(type==='select'){const choices=[{id:'',nama:'Pilih Tempat Bertugas'},...places];choices.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.nama;input.append(o);});}
      else{input.type=type;if(type==='date'){input.min=form.dataset.year+'-01-01';input.max=form.dataset.year+'-12-31';}else input.maxLength=500;}
      input.value=plain(g[key]);input.addEventListener(type==='select'?'change':'input',()=>{g[key]=input.value;summary(g,section);dirty();});
@@ -61,7 +66,7 @@
      if(column.numeric||column.type==='decimal')cell.className='grid-numeric';
      if(column.type==='output'){const el=document.createElement('output');el.dataset.output=key;if(key==='preview')el.dataset.componentAmount='';cell.append(el);continue;}
      if(!active(c,column)){cell.textContent='Tidak berkenaan';continue;}
-     if(canEdit){
+     if(canEdit&&!(g.program_choice&&key==='bil_unit'&&String(c.kategori2||'').startsWith('Makan Minum ('))){
       const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=key;input.setAttribute('aria-label',(ref?.[column.labelReference]||column.label)+' komponen '+(index+1)+' '+identity(g));
       if(column.type==='select'){
        const choices=column.valuesByParent?(column.valuesByParent[c[column.dependsOn]]||[]):column.dependsOn?Object.keys(references[c[column.dependsOn]]||{}).filter(v=>v!==''):column.options==='values'?column.values:Object.keys(references);
@@ -103,22 +108,22 @@
     });
    }
    const footer=document.createElement('div');footer.className='pakej-actions';
-   if(canEdit){footer.append(button('Salin Aktiviti',()=>{const copy={...g,key:++next,komponen:g.komponen.map(c=>({...c,id:crypto.randomUUID(),selected:false})),removed:[],open:true};delete copy.butiran_id;delete copy.semakan_butiran;groups.push(copy);render();dirty();}),button('Padam Aktiviti',()=>{g.deleted=true;render();dirty();},true));}
+   if(canEdit){footer.append(button('Salin Aktiviti',()=>{const copy={...g,key:++next,komponen:g.komponen.map(c=>({...c,id:crypto.randomUUID(),selected:false})),removed:[],open:true};delete copy.butiran_id;delete copy.semakan_butiran;delete copy.program_slot;groups.push(copy);render();dirty();}),button('Padam Aktiviti',()=>{g.deleted=true;render();dirty();},true));}
    const total=document.createElement('div');total.className='pakej-total';const label=document.createElement('span');label.textContent=totalLabel+' ';const value=document.createElement('output');value.dataset.subtotal='';value.setAttribute('aria-live','polite');total.append(label,value);footer.append(total);componentBox.append(footer);content.append(componentBox);summary(g,section);container.append(section);
   }
   form.querySelector('[data-pakej-empty]').hidden=groups.some(g=>!g.deleted);const undo=form.querySelector('[data-undo-activity]');if(undo)undo.hidden=!groups.some(g=>g.deleted);
  }
- form.querySelector('[data-add-activity]')?.addEventListener('click',()=>{const g={key:++next,editable:true,compatible:true,open:true,komponen:[],removed:[],tujuan:null,tarikh_mula:null,tarikh_tamat:null,tempat_bertugas_id:places.length===1?places[0].id:null};groups.push(g);render();dirty();container.lastElementChild.querySelector('[data-shared=tujuan]')?.focus();});
+ form.querySelector('[data-add-activity]')?.addEventListener('click',()=>{const g={key:++next,editable:true,compatible:true,open:true,komponen:[],removed:[],tujuan:null,tarikh_mula:null,tarikh_tamat:null,tempat_bertugas_id:places.length===1?places[0].id:null};if(scopedProgram)applyProgram(g,scopedProgram);groups.push(g);render();dirty();container.lastElementChild.querySelector('[data-shared=tujuan]')?.focus();});
  form.querySelector('[data-undo-activity]')?.addEventListener('click',()=>{groups.forEach(g=>g.deleted=false);render();dirty();});
  function resetSubmit(){delete form.dataset.submitting;form.querySelectorAll('button[type=submit]').forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});}
  function hasInput(g){return shared.some(k=>k!=='tempat_bertugas_id'&&plain(g[k])!=='')||g.komponen.some(c=>fields.some(k=>plain(c[k])!==''));}
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(submitting)return;error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('pakej-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});
-  const retained=groups.filter(g=>g.editable&&!g.deleted&&(g.butiran_id||hasInput(g))),deleted=groups.filter(g=>g.deleted&&g.butiran_id);
+  const retained=groups.filter(g=>g.editable&&!g.deleted&&(g.butiran_id||g.program_choice||hasInput(g))),deleted=groups.filter(g=>g.deleted&&g.butiran_id);
   if(!retained.length&&!deleted.length){if(status)status.textContent='Tiada perubahan untuk disimpan.';resetSubmit();return;}
   if(deleted.length&&!window.confirm('Padam '+deleted.length+' aktiviti tersimpan bersama komponennya dan simpan perubahan lain?')){resetSubmit();dirty();return;}
   const payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
-   rekod:retained.map(g=>({...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,!active(c,inputColumns.find(col=>col.key===k))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))})),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
+   rekod:retained.map(g=>({...g.program_choice?{program_choice:g.program_choice}:{},...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,!active(c,inputColumns.find(col=>col.key===k))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))})),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
   submitting=true;form.dataset.submitting='yes';const controls=Array.from(form.querySelectorAll('button,input,select,textarea'),el=>[el,el.matches('button[type=submit]')?false:el.disabled]);controls.forEach(([el])=>el.disabled=true);if(status)status.textContent='Menyimpan draf…';
   try{
    const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));
