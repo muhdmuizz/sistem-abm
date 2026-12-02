@@ -789,3 +789,8 @@ The owner reported `[DONE] Batch 052 (74f1c82) synced and migrations checked.` T
 [Batch 053](batch-053-gaji-emolumen.md) starts with executable OS11000 calculation checks in the existing preview. Permanent scoped drafts and OS12000–OS13000 verification are pending.
 
 Batch 053 calculation CI passed at `213b22f`. The draft PR adds the separate permanent draft table. Scoped, encrypted application writes and browser acceptance remain pending.
+
+
+## Batch 053 verification — 2 December 2026
+
+[CI 46864869897](https://github.com/muhdmuizz/sistem-abm/actions/runs/46864869897) at `66210350868e64013e7ce6f37d7f58137f2f6b9e` passed on the isolated PostgreSQL test database (592 passed (7588 assertions)), including production build, payroll calculation/reference checks and Chromium. Database integration verified PPD order and revisions, idempotent retry, restricted workplaces, encrypted storage and retention on removal. Chromium verified reopened order, stale autosave feedback and mobile overflow. Earlier test runs exposed an invalid school fixture type and a simulated session deadline beyond Chromium's timer range, both corrected. The permanent editor is local-gated. Official financial output, Excel extraction and Windows acceptance remain outside this verification.

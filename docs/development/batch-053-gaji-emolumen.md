@@ -43,3 +43,8 @@ The active payroll card opens the permanent editor in the local environment. The
 ## Combined permanent PPD Rumusan
 
 Bid-wide PPD preparers can persist workplace selection and ordering with one atomic revision-checked save. The server limits reads and writes to the PPD’s eligible workplaces and offers Pejabat PPD only for PPN. Removing a workplace from Rumusan retains the saved draft. Workplace-scoped preparers continue to open only their own workplace. Browser and PostgreSQL acceptance pending.
+
+
+## Batch 053 verification — 2 December 2026
+
+[CI 46864869897](https://github.com/muhdmuizz/sistem-abm/actions/runs/46864869897) at `66210350868e64013e7ce6f37d7f58137f2f6b9e` passed on the isolated PostgreSQL test database (592 passed (7588 assertions)), including production build, payroll calculation/reference checks and Chromium. Database integration verified PPD order and revisions, idempotent retry, restricted workplaces, encrypted storage and retention on removal. Chromium verified reopened order, stale autosave feedback and mobile overflow. Earlier test runs exposed an invalid school fixture type and a simulated session deadline beyond Chromium's timer range, both corrected. The permanent editor is local-gated. Official financial output, Excel extraction and Windows acceptance remain outside this verification.
