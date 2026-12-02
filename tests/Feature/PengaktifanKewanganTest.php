@@ -152,6 +152,66 @@ SQL);
         $this->assertDatabaseCount('rekod_audit', 3);
     }
 
+    public function test_ppd_payroll_summary_saves_order_and_reopens_scoped_drafts(): void
+    {
+        $this->activationAssign(Peranan::PenyediaAnggaran);
+        $bid = $this->activationBidFixture();
+        foreach (PengaktifanKewangan::PAYROLL_OS as $code) {
+            $os = RujukanOs::create(['kod_objek' => $code, 'butiran_perbelanjaan' => 'Payroll '.$code]);
+            PemetaanOs::create([
+                'aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $os->id,
+                'singkatan_sumber' => 'Fixture', 'butiran_asal' => 'Payroll '.$code, 'status_sumber' => 'Aktif',
+            ]);
+            TetapanAksesPtj::create([
+                'kategori_ptj' => 'PPD', 'aktiviti_kewangan_id' => $this->activity->id,
+                'rujukan_os_id' => $os->id, 'dibenarkan' => true,
+            ]);
+        }
+        app(PengaktifanKewangan::class)->aktifkanGaji($bid->id, 1);
+
+        $one = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah A', 'jenis' => 'sekolah_non_ptj']);
+        $two = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah B', 'jenis' => 'sekolah_non_ptj']);
+        $draft = ['jik' => [['AKAUNTAN', '1', '0', (string) \Illuminate\Support\Str::uuid()]], 'wizard' => [], 'ketua' => null];
+        $snapshot = ['included' => [(string) $two->id, (string) $one->id], 'workplaces' => [$one->id => $draft]];
+        $url = route('gaji.draft-update', $bid->id);
+
+        $this->putJson($url, ['revision' => 0, 'snapshot' => $snapshot])->assertOk()->assertJsonPath('revision', 1);
+        $this->putJson($url, ['revision' => 0, 'snapshot' => $snapshot])->assertOk()->assertJsonPath('revision', 1);
+        $this->putJson($url, ['revision' => 0, 'snapshot' => ['included' => [], 'workplaces' => []]])->assertConflict();
+        $this->putJson($url, ['revision' => 1, 'snapshot' => ['included' => ['office'], 'workplaces' => []]])->assertForbidden();
+        $service = app(\App\Services\DrafGajiEmolumen::class);
+        $this->assertSame($snapshot, $service->bukaRumusan($bid->id)['draft']);
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $environment = app()->environment();
+            app()->instance('env', 'local');
+            try {
+                $page = $this->get(route('gaji.permanent', $bid->id))->assertOk();
+                $directory = storage_path('app/ui-qa');
+                if (! is_dir($directory)) {
+                    mkdir($directory, 0775, true);
+                }
+                $html = preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 3600).'"', $page->getContent());
+                file_put_contents($directory.'/payroll-permanent.html',
+                    str_replace('http://localhost', 'http://127.0.0.1:4173', $html));
+                foreach (['abm.js', 'abm.css', 'abm-money.js', 'anggaran-grid.css', 'gaji-calculation.js', 'gaji-preview.js'] as $asset) {
+                    copy(public_path($asset), $directory.'/'.$asset);
+                }
+            } finally {
+                app()->instance('env', $environment);
+            }
+        }
+        $this->assertStringNotContainsString('AKAUNTAN', DB::table('draf_gaji_emolumen')->value('payload'));
+
+        $this->putJson($url, ['revision' => 1, 'snapshot' => [
+            'included' => [(string) $two->id], 'workplaces' => [],
+        ]])->assertOk()->assertJsonPath('revision', 2);
+        $this->getJson(route('gaji.draft-show', ['bid' => $bid->id, 'tempat_bertugas_id' => $one->id]))
+            ->assertOk()->assertJsonPath('draft.jik.0.0', 'AKAUNTAN');
+        $this->getJson(route('gaji.draft-show', ['bid' => $bid->id, 'tempat_bertugas_id' => $this->workplace->id]))
+            ->assertForbidden();
+        $this->assertSame(2, RekodAudit::where('tindakan', 'payroll.draft_saved')->count());
+    }
+
     public function test_bid_activation_persists_canonical_identity_and_actual_role_audit(): void
     {
         $bid = $this->activateFixtureBid();

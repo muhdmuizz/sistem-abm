@@ -2,6 +2,7 @@
     const preview = document.querySelector('[data-gaji-preview]');
     if (!preview) return;
 
+    const { parseMoney, annualise, os12000 } = AbmPayroll;
     const tabs = [...preview.querySelectorAll('[role="tab"]')];
     const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
 
@@ -37,58 +38,8 @@
     const positions = new Set([...preview.querySelectorAll('#jik-jawatan-options option')].map(option => option.value));
     const rates = JSON.parse(preview.dataset.salaryRates);
     // PP 9/1991 (Utama) and SPP 10/2008 (Khas), matched to the MOF grade codes.
-    const itjuRates = new Map([
-        ['VU5', '2500.00'], ['VU6', '1500.00'], ['VU7', '1000.00'],
-        ['VK5', '2500.00'], ['VK6', '1500.00'], ['VK7', '1000.00'],
-    ]);
-
-    const itkItkaRates = new Map();
-    const housingRates = new Map();
-    const livingRates = new Map();
-    for (const [allowance, grade, location, , rate] of JSON.parse(preview.dataset.allowanceRates)) {
-        if (allowance === 'Imbuhan Tetap Keraian' || allowance === 'Imbuhan Tetap Khidmat Awam') {
-            itkItkaRates.set(grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Imbuhan Tetap Perumahan') {
-            housingRates.set('ITP:' + grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Bayaran Imbuhan Perumahan Wilayah') {
-            housingRates.set(location + ':' + grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Bayaran Imbuhan Sara Hidup') {
-            livingRates.set(location + ':' + grade, rate.replaceAll(',', ''));
-        } else if (allowance === 'Bayaran Imbuhan Wilayah') {
-            livingRates.set('BIW:' + grade, rate.replaceAll(',', ''));
-        }
-    }
-
     const district = preview.dataset.workplaceDistrict.trim();
-    const otherDistricts = ['Besut', 'Hulu Terengganu', 'Kuala Nerus', 'Marang', 'Setiu'];
-    const bipwLocality = ['Kuala Terengganu', 'Dungun'].includes(district) ? district
-        : ['Kemaman', ...otherDistricts].includes(district) ? 'Kawasan lain' : '';
-    const bishLocality = ['Kuala Terengganu', 'Dungun', 'Kemaman'].includes(district) ? district
-        : otherDistricts.includes(district) ? 'Kawasan lain' : '';
-
-    function allowanceGrade(code) {
-        const executiveGrade = /^(?:VU|VK)(\d+)$/.exec(code);
-        if (executiveGrade) return { '5': 'A', '6': 'B', '7': 'C' }[executiveGrade[1]];
-        return /^[A-Z]*(\d+)$/.exec(code)?.[1];
-    }
-
-    function parseMoney(value) {
-        if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return null;
-        const [whole, fraction = ''] = value.split('.');
-        return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
-    }
-
-    function vu7Increment(salary) {
-        if (salary === null || salary === 0n) return null;
-
-        const maximumSalary = 2204000n;
-        const maximumSalaryIncrement = 43763n;
-        const ordinaryIncrement = (salary * 9n + 50n) / 100n;
-        const gap = maximumSalary - salary;
-
-        if (gap >= ordinaryIncrement) return ordinaryIncrement;
-        return gap > maximumSalaryIncrement ? gap : maximumSalaryIncrement;
-    }
+    const lookupAllowance = AbmPayroll.allowanceLookup(JSON.parse(preview.dataset.allowanceRates), district);
 
     function money(cents) {
         const digits = cents.toString().padStart(3, '0');
@@ -155,10 +106,16 @@
         saveStatus.textContent = 'Menyimpan draf…';
         let success = false;
         try {
+            const snapshot = captureDraft();
+            const payload = preview.dataset.permanentCombined === 'yes'
+                ? { revision, snapshot: JSON.parse(snapshot) }
+                : preview.dataset.permanent === 'yes'
+                ? { revision, tempat_bertugas_id: preview.dataset.permanentWorkplace || null, draft: JSON.parse(snapshot).workplaces.default }
+                : { revision, snapshot };
             const response = await fetch(preview.dataset.saveUrl, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': preview.dataset.csrf },
-                body: JSON.stringify({ revision, snapshot: captureDraft() }),
+                body: JSON.stringify(payload),
             });
             conflict = response.status === 409;
             if (!response.ok) throw new Error('Autosave failed');
@@ -365,18 +322,6 @@
         if (ketua.selectedIndex === -1) ketua.selectedIndex = 0;
     }
 
-    function annualAllowances(monthlyValues, months) {
-        const annual = monthlyValues.map(value => {
-            const cents = parseMoney(value.trim());
-            return cents === null ? null : cents * months;
-        });
-        const hasInvalid = monthlyValues.some((value, index) => value.trim() && annual[index] === null);
-        const total = hasInvalid || annual.every(value => value === null)
-            ? null
-            : annual.reduce((sum, value) => sum + (value ?? 0n), 0n);
-        return { annual, total };
-    }
-
     function addPosition(position, vacant, saved = null, jikId = null) {
         const row = preview.querySelector('[data-wizard-template]').content.firstElementChild.cloneNode(true);
         const [officer, salary] = row.querySelectorAll('input');
@@ -405,8 +350,6 @@
         itkItkaMonthly.placeholder = '—';
         const annualCells = [...row.querySelectorAll('[data-annual]')];
         const allowanceTotal = row.querySelector('[data-allowance-total]');
-        const monthsInYear = vacant ? 3 : 12;
-        const annualMultiplier = BigInt(monthsInYear);
         const os13000Monthly = row.querySelector('[data-os13000-monthly]');
         const os13000Annual = row.querySelector('[data-os13000-annual]');
         const payrollTotal = row.querySelector('[data-payroll-total]');
@@ -440,16 +383,15 @@
 
         function recalculate() {
             const rate = jobRates[grade.value];
-            const months = tpg.value === '' ? null : Number(tpg.value) - 1;
-            const asal = vacant ? parseMoney(rate?.median ?? '') : parseMoney(salary.value);
-            const kgt = vacant ? null : grade.value === 'VU7' ? vu7Increment(asal) : parseMoney(rate?.kgt ?? '');
-            const originalMonths = vacant ? monthsInYear : months;
-            const newMonths = vacant || months === null ? null : monthsInYear - months;
-            const baharu = newMonths !== null && asal !== null && kgt !== null ? asal + kgt : null;
-            const first = asal === null || originalMonths === null ? null : asal * BigInt(originalMonths);
-            const second = baharu === null ? null : baharu * BigInt(newMonths);
+            const { asal, originalMonths, newMonths, kgt, baharu, first, second, total: salaryTotal } = AbmPayroll.os11000({
+                vacant,
+                grade: grade.value,
+                tpg: tpg.value,
+                salary: parseMoney(salary.value),
+                median: parseMoney(rate?.median ?? ''),
+                fixedIncrement: parseMoney(rate?.kgt ?? ''),
+            });
             if (vacant) salary.value = asal === null ? '' : money(asal);
-            const salaryTotal = first !== null && (vacant || second !== null) ? first + (second ?? 0n) : null;
             setTotal('salary', salaryTotal);
             const values = {
                 'asal-months': originalMonths,
@@ -463,23 +405,19 @@
             for (const [key, value] of Object.entries(values)) cells[key].textContent = value ?? '—';
         }
         function recalculateAllowances() {
-            const eligibleForItju = /^(?:VU|VK)\d+$/.test(grade.value);
+            const { itjuEligible: eligibleForItju, itju, itkItka, housing, living } = lookupAllowance(
+                grade.value, housingAllowance.value, livingAllowance.value,
+            );
             itjuMonthly.disabled = !eligibleForItju;
             itjuMonthly.placeholder = '—';
-            itjuMonthly.value = itjuRates.get(grade.value) ?? '';
+            itjuMonthly.value = itju;
             itjuMonthly.title = eligibleForItju
                 ? (itjuMonthly.value ? 'Kadar ITJU mengikut gred.' : 'Kadar ITJU belum tersedia untuk gred ini.')
                 : 'ITJU hanya untuk Gred VU atau VK.';
 
-            const referenceGrade = allowanceGrade(grade.value);
-            // Grade 11 ITK requires university lecturer status and qualifying service.
-            itkItkaMonthly.value = referenceGrade === '11' ? '' : (itkItkaRates.get(referenceGrade) ?? '');
-            const housingLocality = housingAllowance.value === 'BIPW' ? bipwLocality : housingAllowance.value;
-            housingMonthly.value = housingRates.get(housingLocality + ':' + referenceGrade) ?? '';
-            const livingLocality = livingAllowance.value === 'BISH' ? bishLocality : livingAllowance.value;
-            livingMonthly.value = livingAllowance.value === 'legacy'
-                ? legacyLivingRate
-                : (livingRates.get(livingLocality + ':' + referenceGrade) ?? '');
+            itkItkaMonthly.value = itkItka;
+            housingMonthly.value = housing;
+            livingMonthly.value = livingAllowance.value === 'legacy' ? legacyLivingRate : living;
             const livingCents = parseMoney(livingMonthly.value.trim());
             livingRate.textContent = livingCents === null ? '—' : money(livingCents);
             const housingCents = parseMoney(housingMonthly.value);
@@ -489,12 +427,6 @@
                 : 'Tiada kadar ITK/ ITKA yang boleh diisi secara automatik.';
 
             const values = allowances.map(input => input.value);
-            const fixed = annualAllowances(values, annualMultiplier);
-            fixed.annual.forEach((amount, index) => {
-                annualCells[index].textContent = amount === null ? '—' : money(amount);
-                allowances[index].setAttribute('aria-invalid', String(Boolean(values[index].trim()) && amount === null));
-            });
-
             let otherMonthly = null;
             let otherInvalid = false;
             for (const item of otherItems.children) {
@@ -505,18 +437,19 @@
                 const valid = Boolean(name.value.trim()) && amount !== null;
                 name.setAttribute('aria-invalid', String(started && !name.value.trim()));
                 monthly.setAttribute('aria-invalid', String(started && amount === null));
-                item.querySelector('[data-other-item-annual]').textContent = valid ? money(amount * annualMultiplier) : '—';
+                item.querySelector('[data-other-item-annual]').textContent = valid ? money(annualise(amount, vacant)) : '—';
                 if (valid) otherMonthly = (otherMonthly ?? 0n) + amount;
                 if (started && !valid) otherInvalid = true;
             }
 
-            const otherYearly = otherMonthly === null ? null : otherMonthly * annualMultiplier;
+            const { annual, otherYearly, total: annualTotal } = os12000(values, otherMonthly, otherInvalid, vacant);
+            annual.forEach((amount, index) => {
+                annualCells[index].textContent = amount === null ? '—' : money(amount);
+                allowances[index].setAttribute('aria-invalid', String(Boolean(values[index].trim()) && amount === null));
+            });
+
             otherMonthTotal.textContent = otherInvalid || otherMonthly === null ? '—' : money(otherMonthly);
             otherYearTotal.textContent = otherInvalid || otherYearly === null ? '—' : money(otherYearly);
-            const fixedInvalid = values.some((value, index) => value.trim() && fixed.annual[index] === null);
-            const annualTotal = fixedInvalid || otherInvalid || (fixed.total === null && otherYearly === null)
-                ? null
-                : (fixed.total ?? 0n) + (otherYearly ?? 0n);
             allowanceTotal.textContent = annualTotal === null ? '—' : money(annualTotal);
             setTotal('allowances', annualTotal);
         }
@@ -540,7 +473,7 @@
             const value = os13000Monthly.value.trim();
             const monthly = parseMoney(value);
             os13000Monthly.setAttribute('aria-invalid', String(Boolean(value) && monthly === null));
-            const annual = monthly === null ? null : monthly * annualMultiplier;
+            const annual = annualise(monthly, vacant);
             os13000Annual.textContent = annual === null ? '—' : money(annual);
             setTotal('contributions', annual);
         }
@@ -908,7 +841,10 @@
             const id = row.dataset.payrollSummary;
             const hasEntries = id === current ? jikRows.rows.length || wizardRows.rows.length
                 : drafts.get(id)?.jik.length || drafts.get(id)?.wizard.length;
-            if (hasEntries && !window.confirm('Keluarkan tempat bertugas daripada Rumusan? Butiran pratonton kekal sehingga halaman dimuat semula.')) return;
+            const removalMessage = preview.dataset.permanent === 'yes'
+                ? 'Keluarkan tempat bertugas daripada Rumusan? Draf tempat bertugas kekal disimpan.'
+                : 'Keluarkan tempat bertugas daripada Rumusan? Butiran pratonton kekal sehingga halaman dimuat semula.';
+            if (hasEntries && !window.confirm(removalMessage)) return;
             included.delete(id);
             renderWorkplaces();
             pickerToggle.focus();

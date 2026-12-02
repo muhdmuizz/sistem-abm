@@ -1,4 +1,5 @@
 import './money-check.mjs';
+import './gaji-calculation.test.mjs';
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -1382,4 +1383,36 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  const entry=page.getByRole('link',{name:'Tambah Aktiviti',exact:true});if(!/\/program\/tambah\?jenis=Umum$/.test(await entry.getAttribute('href')||''))throw Error('Travel programme entry link');
 }
 
+{
+ const url = 'http://127.0.0.1:4173/payroll-permanent.html';
+ const payrollPage = await browser.newPage({viewport:{width:1440,height:900}});
+ const pageErrors = [];
+ payrollPage.on('pageerror', error => pageErrors.push(error.message));
+ const endpoint = '**/gaji-emolumen/draf';
+ await payrollPage.setViewportSize({width:1440,height:900});
+ const response = await payrollPage.goto(url);
+ if (response?.status() !== 200) throw Error('Permanent payroll fixture HTTP '+response?.status());
+ await payrollPage.locator('[data-editor-lock]').waitFor({state:'hidden'});
+ const rows = payrollPage.locator('[data-summary-rows] [data-payroll-summary]');
+ try {
+  await payrollPage.waitForFunction(() => Array.from(document.querySelectorAll('[data-summary-rows] [data-summary-name]'), element => element.textContent).join('|') === 'Sekolah B|Sekolah A', { }, {timeout:5000});
+ } catch {
+  const names = await payrollPage.locator('[data-summary-rows] [data-summary-name]').allTextContents();
+  throw Error('Permanent payroll order did not reopen: '+JSON.stringify({names,pageErrors}));
+ }
+ await payrollPage.screenshot({path:'storage/app/ui-qa/payroll-permanent-desktop.png',fullPage:true});
+ let payload;
+ await payrollPage.route(endpoint, async route => {
+  payload = route.request().postDataJSON();
+  await route.fulfill({status:409,contentType:'application/json',body:'{}'});
+ });
+ await rows.first().locator('[data-exclude-workplace]').click();
+ await payrollPage.locator('[data-save-status]').filter({hasText:'Draf telah berubah'}).waitFor();
+ if (payload.revision !== 1 || payload.snapshot.included.length !== 1) throw Error('Permanent payroll autosave lost scope or revision');
+ if (await rows.count() !== 1) throw Error('Permanent payroll conflict discarded edits');
+ await payrollPage.setViewportSize({width:390,height:900});
+ if (await payrollPage.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Permanent payroll mobile overflow');
+ await payrollPage.screenshot({path:'storage/app/ui-qa/payroll-permanent-conflict-mobile.png',fullPage:true});
+ await payrollPage.close();
+}
 await browser.close();
