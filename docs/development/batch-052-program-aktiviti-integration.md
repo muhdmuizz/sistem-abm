@@ -110,3 +110,8 @@ Owner reported successful local verification of Section E saved totals and compl
 ## Batch 052 merge checkpoint — 2 December 2026
 
 [PR #119](https://github.com/muhdmuizz/sistem-abm/pull/119) merged into `dev` at `74f1c82b4a2b1bb9b0de9751eeb45f233219406d`, with verified application head `011306d`. Local Step 5 was user-confirmed. Final Windows sync and confirmation of the four additive Batch 052 migrations remain pending. No seed or reset is required for Batch 052.
+
+
+## Batch 052 Windows synchronisation — 2 December 2026
+
+The owner reported `[DONE] Batch 052 (74f1c82) synced and migrations checked.` This confirms Windows synchronisation and the four targeted migration checks. The final browser recheck of Section E after synchronisation remains unconfirmed. The earlier local Step 5 acceptance still stands.
