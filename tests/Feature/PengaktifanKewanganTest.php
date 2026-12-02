@@ -169,8 +169,8 @@ SQL);
         }
         app(PengaktifanKewangan::class)->aktifkanGaji($bid->id, 1);
 
-        $one = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah A', 'jenis' => 'sekolah']);
-        $two = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah B', 'jenis' => 'sekolah']);
+        $one = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah A', 'jenis' => 'sekolah_non_ptj']);
+        $two = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah B', 'jenis' => 'sekolah_non_ptj']);
         $draft = ['jik' => [['AKAUNTAN', '1', '0', (string) \Illuminate\Support\Str::uuid()]], 'wizard' => [], 'ketua' => null];
         $snapshot = ['included' => [(string) $two->id, (string) $one->id], 'workplaces' => [$one->id => $draft]];
         $url = route('gaji.draft-update', $bid->id);
