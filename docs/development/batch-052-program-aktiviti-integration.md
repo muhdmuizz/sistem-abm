@@ -105,3 +105,8 @@ Owner reported successful local verification of Section E saved totals and compl
 ## Step 6 verification — 2 December 2026
 
 [CI 46841139817](https://github.com/muhdmuizz/sistem-abm/actions/runs/46841139817) passed at application head `011306d07672fe6213e6c8c3c0d390ae0d55f398`: 591 tests / 7,572 assertions on PHP 8.4.28 and isolated PostgreSQL 18.7, production build and Chromium browser checks. Owner confirmed local Step 5 earlier. Merge checkpoint and final Windows synchronisation pending.
+
+
+## Batch 052 merge checkpoint — 2 December 2026
+
+[PR #119](https://github.com/muhdmuizz/sistem-abm/pull/119) merged into `dev` at `74f1c82b4a2b1bb9b0de9751eeb45f233219406d`, with verified application head `011306d`. Local Step 5 was user-confirmed. Final Windows sync and confirmation of the four additive Batch 052 migrations remain pending. No seed or reset is required for Batch 052.
