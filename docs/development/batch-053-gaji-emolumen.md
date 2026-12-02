@@ -31,3 +31,7 @@ The existing GitHub Actions Chromium entry point now runs the payroll calculatio
 The internal service locks the Bidaan, validates the current actor and the three active payroll OS permissions, encrypts the merged workplace snapshot and audits revision metadata in the same transaction. A stale conflicting revision is rejected and retries of an identical saved workplace are idempotent. Browser wiring, request validation and integration tests remain pending.
 
 The permanent write service now validates the snapshot structure, JIK identifiers, non-negative staffing counts, and the link between each Terperinci row and its JIK Jawatan before storing it. Blank draft fields remain permitted. This is storage validation. Final financial completeness and browser integration remain pending.
+
+## Scoped draft endpoints
+
+The authenticated permanent draft endpoints load and save a single workplace at a time. They use the same active payroll and access checks, reject foreign workplaces and exclude PPD sectors. Reads return the selected snapshot and revision with private no-store caching. Browser integration and end-to-end tests remain pending.
