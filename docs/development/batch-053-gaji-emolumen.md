@@ -21,3 +21,7 @@ The preview uses the tested grade and district lookup with the existing referenc
 The Node calculation suite passed against the repository’s REF-08 table for Grade 9 BIPW/BISH in all eight Terengganu districts, Grade 9 ITP/BIW and the six VU/VK ITJU rates. Browser and permanent draft verification remain pending.
 
 The existing GitHub Actions Chromium entry point now runs the payroll calculation checks before launching the browser. The pending workflow will verify this entry point at the updated head.
+
+## Permanent draft storage foundation
+
+[CI 46848456185](https://github.com/muhdmuizz/sistem-abm/actions/runs/46848456185) passed at `213b22f`, including the calculation checks through the Chromium entry point. This change adds separate storage for one revisioned permanent payroll working draft per Bidaan. The existing preview data is neither imported nor read by the new table. Workplace-level reads and writes must be filtered and merged server-side under the existing financial access and phase guards before exposing any permanent draft endpoint. The payload will be encrypted by the write service. This migration is additive and is covered by the canonical rollback/reapply test. New-head CI pending.

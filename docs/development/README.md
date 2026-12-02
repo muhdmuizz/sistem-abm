@@ -787,3 +787,5 @@ The owner reported `[DONE] Batch 052 (74f1c82) synced and migrations checked.` T
 ## Batch 053 — Gaji & Emolumen (in progress)
 
 [Batch 053](batch-053-gaji-emolumen.md) starts with executable OS11000 calculation checks in the existing preview. Permanent scoped drafts and OS12000–OS13000 verification are pending.
+
+Batch 053 calculation CI passed at `213b22f`. The draft PR adds the separate permanent draft table. Scoped, encrypted application writes and browser acceptance remain pending.
