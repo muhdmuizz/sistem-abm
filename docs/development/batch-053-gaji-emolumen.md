@@ -25,3 +25,7 @@ The existing GitHub Actions Chromium entry point now runs the payroll calculatio
 ## Permanent draft storage foundation
 
 [CI 46848456185](https://github.com/muhdmuizz/sistem-abm/actions/runs/46848456185) passed at `213b22f`, including the calculation checks through the Chromium entry point. This change adds separate storage for one revisioned permanent payroll working draft per Bidaan. The existing preview data is neither imported nor read by the new table. Workplace-level reads and writes must be filtered and merged server-side under the existing financial access and phase guards before exposing any permanent draft endpoint. The payload will be encrypted by the write service. This migration is additive and is covered by the canonical rollback/reapply test. New-head CI pending.
+
+## Permanent draft write service
+
+The internal service locks the Bidaan, validates the current actor and the three active payroll OS permissions, encrypts the merged workplace snapshot and audits revision metadata in the same transaction. A stale conflicting revision is rejected and retries of an identical saved workplace are idempotent. Browser wiring, request validation and integration tests remain pending.
