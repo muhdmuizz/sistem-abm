@@ -1,4 +1,5 @@
 import './money-check.mjs';
+import './gaji-calculation.test.mjs';
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
