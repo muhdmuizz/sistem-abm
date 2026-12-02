@@ -26,5 +26,24 @@
         return { asal, originalMonths, newMonths, kgt, baharu, first, second, total };
     }
 
-    globalThis.AbmPayroll = Object.freeze({ os11000 });
+    function parseMoney(value) {
+        if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return null;
+        const [whole, fraction = ''] = value.split('.');
+        return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+    }
+
+    function annualise(monthly, vacant) {
+        return monthly === null ? null : monthly * (vacant ? 3n : 12n);
+    }
+
+    function os12000(monthlyValues, otherMonthly, otherInvalid, vacant) {
+        const annual = monthlyValues.map(value => annualise(parseMoney(value.trim()), vacant));
+        const otherYearly = annualise(otherMonthly, vacant);
+        const invalid = otherInvalid || monthlyValues.some((value, index) => value.trim() && annual[index] === null);
+        const amounts = [...annual, otherYearly].filter(amount => amount !== null);
+        const total = invalid || amounts.length === 0 ? null : amounts.reduce((sum, amount) => sum + amount, 0n);
+        return { annual, otherYearly, total };
+    }
+
+    globalThis.AbmPayroll = Object.freeze({ os11000, os12000, annualise, parseMoney });
 })();

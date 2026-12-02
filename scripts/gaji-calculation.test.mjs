@@ -32,3 +32,20 @@ assert.equal(calculate({ grade: 'VU7', salary: 1000050n }).kgt, 90005n);
 assert.equal(calculate({ grade: 'VU7', salary: 2150000n }).kgt, 54000n);
 assert.equal(calculate({ grade: 'VU7', salary: 2204000n }).kgt, 43763n);
 console.log('OS11000 payroll calculation checks passed.');
+
+const { os12000, annualise } = globalThis.AbmPayroll;
+for (const [vacant, months] of [[false, 12n], [true, 3n]]) {
+    assert.deepEqual(os12000(['100.25', '', '0', '10'], 50n, false, vacant), {
+        annual: [10025n * months, null, 0n, 1000n * months],
+        otherYearly: 50n * months,
+        total: 11075n * months,
+    });
+    assert.equal(os12000(['100', 'invalid'], null, false, vacant).total, null);
+    assert.equal(os12000(['100', ''], 50n, true, vacant).total, null);
+    assert.equal(os12000(['', ''], null, false, vacant).total, null);
+    assert.equal(os12000(['', ''], 50n, false, vacant).total, 50n * months);
+    assert.equal(annualise(12345n, vacant), 12345n * months);
+    assert.equal(annualise(0n, vacant), 0n);
+    assert.equal(annualise(null, vacant), null);
+}
+console.log('OS12000 and OS13000 annualisation checks passed.');

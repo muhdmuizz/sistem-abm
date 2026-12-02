@@ -2,6 +2,7 @@
     const preview = document.querySelector('[data-gaji-preview]');
     if (!preview) return;
 
+    const { parseMoney, annualise, os12000 } = AbmPayroll;
     const tabs = [...preview.querySelectorAll('[role="tab"]')];
     const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
 
@@ -70,12 +71,6 @@
         const executiveGrade = /^(?:VU|VK)(\d+)$/.exec(code);
         if (executiveGrade) return { '5': 'A', '6': 'B', '7': 'C' }[executiveGrade[1]];
         return /^[A-Z]*(\d+)$/.exec(code)?.[1];
-    }
-
-    function parseMoney(value) {
-        if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return null;
-        const [whole, fraction = ''] = value.split('.');
-        return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
     }
 
     function money(cents) {
@@ -353,18 +348,6 @@
         if (ketua.selectedIndex === -1) ketua.selectedIndex = 0;
     }
 
-    function annualAllowances(monthlyValues, months) {
-        const annual = monthlyValues.map(value => {
-            const cents = parseMoney(value.trim());
-            return cents === null ? null : cents * months;
-        });
-        const hasInvalid = monthlyValues.some((value, index) => value.trim() && annual[index] === null);
-        const total = hasInvalid || annual.every(value => value === null)
-            ? null
-            : annual.reduce((sum, value) => sum + (value ?? 0n), 0n);
-        return { annual, total };
-    }
-
     function addPosition(position, vacant, saved = null, jikId = null) {
         const row = preview.querySelector('[data-wizard-template]').content.firstElementChild.cloneNode(true);
         const [officer, salary] = row.querySelectorAll('input');
@@ -393,8 +376,6 @@
         itkItkaMonthly.placeholder = '—';
         const annualCells = [...row.querySelectorAll('[data-annual]')];
         const allowanceTotal = row.querySelector('[data-allowance-total]');
-        const monthsInYear = vacant ? 3 : 12;
-        const annualMultiplier = BigInt(monthsInYear);
         const os13000Monthly = row.querySelector('[data-os13000-monthly]');
         const os13000Annual = row.querySelector('[data-os13000-annual]');
         const payrollTotal = row.querySelector('[data-payroll-total]');
@@ -476,12 +457,6 @@
                 : 'Tiada kadar ITK/ ITKA yang boleh diisi secara automatik.';
 
             const values = allowances.map(input => input.value);
-            const fixed = annualAllowances(values, annualMultiplier);
-            fixed.annual.forEach((amount, index) => {
-                annualCells[index].textContent = amount === null ? '—' : money(amount);
-                allowances[index].setAttribute('aria-invalid', String(Boolean(values[index].trim()) && amount === null));
-            });
-
             let otherMonthly = null;
             let otherInvalid = false;
             for (const item of otherItems.children) {
@@ -492,18 +467,19 @@
                 const valid = Boolean(name.value.trim()) && amount !== null;
                 name.setAttribute('aria-invalid', String(started && !name.value.trim()));
                 monthly.setAttribute('aria-invalid', String(started && amount === null));
-                item.querySelector('[data-other-item-annual]').textContent = valid ? money(amount * annualMultiplier) : '—';
+                item.querySelector('[data-other-item-annual]').textContent = valid ? money(annualise(amount, vacant)) : '—';
                 if (valid) otherMonthly = (otherMonthly ?? 0n) + amount;
                 if (started && !valid) otherInvalid = true;
             }
 
-            const otherYearly = otherMonthly === null ? null : otherMonthly * annualMultiplier;
+            const { annual, otherYearly, total: annualTotal } = os12000(values, otherMonthly, otherInvalid, vacant);
+            annual.forEach((amount, index) => {
+                annualCells[index].textContent = amount === null ? '—' : money(amount);
+                allowances[index].setAttribute('aria-invalid', String(Boolean(values[index].trim()) && amount === null));
+            });
+
             otherMonthTotal.textContent = otherInvalid || otherMonthly === null ? '—' : money(otherMonthly);
             otherYearTotal.textContent = otherInvalid || otherYearly === null ? '—' : money(otherYearly);
-            const fixedInvalid = values.some((value, index) => value.trim() && fixed.annual[index] === null);
-            const annualTotal = fixedInvalid || otherInvalid || (fixed.total === null && otherYearly === null)
-                ? null
-                : (fixed.total ?? 0n) + (otherYearly ?? 0n);
             allowanceTotal.textContent = annualTotal === null ? '—' : money(annualTotal);
             setTotal('allowances', annualTotal);
         }
@@ -527,7 +503,7 @@
             const value = os13000Monthly.value.trim();
             const monthly = parseMoney(value);
             os13000Monthly.setAttribute('aria-invalid', String(Boolean(value) && monthly === null));
-            const annual = monthly === null ? null : monthly * annualMultiplier;
+            const annual = annualise(monthly, vacant);
             os13000Annual.textContent = annual === null ? '—' : money(annual);
             setTotal('contributions', annual);
         }
