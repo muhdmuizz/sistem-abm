@@ -142,6 +142,44 @@ class BidaPeruntukanController extends Controller
             $draft['included'] = array_values(array_intersect($draft['included'], array_keys($workplaces)));
         }
 
+        return $this->payrollView($record, $jawatan, $workplaces, $draft, (int) ($saved->revision ?? 0));
+    }
+
+    public function gajiPermanent(
+        Request $request,
+        int $bid,
+        RuangBidaPeruntukan $workspace,
+        \App\Services\RujukanJawatan $jawatan,
+        \App\Services\DrafGajiEmolumen $drafts,
+    ) {
+        [$record, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
+        $selection = $request->validate(['tempat' => 'nullable|string|max:20'])['tempat']
+            ?? array_key_first($workplaces) ?? 'default';
+        abort_unless($workplaces === [] ? $selection === 'default' : array_key_exists($selection, $workplaces), 403);
+
+        $workplaceId = is_int($selection) || ctype_digit((string) $selection) ? (int) $selection : null;
+        $saved = $drafts->bukaTempat($bid, $workplaceId);
+        $draft = $saved['draft'] === null ? null : ['included' => [], 'workplaces' => ['default' => $saved['draft']]];
+        $label = $workplaces[$selection] ?? ($record->ptj->kategori === 'JPNT' ? 'Pejabat JPNT' : $record->ptj->nama);
+
+        return response()->view('abm.estimates.gaji-preview', $this->payrollView(
+            $record, $jawatan, [], $draft, $saved['revision'],
+        )->getData() + [
+            'permanent' => true,
+            'permanentPlaces' => $workplaces,
+            'selectedPlace' => $selection,
+            'permanentWorkplaceId' => $workplaceId,
+            'summaryPlace' => $label,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function payrollView(
+        Bidaan $record,
+        \App\Services\RujukanJawatan $jawatan,
+        array $workplaces,
+        ?array $draft,
+        int $revision,
+    ): \Illuminate\View\View {
         $allowanceRows = [];
         $source = file(base_path('docs/references/REF-08-kadar-elaun-imbuhan-tetap.md'), FILE_IGNORE_NEW_LINES);
         foreach ($source as $line) {
@@ -158,7 +196,7 @@ class BidaPeruntukanController extends Controller
             'allowanceRows' => $allowanceRows,
             'workplaceDistrict' => $record->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : $record->ptj->daerah,
             'draft' => $draft,
-            'draftVersion' => $saved->revision ?? 0,
+            'draftVersion' => $revision,
             'bid' => $record,
             'workplaces' => $workplaces,
             'year' => $record->kitaran->tahun,

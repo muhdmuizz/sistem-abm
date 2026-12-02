@@ -10,17 +10,33 @@
 <div class="page-heading">
     <div>
         <h1>Gaji &amp; Emolumen</h1>
-        <p class="intro">Pratonton · {{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
+        <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
     </div>
     <a class="button" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
 </div>
-<p class="notice">Gunakan data contoh sahaja. Draf pratonton disimpan secara automatik untuk akaun anda.</p>
+@if($permanent ?? false)
+    @if($permanentPlaces !== [])
+        <form method="get" action="{{ route('gaji.permanent', $bid->id) }}" class="grid-toolbar">
+            <label for="permanent-place">Tempat Bertugas</label>
+            <select id="permanent-place" name="tempat">
+                @foreach($permanentPlaces as $id => $name)
+                    <option value="{{ $id }}" @selected((string) $id === (string) $selectedPlace)>{{ $name }}</option>
+                @endforeach
+            </select>
+            <button class="button" type="submit">Buka Tempat Bertugas</button>
+        </form>
+    @endif
+    <p class="small">Rumusan untuk {{ $summaryPlace }}.</p>
+@else
+    <p class="notice">Gunakan data contoh sahaja. Draf pratonton disimpan secara automatik untuk akaun anda.</p>
+@endif
 
 <div data-gaji-preview data-year="{{ $year }}" data-salary-rates="{{ json_encode($salaryRates, JSON_THROW_ON_ERROR) }}"
     data-allowance-rates="{{ json_encode($allowanceRows, JSON_THROW_ON_ERROR) }}"
     data-workplace-district="{{ $workplaceDistrict }}"
     data-draft="{{ json_encode($draft, JSON_THROW_ON_ERROR) }}" data-draft-revision="{{ $draftVersion }}"
-    data-editor-account="{{ auth()->id() }}" data-save-url="{{ route('gaji.preview-save', $bid->id) }}" data-csrf="{{ csrf_token() }}">
+    data-editor-account="{{ auth()->id() }}" data-save-url="{{ route(($permanent ?? false) ? 'gaji.draft-update' : 'gaji.preview-save', $bid->id) }}" data-csrf="{{ csrf_token() }}"
+    data-permanent="{{ ($permanent ?? false) ? 'yes' : 'no' }}" data-permanent-workplace="{{ $permanentWorkplaceId ?? '' }}">
     <div class="grid-toolbar">
         <p class="small" role="status" data-save-status></p>
         <button class="button" type="button" data-save-retry hidden>Cuba Simpan Semula</button>
@@ -60,7 +76,7 @@
                     </tr>
                 </thead>
                 <tbody data-summary-rows>
-                    @foreach ($workplaces === [] ? ['default' => ($bid->ptj->kategori === 'JPNT' ? 'Pejabat JPNT' : $bid->ptj->nama)] : [] as $id => $name)
+                    @foreach ($workplaces === [] ? ['default' => ($summaryPlace ?? ($bid->ptj->kategori === 'JPNT' ? 'Pejabat JPNT' : $bid->ptj->nama))] : [] as $id => $name)
                         <tr data-payroll-summary="{{ $id }}">
                             <td>{{ $loop->iteration }}</td>
                             <th scope="row">{{ $name }}</th>

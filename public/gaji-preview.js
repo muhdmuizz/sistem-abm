@@ -106,10 +106,14 @@
         saveStatus.textContent = 'Menyimpan draf…';
         let success = false;
         try {
+            const snapshot = captureDraft();
+            const payload = preview.dataset.permanent === 'yes'
+                ? { revision, tempat_bertugas_id: preview.dataset.permanentWorkplace || null, draft: JSON.parse(snapshot).workplaces.default }
+                : { revision, snapshot };
             const response = await fetch(preview.dataset.saveUrl, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': preview.dataset.csrf },
-                body: JSON.stringify({ revision, snapshot: captureDraft() }),
+                body: JSON.stringify(payload),
             });
             conflict = response.status === 409;
             if (!response.ok) throw new Error('Autosave failed');

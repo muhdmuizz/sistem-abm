@@ -35,3 +35,7 @@ The permanent write service now validates the snapshot structure, JIK identifier
 ## Scoped draft endpoints
 
 The authenticated permanent draft endpoints load and save a single workplace at a time. They use the same active payroll and access checks, reject foreign workplaces and exclude PPD sectors. Reads return the selected snapshot and revision with private no-store caching. Browser integration and end-to-end tests remain pending.
+
+## Permanent editor wiring
+
+The active payroll card opens the permanent editor in the local environment. The preview retains a separate entry point. The permanent page loads one authorised workplace, reuses JIK and Terperinci, and sends the workplace snapshot to revision-checked autosave. Its Rumusan covers the open workplace. The combined PPD Rumusan and its inclusion/order persistence remain pending. Windows and end-to-end verification pending.

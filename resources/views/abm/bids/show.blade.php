@@ -23,7 +23,8 @@
         </div>
         @if($payrollActivation['active'])
             <div class="bid-card-actions">
-                <a class="button" href="{{ route('gaji.preview', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                <a class="button" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                <a class="button" href="{{ route('gaji.preview', $bid->id) }}">Pratonton</a>
             </div>
         @elseif($payrollActivation['allowed'])
             <div class="bid-card-actions">

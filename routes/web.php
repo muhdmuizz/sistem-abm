@@ -34,6 +34,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.draft-show');
     Route::put('/bida-peruntukan/{bid}/gaji-emolumen/draf', [\App\Http\Controllers\DrafGajiEmolumenController::class, 'update'])
         ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.draft-update');
+    Route::get('/bida-peruntukan/{bid}/gaji-emolumen', [BidaPeruntukanController::class, 'gajiPermanent'])
+        ->whereNumber('bid')->name('gaji.permanent');
     Route::get('/bida-peruntukan/{bid}/gaji-emolumen/pratonton', [BidaPeruntukanController::class, 'gajiPreview'])
         ->whereNumber('bid')->name('gaji.preview');
     Route::put('/bida-peruntukan/{bid}/gaji-emolumen/pratonton/draf', [BidaPeruntukanController::class, 'saveGajiPreview'])
