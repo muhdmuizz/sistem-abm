@@ -190,8 +190,9 @@ SQL);
                 if (! is_dir($directory)) {
                     mkdir($directory, 0775, true);
                 }
+                $html = preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 3600).'"', $page->getContent());
                 file_put_contents($directory.'/payroll-permanent.html',
-                    str_replace('http://localhost', 'http://127.0.0.1:4173', $page->getContent()));
+                    str_replace('http://localhost', 'http://127.0.0.1:4173', $html));
                 foreach (['abm.js', 'abm.css', 'abm-money.js', 'anggaran-grid.css', 'gaji-calculation.js', 'gaji-preview.js'] as $asset) {
                     copy(public_path($asset), $directory.'/'.$asset);
                 }
