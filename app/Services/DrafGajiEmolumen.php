@@ -8,8 +8,10 @@ use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
-/** Internal write service. Callers must validate the payroll fields before saving. */
+/** Guarded persistence for one workplace in a permanent payroll draft. */
 class DrafGajiEmolumen
 {
     public function __construct(
@@ -22,9 +24,11 @@ class DrafGajiEmolumen
         int $bidId,
         int $revision,
         ?int $workplaceId,
-        array $validatedDraft,
+        array $draftInput,
         ?string $reason = null,
     ): int {
+        $validatedDraft = $this->validateDraft($draftInput);
+
         return DB::transaction(function () use ($bidId, $revision, $workplaceId, $validatedDraft, $reason) {
             $actor = $this->guard->actor();
             $cycleId = Bidaan::findOrFail($bidId)->kitaran_id;
@@ -98,5 +102,49 @@ class DrafGajiEmolumen
 
             return $next;
         });
+    }
+
+    private function validateDraft(array $input): array
+    {
+        $draft = Validator::make(['draft' => $input], [
+            'draft' => 'required|array:jik,wizard,ketua',
+            'draft.jik' => 'present|array|list|max:10000',
+            'draft.jik.*' => 'required|array|list|size:4',
+            'draft.jik.*.0' => 'present|nullable|string|max:200',
+            'draft.jik.*.1' => 'present|nullable|integer|min:0|max:10000',
+            'draft.jik.*.2' => 'present|nullable|integer|min:0|max:10000',
+            'draft.jik.*.3' => 'required|uuid|distinct:ignore_case',
+            'draft.wizard' => 'present|array|list|max:10000',
+            'draft.wizard.*' => 'required|array:position,vacant,fields,other,jikId',
+            'draft.wizard.*.position' => 'required|string|max:200',
+            'draft.wizard.*.vacant' => 'required|boolean',
+            'draft.wizard.*.fields' => 'required|array|list|size:8',
+            'draft.wizard.*.fields.*' => 'present|nullable|string|max:200',
+            'draft.wizard.*.other' => 'present|array|list|max:100',
+            'draft.wizard.*.other.*' => 'required|array|list|size:2',
+            'draft.wizard.*.other.*.*' => 'present|nullable|string|max:120',
+            'draft.wizard.*.jikId' => 'required|uuid',
+            'draft.ketua' => 'present|nullable|string|max:10',
+        ])->validate()['draft'];
+
+        $positions = [];
+        foreach ($draft['jik'] as $index => [$position, $posts, $filled, $id]) {
+            if ($posts !== null && $filled !== null && (int) $filled > (int) $posts) {
+                throw ValidationException::withMessages([
+                    "draft.jik.$index.2" => 'Bil. Pengisian tidak boleh melebihi Bil. Perjawatan.',
+                ]);
+            }
+            $positions[strtolower($id)] = trim($position ?? '');
+        }
+
+        foreach ($draft['wizard'] as $index => $row) {
+            if (($positions[strtolower($row['jikId'])] ?? null) !== $row['position']) {
+                throw ValidationException::withMessages([
+                    "draft.wizard.$index.jikId" => 'Butiran pegawai mesti sepadan dengan Jawatan dalam JIK.',
+                ]);
+            }
+        }
+
+        return $draft;
     }
 }
