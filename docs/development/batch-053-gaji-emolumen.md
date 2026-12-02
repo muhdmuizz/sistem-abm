@@ -15,3 +15,7 @@ Preview now uses the tested exact-cent annualisation for fixed allowances, Elaun
 ## Allowance lookup regression checks
 
 The preview uses the tested grade and district lookup with the existing reference rows. Covered VU/VK ITJU, ITK/ITKA, the grade 11 exception, ITP and BIW versus district-dependent BIPW and BISH, and missing district. Tests use representative fixtures. Full reference and browser verification and permanent drafts remain pending.
+
+## REF-08 verification
+
+The Node calculation suite passed against the repository’s REF-08 table for Grade 9 BIPW/BISH in all eight Terengganu districts, Grade 9 ITP/BIW and the six VU/VK ITJU rates. Browser and permanent draft verification remain pending.

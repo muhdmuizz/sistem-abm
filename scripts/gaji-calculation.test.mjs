@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import '../public/gaji-calculation.js';
 
@@ -76,3 +77,33 @@ assert.equal(allowanceLookup(referenceRows, 'Besut')('N9', '', 'BISH').living, '
 assert.equal(allowanceLookup(referenceRows, '')('N9', 'BIPW', 'BISH').housing, '');
 assert.equal(allowanceLookup(referenceRows, '')('N9', 'BIPW', 'BISH').living, '');
 console.log('Allowance grade and locality checks passed.');
+
+const ref08 = readFileSync(new URL('../docs/references/REF-08-kadar-elaun-imbuhan-tetap.md', import.meta.url), 'utf8')
+    .split(/\r?\n/)
+    .filter(line => line.startsWith('| '))
+    .map(line => line.slice(1, -1).split('|').map(cell => cell.trim()));
+for (const [district, housing, living] of [
+    ['Kuala Terengganu', '350.00', '250.00'],
+    ['Dungun', '350.00', '250.00'],
+    ['Kemaman', '230.00', '250.00'],
+    ['Besut', '230.00', '150.00'],
+    ['Hulu Terengganu', '230.00', '150.00'],
+    ['Kuala Nerus', '230.00', '150.00'],
+    ['Marang', '230.00', '150.00'],
+    ['Setiu', '230.00', '150.00'],
+]) {
+    const lookup = allowanceLookup(ref08, district);
+    assert.deepEqual(lookup('N9', 'BIPW', 'BISH'), {
+        itjuEligible: false, itju: '', itkItka: '300.00', housing, living,
+    }, district);
+    const ordinary = lookup('N9', 'ITP', 'BIW');
+    assert.equal(ordinary.housing, '300.00', district);
+    assert.equal(ordinary.living, '360.00', district);
+}
+const lookup = allowanceLookup(ref08, '');
+for (const grade of ['VU5', 'VU6', 'VU7', 'VK5', 'VK6', 'VK7']) {
+    const rate = ref08.find(row => row[0] === 'Imbuhan Tetap Jawatan Utama dan Gred Khas (ITJU)' && row[1] === grade);
+    assert.ok(rate, grade);
+    assert.equal(lookup(grade, '', '').itju, rate[4].replaceAll(',', ''), grade);
+}
+console.log('REF-08 district and ITJU consistency checks passed.');
