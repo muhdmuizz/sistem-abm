@@ -39,3 +39,7 @@ The authenticated permanent draft endpoints load and save a single workplace at 
 ## Permanent editor wiring
 
 The active payroll card opens the permanent editor in the local environment. The preview retains a separate entry point. The permanent page loads one authorised workplace, reuses JIK and Terperinci, and sends the workplace snapshot to revision-checked autosave. Its Rumusan covers the open workplace. The combined PPD Rumusan and its inclusion/order persistence remain pending. Windows and end-to-end verification pending.
+
+## Combined permanent PPD Rumusan
+
+Bid-wide PPD preparers can persist workplace selection and ordering with one atomic revision-checked save. The server limits reads and writes to the PPD’s eligible workplaces and offers Pejabat PPD only for PPN. Removing a workplace from Rumusan retains the saved draft. Workplace-scoped preparers continue to open only their own workplace. Browser and PostgreSQL acceptance pending.

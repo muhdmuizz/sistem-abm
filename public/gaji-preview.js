@@ -107,7 +107,9 @@
         let success = false;
         try {
             const snapshot = captureDraft();
-            const payload = preview.dataset.permanent === 'yes'
+            const payload = preview.dataset.permanentCombined === 'yes'
+                ? { revision, snapshot: JSON.parse(snapshot) }
+                : preview.dataset.permanent === 'yes'
                 ? { revision, tempat_bertugas_id: preview.dataset.permanentWorkplace || null, draft: JSON.parse(snapshot).workplaces.default }
                 : { revision, snapshot };
             const response = await fetch(preview.dataset.saveUrl, {
@@ -839,7 +841,10 @@
             const id = row.dataset.payrollSummary;
             const hasEntries = id === current ? jikRows.rows.length || wizardRows.rows.length
                 : drafts.get(id)?.jik.length || drafts.get(id)?.wizard.length;
-            if (hasEntries && !window.confirm('Keluarkan tempat bertugas daripada Rumusan? Butiran pratonton kekal sehingga halaman dimuat semula.')) return;
+            const removalMessage = preview.dataset.permanent === 'yes'
+                ? 'Keluarkan tempat bertugas daripada Rumusan? Draf tempat bertugas kekal disimpan.'
+                : 'Keluarkan tempat bertugas daripada Rumusan? Butiran pratonton kekal sehingga halaman dimuat semula.';
+            if (hasEntries && !window.confirm(removalMessage)) return;
             included.delete(id);
             renderWorkplaces();
             pickerToggle.focus();

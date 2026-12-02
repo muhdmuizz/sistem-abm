@@ -153,6 +153,17 @@ class BidaPeruntukanController extends Controller
         \App\Services\DrafGajiEmolumen $drafts,
     ) {
         [$record, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
+        if ($record->ptj->kategori === 'PPD' && app(SkopPeranan::class)->meliputi(
+            $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
+        )) {
+            $saved = $drafts->bukaRumusan($bid);
+
+            return response()->view('abm.estimates.gaji-preview', $this->payrollView(
+                $record, $jawatan, $workplaces, $saved['draft'], $saved['revision'],
+            )->getData() + ['permanent' => true, 'permanentCombined' => true])
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         $selection = $request->validate(['tempat' => 'nullable|string|max:20'])['tempat']
             ?? array_key_first($workplaces) ?? 'default';
         abort_unless($workplaces === [] ? $selection === 'default' : array_key_exists($selection, $workplaces), 403);

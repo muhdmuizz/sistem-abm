@@ -44,29 +44,7 @@ class DrafGajiEmolumen
             }
             abort_unless($revision === $current, 409, 'Draf Gaji & Emolumen telah berubah. Muat semula sebelum meneruskan.');
             $draft[$key] = $validatedDraft;
-            $payload = Crypt::encryptString(json_encode($draft, JSON_THROW_ON_ERROR));
-            $next = $current + 1;
-
-            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (
-                $table, $identity, $saved, $bid, $workplaceId, $payload, $current, $next, $authority, $overrides,
-            ) {
-                $table->updateOrInsert($identity, [
-                    'revision' => $next,
-                    'payload' => $payload,
-                    'created_at' => $saved->created_at ?? now(),
-                    'updated_at' => now(),
-                ]);
-
-                return new PeristiwaAudit(
-                    'payroll.draft_saved', 'draf_gaji_emolumen', (string) $bid->id,
-                    ['revision' => $current], ['revision' => $next, 'pintasan' => $overrides],
-                    $authority['reason'] ?: 'Simpan draf Gaji & Emolumen.',
-                    ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id,
-                    tempatBertugasId: $workplaceId, kitaranId: $bid->kitaran_id,
-                );
-            });
-
-            return $next;
+            return $this->persist($bid, $workplaceId, $saved, $draft, $current, $authority, $overrides);
         });
     }
 
@@ -82,7 +60,102 @@ class DrafGajiEmolumen
         });
     }
 
-    private function authorise(int $bidId, ?int $workplaceId, ?string $reason): array
+    private function persist(
+        Bidaan $bid, ?int $workplaceId, ?object $saved, array $draft, int $current, array $authority, array $overrides,
+    ): int {
+        $table = DB::table('draf_gaji_emolumen');
+        $identity = ['bidaan_id' => $bid->id];
+        $payload = Crypt::encryptString(json_encode($draft, JSON_THROW_ON_ERROR));
+        $next = $current + 1;
+
+        $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (
+            $table, $identity, $saved, $bid, $workplaceId, $payload, $current, $next, $authority, $overrides,
+        ) {
+            $table->updateOrInsert($identity, [
+                'revision' => $next,
+                'payload' => $payload,
+                'created_at' => $saved->created_at ?? now(),
+                'updated_at' => now(),
+            ]);
+
+            return new PeristiwaAudit(
+                'payroll.draft_saved', 'draf_gaji_emolumen', (string) $bid->id,
+                ['revision' => $current], ['revision' => $next, 'pintasan' => $overrides],
+                $authority['reason'] ?: 'Simpan draf Gaji & Emolumen.',
+                ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id,
+                tempatBertugasId: $workplaceId, kitaranId: $bid->kitaran_id,
+            );
+        });
+
+        return $next;
+    }
+
+    public function bukaRumusan(int $bidId): array
+    {
+        return DB::transaction(function () use ($bidId) {
+            [$bid] = $this->authorise($bidId, null, null, true);
+            $allowed = $this->summaryKeys($bid);
+            $saved = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bidId)->first();
+            $stored = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
+            $included = array_values(array_intersect($stored['included'] ?? array_map('strval', array_keys($stored)), $allowed));
+            unset($stored['included']);
+
+            return [
+                'revision' => (int) ($saved->revision ?? 0),
+                'draft' => ['included' => $included, 'workplaces' => array_intersect_key($stored, array_flip($allowed))],
+            ];
+        });
+    }
+
+    public function simpanRumusan(int $bidId, int $revision, array $snapshot, ?string $reason): int
+    {
+        $data = Validator::make(['snapshot' => $snapshot], [
+            'snapshot' => 'required|array:included,workplaces',
+            'snapshot.included' => 'present|array|list|max:1000',
+            'snapshot.included.*' => 'required|string|distinct',
+            'snapshot.workplaces' => 'present|array|max:1000',
+            'snapshot.workplaces.*' => 'required|array',
+        ])->validate()['snapshot'];
+
+        return DB::transaction(function () use ($bidId, $revision, $data, $reason) {
+            [$bid, $authority, $overrides] = $this->authorise($bidId, null, $reason, true);
+            $allowed = $this->summaryKeys($bid);
+            abort_if(array_diff($data['included'], $allowed) || array_diff(array_keys($data['workplaces']), $allowed), 403);
+            $saved = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bidId)->first();
+            $current = (int) ($saved->revision ?? 0);
+            $stored = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
+            $next = $stored;
+            $next['included'] = $data['included'];
+            foreach ($data['workplaces'] as $key => $input) {
+                $next[$key] = $this->validateDraft($input);
+            }
+            if ($next === $stored && in_array($revision, [$current, $current - 1], true)) {
+                return $current;
+            }
+            abort_unless($revision === $current, 409, 'Draf Gaji & Emolumen telah berubah. Muat semula sebelum meneruskan.');
+
+            return $this->persist($bid, null, $saved, $next, $current, $authority, $overrides);
+        });
+    }
+
+    private function summaryKeys(Bidaan $bid): array
+    {
+        $keys = TempatBertugas::where('ptj_id', $bid->ptj_id)->where('jenis', '!=', 'sektor')
+            ->sharedLock()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        if ($this->isPpn($bid)) {
+            $keys[] = 'office';
+        }
+
+        return $keys;
+    }
+
+    private function isPpn(Bidaan $bid): bool
+    {
+        return $bid->aktivitiKewangan->singkatan === 'PPN'
+            || $bid->aktivitiKewangan->nama === 'Pengurusan Pentadbiran Negeri';
+    }
+
+    private function authorise(int $bidId, ?int $workplaceId, ?string $reason, bool $summary = false): array
     {
         $actor = $this->guard->actor();
         $cycleId = Bidaan::findOrFail($bidId)->kitaran_id;
@@ -90,6 +163,7 @@ class DrafGajiEmolumen
         $bid = Bidaan::with(['ptj', 'aktivitiKewangan'])->lockForUpdate()->findOrFail($bidId);
         abort_unless($bid->diaktifkan && $bid->status === StatusBidaan::DalamPenyediaan, 409);
 
+        abort_if($summary && $bid->ptj->kategori !== 'PPD', 403);
         if ($workplaceId !== null) {
             abort_unless($bid->ptj->kategori === 'PPD' && TempatBertugas::whereKey($workplaceId)
                 ->where('ptj_id', $bid->ptj_id)->where('jenis', '!=', 'sektor')->sharedLock()->first(), 403);
@@ -98,9 +172,7 @@ class DrafGajiEmolumen
                 $actor->id, Peranan::PenyediaAnggaran, $bid->ptj_id, $bid->aktiviti_kewangan_id,
             ), 403);
             abort_if(
-                $bid->ptj->kategori === 'PPD'
-                    && $bid->aktivitiKewangan->singkatan !== 'PPN'
-                    && $bid->aktivitiKewangan->nama !== 'Pengurusan Pentadbiran Negeri',
+                ! $summary && $bid->ptj->kategori === 'PPD' && ! $this->isPpn($bid),
                 403,
             );
         }
