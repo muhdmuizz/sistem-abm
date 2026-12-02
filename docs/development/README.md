@@ -768,3 +768,8 @@ Owner reported successful local verification of Section E saved totals and compl
 
 
 [CI 46840034946](https://github.com/muhdmuizz/sistem-abm/actions/runs/46840034946) at `63e857b` passed 591 PostgreSQL tests (7,572 assertions), the build and the Uniform browser check. Chromium then reached a second legacy OS27000 assertion that prohibited the approved Tujuan field. Replace that requirement with a positive Operasi Pejabat default check and retain the assertions for the other inactive fields. Full rerun pending.
+
+
+## Step 6 verification — 2 December 2026
+
+[CI 46841139817](https://github.com/muhdmuizz/sistem-abm/actions/runs/46841139817) passed at application head `011306d07672fe6213e6c8c3c0d390ae0d55f398`: 591 tests / 7,572 assertions on PHP 8.4.28 and isolated PostgreSQL 18.7, production build and Chromium browser checks. Owner confirmed local Step 5 earlier. Merge checkpoint and final Windows synchronisation pending.
