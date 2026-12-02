@@ -97,3 +97,6 @@ Owner reported successful local verification of Section E saved totals and compl
 ## Step 6 browser correction — 2 December 2026
 
 [CI 46169536705](https://github.com/muhdmuizz/sistem-abm/actions/runs/46169536705) at `14ee580`: 591 PostgreSQL tests passed (7,572 assertions) and the production build passed. Chromium found that the shared Jawatan filter hid all Uniform options because Uniform has no Gred column. Apply that filter only to rows with an inherited programme grade. Update the office-supplies browser assertion to expect the approved Operasi Pejabat purpose in the request. Full rerun pending.
+
+
+[CI 46840034946](https://github.com/muhdmuizz/sistem-abm/actions/runs/46840034946) at `63e857b` passed 591 PostgreSQL tests (7,572 assertions), the build and the Uniform browser check. Chromium then reached a second legacy OS27000 assertion that prohibited the approved Tujuan field. Replace that requirement with a positive Operasi Pejabat default check and retain the assertions for the other inactive fields. Full rerun pending.

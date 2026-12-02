@@ -1212,13 +1212,14 @@ for(const fixture of ['office-empty','office-populated','office-partial','office
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');await page.locator('[data-anggaran-grid]').waitFor();
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Office supplies overflow '+fixture);
-  for(const k of ['tujuan','tarikh_mula','tarikh_tamat','kategori3','unit','kekerapan','bil_bulan','kadar'])if(await page.locator('[data-field='+k+']').count())throw Error('Office inactive/derived input '+k);
+  for(const k of ['tarikh_mula','tarikh_tamat','kategori3','unit','kekerapan','bil_bulan','kadar'])if(await page.locator('[data-field='+k+']').count())throw Error('Office inactive/derived input '+k);
   for(const side of ['left','right']){await page.locator('.anggaran-grid-scroll').evaluate((el,side)=>el.scrollLeft=side==='left'?0:el.scrollWidth,side);await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'-'+side+'.png',fullPage:true});}
  }
 }
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/office-populated.html');
 {
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']');
+ if(await field('tujuan').inputValue()!=='Operasi Pejabat')throw Error('Office standalone purpose default');
  if(await row().locator('[data-output=preview]').textContent()!=='280.00'||await field('kategori1').locator('option').count()!==5)throw Error('Office category/reference formula');
  await field('kategori1').selectOption('Alat Tulis Pejabat');if(await field('kategori2').inputValue()!==''||await row().locator('[data-output=preview]').textContent()!=='—')throw Error('Office dependent reset');
  await field('kategori2').selectOption('Klip Kertas Segitiga Saiz 31MM');if(await row().locator('[data-output=kadar]').textContent()!=='1.20')throw Error('Office approved clip duplicate rate');
