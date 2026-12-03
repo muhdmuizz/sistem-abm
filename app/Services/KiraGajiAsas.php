@@ -8,11 +8,13 @@ use Brick\Math\RoundingMode;
 /** Calculates OS11000 from a draft row using the server's personnel references. */
 class KiraGajiAsas
 {
+    private ?array $rates = null;
+
     public function __construct(private RujukanJawatan $references) {}
 
     public function kira(string $jawatan, ?string $gred, bool $kosong, ?string $tpg, ?string $gajiAsal): ?string
     {
-        $grades = $this->references->salaryRates()[$jawatan] ?? [];
+        $grades = $this->grades($jawatan);
         if ($kosong) {
             $gred = $this->lowestGrade(array_keys($grades));
             $median = $grades[$gred]['median'] ?? null;
@@ -43,6 +45,21 @@ class KiraGajiAsas
         $after = $salary->plus($increment)->multipliedBy(12 - $monthsBefore);
 
         return (string) $before->plus($after)->toScale(2);
+    }
+
+    public function gred(string $jawatan, ?string $gred, bool $kosong): ?string
+    {
+        $grades = $this->grades($jawatan);
+        $resolved = $kosong ? $this->lowestGrade(array_keys($grades)) : $gred;
+
+        return isset($grades[$resolved]) ? $resolved : null;
+    }
+
+    private function grades(string $jawatan): array
+    {
+        $this->rates ??= $this->references->salaryRates();
+
+        return $this->rates[$jawatan] ?? [];
     }
 
     private function lowestGrade(array $grades): string

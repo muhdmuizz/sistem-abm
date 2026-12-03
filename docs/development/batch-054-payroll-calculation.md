@@ -9,3 +9,7 @@ This first change establishes the calculation boundary. Saved draft integration,
 ## OS12000 and OS13000
 
 OS11000 passed [CI 47066478566](https://github.com/muhdmuizz/sistem-abm/actions/runs/47066478566) at `5890db3`. Added a server-side calculator for allowances and contributions using actual REF-08 data, fixed Kosong ITP/BISH, and exact three- or twelve-month annualisation. A selected but unresolved allowance produces no total. Saved draft integration and official persistence remain pending. New-head CI pending.
+
+## Saved draft integration
+
+Permanent draft saves calculate and persist exact server-side OS totals within the encrypted revision snapshot. Scoped reopen returns only authorised totals. A removed workplace is excluded from Rumusan totals; its own saved draft remains. Existing snapshots without totals are calculated on read. Incomplete results return null and a staffing discrepancy prevents partial totals from being treated as complete. Finalised submission, the canonical official-output workflow and the payroll export schema remain separate. No migration. Integration CI pending.

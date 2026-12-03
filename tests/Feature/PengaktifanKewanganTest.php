@@ -188,7 +188,11 @@ SQL);
         $this->putJson($url, ['revision' => 0, 'snapshot' => ['included' => [], 'workplaces' => []]])->assertConflict();
         $this->putJson($url, ['revision' => 1, 'snapshot' => ['included' => ['office'], 'workplaces' => []]])->assertForbidden();
         $service = app(\App\Services\DrafGajiEmolumen::class);
-        $this->assertSame($snapshot, $service->bukaRumusan($bid->id)['draft']);
+        $saved = $service->bukaRumusan($bid->id);
+        $this->assertSame($snapshot, $saved['draft']);
+        $this->assertSame([
+            'os11000' => '82290.00', 'os12000' => null, 'os13000' => null,
+        ], $saved['totals'][$one->id]);
         if (getenv('ABM_UI_CAPTURE') === '1') {
             $environment = app()->environment();
             app()->instance('env', 'local');
@@ -214,7 +218,8 @@ SQL);
             'included' => [(string) $two->id], 'workplaces' => [],
         ]])->assertOk()->assertJsonPath('revision', 2);
         $this->getJson(route('gaji.draft-show', ['bid' => $bid->id, 'tempat_bertugas_id' => $one->id]))
-            ->assertOk()->assertJsonPath('draft.jik.0.0', 'AKAUNTAN');
+            ->assertOk()->assertJsonPath('draft.jik.0.0', 'AKAUNTAN')->assertJsonPath('totals.os11000', '82290.00');
+        $this->assertArrayNotHasKey($one->id, $service->bukaRumusan($bid->id)['totals']);
         $this->getJson(route('gaji.draft-show', ['bid' => $bid->id, 'tempat_bertugas_id' => $this->workplace->id]))
             ->assertForbidden();
         $this->assertSame(2, RekodAudit::where('tindakan', 'payroll.draft_saved')->count());
