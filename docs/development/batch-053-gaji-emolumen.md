@@ -67,3 +67,7 @@ Jawatan, Gred, TPG and Status filters combine within the selected workplace. The
 Terperinci controls share a responsive toolbar. Jawatan, Gred, TPG, Status, Semak baris and Ketua Jabatan align on one row when space permits. The incomplete-row count sits immediately below the controls.
 
 [PR #124](https://github.com/muhdmuizz/sistem-abm/pull/124) merged into `dev` at `590266cdcc07e017fdf9ef7a8658a4515733a815` after owner approval. [CI 47040994437](https://github.com/muhdmuizz/sistem-abm/actions/runs/47040994437) passed at `eba1ebd`. No migration. The owner confirmed the Windows switch back to `dev` and sync on 3 December 2026.
+
+## Kosong allowance defaults
+
+Generated and reopened Kosong rows use fixed ITP and BISH selections. Rates come from the existing grade and district lookup and the established three-month vacancy calculation. Isi retains its allowance choices. A missing BISH locality or rate remains blank.

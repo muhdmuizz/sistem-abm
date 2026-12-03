@@ -564,6 +564,10 @@
         if (vacant) {
             grade.value = AbmPayroll.lowestGrade(Object.keys(jobRates));
             grade.disabled = true;
+            housingAllowance.value = 'ITP';
+            housingAllowance.disabled = true;
+            livingAllowance.value = 'BISH';
+            livingAllowance.disabled = true;
         }
         grade.dataset.payrollFilterField = '';
         tpg.dataset.payrollFilterField = '';

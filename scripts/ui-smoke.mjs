@@ -1410,6 +1410,12 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  await filter('grade').selectOption('WA9');
  await filter('status').selectOption('vacant');
  if (await visiblePayrollRows.count() !== 1 || await visiblePayrollRows.locator('select[aria-label="Gred SSPA"]').inputValue() !== 'WA9') throw Error('Payroll vacancy, position and grade filters must combine');
+ const vacancyHousing = visiblePayrollRows.locator('[data-housing-allowance]');
+ const vacancyLiving = visiblePayrollRows.locator('[data-living-allowance]');
+ if (await vacancyHousing.inputValue() !== 'ITP' || !await vacancyHousing.isDisabled() ||
+     await vacancyLiving.inputValue() !== 'BISH' || !await vacancyLiving.isDisabled()) {
+  throw Error('Kosong rows must automatically use ITP and BISH');
+ }
  await filter('tpg').selectOption('4');
  await payrollPage.locator('[data-payroll-filter-empty]').waitFor();
  if (await visiblePayrollRows.count() !== 0) throw Error('Payroll TPG filter included a vacancy');
