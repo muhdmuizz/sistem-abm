@@ -519,9 +519,13 @@
             if (['Kuala Terengganu', 'Dungun', 'Kemaman', 'Kawasan lain'].includes(saved.fields[7])) livingAllowance.value = 'BISH';
             if (saved.fields.length === 7 && legacyLivingRate) livingAllowance.value = 'legacy';
             saved.other.forEach(addOtherItem);
-            recalculateContributions();
+        }
+        if (vacant) {
+            grade.value = AbmPayroll.lowestGrade(Object.keys(jobRates));
+            grade.disabled = true;
         }
         wizardRows.append(row);
+        recalculateContributions();
         recalculate();
         recalculateAllowances();
         checkIncompleteRow();

@@ -107,3 +107,13 @@ for (const grade of ['VU5', 'VU6', 'VU7', 'VK5', 'VK6', 'VK7']) {
     assert.equal(lookup(grade, '', '').itju, rate[4].replaceAll(',', ''), grade);
 }
 console.log('REF-08 district and ITJU consistency checks passed.');
+
+const { lowestGrade } = globalThis.AbmPayroll;
+assert.equal(lowestGrade(['WA14', 'WA13', 'WA10', 'WA9']), 'WA9');
+assert.equal(lowestGrade(['N8', 'N4', 'N5', 'N1']), 'N1');
+assert.equal(lowestGrade(['VU7']), 'VU7');
+assert.equal(lowestGrade(['VU5', 'VU7', 'VU6']), 'VU7');
+assert.equal(lowestGrade([]), '');
+const vacancyGrade = lowestGrade(['WA14', 'WA9']);
+assert.equal(calculate({ vacant: true, grade: vacancyGrade, median: 668000n }).total, 2004000n);
+console.log('Lowest vacancy grade and median checks passed.');

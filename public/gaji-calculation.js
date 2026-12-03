@@ -96,5 +96,22 @@
         };
     }
 
-    globalThis.AbmPayroll = Object.freeze({ os11000, os12000, annualise, parseMoney, allowanceLookup });
+    function lowestGrade(grades) {
+        let lowest = '';
+        let lowestRank = Infinity;
+        for (const code of grades) {
+            const match = /^([A-Z]+)(\d+)$/.exec(code);
+            if (!match) continue;
+            const [, scheme, number] = match;
+            // Executive grades rank in the reverse numeric order.
+            const rank = ['VU', 'VK'].includes(scheme) ? 100 - Number(number) : Number(number);
+            if (rank < lowestRank) {
+                lowest = code;
+                lowestRank = rank;
+            }
+        }
+        return lowest;
+    }
+
+    globalThis.AbmPayroll = Object.freeze({ os11000, os12000, annualise, parseMoney, allowanceLookup, lowestGrade });
 })();
