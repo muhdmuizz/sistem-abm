@@ -65,3 +65,5 @@ Generated and reopened Kosong rows use the lowest available reference grade for 
 Jawatan, Gred, TPG and Status filters combine within the selected workplace. They hide rows only, preserving full drafts, JIK and Rumusan amounts. Set Semula clears the filters. Jumping to a hidden incomplete row clears the filters so it can be reached.
 
 Terperinci controls share a responsive toolbar. Jawatan, Gred, TPG, Status, Semak baris and Ketua Jabatan align on one row when space permits. The incomplete-row count sits immediately below the controls.
+
+[PR #124](https://github.com/muhdmuizz/sistem-abm/pull/124) merged into `dev` at `590266cdcc07e017fdf9ef7a8658a4515733a815` after owner approval. [CI 47040994437](https://github.com/muhdmuizz/sistem-abm/actions/runs/47040994437) passed at `eba1ebd`. No migration. Final Windows switch back to dev and sync remain pending.
