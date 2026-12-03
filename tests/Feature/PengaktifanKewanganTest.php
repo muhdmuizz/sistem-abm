@@ -171,7 +171,15 @@ SQL);
 
         $one = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah A', 'jenis' => 'sekolah_non_ptj']);
         $two = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Sekolah B', 'jenis' => 'sekolah_non_ptj']);
-        $draft = ['jik' => [['AKAUNTAN', '1', '0', (string) \Illuminate\Support\Str::uuid()]], 'wizard' => [], 'ketua' => null];
+        $jikId = (string) \Illuminate\Support\Str::uuid();
+        $draft = [
+            'jik' => [['AKAUNTAN', '2', '1', $jikId]],
+            'wizard' => [
+                ['position' => 'AKAUNTAN', 'vacant' => false, 'fields' => ['Pegawai A', '5000', 'WA10', '4', null, null, null, null], 'other' => [], 'jikId' => $jikId],
+                ['position' => 'AKAUNTAN', 'vacant' => true, 'fields' => array_fill(0, 8, null), 'other' => [], 'jikId' => $jikId],
+            ],
+            'ketua' => null,
+        ];
         $snapshot = ['included' => [(string) $two->id, (string) $one->id], 'workplaces' => [$one->id => $draft]];
         $url = route('gaji.draft-update', $bid->id);
 

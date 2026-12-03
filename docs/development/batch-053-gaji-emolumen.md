@@ -59,3 +59,7 @@ Bid-wide PPD preparers can persist workplace selection and ordering with one ato
 Generated and reopened Kosong rows use the lowest available reference grade for their Jawatan. Gaji Asal shows the selected grade’s Gaji Median. Existing three-month calculations and allowance rules apply. Manually entered inputs without an automatic rate are retained.
 
 [PR #123](https://github.com/muhdmuizz/sistem-abm/pull/123) merged at `5def0b8`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47036505153) passed. The owner confirmed Windows sync. Local browser verification remains pending.
+
+## Terperinci filters
+
+Jawatan, Gred, TPG and Status filters combine within the selected workplace. They hide rows only, preserving full drafts, JIK and Rumusan amounts. Set Semula clears the filters. Jumping to a hidden incomplete row clears the filters so it can be reached.

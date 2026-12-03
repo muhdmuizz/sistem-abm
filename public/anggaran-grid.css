@@ -293,3 +293,7 @@
 .gaji-drag-preview input { width: 100%; }
 
 .gaji-workplace-order { display: flex; align-items: center; gap: var(--space-2); }
+
+@media (min-width: 768px) {
+    [aria-label="Penapis Terperinci"] label:first-child { width: min(22rem, 100%); }
+}

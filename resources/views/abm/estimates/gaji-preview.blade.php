@@ -182,6 +182,30 @@
                 <select data-ketua><option value="">Pilih pegawai</option></select>
             </label>
         </div>
+        <div class="grid-toolbar" role="group" aria-label="Penapis Terperinci">
+            <label>Jawatan
+                <select data-payroll-filter="position"><option value="">Semua jawatan</option></select>
+            </label>
+            <label>Gred
+                <select data-payroll-filter="grade"><option value="">Semua gred</option></select>
+            </label>
+            <label>TPG
+                <select data-payroll-filter="tpg">
+                    <option value="">Semua TPG</option>
+                    <option value="1">01/01</option><option value="4">01/04</option>
+                    <option value="7">01/07</option><option value="10">01/10</option>
+                </select>
+            </label>
+            <label>Status
+                <select data-payroll-filter="status">
+                    <option value="">Semua status</option>
+                    <option value="filled">Isi sahaja</option>
+                    <option value="vacant">Kosong sahaja</option>
+                </select>
+            </label>
+            <button type="button" class="button" data-payroll-filter-clear>Set Semula</button>
+        </div>
+        <p role="status" class="small" data-payroll-filter-empty hidden>Tiada baris sepadan dengan penapis.</p>
         <div class="grid-toolbar" data-incomplete-rows hidden>
             <p role="status" data-incomplete-count></p>
             <label>Semak baris
