@@ -176,18 +176,40 @@
     </section>
 
     <section class="section" id="gaji-wizard-panel" role="tabpanel" inert aria-labelledby="gaji-wizard-tab" tabindex="0" hidden>
-        <div class="gaji-wizard-heading">
-            <h2>Butiran Gaji &amp; Emolumen</h2>
-            <label>Ketua Jabatan
+        <h2>Butiran Gaji &amp; Emolumen</h2>
+        <div class="gaji-detail-toolbar" role="group" aria-label="Kawalan Terperinci">
+            <label>Jawatan
+                <select data-payroll-filter="position"><option value="">Semua jawatan</option></select>
+            </label>
+            <label>Gred
+                <select data-payroll-filter="grade"><option value="">Semua gred</option></select>
+            </label>
+            <label>TPG
+                <select data-payroll-filter="tpg">
+                    <option value="">Semua TPG</option>
+                    <option value="1">01/01</option><option value="4">01/04</option>
+                    <option value="7">01/07</option><option value="10">01/10</option>
+                </select>
+            </label>
+            <label>Status
+                <select data-payroll-filter="status">
+                    <option value="">Semua status</option>
+                    <option value="filled">Isi sahaja</option>
+                    <option value="vacant">Kosong sahaja</option>
+                </select>
+            </label>
+            <button type="button" class="button" data-payroll-filter-clear>Set Semula</button>
+            <div class="gaji-detail-review" data-incomplete-rows hidden>
+                <label>Semak baris
+                    <select data-incomplete-picker></select>
+                </label>
+                <p class="small gaji-detail-count" role="status" data-incomplete-count></p>
+            </div>
+            <label class="gaji-detail-head">Ketua Jabatan
                 <select data-ketua><option value="">Pilih pegawai</option></select>
             </label>
         </div>
-        <div class="grid-toolbar" data-incomplete-rows hidden>
-            <p role="status" data-incomplete-count></p>
-            <label>Semak baris
-                <select data-incomplete-picker></select>
-            </label>
-        </div>
+        <p role="status" class="small" data-payroll-filter-empty hidden>Tiada baris sepadan dengan penapis.</p>
         <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Jadual Gaji dan Emolumen">
             <table class="anggaran-grid gaji-wizard-grid">
                 <colgroup>

@@ -1401,6 +1401,23 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   throw Error('Permanent payroll order did not reopen: '+JSON.stringify({names,pageErrors}));
  }
  await payrollPage.screenshot({path:'storage/app/ui-qa/payroll-permanent-desktop.png',fullPage:true});
+ await payrollPage.getByRole('tab',{name:'Terperinci'}).click();
+ await payrollPage.locator('[data-gaji-workplace]').selectOption({label:'Sekolah A'});
+ const visiblePayrollRows = payrollPage.locator('[data-wizard-rows] tr:visible');
+ const filter = key => payrollPage.locator('[data-payroll-filter="'+key+'"]');
+ if (await visiblePayrollRows.count() !== 2) throw Error('Payroll fixture must reopen both staffing statuses');
+ await filter('position').selectOption('AKAUNTAN');
+ await filter('grade').selectOption('WA9');
+ await filter('status').selectOption('vacant');
+ if (await visiblePayrollRows.count() !== 1 || await visiblePayrollRows.locator('select[aria-label="Gred SSPA"]').inputValue() !== 'WA9') throw Error('Payroll vacancy, position and grade filters must combine');
+ await filter('tpg').selectOption('4');
+ await payrollPage.locator('[data-payroll-filter-empty]').waitFor();
+ if (await visiblePayrollRows.count() !== 0) throw Error('Payroll TPG filter included a vacancy');
+ await payrollPage.getByRole('button',{name:'Set Semula',exact:true}).click();
+ if (await visiblePayrollRows.count() !== 2) throw Error('Payroll reset did not restore both rows');
+ await filter('tpg').selectOption('4');
+ if (await visiblePayrollRows.count() !== 1 || await visiblePayrollRows.locator('select[aria-label="Gred SSPA"]').inputValue() !== 'WA10') throw Error('Payroll TPG filter did not match the filled row');
+ await payrollPage.getByRole('tab',{name:'Rumusan'}).click();
  let payload;
  await payrollPage.route(endpoint, async route => {
   payload = route.request().postDataJSON();

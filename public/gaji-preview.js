@@ -152,7 +152,47 @@
     const incompletePicker = preview.querySelector('[data-incomplete-picker]');
     const rowIssues = new WeakMap();
 
+    const rowFilterValues = new WeakMap();
+    const filters = [...preview.querySelectorAll('[data-payroll-filter]')];
+    const filterEmpty = preview.querySelector('[data-payroll-filter-empty]');
+
+    function filterWizardRows(refreshOptions = false) {
+        const rows = [...wizardRows.rows];
+        const values = rows.map(row => rowFilterValues.get(row)());
+
+        if (refreshOptions) {
+            for (const filter of filters.filter(input => ['position', 'grade'].includes(input.dataset.payrollFilter))) {
+                const selected = filter.value;
+                const options = new Set(values.map(row => row[filter.dataset.payrollFilter]).filter(Boolean));
+                if (selected) options.add(selected);
+                filter.replaceChildren(filter.options[0], ...[...options]
+                    .sort((a, b) => a.localeCompare(b, 'ms', { numeric: true }))
+                    .map(value => new Option(value, value)));
+                filter.value = selected;
+            }
+        }
+
+        let visible = 0;
+        rows.forEach((row, index) => {
+            row.hidden = filters.some(filter => filter.value && values[index][filter.dataset.payrollFilter] !== filter.value);
+            if (!row.hidden) visible++;
+        });
+        filterEmpty.hidden = rows.length === 0 || visible > 0;
+    }
+
+    function resetWizardFilters() {
+        filters.forEach(filter => { filter.value = ''; });
+        filterWizardRows(true);
+    }
+
+    filters.forEach(filter => filter.addEventListener('change', () => filterWizardRows()));
+    preview.querySelector('[data-payroll-filter-clear]').addEventListener('click', resetWizardFilters);
+    wizardRows.addEventListener('change', event => {
+        if (event.target.matches('[data-payroll-filter-field]')) filterWizardRows(true);
+    });
+
     function updateIncompleteRows() {
+        filterWizardRows(true);
         const options = [];
         for (const row of wizardRows.rows) {
             const missing = rowIssues.get(row);
@@ -168,6 +208,7 @@
     incompletePicker.addEventListener('change', () => {
         const row = wizardRows.rows[Number(incompletePicker.value) - 1];
         if (row) {
+            if (row.hidden) resetWizardFilters();
             const number = row.querySelector('[data-row-number]');
             number.tabIndex = -1;
             number.focus({ preventScroll: true });
@@ -524,6 +565,11 @@
             grade.value = AbmPayroll.lowestGrade(Object.keys(jobRates));
             grade.disabled = true;
         }
+        grade.dataset.payrollFilterField = '';
+        tpg.dataset.payrollFilterField = '';
+        rowFilterValues.set(row, () => ({
+            position, grade: grade.value, tpg: vacant ? '' : tpg.value, status: vacant ? 'vacant' : 'filled',
+        }));
         wizardRows.append(row);
         recalculateContributions();
         recalculate();
