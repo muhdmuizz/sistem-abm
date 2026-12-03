@@ -19,6 +19,7 @@ class DrafGajiEmolumen
         private KawalanPenyediaanKewangan $guard,
         private JejakAudit $audit,
         private SkopPeranan $roles,
+        private KiraDrafGaji $calculator,
     ) {}
 
     public function simpanTempat(
@@ -56,7 +57,11 @@ class DrafGajiEmolumen
             $draft = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
             $key = $workplaceId ?? ($bid->ptj->kategori === 'PPD' ? 'office' : 'default');
 
-            return ['revision' => (int) ($saved->revision ?? 0), 'draft' => $draft[$key] ?? null];
+            return [
+                'revision' => (int) ($saved->revision ?? 0),
+                'draft' => $draft[$key] ?? null,
+                'totals' => $draft['totals'][$key] ?? (isset($draft[$key]) ? $this->calculator->kira($draft[$key], $this->district($bid)) : null),
+            ];
         });
     }
 
@@ -65,6 +70,12 @@ class DrafGajiEmolumen
     ): int {
         $table = DB::table('draf_gaji_emolumen');
         $identity = ['bidaan_id' => $bid->id];
+        $district = $this->district($bid);
+        $keys = $bid->ptj->kategori === 'PPD' ? $this->summaryKeys($bid) : ['default'];
+        $draft['totals'] = [];
+        foreach (array_intersect_key($draft, array_flip($keys)) as $key => $workplaceDraft) {
+            $draft['totals'][$key] = $this->calculator->kira($workplaceDraft, $district);
+        }
         $payload = Crypt::encryptString(json_encode($draft, JSON_THROW_ON_ERROR));
         $next = $current + 1;
 
@@ -98,11 +109,18 @@ class DrafGajiEmolumen
             $saved = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bidId)->first();
             $stored = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
             $included = array_values(array_intersect($stored['included'] ?? array_map('strval', array_keys($stored)), $allowed));
-            unset($stored['included']);
+            $totals = array_intersect_key($stored['totals'] ?? [], array_flip($included));
+            foreach ($included as $key) {
+                if (! isset($totals[$key]) && isset($stored[$key])) {
+                    $totals[$key] = $this->calculator->kira($stored[$key], $this->district($bid));
+                }
+            }
+            unset($stored['included'], $stored['totals']);
 
             return [
                 'revision' => (int) ($saved->revision ?? 0),
                 'draft' => ['included' => $included, 'workplaces' => array_intersect_key($stored, array_flip($allowed))],
+                'totals' => $totals,
             ];
         });
     }
@@ -136,6 +154,11 @@ class DrafGajiEmolumen
 
             return $this->persist($bid, null, $saved, $next, $current, $authority, $overrides);
         });
+    }
+
+    private function district(Bidaan $bid): string
+    {
+        return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');
     }
 
     private function summaryKeys(Bidaan $bid): array
