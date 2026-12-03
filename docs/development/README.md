@@ -807,3 +807,5 @@ See [Batch 054](batch-054-payroll-calculation.md). Official OS output work begin
 ## Batch 054 verification
 
 [CI 47070382709](https://github.com/muhdmuizz/sistem-abm/actions/runs/47070382709) passed at `10a39a9b1683d0af032a9fcd4528933c117a3b83`: 598 passed (7614 assertions), production build and Chromium. The server-calculated totals are tied to the saved payroll draft revision. Official finalisation, canonical financial output integration and Excel remain pending.
+
+[PR #127](https://github.com/muhdmuizz/sistem-abm/pull/127) merged into `dev` at `823264aec1a97892edfe63f1637d639d675b1ceb`. No migration. Windows sync and local acceptance remain pending.
