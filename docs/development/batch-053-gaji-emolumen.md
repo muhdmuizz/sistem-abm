@@ -71,3 +71,5 @@ Terperinci controls share a responsive toolbar. Jawatan, Gred, TPG, Status, Sema
 ## Kosong allowance defaults
 
 Generated and reopened Kosong rows use fixed ITP and BISH selections. Rates come from the existing grade and district lookup and the established three-month vacancy calculation. Isi retains its allowance choices. A missing BISH locality or rate remains blank.
+
+[PR #125](https://github.com/muhdmuizz/sistem-abm/pull/125) merged into `dev` at `edfc6874cb4811050bc8d1e88a7c2234a9e5524a`. [CI 47049344469](https://github.com/muhdmuizz/sistem-abm/actions/runs/47049344469) passed PostgreSQL, production build and Chromium, including the Kosong allowance browser check. No migration. Windows sync is pending.
