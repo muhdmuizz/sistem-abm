@@ -176,13 +176,8 @@
     </section>
 
     <section class="section" id="gaji-wizard-panel" role="tabpanel" inert aria-labelledby="gaji-wizard-tab" tabindex="0" hidden>
-        <div class="gaji-wizard-heading">
-            <h2>Butiran Gaji &amp; Emolumen</h2>
-            <label>Ketua Jabatan
-                <select data-ketua><option value="">Pilih pegawai</option></select>
-            </label>
-        </div>
-        <div class="grid-toolbar" role="group" aria-label="Penapis Terperinci">
+        <h2>Butiran Gaji &amp; Emolumen</h2>
+        <div class="gaji-detail-toolbar" role="group" aria-label="Kawalan Terperinci">
             <label>Jawatan
                 <select data-payroll-filter="position"><option value="">Semua jawatan</option></select>
             </label>
@@ -204,14 +199,17 @@
                 </select>
             </label>
             <button type="button" class="button" data-payroll-filter-clear>Set Semula</button>
-        </div>
-        <p role="status" class="small" data-payroll-filter-empty hidden>Tiada baris sepadan dengan penapis.</p>
-        <div class="grid-toolbar" data-incomplete-rows hidden>
-            <p role="status" data-incomplete-count></p>
-            <label>Semak baris
-                <select data-incomplete-picker></select>
+            <div class="gaji-detail-review" data-incomplete-rows hidden>
+                <label>Semak baris
+                    <select data-incomplete-picker></select>
+                </label>
+                <p class="small gaji-detail-count" role="status" data-incomplete-count></p>
+            </div>
+            <label class="gaji-detail-head">Ketua Jabatan
+                <select data-ketua><option value="">Pilih pegawai</option></select>
             </label>
         </div>
+        <p role="status" class="small" data-payroll-filter-empty hidden>Tiada baris sepadan dengan penapis.</p>
         <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Jadual Gaji dan Emolumen">
             <table class="anggaran-grid gaji-wizard-grid">
                 <colgroup>

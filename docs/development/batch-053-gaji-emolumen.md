@@ -63,3 +63,5 @@ Generated and reopened Kosong rows use the lowest available reference grade for 
 ## Terperinci filters
 
 Jawatan, Gred, TPG and Status filters combine within the selected workplace. They hide rows only, preserving full drafts, JIK and Rumusan amounts. Set Semula clears the filters. Jumping to a hidden incomplete row clears the filters so it can be reached.
+
+Terperinci controls share a responsive toolbar. Jawatan, Gred, TPG, Status, Semak baris and Ketua Jabatan align on one row when space permits. The incomplete-row count sits immediately below the controls.
