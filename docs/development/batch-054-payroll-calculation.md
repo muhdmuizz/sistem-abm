@@ -13,3 +13,7 @@ OS11000 passed [CI 47066478566](https://github.com/muhdmuizz/sistem-abm/actions/
 ## Saved draft integration
 
 Permanent draft saves calculate and persist exact server-side OS totals within the encrypted revision snapshot. Scoped reopen returns only authorised totals. A removed workplace is excluded from Rumusan totals; its own saved draft remains. Existing snapshots without totals are calculated on read. Incomplete results return null and a staffing discrepancy prevents partial totals from being treated as complete. Finalised submission, the canonical official-output workflow and the payroll export schema remain separate. No migration. Integration CI pending.
+
+## Batch 054 verification
+
+[CI 47070382709](https://github.com/muhdmuizz/sistem-abm/actions/runs/47070382709) passed at `10a39a9b1683d0af032a9fcd4528933c117a3b83`: 598 passed (7614 assertions), production build and Chromium. The server-calculated totals are tied to the saved payroll draft revision. Official finalisation, canonical financial output integration and Excel remain pending.

@@ -803,3 +803,7 @@ Batch 053 calculation CI passed at `213b22f`. The draft PR adds the separate per
 ## Batch 054 — Server-side payroll calculation (in progress)
 
 See [Batch 054](batch-054-payroll-calculation.md). Official OS output work begins with the server-side OS11000 calculator. Integration and CI pending.
+
+## Batch 054 verification
+
+[CI 47070382709](https://github.com/muhdmuizz/sistem-abm/actions/runs/47070382709) passed at `10a39a9b1683d0af032a9fcd4528933c117a3b83`: 598 passed (7614 assertions), production build and Chromium. The server-calculated totals are tied to the saved payroll draft revision. Official finalisation, canonical financial output integration and Excel remain pending.
