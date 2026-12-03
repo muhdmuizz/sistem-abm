@@ -798,4 +798,4 @@ Batch 053 calculation CI passed at `213b22f`. The draft PR adds the separate per
 
 ## Batch 053 merge checkpoint — 2 December 2026
 
-[PR #122](https://github.com/muhdmuizz/sistem-abm/pull/122) merged into `dev` at `4475cf93650b479d82016f90b37c7dd50200feb8`. The owner confirmed the Windows fast-forward to `0625bdc`. The additive `2026_12_02_000001_create_draf_gaji_emolumen_table.php` migration and local save/reopen acceptance remain pending.
+[PR #122](https://github.com/muhdmuizz/sistem-abm/pull/122) merged into `dev` at `4475cf93650b479d82016f90b37c7dd50200feb8`. The owner confirmed the Windows fast-forward to `0625bdc`. The additive `2026_12_02_000001_create_draf_gaji_emolumen_table.php` migration and view-cache clear were confirmed by the owner on 3 December 2026. Local browser save/reopen acceptance remains pending.
