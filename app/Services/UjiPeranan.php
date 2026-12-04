@@ -64,7 +64,7 @@ class UjiPeranan
                         'tempat_bertugas_id' => $actor->tempat_bertugas_id])->save();
                     $profile->penugasanPeranan()->create([
                         'peranan' => $role,
-                        'ptj_id' => in_array($role, [Peranan::KetuaBidaan, Peranan::PenyeliaBidaan], true) ? null : $actor->ptj_id,
+                        'ptj_id' => in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true) ? $actor->ptj_id : null,
                         'aktiviti_kewangan_id' => $activity->id,
                     ]);
                     $created[] = $profile->id;
