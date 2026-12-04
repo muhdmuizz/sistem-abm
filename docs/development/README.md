@@ -827,3 +827,6 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 ## Batch 057 — Hantar Bidaan (in progress)
 
 [Batch 057](batch-057-hantar-bidaan.md) adds transactional submission and an immutable versioned financial snapshot. CI pending.
+
+
+[PR #131](https://github.com/muhdmuizz/sistem-abm/pull/131) merged at `c0198993d8a6b745c93bb28739302e40febdd6ae`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47383863893) passed 598 PostgreSQL tests (7,642 assertions), the build and Chromium. Windows sync, the additive `2026_12_05_000002_create_penghantaran_bidaan_table.php` migration and local workflow acceptance remain pending.
