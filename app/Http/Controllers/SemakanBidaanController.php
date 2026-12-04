@@ -6,6 +6,7 @@ use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Models\User;
+use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -13,12 +14,14 @@ use Illuminate\Support\Facades\DB;
 
 class SemakanBidaanController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, RuangBidaPeruntukan $access)
     {
-        $activities = $this->activities($request->user());
-        abort_if($activities === [], 403);
+        $admin = $access->admin($request->user());
+        $activities = $admin ? [] : $this->activities($request->user());
+        abort_if(! $admin && $activities === [], 403);
         $bids = Bidaan::query()->with(['ptj', 'aktivitiKewangan', 'kitaran'])
-            ->whereIn('aktiviti_kewangan_id', $activities)->whereIn('status', $this->statuses())
+            ->when(! $admin, fn ($query) => $query->whereIn('aktiviti_kewangan_id', $activities))
+            ->whereIn('status', $this->statuses())
             ->whereExists(fn ($query) => $query->selectRaw('1')->from('penghantaran_bidaan')
                 ->whereColumn('penghantaran_bidaan.bidaan_id', 'bidaan.id'))
             ->orderByDesc('updated_at')->orderBy('id')->paginate(25);
@@ -26,10 +29,11 @@ class SemakanBidaanController extends Controller
         return response()->view('abm.review.index', ['bids' => $bids])->header('Cache-Control', 'private, no-store');
     }
 
-    public function show(Request $request, int $bid)
+    public function show(Request $request, int $bid, RuangBidaPeruntukan $access)
     {
         $record = Bidaan::with(['ptj', 'aktivitiKewangan', 'kitaran'])->findOrFail($bid);
-        abort_unless(in_array($record->aktiviti_kewangan_id, $this->activities($request->user()), true), 403);
+        abort_unless($access->admin($request->user())
+            || in_array($record->aktiviti_kewangan_id, $this->activities($request->user()), true), 403);
         abort_unless(in_array($record->status->value, $this->statuses(), true), 404);
         $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->orderByDesc('versi')->first();
         abort_unless($submission, 404);
