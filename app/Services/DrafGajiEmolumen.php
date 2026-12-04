@@ -7,6 +7,7 @@ use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Models\TempatBertugas;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -76,11 +77,15 @@ class DrafGajiEmolumen
         foreach (array_intersect_key($draft, array_flip($keys)) as $key => $workplaceDraft) {
             $draft['totals'][$key] = $this->calculator->kira($workplaceDraft, $district);
         }
+        $selected = $bid->ptj->kategori === 'PPD'
+            ? array_values(array_intersect($draft['included'] ?? array_keys($draft['totals']), $keys))
+            : ['default'];
+        $outputs = $this->anggaranOutputs($bid, $draft['totals'], $selected, $current + 1);
         $payload = Crypt::encryptString(json_encode($draft, JSON_THROW_ON_ERROR));
         $next = $current + 1;
 
         $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use (
-            $table, $identity, $saved, $bid, $workplaceId, $payload, $current, $next, $authority, $overrides,
+            $table, $identity, $saved, $bid, $workplaceId, $payload, $current, $next, $authority, $overrides, $outputs,
         ) {
             $table->updateOrInsert($identity, [
                 'revision' => $next,
@@ -88,6 +93,8 @@ class DrafGajiEmolumen
                 'created_at' => $saved->created_at ?? now(),
                 'updated_at' => now(),
             ]);
+
+            DB::table('hasil_gaji_anggaran')->upsert($outputs, ['anggaran_id'], ['semakan_draf', 'amaun']);
 
             return new PeristiwaAudit(
                 'payroll.draft_saved', 'draf_gaji_emolumen', (string) $bid->id,
@@ -99,6 +106,34 @@ class DrafGajiEmolumen
         });
 
         return $next;
+    }
+
+    private function anggaranOutputs(Bidaan $bid, array $totals, array $selected, int $revision): array
+    {
+        $estimates = $bid->anggaran()->where('diaktifkan', true)->with('rujukanOs')->get();
+        $outputs = [];
+        foreach ($estimates as $estimate) {
+            $code = $estimate->rujukanOs->kod_objek;
+            if (! in_array($code, PengaktifanKewangan::PAYROLL_OS, true)) {
+                continue;
+            }
+            $amount = $selected === [] ? null : BigDecimal::zero();
+            foreach ($selected as $key) {
+                $workplaceAmount = $totals[$key]['os'.$code] ?? null;
+                if ($workplaceAmount === null) {
+                    $amount = null;
+                    break;
+                }
+                $amount = $amount->plus($workplaceAmount);
+            }
+            $outputs[] = [
+                'anggaran_id' => $estimate->id,
+                'semakan_draf' => $revision,
+                'amaun' => $amount === null ? null : (string) $amount->toScale(2),
+            ];
+        }
+
+        return $outputs;
     }
 
     public function bukaRumusan(int $bidId): array
