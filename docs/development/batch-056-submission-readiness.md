@@ -7,4 +7,4 @@ Baseline `58f705ec2360ea0066ecbeb23399b870ef0916ba`. Implements the AD-003 and A
 
 The Kesediaan Penghantaran panel now shows active OS counts, with separate expandable incomplete and complete lists ordered by OS code and title. Readiness rules are unchanged.
 
-[PR #130](https://github.com/muhdmuizz/sistem-abm/pull/130) merged at `7cc20315a6f87b03a2e5aa429838325123c38486`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47381554954) passed PostgreSQL, production build and Chromium. No migration. Windows sync and local visual acceptance remain pending.
+[PR #130](https://github.com/muhdmuizz/sistem-abm/pull/130) merged at `7cc20315a6f87b03a2e5aa429838325123c38486`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47381554954) passed PostgreSQL, production build and Chromium. No migration. The owner confirmed Windows sync at `7cc2031`. Local visual acceptance remains unconfirmed.
