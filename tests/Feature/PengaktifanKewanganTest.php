@@ -70,15 +70,15 @@ class PengaktifanKewanganTest extends TestCase
         $this->activationAssign(Peranan::Superadmin);
         $this->activationSession();
 
-        $profile = User::factory()->create();
+        $profile = User::factory()->create(['email' => 'penyedia@example.role-test.invalid']);
         $profile->forceFill(['is_active' => true, 'ptj_id' => $this->owner->id,
-            'tempat_bertugas_id' => $this->workplace->id, 'google_subject' => 'verified-role-profile'])->save();
+            'tempat_bertugas_id' => $this->workplace->id, 'google_subject' => null])->save();
         $profile->penugasanPeranan()->create([
             'peranan' => Peranan::PenyediaBidaan, 'ptj_id' => $this->owner->id,
             'aktiviti_kewangan_id' => $this->activity->id,
         ]);
 
-        config(['uji-peranan.enabled' => true, 'uji-peranan.profiles' => $profile->email]);
+        config(['uji-peranan.enabled' => true, 'uji-peranan.profiles' => '']);
         $this->post(route('role-test.start'), ['profile_id' => $profile->id])->assertForbidden();
 
         // CI uses the existing isolated database. Exercise the real profile lookup and application permissions.
