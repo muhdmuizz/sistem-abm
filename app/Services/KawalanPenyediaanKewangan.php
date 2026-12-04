@@ -36,8 +36,10 @@ class KawalanPenyediaanKewangan
         $authenticated = session('abm_authenticated_at');
         $active = session('abm_last_activity');
         $now = now()->timestamp;
+        $profile = request()->attributes->get(UjiPeranan::PROFILE);
+        $sandboxProfile = $actor && $profile?->id === $actor->id && UjiPeranan::isSynthetic($actor);
         abort_unless($actor && $actor->is_active && $actor->ptj !== null &&
-            trim($actor->google_subject ?? '') !== '' &&
+            ($sandboxProfile || trim($actor->google_subject ?? '') !== '') &&
             session('abm_access_revision') === $actor->access_revision &&
             is_int($authenticated) && is_int($active) &&
             $authenticated <= $active && $active <= $now &&
