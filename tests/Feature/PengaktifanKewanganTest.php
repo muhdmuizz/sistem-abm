@@ -99,6 +99,37 @@ class PengaktifanKewanganTest extends TestCase
         $this->get(route('reviews.index'))->assertOk();
     }
 
+    public function test_superadmin_can_generate_sandbox_profiles_without_google_accounts(): void
+    {
+        $this->owner->update(['kategori' => 'JPNT']);
+        $this->activationAssign(Peranan::Superadmin);
+        $this->activationSession();
+
+        $route = route('role-test.profiles');
+        $data = ['activity_id' => $this->activity->id];
+        $this->post($route, $data)->assertForbidden();
+
+        // Exercise profile creation against the isolated CI database.
+        $this->partialMock(\App\Services\UjiPeranan::class, function ($mock) {
+            $mock->shouldReceive('available')->andReturn(true);
+        });
+
+        $this->post($route, $data)->assertRedirect(route('role-test.index'));
+        $this->post($route, $data)->assertRedirect(route('role-test.index'));
+
+        $profiles = app(\App\Services\UjiPeranan::class)->profiles();
+        $this->assertCount(5, $profiles);
+        $this->assertEqualsCanonicalizing(
+            array_filter(Peranan::cases(), fn ($role) => $role !== Peranan::Superadmin),
+            $profiles->map(fn (User $profile) => $profile->penugasanPeranan->sole()->peranan)->all(),
+        );
+        foreach ($profiles as $profile) {
+            $this->assertNull($profile->google_subject);
+            $this->assertEquals($this->activity->id, $profile->penugasanPeranan->sole()->aktiviti_kewangan_id);
+        }
+        $this->get(route('role-test.index'))->assertOk()->assertSee('Mula Ujian');
+    }
+
     private function activationSession(): void
     {
         $this->operator->refresh();
