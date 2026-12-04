@@ -3,6 +3,9 @@
     @if(app(\App\Services\RuangBidaPeruntukan::class)->canUse(auth()->user()))
     <a aria-label="Bida Peruntukan" href="{{ route('bids.index') }}" @class(['nav-link', 'selected' => request()->routeIs('bids.*','estimates.*','programs.*','gaji.preview')]) @if(request()->routeIs('bids.*','estimates.*','programs.*','gaji.preview')) aria-current="page" @endif><span class="nav-short" aria-hidden="true">BP</span><span class="nav-label">Bida Peruntukan</span></a>
     @endif
+    @if(auth()->user()->penugasanPeranan()->whereIn('peranan', auth()->user()->ptj?->kategori === 'JPNT' ? ['penyelia_bidaan', 'ketua_bidaan'] : ['penyelia_bidaan'])->exists())
+        <a aria-label="Semakan Bidaan" href="{{ route('reviews.index') }}" @class(['nav-link', 'selected' => request()->routeIs('reviews.*')]) @if(request()->routeIs('reviews.*')) aria-current="page" @endif><span class="nav-short" aria-hidden="true">SB</span><span class="nav-label">Semakan Bidaan</span></a>
+    @endif
     @if (auth()->user()->penugasanPeranan()->where('peranan', 'superadmin')->exists())
     <p class="nav-group">Pentadbiran</p>
     <a aria-label="Kitaran ABM" href="{{ route('cycles.index') }}" @class(['nav-link', 'selected' => request()->routeIs('cycles.*','phases.*')]) @if(request()->routeIs('cycles.*','phases.*')) aria-current="page" @endif><span class="nav-short" aria-hidden="true">KA</span><span class="nav-label">Kitaran ABM</span></a>

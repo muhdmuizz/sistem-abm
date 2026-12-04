@@ -50,6 +50,9 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber(['bid', 'os'])->name('bids.os-deactivate-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateOs'])
         ->whereNumber(['bid', 'os'])->middleware('throttle:30,1')->name('bids.os-deactivate');
+    Route::get('/semakan-bidaan', [\App\Http\Controllers\SemakanBidaanController::class, 'index'])->name('reviews.index');
+    Route::get('/semakan-bidaan/{bid}', [\App\Http\Controllers\SemakanBidaanController::class, 'show'])
+        ->whereNumber('bid')->name('reviews.show');
     Route::get('/bida-peruntukan/{bid}', [BidaPeruntukanController::class, 'show'])->whereNumber('bid')->name('bids.show');
     Route::get('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'osForm'])->whereNumber(['bid','os'])->name('bids.os-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'activateOs'])->whereNumber(['bid','os'])->middleware('throttle:30,1')->name('bids.os-activate');

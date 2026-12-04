@@ -261,6 +261,11 @@ SQL);
         ), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(4, $snapshot['gaji']['revision']);
         $this->assertSame([(string) $one->id], $snapshot['gaji']['included']);
+        $this->get(route('reviews.show', $bid->id))->assertForbidden();
+        $this->activationAssign(Peranan::PenyeliaBidaan);
+        $this->activationSession();
+        $this->get(route('reviews.index'))->assertOk()->assertSee($this->activity->nama);
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Versi 1')->assertSee('82290.00');
     }
 
     public function test_unused_os_can_be_deactivated_and_reactivated(): void
