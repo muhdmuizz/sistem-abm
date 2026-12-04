@@ -212,6 +212,8 @@ SQL);
                 app()->instance('env', $environment);
             }
         }
+        $this->assertDatabaseCount('hasil_gaji_anggaran', 3);
+        $this->assertDatabaseMissing('hasil_gaji_anggaran', ['semakan_draf' => 1, 'amaun' => '82290.00']);
         $this->assertStringNotContainsString('AKAUNTAN', DB::table('draf_gaji_emolumen')->value('payload'));
 
         $this->putJson($url, ['revision' => 1, 'snapshot' => [
@@ -220,9 +222,17 @@ SQL);
         $this->getJson(route('gaji.draft-show', ['bid' => $bid->id, 'tempat_bertugas_id' => $one->id]))
             ->assertOk()->assertJsonPath('draft.jik.0.0', 'AKAUNTAN')->assertJsonPath('totals.os11000', '82290.00');
         $this->assertArrayNotHasKey($one->id, $service->bukaRumusan($bid->id)['totals']);
+        $this->assertDatabaseCount('hasil_gaji_anggaran', 3);
+        $this->assertDatabaseMissing('hasil_gaji_anggaran', ['semakan_draf' => 1]);
+        $this->assertDatabaseHas('hasil_gaji_anggaran', ['semakan_draf' => 2, 'amaun' => null]);
         $this->getJson(route('gaji.draft-show', ['bid' => $bid->id, 'tempat_bertugas_id' => $this->workplace->id]))
             ->assertForbidden();
-        $this->assertSame(2, RekodAudit::where('tindakan', 'payroll.draft_saved')->count());
+        $this->putJson($url, ['revision' => 2, 'snapshot' => [
+            'included' => [(string) $one->id], 'workplaces' => [],
+        ]])->assertOk()->assertJsonPath('revision', 3);
+        $this->assertDatabaseHas('hasil_gaji_anggaran', ['semakan_draf' => 3, 'amaun' => '82290.00']);
+        $this->assertDatabaseCount('hasil_gaji_anggaran', 3);
+        $this->assertSame(3, RekodAudit::where('tindakan', 'payroll.draft_saved')->count());
     }
 
     public function test_bid_activation_persists_canonical_identity_and_actual_role_audit(): void

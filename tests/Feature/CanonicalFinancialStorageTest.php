@@ -359,6 +359,8 @@ class CanonicalFinancialStorageTest extends TestCase
         $generation = require database_path('migrations/2026_11_28_000003_add_programme_generated_row_identity.php');
         $headcountRoles = require database_path('migrations/2026_11_28_000004_distinguish_programme_invitees_and_secretariat.php');
         $permanentPayrollDraft = require database_path('migrations/2026_12_02_000001_create_draf_gaji_emolumen_table.php');
+        $payrollOutputs = require database_path('migrations/2026_12_05_000001_create_hasil_gaji_anggaran_table.php');
+        $payrollOutputs->down();
         $permanentPayrollDraft->down();
         $headcountRoles->down();
         $generation->down();
@@ -384,6 +386,8 @@ class CanonicalFinancialStorageTest extends TestCase
         $generation->up();
         $headcountRoles->up();
         $permanentPayrollDraft->up();
+        $payrollOutputs->up();
+        $this->assertDatabaseCount('hasil_gaji_anggaran', 0);
         $this->assertDatabaseCount('draf_gaji_emolumen', 0);
         $this->assertDatabaseCount('draf_pratonton_gaji', 0);
         $this->assertDatabaseCount('cadangan_item_anggaran', 0);

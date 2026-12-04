@@ -1,0 +1,3 @@
+# Batch 055 — Payroll outputs by Anggaran
+
+Baseline `3c0cb58801688083212f57b840e07c4a2a7be2c9`. Store three revision-linked payroll outputs when a permanent draft changes. Use the active Anggaran identities for OS11000–OS13000. Leave the amount null when any selected workplace is missing or incomplete for that OS. Existing drafts acquire outputs when next changed. Keep the projection separate from per-workplace `hasil_pengiraan`, which requires a real Tempat Bertugas and a Butiran source revision. The table contains amounts and revisions only. Penghantaran, Semakan and Muktamad transitions and the payroll Excel contract remain separate. Additive migration. CI pending.
