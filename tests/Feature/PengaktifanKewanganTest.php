@@ -70,15 +70,15 @@ class PengaktifanKewanganTest extends TestCase
         $this->activationAssign(Peranan::Superadmin);
         $this->activationSession();
 
-        $profile = User::factory()->create();
+        $profile = User::factory()->create(['email' => 'penyedia@role-test.invalid']);
         $profile->forceFill(['is_active' => true, 'ptj_id' => $this->owner->id,
-            'tempat_bertugas_id' => $this->workplace->id, 'google_subject' => 'verified-role-profile'])->save();
+            'tempat_bertugas_id' => $this->workplace->id, 'google_subject' => null])->save();
         $profile->penugasanPeranan()->create([
             'peranan' => Peranan::PenyediaBidaan, 'ptj_id' => $this->owner->id,
             'aktiviti_kewangan_id' => $this->activity->id,
         ]);
 
-        config(['uji-peranan.enabled' => true, 'uji-peranan.profiles' => $profile->email]);
+        config(['uji-peranan.enabled' => true, 'uji-peranan.profiles' => '']);
         $this->post(route('role-test.start'), ['profile_id' => $profile->id])->assertForbidden();
 
         // CI uses the existing isolated database. Exercise the real profile lookup and application permissions.
@@ -97,6 +97,37 @@ class PengaktifanKewanganTest extends TestCase
 
         $this->post(route('role-test.stop'))->assertRedirect(route('home'));
         $this->get(route('reviews.index'))->assertOk();
+    }
+
+    public function test_superadmin_can_generate_sandbox_profiles_without_google_accounts(): void
+    {
+        $this->owner->update(['kategori' => 'JPNT']);
+        $this->activationAssign(Peranan::Superadmin);
+        $this->activationSession();
+
+        $route = route('role-test.profiles');
+        $data = ['activity_id' => $this->activity->id];
+        $this->post($route, $data)->assertForbidden();
+
+        // Exercise profile creation against the isolated CI database.
+        $this->partialMock(\App\Services\UjiPeranan::class, function ($mock) {
+            $mock->shouldReceive('available')->andReturn(true);
+        });
+
+        $this->post($route, $data)->assertRedirect(route('role-test.index'));
+        $this->post($route, $data)->assertRedirect(route('role-test.index'));
+
+        $profiles = app(\App\Services\UjiPeranan::class)->profiles();
+        $this->assertCount(5, $profiles);
+        $this->assertEqualsCanonicalizing(
+            array_values(array_filter(array_column(Peranan::cases(), 'value'), fn ($role) => $role !== Peranan::Superadmin->value)),
+            $profiles->map(fn (User $profile) => $profile->penugasanPeranan->sole()->peranan->value)->values()->all(),
+        );
+        foreach ($profiles as $profile) {
+            $this->assertNull($profile->google_subject);
+            $this->assertEquals($this->activity->id, $profile->penugasanPeranan->sole()->aktiviti_kewangan_id);
+        }
+        $this->get(route('role-test.index'))->assertOk()->assertSee('Mula Ujian');
     }
 
     private function activationSession(): void

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AktivitiKewangan;
+use App\Services\JejakAudit;
 use App\Services\UjiPeranan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -12,7 +14,19 @@ class UjiPerananController extends Controller
     {
         abort_unless($mode->available($request->user()), 403);
 
-        return view('abm.uji-peranan', ['profiles' => $mode->profiles()]);
+        return view('abm.uji-peranan', [
+            'profiles' => $mode->profiles(),
+            'activities' => AktivitiKewangan::orderBy('nama')->get(),
+        ]);
+    }
+
+    public function createProfiles(Request $request, UjiPeranan $mode, JejakAudit $audit)
+    {
+        abort_unless($mode->available($request->user()), 403);
+        $data = $request->validate(['activity_id' => ['required', 'integer']]);
+        $mode->createProfiles($request->user(), AktivitiKewangan::findOrFail($data['activity_id']), $audit);
+
+        return redirect()->route('role-test.index');
     }
 
     public function start(Request $request, UjiPeranan $mode)

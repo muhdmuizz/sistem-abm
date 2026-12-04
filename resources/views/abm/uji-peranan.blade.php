@@ -8,20 +8,27 @@
         <a class="button" href="{{ route('home') }}">Kembali ke Utama</a>
     </div>
 
-    @if($profiles->isEmpty())
-        <section class="empty-state" aria-labelledby="role-test-empty">
-            <h2 id="role-test-empty">Tiada profil ujian tersedia</h2>
-            <p>Daftar profil dalam Pengguna &amp; Peranan, kemudian masukkan e-melnya dalam tetapan ujian sandbox.</p>
-            <a class="button" href="{{ route('users.index') }}">Buka Pengguna &amp; Peranan</a>
-        </section>
-    @else
+    <form class="empty-state" method="post" action="{{ route('role-test.profiles') }}">
+        @csrf
+        <label for="role-test-activity">Aktiviti Kewangan</label>
+        <div class="inline-controls">
+            <select id="role-test-activity" name="activity_id" required>
+                <option value="">Pilih Aktiviti Kewangan</option>
+                @foreach($activities as $activity)
+                    <option value="{{ $activity->id }}">{{ $activity->nama }}</option>
+                @endforeach
+            </select>
+            <button class="button primary" type="submit">Sediakan Profil Ujian</button>
+        </div>
+        @error('activity_id')<p role="alert">{{ $message }}</p>@enderror
+    </form>
+    @if($profiles->isNotEmpty())
         <div class="bid-catalogue role-test-grid">
             @foreach($profiles as $profile)
                 @php($activities = $profile->penugasanPeranan->pluck('aktivitiKewangan.nama')->filter()->unique())
                 <article class="bid-card role-test-card">
                     <div>
                         <h2>{{ str($profile->penugasanPeranan->first()->peranan->value)->replace('_', ' ')->title() }}</h2>
-                        <p>{{ $profile->name }}</p>
                         <p class="small">{{ $profile->ptj->nama }}@if($profile->tempatBertugas) · {{ $profile->tempatBertugas->nama }}@endif</p>
                         @if($activities->isNotEmpty())
                             <p class="small">{{ $activities->join(', ') }}</p>

@@ -43,6 +43,9 @@ class GoogleSignInController extends Controller
         }
         try {
             $identity = $google->identity($request->query('code'), $flow['verifier']);
+            if (str_ends_with(strtolower($identity['email']), \App\Services\UjiPeranan::PROFILE_DOMAIN)) {
+                throw new \RuntimeException('Registered identity required.');
+            }
             $matches = User::whereRaw('lower(email) = ?', [$identity['email']])->get();
             $user = $matches->count() === 1 ? $matches->first() : null;
             if ($user === null || ! $user->is_active || $user->ptj_id === null ||
