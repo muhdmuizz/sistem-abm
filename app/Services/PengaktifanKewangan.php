@@ -107,6 +107,56 @@ class PengaktifanKewangan
         });
     }
 
+    public function nyahaktifkanOs(int $bidId, int $osId, int $revision, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($bidId, $osId, $revision, $reason) {
+            $actor = $this->guard->actor();
+            $this->guard->prepareLocks(Bidaan::findOrFail($bidId)->kitaran_id);
+            $bid = Bidaan::whereKey($bidId)->lockForUpdate()->firstOrFail();
+            $this->guard->current($bid, $revision);
+            abort_unless($bid->diaktifkan && app(SkopPeranan::class)->meliputi(
+                $actor->id, Peranan::PenyediaAnggaran, $bid->ptj_id, $bid->aktiviti_kewangan_id,
+            ), 403);
+
+            $os = $this->guard->catalogue($bid, $osId);
+            $linked = app(PautanFotostat::class);
+            abort_if($linked->rental($os) || $linked->meter($os), 409, 'Nyahaktifkan pasangan Fotostat melalui tindakan pasangan.');
+            $estimates = $bid->anggaran()->where('diaktifkan', true);
+            if (in_array($os->kod_objek, self::PAYROLL_OS, true)) {
+                $estimates->whereHas('rujukanOs', fn ($query) => $query->whereIn('kod_objek', self::PAYROLL_OS));
+                abort_if(DB::table('draf_gaji_emolumen')->where('bidaan_id', $bidId)->exists(), 409,
+                    'Gaji & Emolumen mempunyai draf tersimpan.');
+            } else {
+                $estimates->where('rujukan_os_id', $osId);
+            }
+
+            $estimates = $estimates->orderBy('id')->lockForUpdate()->get();
+            abort_if($estimates->isEmpty(), 409, 'OS tidak aktif.');
+            foreach ($estimates as $estimate) {
+                $this->guard->catalogue($bid, $estimate->rujukan_os_id);
+                $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id,
+                    $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $reason);
+                abort_if($estimate->butiran()->exists() ||
+                    \App\Models\ProgramAktiviti::where('bidaan_id', $bidId)
+                        ->whereJsonContains('os_terpilih', $estimate->rujukan_os_id)->exists(),
+                    409, 'OS mempunyai butiran atau pautan Program/ Aktiviti.');
+                $before = $this->state($bid, $estimate);
+                $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use ($bid, $estimate, $before, $authority) {
+                    $estimate->diaktifkan = false;
+                    $estimate->semakan++;
+                    $estimate->save();
+                    $bid->semakan++;
+                    $bid->save();
+
+                    return new PeristiwaAudit('estimate.deactivated', Anggaran::class, (string) $estimate->id,
+                        $before, $this->state($bid, $estimate) + ['pintasan' => $authority['override']],
+                        $authority['reason'] ?: 'Nyahaktifkan OS yang tidak diperlukan.',
+                        ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id, kitaranId: $bid->kitaran_id);
+                });
+            }
+        });
+    }
+
     public function nyahaktifkanFotostat(int $bidId,int $revision,?string $reason=null): void
     {
         DB::transaction(function()use($bidId,$revision,$reason){

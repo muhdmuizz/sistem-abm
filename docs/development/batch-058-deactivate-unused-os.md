@@ -1,0 +1,3 @@
+# Batch 058 — Nyahaktifkan OS yang tidak diperlukan
+
+Baseline `a4989f8ca5ee1c140b9ca393d9afc437fc6555e0`. AD-003 allows reversible OS deactivation before submission. This batch provides a confirmation page for bid-wide Penyedia Anggaran to deactivate an unused OS while the Bidaan is Dalam Penyediaan. The server requires the current revision, respects phase and catalogue permissions, audits changes, and refuses ordinary deactivation if entries or programme links exist. Gaji & Emolumen deactivates as a group if no permanent draft exists. Fotostat uses its existing paired action. Inactive OS are excluded from readiness and can be reactivated using the existing OS identity. No migration. CI pending.
