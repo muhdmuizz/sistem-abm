@@ -30,7 +30,9 @@ class JejakAudit
             throw new AuthorizationException('Authenticated actor required.');
         }
 
-        return DB::transaction(function () use ($actorId, $role, $operation): RekodAudit {
+        $superadmin = request()->attributes->get(UjiPeranan::ACTOR);
+
+        return DB::transaction(function () use ($actorId, $role, $operation, $superadmin): RekodAudit {
             $actor = User::with('ptj')->whereKey($actorId)->lockForUpdate()->first();
             if ($actor === null || ! $actor->is_active || $actor->ptj === null) {
                 throw new AuthorizationException('Active registered actor required.');
@@ -51,6 +53,15 @@ class JejakAudit
                     'tempat_bertugas_id' => $assignment->tempat_bertugas_id,
                 ])->values()->all(),
             ];
+            if ($superadmin !== null) {
+                $operator = User::whereKey($superadmin->id)->lockForUpdate()->first();
+                if ($operator === null || ! $operator->is_active || $operator->access_revision !== $superadmin->access_revision
+                    || ! $operator->penugasanPeranan()->where('peranan', Peranan::Superadmin)->exists()) {
+                    throw new AuthorizationException('Role testing requires an active Superadmin.');
+                }
+                $scope['profil_ujian_id'] = $actorId;
+            }
+
             $event = $operation();
             if (! $event instanceof PeristiwaAudit) {
                 throw new InvalidArgumentException('Explicit audit event required.');
@@ -66,7 +77,7 @@ class JejakAudit
             $this->validateChanges($event->sebelum);
             $this->validateChanges($event->selepas);
             $id = DB::table('rekod_audit')->insertGetId([
-                'pelaku_id' => $actorId, 'peranan' => $effectiveRole->value,
+                'pelaku_id' => $superadmin?->id ?? $actorId, 'peranan' => $effectiveRole->value,
                 'skop_pelaku' => json_encode($scope, JSON_THROW_ON_ERROR),
                 'tindakan' => $event->tindakan, 'jenis_entiti' => $event->jenisEntiti, 'id_entiti' => $event->idEntiti,
                 'sebelum' => json_encode($event->sebelum, JSON_THROW_ON_ERROR),

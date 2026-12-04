@@ -20,6 +20,17 @@
         <div class="account"><span>{{ auth()->user()->name }}</span><form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit">Log keluar</button></form></div>
     </header>
     <main id="content" tabindex="-1">
+        @if($errors->has('role_test'))
+            <p role="alert">{{ $errors->first('role_test') }}</p>
+        @endif
+        @if($profile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
+            <section class="panel" aria-label="Sesi ujian peranan">
+                <p><strong>Ujian peranan</strong> · {{ str($profile->penugasanPeranan->first()->peranan->value)->replace('_', ' ')->title() }} · {{ $profile->ptj->nama }}</p>
+                <form method="post" action="{{ route('role-test.stop') }}">@csrf<button class="button" type="submit">Kembali ke Superadmin</button></form>
+            </section>
+        @elseif(app(\App\Services\UjiPeranan::class)->available(auth()->user()))
+            <a class="button" href="{{ route('role-test.index') }}">Uji sebagai Peranan</a>
+        @endif
         @yield('content')
     </main>
     <footer class="workspace-footer">Jabatan Pendidikan Negeri Terengganu</footer>

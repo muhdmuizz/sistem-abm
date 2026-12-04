@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\UjiPeranan;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,31 @@ class EnsureAbmSession
         Auth::setUser($user);
         // These are server-rendered navigations or explicit renewal, not background polling/autosave.
         $request->session()->put('abm_last_activity', $now);
-        $response = $next($request);
+        $mode = $request->session()->get(UjiPeranan::SESSION_KEY);
+        $profile = null;
+        if ($mode !== null && ! $request->routeIs('role-test.stop')) {
+            $testing = app(UjiPeranan::class);
+            $profile = $testing->available($user) ? $testing->profiles()->find($mode['id']) : null;
+            if ($profile === null || $profile->access_revision !== $mode['revision']) {
+                $request->session()->forget(UjiPeranan::SESSION_KEY);
+                $request->session()->regenerateToken();
+                return redirect()->route('home')->withErrors(['role_test' => 'Sesi ujian peranan telah tamat.']);
+            }
+
+            $request->attributes->set(UjiPeranan::ACTOR, $user);
+            $request->attributes->set(UjiPeranan::PROFILE, $profile);
+            Auth::setUser($profile);
+            $request->session()->put('abm_access_revision', $profile->access_revision);
+        }
+
+        try {
+            $response = $next($request);
+        } finally {
+            if ($profile !== null) {
+                Auth::setUser($user);
+                $request->session()->put('abm_access_revision', $user->access_revision);
+            }
+        }
         $response->headers->set('Cache-Control', 'no-store, private');
         return $response;
     }
