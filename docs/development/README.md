@@ -813,3 +813,6 @@ See [Batch 054](batch-054-payroll-calculation.md). Official OS output work begin
 ## Batch 055 — Payroll Anggaran outputs
 
 [Batch 055](batch-055-payroll-anggaran-output.md) adds the revision-linked Anggaran payroll amounts for later submission and review. CI pending.
+
+
+Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [PR #128](https://github.com/muhdmuizz/sistem-abm/pull/128). [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47375383446) passed 598 PostgreSQL tests, the build and Chromium. Windows sync and the targeted additive migration remain pending. Existing draft outputs are populated on the next changed save. Submission and review remain pending.

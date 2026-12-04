@@ -1,3 +1,6 @@
 # Batch 055 — Payroll outputs by Anggaran
 
 Baseline `3c0cb58801688083212f57b840e07c4a2a7be2c9`. Store three revision-linked payroll outputs when a permanent draft changes. Use the active Anggaran identities for OS11000–OS13000. Leave the amount null when any selected workplace is missing or incomplete for that OS. Existing drafts acquire outputs when next changed. Keep the projection separate from per-workplace `hasil_pengiraan`, which requires a real Tempat Bertugas and a Butiran source revision. The table contains amounts and revisions only. Penghantaran, Semakan and Muktamad transitions and the payroll Excel contract remain separate. Additive migration. [CI 47375383446](https://github.com/muhdmuizz/sistem-abm/actions/runs/47375383446) passed at `a67e8c0425ebc4deab035aa374d11dc23f33b312` (598 passed (7624 assertions)), including production build and Chromium.
+
+
+Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [PR #128](https://github.com/muhdmuizz/sistem-abm/pull/128). [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47375383446) passed 598 PostgreSQL tests, the build and Chromium. Windows sync and the targeted additive migration remain pending. Existing draft outputs are populated on the next changed save. Submission and review remain pending.
