@@ -239,6 +239,28 @@ SQL);
         $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('Kesediaan Penghantaran');
         $this->assertDatabaseCount('hasil_gaji_anggaran', 3);
         $this->assertSame(3, RekodAudit::where('tindakan', 'payroll.draft_saved')->count());
+
+        $submit = route('bids.submit', $bid->id);
+        $expected = ['semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 3];
+        $this->postJson($submit, $expected)->assertUnprocessable();
+        $this->assertDatabaseCount('penghantaran_bidaan', 0);
+        $this->owner->forceFill(['daerah' => 'Kemaman'])->save();
+        $draft['wizard'][0]['fields'][6] = '100';
+        $draft['wizard'][1]['fields'][6] = '100';
+        $this->putJson($url, ['revision' => 3, 'snapshot' => [
+            'included' => [(string) $one->id], 'workplaces' => [$one->id => $draft],
+        ]])->assertOk()->assertJsonPath('revision', 4);
+        $this->postJson($submit, $expected)->assertConflict();
+        $expected['semakan_gaji'] = 4;
+        $this->postJson($submit, $expected)->assertCreated()->assertJsonPath('versi', 1);
+        $this->assertSame(StatusBidaan::DalamSemakan, $bid->fresh()->status);
+        $this->postJson($submit, $expected)->assertConflict();
+        $this->assertDatabaseCount('penghantaran_bidaan', 1);
+        $snapshot = json_decode(\Illuminate\Support\Facades\Crypt::decryptString(
+            DB::table('penghantaran_bidaan')->value('snapshot'),
+        ), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(4, $snapshot['gaji']['revision']);
+        $this->assertSame([(string) $one->id], $snapshot['gaji']['included']);
     }
 
     public function test_bid_activation_persists_canonical_identity_and_actual_role_audit(): void

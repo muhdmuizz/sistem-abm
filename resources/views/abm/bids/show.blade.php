@@ -44,6 +44,14 @@
                 </details>
             @endif
         @endforeach
+        @if($canSubmit && $submissionReadiness['ready'])
+            <form method="post" action="{{ route('bids.submit', $bid->id) }}" class="bid-card-actions">
+                @csrf
+                <input type="hidden" name="semakan" value="{{ $bid->semakan }}">
+                <input type="hidden" name="semakan_gaji" value="{{ $submissionReadiness['payroll_revision'] }}">
+                <button class="button primary" type="submit">Hantar Bidaan</button>
+            </form>
+        @endif
     </section>
 @endif
 <div class="bid-section-heading"><h2>Program/ Aktiviti</h2><a class="button" href="{{ route('programs.index',$bid->id) }}">Buka Program/ Aktiviti</a></div>

@@ -44,6 +44,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/bida-peruntukan', [BidaPeruntukanController::class, 'index'])->name('bids.index');
     Route::get('/bida-peruntukan/kitaran/{cycle}/ptj/{ptj}/aktiviti/{activity}/aktifkan', [BidaPeruntukanController::class, 'bidForm'])->whereNumber(['cycle','ptj','activity'])->name('bids.activate-form');
     Route::post('/bida-peruntukan/kitaran/{cycle}/ptj/{ptj}/aktiviti/{activity}/aktifkan', [BidaPeruntukanController::class, 'activateBid'])->whereNumber(['cycle','ptj','activity'])->middleware('throttle:30,1')->name('bids.activate');
+    Route::post('/bida-peruntukan/{bid}/hantar', [BidaPeruntukanController::class, 'submit'])
+        ->whereNumber('bid')->name('bids.submit');
     Route::get('/bida-peruntukan/{bid}', [BidaPeruntukanController::class, 'show'])->whereNumber('bid')->name('bids.show');
     Route::get('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'osForm'])->whereNumber(['bid','os'])->name('bids.os-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'activateOs'])->whereNumber(['bid','os'])->middleware('throttle:30,1')->name('bids.os-activate');

@@ -64,12 +64,30 @@ class BidaPeruntukanController extends Controller
             $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
         ) ? app(\App\Services\KesediaanPenghantaran::class)->semak($record, $cards->pluck('os.id')->all()) : null;
 
+        $canSubmit = $open && in_array($record->status, [\App\Enums\StatusBidaan::DalamPenyediaan, \App\Enums\StatusBidaan::Dikembalikan], true)
+            && $request->user()->penugasanPeranan()->where('peranan', Peranan::PenyediaBidaan->value)
+                ->where('ptj_id', $record->ptj_id)->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)->exists();
+
         return view('abm.bids.show', [
+            'canSubmit' => $canSubmit,
             'submissionReadiness' => $submissionReadiness,
             'bid' => $record, 'cards' => $cards, 'open' => $open,
             'payrollCards' => $payrollCards, 'otherCards' => $otherCards,
             'payrollActivation' => $this->payrollActivation($payrollCards),
         ]);
+    }
+
+    public function submit(Request $request, int $bid, \App\Services\HantarBidaan $submission)
+    {
+        $data = $request->validate([
+            'semakan' => 'required|integer|min:0',
+            'semakan_gaji' => 'required|integer|min:0',
+        ]);
+        $version = $submission->hantar($bid, (int) $data['semakan'], (int) $data['semakan_gaji']);
+
+        return $request->expectsJson()
+            ? response()->json(['versi' => $version], 201)
+            : redirect()->route('bids.show', $bid)->with('status', 'Bidaan dihantar untuk semakan.');
     }
 
     private function osCards(Request $request, Bidaan $bid, RuangBidaPeruntukan $workspace): \Illuminate\Support\Collection

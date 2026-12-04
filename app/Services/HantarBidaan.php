@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Services;
+
+use App\Audit\PeristiwaAudit;
+use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
+use App\Models\Bidaan;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class HantarBidaan
+{
+    public function __construct(
+        private KawalanPenyediaanKewangan $guard,
+        private RuangBidaPeruntukan $workspace,
+        private KesediaanPenghantaran $readiness,
+        private JejakAudit $audit,
+    ) {}
+
+    public function hantar(int $id, int $revision, int $payrollRevision): int
+    {
+        return DB::transaction(function () use ($id, $revision, $payrollRevision) {
+            $actor = $this->guard->actor();
+            $cycle = Bidaan::findOrFail($id)->kitaran_id;
+            $this->guard->prepareLocks($cycle);
+            $bid = Bidaan::query()->lockForUpdate()->findOrFail($id);
+            $assigned = $actor->penugasanPeranan->contains(fn ($role) =>
+                $role->peranan === Peranan::PenyediaBidaan
+                && $role->ptj_id === $bid->ptj_id
+                && $role->aktiviti_kewangan_id === $bid->aktiviti_kewangan_id);
+            abort_unless($assigned, 403);
+            $this->guard->current($bid, $revision, [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
+            $this->guard->authorise($actor, Peranan::PenyediaBidaan, $cycle, $bid->ptj_id, $bid->aktiviti_kewangan_id, null, null);
+
+            $payroll = DB::table('draf_gaji_emolumen')->where('bidaan_id', $id)->first();
+            abort_unless((int) ($payroll->revision ?? 0) === $payrollRevision, 409, 'Draf Gaji & Emolumen telah berubah.');
+            $visible = $this->workspace->catalogue($actor, $bid)->pluck('id')->all();
+            if (! $this->readiness->semak($bid, $visible)['ready']) {
+                throw ValidationException::withMessages(['bidaan' => 'Lengkapkan semua OS aktif sebelum menghantar Bidaan.']);
+            }
+
+            $table = DB::table('penghantaran_bidaan');
+            $version = (int) (clone $table)->where('bidaan_id', $id)->max('versi') + 1;
+            $snapshot = Crypt::encryptString(json_encode($this->snapshot($bid, $payroll), JSON_THROW_ON_ERROR));
+            $this->audit->jalankan(Peranan::PenyediaBidaan, function () use ($table, $actor, $bid, $version, $snapshot) {
+                $table->insert([
+                    'bidaan_id' => $bid->id, 'penghantar_id' => $actor->id, 'versi' => $version,
+                    'dihantar_pada' => now(), 'snapshot' => $snapshot,
+                ]);
+                $prior = $bid->status->value;
+                $bid->status = StatusBidaan::DalamSemakan;
+                $bid->semakan++;
+                $bid->save();
+
+                return new PeristiwaAudit(
+                    'bid.submitted', Bidaan::class, (string) $bid->id,
+                    ['status' => $prior], ['status' => $bid->status->value],
+                    ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id,
+                    kitaranId: $bid->kitaran_id, versiPenghantaran: $version,
+                );
+            });
+
+            return $version;
+        });
+    }
+
+    private function snapshot(Bidaan $bid, ?object $payroll): array
+    {
+        $estimates = $bid->anggaran()->where('diaktifkan', true)
+            ->with(['rujukanOs', 'butiran.hasilPengiraan'])->orderBy('id')->get();
+        $payrollAmounts = DB::table('hasil_gaji_anggaran')
+            ->whereIn('anggaran_id', $estimates->modelKeys())->get()->keyBy('anggaran_id');
+        $activePayroll = $payrollAmounts->isNotEmpty();
+        $payrollDraft = null;
+        if ($activePayroll && $payroll !== null) {
+            $data = json_decode(Crypt::decryptString($payroll->payload), true, flags: JSON_THROW_ON_ERROR);
+            $totals = $data['totals'] ?? [];
+            $keys = $data['included'] ?? array_keys($totals);
+            $allowed = array_intersect_key(array_flip($keys), $totals);
+            $payrollDraft = [
+                'revision' => (int) $payroll->revision,
+                'included' => array_values(array_filter($keys, fn ($key) => isset($allowed[$key]))),
+                'workplaces' => array_intersect_key($data, $allowed),
+            ];
+        }
+
+        return [
+            'bidaan' => $bid->only(['id', 'ptj_id', 'aktiviti_kewangan_id', 'kitaran_id', 'semakan']),
+            'gaji' => $payrollDraft,
+            'anggaran' => $estimates->map(fn ($estimate) => [
+                'id' => $estimate->id,
+                'rujukan_os_id' => $estimate->rujukan_os_id,
+                'kod_os' => $estimate->rujukanOs->kod_objek,
+                'tajuk_os' => $estimate->rujukanOs->butiran_perbelanjaan,
+                'amaun_gaji' => isset($payrollAmounts[$estimate->id]->amaun) ? (string) $payrollAmounts[$estimate->id]->amaun : null,
+                'butiran' => $estimate->butiran->sortBy('id')->values()->map(fn ($source) => [
+                    'id' => $source->id,
+                    'tempat_bertugas_id' => $source->tempat_bertugas_id,
+                    'program_aktiviti_id' => $source->program_aktiviti_id,
+                    'semakan' => $source->semakan,
+                    'data_sumber' => $source->data_sumber,
+                    'hasil' => $source->hasilPengiraan->sortBy('turutan')->values()
+                        ->map(fn ($result) => $result->only(['turutan', 'amaun', 'data_output']))->all(),
+                ])->all(),
+            ])->all(),
+        ];
+    }
+}
