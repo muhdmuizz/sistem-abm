@@ -108,3 +108,24 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 .bid-readiness-list li + li { border-top: 1px solid var(--line); }
 .bid-readiness-list span { color: var(--muted); }
+
+.role-test-link { white-space: nowrap; }
+.role-test-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    background: #eef3f8;
+}
+.role-test-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.role-test-card h2 { margin-bottom: var(--space-2); }
+.role-test-card form { margin-top: auto; }
+@media (max-width: 767px) {
+    .account:has(.role-test-link) { flex-wrap: wrap; justify-content: flex-end; }
+}

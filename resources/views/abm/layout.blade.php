@@ -13,23 +13,34 @@
     @include('abm.navigation')
     <button id="sidebar-toggle" class="button sidebar-toggle" type="button" aria-expanded="true" aria-label="Runtuhkan atau kembangkan navigasi"><span class="nav-label">Runtuhkan</span><span aria-hidden="true">↔</span></button>
 </aside>
+@php($roleTestProfile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
 <div class="workspace">
     <header class="app-header">
         <button class="button mobile-menu" id="mobile-open" type="button">Menu</button>
         <span class="system-name">Sistem ABM</span><span class="cycle">@yield('cycle-context', 'Kitaran belum ditetapkan')</span>
-        <div class="account"><span>{{ auth()->user()->name }}</span><form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit">Log keluar</button></form></div>
+        <div class="account">
+            <span>{{ auth()->user()->name }}</span>
+            @if(!$roleTestProfile && !request()->routeIs('role-test.index') && app(\App\Services\UjiPeranan::class)->available(auth()->user()))
+                <a class="button subtle role-test-link" href="{{ route('role-test.index') }}">Uji sebagai Peranan</a>
+            @endif
+            <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit">Log keluar</button></form>
+        </div>
     </header>
     <main id="content" tabindex="-1">
         @if($errors->has('role_test'))
             <p role="alert">{{ $errors->first('role_test') }}</p>
         @endif
-        @if($profile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
-            <section class="panel" aria-label="Sesi ujian peranan">
-                <p><strong>Ujian peranan</strong> · {{ str($profile->penugasanPeranan->first()->peranan->value)->replace('_', ' ')->title() }} · {{ $profile->ptj->nama }}</p>
-                <form method="post" action="{{ route('role-test.stop') }}">@csrf<button class="button" type="submit">Kembali ke Superadmin</button></form>
-            </section>
-        @elseif(app(\App\Services\UjiPeranan::class)->available(auth()->user()))
-            <a class="button" href="{{ route('role-test.index') }}">Uji sebagai Peranan</a>
+        @if($roleTestProfile)
+            <aside class="role-test-strip" aria-label="Sesi ujian peranan">
+                <div>
+                    <strong>Ujian peranan · {{ str($roleTestProfile->penugasanPeranan->first()->peranan->value)->replace('_', ' ')->title() }}</strong>
+                    <p class="small">{{ $roleTestProfile->ptj->nama }}@if($roleTestProfile->tempatBertugas) · {{ $roleTestProfile->tempatBertugas->nama }}@endif</p>
+                </div>
+                <form method="post" action="{{ route('role-test.stop') }}">
+                    @csrf
+                    <button class="button" type="submit">Kembali ke Superadmin</button>
+                </form>
+            </aside>
         @endif
         @yield('content')
     </main>
