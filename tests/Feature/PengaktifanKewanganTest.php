@@ -231,6 +231,12 @@ SQL);
             'included' => [(string) $one->id], 'workplaces' => [],
         ]])->assertOk()->assertJsonPath('revision', 3);
         $this->assertDatabaseHas('hasil_gaji_anggaran', ['semakan_draf' => 3, 'amaun' => '82290.00']);
+        $visible = $bid->anggaran()->pluck('rujukan_os_id')->all();
+        $readiness = app(\App\Services\KesediaanPenghantaran::class)->semak($bid, $visible);
+        $this->assertFalse($readiness['ready']);
+        $this->assertCount(3, $readiness['rows']);
+        $this->assertCount(1, array_filter($readiness['rows'], fn ($row) => $row['issue'] === null));
+        $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('Kesediaan Penghantaran');
         $this->assertDatabaseCount('hasil_gaji_anggaran', 3);
         $this->assertSame(3, RekodAudit::where('tindakan', 'payroll.draft_saved')->count());
     }
