@@ -17,6 +17,9 @@ Route::get('/auth/google', [GoogleSignInController::class, 'redirect'])->middlew
 Route::get('/auth/google/callback', [GoogleSignInController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
 Route::post('/logout', [GoogleSignInController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
+    Route::get('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'index'])->name('role-test.index');
+    Route::post('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'start'])->name('role-test.start');
+    Route::post('/uji-peranan/tamat', [\App\Http\Controllers\UjiPerananController::class, 'stop'])->name('role-test.stop');
     Route::get('/bida-peruntukan/{bid}/fotostat/pautan',[\App\Http\Controllers\FotostatController::class,'links'])->whereNumber('bid')->name('fotostat.links');
     Route::post('/bida-peruntukan/{bid}/fotostat/pautan',[\App\Http\Controllers\FotostatController::class,'attach'])->whereNumber('bid')->middleware('throttle:30,1')->name('fotostat.attach');
     Route::get('/bida-peruntukan/{bid}/fotostat/nyahaktifkan',[\App\Http\Controllers\FotostatController::class,'deactivateForm'])->whereNumber('bid')->name('fotostat.deactivate-form');

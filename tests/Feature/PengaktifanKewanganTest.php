@@ -65,6 +65,40 @@ class PengaktifanKewanganTest extends TestCase
         $this->activationSession();
     }
 
+    public function test_superadmin_role_test_uses_profile_permissions_and_audits_the_actual_actor(): void
+    {
+        $this->activationAssign(Peranan::Superadmin);
+        $this->activationSession();
+
+        $profile = User::factory()->create();
+        $profile->forceFill(['is_active' => true, 'ptj_id' => $this->owner->id,
+            'tempat_bertugas_id' => $this->workplace->id, 'google_subject' => 'verified-role-profile'])->save();
+        $profile->penugasanPeranan()->create([
+            'peranan' => Peranan::PenyediaBidaan, 'ptj_id' => $this->owner->id,
+            'aktiviti_kewangan_id' => $this->activity->id,
+        ]);
+
+        config(['uji-peranan.enabled' => true, 'uji-peranan.profiles' => $profile->email]);
+        $this->post(route('role-test.start'), ['profile_id' => $profile->id])->assertForbidden();
+
+        // CI uses the existing isolated database. Exercise the real profile lookup and application permissions.
+        $this->partialMock(\App\Services\UjiPeranan::class, function ($mock) {
+            $mock->shouldReceive('available')->andReturn(true);
+        });
+
+        $this->post(route('role-test.start'), ['profile_id' => $profile->id])->assertRedirect(route('home'));
+        $this->get(route('reviews.index'))->assertForbidden();
+        $this->post(route('bids.activate', [$this->cycle->id, $this->owner->id, $this->activity->id]),
+            ['semakan' => 0])->assertRedirect(route('bids.show', Bidaan::query()->max('id')));
+        $audit = RekodAudit::query()->latest('id')->firstOrFail();
+        $this->assertEquals($this->operator->id, $audit->pelaku_id);
+        $this->assertSame(Peranan::PenyediaBidaan, $audit->peranan);
+        $this->assertEquals($profile->id, $audit->skop_pelaku['profil_ujian_id']);
+
+        $this->post(route('role-test.stop'))->assertRedirect(route('home'));
+        $this->get(route('reviews.index'))->assertOk();
+    }
+
     private function activationSession(): void
     {
         $this->operator->refresh();
