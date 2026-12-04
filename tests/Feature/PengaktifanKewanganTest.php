@@ -70,7 +70,7 @@ class PengaktifanKewanganTest extends TestCase
         $this->activationAssign(Peranan::Superadmin);
         $this->activationSession();
 
-        $profile = User::factory()->create(['email' => 'penyedia@example.role-test.invalid']);
+        $profile = User::factory()->create(['email' => 'penyedia@role-test.invalid']);
         $profile->forceFill(['is_active' => true, 'ptj_id' => $this->owner->id,
             'tempat_bertugas_id' => $this->workplace->id, 'google_subject' => null])->save();
         $profile->penugasanPeranan()->create([
