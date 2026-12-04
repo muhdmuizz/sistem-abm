@@ -6,19 +6,45 @@
 @include('abm.bids.feedback')
 <dl class="bid-context-facts"><div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div><div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div><div><dt>Status Bidaan</dt><dd>{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</dd></div><div><dt>Tempoh penyediaan</dt><dd>{{ $open ? 'Fasa dibuka dalam tempoh' : 'Tiada Fasa dibuka dalam tempoh' }}</dd></div></dl>
 @if($submissionReadiness !== null)
-<section class="section" aria-labelledby="submission-readiness-heading">
-    <h2 id="submission-readiness-heading">Kesediaan Penghantaran</h2>
-    @if($submissionReadiness['rows'] === [])
-        <p>Aktifkan dan lengkapkan sekurang-kurangnya satu OS.</p>
-    @else
-        <p>{{ $submissionReadiness['ready'] ? 'Semua OS aktif lengkap.' : 'Semak OS aktif yang belum lengkap.' }}</p>
-        <ul>
-            @foreach($submissionReadiness['rows'] as $row)
-                <li>{{ $row['label'] }} · {{ $row['issue'] ?? 'Lengkap' }}</li>
-            @endforeach
-        </ul>
-    @endif
-</section>
+    @php
+        $readinessRows = collect($submissionReadiness['rows'])->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE);
+        $blockedRows = $readinessRows->whereNotNull('issue');
+        $readyRows = $readinessRows->whereNull('issue');
+    @endphp
+    <section class="bid-readiness" aria-labelledby="submission-readiness-heading">
+        <header class="bid-readiness-heading">
+            <div>
+                <h2 id="submission-readiness-heading">Kesediaan Penghantaran</h2>
+                @if($readinessRows->isEmpty())
+                    <p class="small">Aktifkan dan lengkapkan sekurang-kurangnya satu OS.</p>
+                @else
+                    <p class="small">{{ $readyRows->count() }} daripada {{ $readinessRows->count() }} OS aktif lengkap</p>
+                @endif
+            </div>
+            @if($readinessRows->isNotEmpty())
+                <span @class(['status-pill', 'positive' => $submissionReadiness['ready']])>
+                    {{ $submissionReadiness['ready'] ? 'Lengkap' : $blockedRows->count().' belum lengkap' }}
+                </span>
+            @endif
+        </header>
+        @foreach([['Semak OS belum lengkap', $blockedRows], ['Lihat OS lengkap', $readyRows]] as [$label, $rows])
+            @if($rows->isNotEmpty())
+                <details class="bid-readiness-details">
+                    <summary>{{ $label }} ({{ $rows->count() }})</summary>
+                    <ul class="bid-readiness-list">
+                        @foreach($rows as $row)
+                            <li>
+                                <strong>{{ $row['label'] }}</strong>
+                                @if($row['issue'] !== null)
+                                    <span>{{ $row['issue'] }}</span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+        @endforeach
+    </section>
 @endif
 <div class="bid-section-heading"><h2>Program/ Aktiviti</h2><a class="button" href="{{ route('programs.index',$bid->id) }}">Buka Program/ Aktiviti</a></div>
 <div class="bid-section-heading"><h2>OS tersedia</h2><p class="small">{{ $cards->count() }} OS</p></div>

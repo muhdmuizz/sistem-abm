@@ -4,3 +4,5 @@ Baseline `58f705ec2360ea0066ecbeb23399b870ef0916ba`. Implements the AD-003 and A
 
 
 [PR #129](https://github.com/muhdmuizz/sistem-abm/pull/129) merged into `dev` at `6c4cfe842c6126b6f3b7bc86e7fe562e0c2c5342`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47379172097) passed 598 PostgreSQL tests (7,629 assertions), production build and Chromium. Batch 056 adds no migration. The owner confirmed Batch 056 completion on Windows. Detailed local browser acceptance was not separately reported. The readiness panel precedes the formal submission transition and immutable snapshot.
+
+The Kesediaan Penghantaran panel now shows active OS counts, with separate expandable incomplete and complete lists ordered by OS code and title. Readiness rules are unchanged. Verification pending.
