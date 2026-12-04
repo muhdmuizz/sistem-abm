@@ -263,6 +263,25 @@ SQL);
         $this->assertSame([(string) $one->id], $snapshot['gaji']['included']);
     }
 
+    public function test_unused_os_can_be_deactivated_and_reactivated(): void
+    {
+        $this->activationAssign(Peranan::PenyediaAnggaran);
+        $bid = $this->activationBidFixture();
+        $service = app(PengaktifanKewangan::class);
+        $estimate = $service->aktifkanOs($bid->id, $this->os->id, 1);
+        $params = [$bid->id, $this->os->id];
+        $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('Nyahaktifkan OS');
+        $this->get(route('bids.os-deactivate-form', $params))->assertOk()->assertSee('Nyahaktifkan OS');
+        $this->postJson(route('bids.os-deactivate', $params), ['semakan' => 1])->assertConflict();
+        $this->postJson(route('bids.os-deactivate', $params), ['semakan' => 2])->assertNoContent();
+
+        $this->assertFalse($estimate->fresh()->diaktifkan);
+        $this->assertSame([], app(\App\Services\KesediaanPenghantaran::class)->semak($bid->fresh(), [$this->os->id])['rows']);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'estimate.deactivated']);
+        $this->assertSame($estimate->id, $service->aktifkanOs($bid->id, $this->os->id, 3)->id);
+        $this->assertTrue($estimate->fresh()->diaktifkan);
+    }
+
     public function test_bid_activation_persists_canonical_identity_and_actual_role_audit(): void
     {
         $bid = $this->activateFixtureBid();

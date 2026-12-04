@@ -93,9 +93,13 @@ class BidaPeruntukanController extends Controller
     private function osCards(Request $request, Bidaan $bid, RuangBidaPeruntukan $workspace): \Illuminate\Support\Collection
     {
         $catalogue = $workspace->catalogue($request->user(), $bid);
+        $canManage = $bid->diaktifkan && $bid->status === \App\Enums\StatusBidaan::DalamPenyediaan
+            && app(SkopPeranan::class)->meliputi($request->user()->id, Peranan::PenyediaAnggaran,
+                $bid->ptj_id, $bid->aktiviti_kewangan_id);
         $estimates = $bid->anggaran()->whereIn('rujukan_os_id', $catalogue->pluck('id'))->get()->keyBy('rujukan_os_id');
 
         return $catalogue->map(fn ($os) => ['os' => $os, 'estimate' => $estimates->get($os->id),
+            'deactivation' => $canManage && $estimates->get($os->id)?->diaktifkan,
             'activation' => $workspace->activation($request->user(), $bid->kitaran_id, $bid->ptj_id,
                 $bid->aktiviti_kewangan_id, $bid, $os, $estimates->get($os->id))]);
     }
@@ -328,6 +332,49 @@ class BidaPeruntukanController extends Controller
             'activity' => $record->aktivitiKewangan, 'bid' => $record, 'os' => $reference,
             'activation' => $activation, 'context' => 'os/'.$bid.'/'.$os,
             'postUrl' => route('bids.os-activate', [$bid, $os]), 'backUrl' => route('bids.show', $bid)]);
+    }
+
+    public function deactivateOsForm(Request $request, int $bid, int $os, RuangBidaPeruntukan $workspace)
+    {
+        $record = $this->bidContext($request, $bid, $workspace);
+        $cards = $this->osCards($request, $record, $workspace);
+        $card = $cards->firstWhere('os.id', $os);
+        abort_unless($card && $card['deactivation'], 403);
+        $reference = $card['os'];
+        $links = app(\App\Services\PautanFotostat::class);
+        abort_if($links->meter($reference) || $links->rental($reference), 404);
+        $activation = $card['activation'];
+        $payrollGroup = in_array($reference->kod_objek, PengaktifanKewangan::PAYROLL_OS, true);
+        if ($payrollGroup) {
+            $activation['needs_reason'] = $cards->contains(fn ($row) =>
+                in_array($row['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true)
+                && $row['activation']['needs_reason']);
+        }
+        abort_unless($activation['admin'] || ($activation['central'] && $activation['open']), 403);
+
+        return view('abm.bids.activate', [
+            'deactivating' => true, 'payrollGroup' => $payrollGroup, 'cycle' => $record->kitaran,
+            'ptj' => $record->ptj, 'activity' => $record->aktivitiKewangan, 'bid' => $record,
+            'os' => $reference, 'activation' => $activation, 'context' => 'deactivate/'.$bid.'/'.$os,
+            'postUrl' => route('bids.os-deactivate', [$bid, $os]), 'backUrl' => route('bids.show', $bid),
+        ]);
+    }
+
+    public function deactivateOs(Request $request, int $bid, int $os, PengaktifanKewangan $service)
+    {
+        $data = $request->validate(['semakan' => 'required|integer|min:0', 'reason' => 'nullable|string|max:1000']);
+        try {
+            $service->nyahaktifkanOs($bid, $os, (int) $data['semakan'], $data['reason'] ?? null);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+            return $this->failure($request, $exception->getMessage());
+        }
+
+        return $request->expectsJson()
+            ? response()->noContent()
+            : redirect()->route('bids.show', $bid)->with('status', 'OS dinyahaktifkan.');
     }
 
     private function failure(Request $request, string $message)
