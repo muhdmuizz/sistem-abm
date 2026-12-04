@@ -35,6 +35,7 @@ class KesediaanPenghantaran
         }
 
         return [
+            'payroll_revision' => (int) ($revision ?? 0),
             'ready' => $bid->diaktifkan && $rows !== [] && array_column($rows, 'issue') === array_fill(0, count($rows), null),
             'rows' => $rows,
         ];

@@ -823,3 +823,7 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 
 
 [PR #129](https://github.com/muhdmuizz/sistem-abm/pull/129) merged into `dev` at `6c4cfe842c6126b6f3b7bc86e7fe562e0c2c5342`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47379172097) passed 598 PostgreSQL tests (7,629 assertions), production build and Chromium. Batch 056 adds no migration. The owner confirmed Batch 056 completion on Windows. Detailed local browser acceptance was not separately reported. The readiness panel precedes the formal submission transition and immutable snapshot.
+
+## Batch 057 — Hantar Bidaan (in progress)
+
+[Batch 057](batch-057-hantar-bidaan.md) adds transactional submission and an immutable versioned financial snapshot. CI pending.
