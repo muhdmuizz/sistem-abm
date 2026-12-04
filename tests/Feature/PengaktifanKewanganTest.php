@@ -120,8 +120,8 @@ class PengaktifanKewanganTest extends TestCase
         $profiles = app(\App\Services\UjiPeranan::class)->profiles();
         $this->assertCount(5, $profiles);
         $this->assertEqualsCanonicalizing(
-            array_filter(Peranan::cases(), fn ($role) => $role !== Peranan::Superadmin),
-            $profiles->map(fn (User $profile) => $profile->penugasanPeranan->sole()->peranan)->all(),
+            array_values(array_filter(array_column(Peranan::cases(), 'value'), fn ($role) => $role !== Peranan::Superadmin->value)),
+            $profiles->map(fn (User $profile) => $profile->penugasanPeranan->sole()->peranan->value)->values()->all(),
         );
         foreach ($profiles as $profile) {
             $this->assertNull($profile->google_subject);
