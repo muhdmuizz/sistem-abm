@@ -24,6 +24,7 @@ class BootstrapLocalSuperadmin extends Command
         {--ptj-code= : Existing JPNT PTJ code}
         {--workplace= : Exact existing JPNT Sektor name}
         {--reason= : Reason for this local initialisation}
+        {--role-test : Initialise the dedicated local role-test database}
         {--confirm : Declare that the account is the real local operator}';
 
     protected $description = 'Register the first local Superadmin with an explicit operator-declared audit record';
@@ -35,9 +36,15 @@ class BootstrapLocalSuperadmin extends Command
             $this->error('This command is available only for local development.');
             return self::FAILURE;
         }
+        $roleTest = (bool) $this->option('role-test');
+        if ($roleTest && (! app()->environment('local') || config('uji-peranan.enabled') !== true)) {
+            $this->error('Enable local role testing before initialising the sandbox.');
+            return self::FAILURE;
+        }
+        $expectedDatabase = $roleTest ? 'sistem_abm_uji_peranan' : ($testing ? 'sistem_abm_testing' : 'sistem_abm');
         $db = DB::connection();
         if ($db->getDriverName() !== 'pgsql' ||
-            $db->selectOne('select current_database() as name')->name !== ($testing ? 'sistem_abm_testing' : 'sistem_abm')) {
+            $db->selectOne('select current_database() as name')->name !== $expectedDatabase) {
             $this->error('Unexpected development database.');
             return self::FAILURE;
         }
