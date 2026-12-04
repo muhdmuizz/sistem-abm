@@ -837,3 +837,7 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 
 
 [PR #132](https://github.com/muhdmuizz/sistem-abm/pull/132) merged into `dev` at `ded69044a42f751b8cae436970f142f2930525aa`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47386534410) passed 599 PostgreSQL tests (7,654 assertions), production build and Chromium. No migration. Windows sync and local browser acceptance remain pending.
+
+## Batch 059 — Semakan Bidaan (in progress)
+
+[Batch 059](batch-059-semakan-snapshot.md) adds scoped read-only review of submitted OS amounts. CI pending.
