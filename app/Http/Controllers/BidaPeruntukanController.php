@@ -58,7 +58,14 @@ class BidaPeruntukanController extends Controller
         [$payrollCards, $otherCards] = $cards->partition(fn ($card) =>
             app()->environment('local') && in_array($card['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
 
+        $submissionReadiness = app(SkopPeranan::class)->meliputi(
+            $request->user()->id, Peranan::PenyediaBidaan, $record->ptj_id, $record->aktiviti_kewangan_id,
+        ) || app(SkopPeranan::class)->meliputi(
+            $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
+        ) ? app(\App\Services\KesediaanPenghantaran::class)->semak($record, $cards->pluck('os.id')->all()) : null;
+
         return view('abm.bids.show', [
+            'submissionReadiness' => $submissionReadiness,
             'bid' => $record, 'cards' => $cards, 'open' => $open,
             'payrollCards' => $payrollCards, 'otherCards' => $otherCards,
             'payrollActivation' => $this->payrollActivation($payrollCards),

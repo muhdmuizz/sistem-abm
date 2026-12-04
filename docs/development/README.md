@@ -816,3 +816,7 @@ See [Batch 054](batch-054-payroll-calculation.md). Official OS output work begin
 
 
 Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [PR #128](https://github.com/muhdmuizz/sistem-abm/pull/128). [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47375383446) passed 598 PostgreSQL tests, the build and Chromium. Windows sync and the targeted additive migration remain pending. Existing draft outputs are populated on the next changed save. Submission and review remain pending.
+
+## Batch 056 — Kesediaan Penghantaran
+
+[Batch 056](batch-056-submission-readiness.md) begins the activity-level submission work with a whole-Bidaan financial preflight. Transition and immutable snapshot remain pending.
