@@ -19,9 +19,9 @@ class HantarBidaan
         private JejakAudit $audit,
     ) {}
 
-    public function hantar(int $id, int $revision, int $payrollRevision): int
+    public function hantar(int $id, int $revision, int $payrollRevision, ?string $justification = null): int
     {
-        return DB::transaction(function () use ($id, $revision, $payrollRevision) {
+        return DB::transaction(function () use ($id, $revision, $payrollRevision, $justification) {
             $actor = $this->guard->actor();
             $cycle = Bidaan::findOrFail($id)->kitaran_id;
             $this->guard->prepareLocks($cycle);
@@ -42,9 +42,18 @@ class HantarBidaan
             }
 
             $table = DB::table('penghantaran_bidaan');
-            $version = (int) (clone $table)->where('bidaan_id', $id)->max('versi') + 1;
-            $snapshot = Crypt::encryptString(json_encode($this->snapshot($bid, $payroll), JSON_THROW_ON_ERROR));
-            $this->audit->jalankan(Peranan::PenyediaBidaan, function () use ($table, $actor, $bid, $version, $snapshot) {
+            $previous = (clone $table)->where('bidaan_id', $id)->orderByDesc('versi')->first();
+            $version = (int) ($previous->versi ?? 0) + 1;
+            $data = json_decode(json_encode($this->snapshot($bid, $payroll), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+            $unchanged = $previous && self::financialContent($data) === self::financialContent(
+                json_decode(Crypt::decryptString($previous->snapshot), true, flags: JSON_THROW_ON_ERROR)
+            );
+            if ($unchanged && trim($justification ?? '') === '') {
+                throw ValidationException::withMessages(['justifikasi' => 'Nyatakan justifikasi bagi penghantaran Tiada Perubahan.']);
+            }
+            $data['penghantaran'] = ['tiada_perubahan' => $unchanged, 'justifikasi' => $unchanged ? trim($justification) : null];
+            $snapshot = Crypt::encryptString(json_encode($data, JSON_THROW_ON_ERROR));
+            $this->audit->jalankan(Peranan::PenyediaBidaan, function () use ($table, $actor, $bid, $version, $snapshot, $unchanged, $justification) {
                 $table->insert([
                     'bidaan_id' => $bid->id, 'penghantar_id' => $actor->id, 'versi' => $version,
                     'dihantar_pada' => now(), 'snapshot' => $snapshot,
@@ -56,7 +65,8 @@ class HantarBidaan
 
                 return new PeristiwaAudit(
                     'bid.submitted', Bidaan::class, (string) $bid->id,
-                    ['status' => $prior], ['status' => $bid->status->value],
+                    ['status' => $prior], ['status' => $bid->status->value, 'tiada_perubahan' => $unchanged],
+                    alasan: $unchanged ? trim($justification) : null,
                     ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id,
                     kitaranId: $bid->kitaran_id, versiPenghantaran: $version,
                 );
@@ -64,6 +74,22 @@ class HantarBidaan
 
             return $version;
         });
+    }
+
+    private static function financialContent(array $snapshot): array
+    {
+        $estimates = $snapshot['anggaran'];
+        foreach ($estimates as &$estimate) {
+            foreach ($estimate['butiran'] as &$source) {
+                unset($source['semakan']);
+            }
+            unset($source);
+        }
+        unset($estimate);
+        $payroll = $snapshot['gaji'];
+        unset($payroll['revision']);
+
+        return [$estimates, $payroll];
     }
 
     private function snapshot(Bidaan $bid, ?object $payroll): array

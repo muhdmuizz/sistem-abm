@@ -4,6 +4,17 @@
 @section('content')
 <div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $bid->aktivitiKewangan->nama }}</h1></div><a class="button" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}">Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
+@if($isReviewPreparer && in_array($bid->status->value, ['dalam_semakan', 'dikembalikan', 'muktamad'], true))
+    <section class="bid-readiness" aria-label="Semakan Bidaan">
+        @if($bid->status->value === 'dikembalikan')
+            @php
+                $return = $reviewHistory->firstWhere('tindakan', 'pulang');
+            @endphp
+            @if($return)<p role="status"><strong>Bidaan dikembalikan untuk pembetulan.</strong> {{ $return->alasan }}</p>@endif
+        @endif
+        <a href="{{ route('reviews.threads', $bid->id) }}">Lihat Semakan Bidaan</a>
+    </section>
+@endif
 <dl class="bid-context-facts"><div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div><div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div><div><dt>Status Bidaan</dt><dd>{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</dd></div><div><dt>Tempoh penyediaan</dt><dd>{{ $open ? 'Fasa dibuka dalam tempoh' : 'Tiada Fasa dibuka dalam tempoh' }}</dd></div></dl>
 @if($submissionReadiness !== null)
     @php
@@ -49,6 +60,9 @@
                 @csrf
                 <input type="hidden" name="semakan" value="{{ $bid->semakan }}">
                 <input type="hidden" name="semakan_gaji" value="{{ $submissionReadiness['payroll_revision'] }}">
+                @if($hasPreviousSubmission)
+                    <label>Justifikasi jika tiada perubahan <textarea name="justifikasi" maxlength="1000">{{ old('justifikasi') }}</textarea></label>
+                @endif
                 <button class="button primary" type="submit">Hantar Bidaan</button>
             </form>
         @endif

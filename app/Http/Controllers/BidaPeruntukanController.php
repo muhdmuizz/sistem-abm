@@ -70,6 +70,11 @@ class BidaPeruntukanController extends Controller
 
         return view('abm.bids.show', [
             'canSubmit' => $canSubmit,
+            'hasPreviousSubmission' => DB::table('penghantaran_bidaan')->where('bidaan_id', $record->id)->exists(),
+            'reviewHistory' => app(\App\Services\AliranSemakanBidaan::class)->history($record->id),
+            'isReviewPreparer' => $request->user()->penugasanPeranan->contains(fn ($role) =>
+                in_array($role->peranan, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)
+                && $role->ptj_id === $record->ptj_id && $role->aktiviti_kewangan_id === $record->aktiviti_kewangan_id),
             'submissionReadiness' => $submissionReadiness,
             'bid' => $record, 'cards' => $cards, 'open' => $open,
             'payrollCards' => $payrollCards, 'otherCards' => $otherCards,
@@ -82,8 +87,9 @@ class BidaPeruntukanController extends Controller
         $data = $request->validate([
             'semakan' => 'required|integer|min:0',
             'semakan_gaji' => 'required|integer|min:0',
+            'justifikasi' => 'nullable|string|max:1000',
         ]);
-        $version = $submission->hantar($bid, (int) $data['semakan'], (int) $data['semakan_gaji']);
+        $version = $submission->hantar($bid, (int) $data['semakan'], (int) $data['semakan_gaji'], $data['justifikasi'] ?? null);
 
         return $request->expectsJson()
             ? response()->json(['versi' => $version], 201)

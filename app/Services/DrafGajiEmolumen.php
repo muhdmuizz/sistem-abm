@@ -219,7 +219,9 @@ class DrafGajiEmolumen
         $cycleId = Bidaan::findOrFail($bidId)->kitaran_id;
         $this->guard->prepareLocks($cycleId);
         $bid = Bidaan::with(['ptj', 'aktivitiKewangan'])->lockForUpdate()->findOrFail($bidId);
-        abort_unless($bid->diaktifkan && $bid->status === StatusBidaan::DalamPenyediaan, 409);
+        abort_unless($bid->diaktifkan && in_array($bid->status, [
+            StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan,
+        ], true), 409);
 
         abort_if($summary && $bid->ptj->kategori !== 'PPD', 403);
         if ($workplaceId !== null) {

@@ -7,11 +7,12 @@ use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Models\TempatBertugas;
 use App\Models\User;
+use App\Services\AliranSemakanBidaan;
+use App\Services\PerbincanganBidaan;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 class SemakanBidaanController extends Controller
@@ -28,7 +29,18 @@ class SemakanBidaanController extends Controller
                 ->whereColumn('penghantaran_bidaan.bidaan_id', 'bidaan.id'))
             ->orderByDesc('updated_at')->orderBy('id')->paginate(25);
 
-        return response()->view('abm.review.index', ['bids' => $bids])->header('Cache-Control', 'private, no-store');
+        $workflow = app(AliranSemakanBidaan::class);
+        $reviewable = $bids->filter(fn ($bid) => $bid->status === StatusBidaan::DalamSemakan && $workflow->reviewOpen($bid))->pluck('id')->all();
+        $versions = DB::table('penghantaran_bidaan')->whereIn('bidaan_id', $bids->pluck('id'))
+            ->selectRaw('bidaan_id, max(versi) as versi')->groupBy('bidaan_id')->pluck('versi', 'bidaan_id');
+        $counts = DB::table('thread_semakan as thread')
+            ->join('penghantaran_bidaan as submission', 'submission.id', '=', 'thread.penghantaran_id')
+            ->whereIn('submission.bidaan_id', $bids->pluck('id'))->where('thread.terbuka', true)
+            ->selectRaw('submission.bidaan_id, count(*) as jumlah')->groupBy('submission.bidaan_id')->pluck('jumlah', 'bidaan_id');
+        $canBulk = $request->user()->ptj?->kategori === 'JPNT'
+            && $request->user()->penugasanPeranan->contains('peranan', Peranan::KetuaBidaan);
+
+        return response()->view('abm.review.index', compact('bids', 'versions', 'counts', 'canBulk', 'reviewable'))->header('Cache-Control', 'private, no-store');
     }
 
     public function show(Request $request, int $bid, RuangBidaPeruntukan $access)
@@ -37,16 +49,53 @@ class SemakanBidaanController extends Controller
         abort_unless($access->admin($request->user())
             || in_array($record->aktiviti_kewangan_id, $this->activities($request->user()), true), 403);
         abort_unless(in_array($record->status->value, $this->statuses(), true), 404);
-        $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->orderByDesc('versi')->first();
-        abort_unless($submission, 404);
-        $snapshot = json_decode(Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
+        $workflow = app(AliranSemakanBidaan::class);
+        $latest = $workflow->latest($bid);
+        $history = $workflow->history($bid);
+        $reviewer = $workflow->reviewer($request->user(), $record);
+        $financialThreads = app(PerbincanganBidaan::class);
+        $threads = $financialThreads->visible($request->user(), $record);
+
         $filters = $request->validate([
+            'versi' => 'sometimes|required|integer|min:1',
+            'thread' => 'sometimes|required|integer|min:1',
+            'perubahan' => 'sometimes|required|integer|min:1',
+            'halaman_perubahan' => 'sometimes|required|integer|min:1',
             'anggaran' => 'sometimes|required|integer|min:1',
             'butiran' => 'sometimes|required|integer|min:1',
             'page' => 'sometimes|required|integer|min:1',
             'carian' => 'nullable|string|max:100',
             'susun' => 'nullable|in:rujukan,amaun-tinggi,amaun-rendah',
         ]);
+        $submission = isset($filters['versi'])
+            ? DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->where('versi', $filters['versi'])->first()
+            : $latest;
+        abort_unless($submission, 404);
+        $snapshot = $workflow->snapshot($submission);
+        $versions = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->orderByDesc('versi')->pluck('versi');
+        $previous = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->where('versi', '<', $submission->versi)->orderByDesc('versi')->first();
+        $changes = $previous ? $workflow->changes($workflow->snapshot($previous), $snapshot) : null;
+        $changeRecord = isset($filters['perubahan']) ? ($changes['details'][$filters['perubahan']] ?? null) : null;
+        abort_if(isset($filters['perubahan']) && ! $changeRecord, 404);
+        $changeRows = null;
+        if ($changes !== null) {
+            $changePage = (int) ($filters['halaman_perubahan'] ?? 1);
+            $changeRows = new LengthAwarePaginator(
+                collect($changes['details'])->forPage($changePage, 25)->values(), count($changes['details']), 25, $changePage,
+                ['path' => $request->url(), 'pageName' => 'halaman_perubahan', 'query' => ['versi' => $submission->versi]],
+            );
+            abort_if($changePage > $changeRows->lastPage(), 404);
+        }
+        $selectedThread = isset($filters['thread']) ? (clone $threads)->where('thread.id', $filters['thread'])->first() : null;
+        abort_if(isset($filters['thread']) && ! $selectedThread, 404);
+        $messages = $selectedThread ? $financialThreads->messages($selectedThread->id) : null;
+        $reviewOpen = $workflow->reviewOpen($record);
+        $canWriteThread = ($reviewOpen || $record->status === StatusBidaan::Dikembalikan) && $reviewer && ! $access->admin($request->user())
+            && in_array($record->status->value, ['dalam_semakan', 'dikembalikan'], true);
+        $threadCounts = (clone $threads)->where('thread.terbuka', true)
+            ->select([])->selectRaw('thread.anggaran_id, thread.butiran_id, count(*) as jumlah, max(thread.id) as latest')
+            ->groupBy('thread.anggaran_id', 'thread.butiran_id')->get()
+            ->keyBy(fn ($entry) => ($entry->anggaran_id ?? 0).':'.($entry->butiran_id ?? 0));
         $estimates = collect($snapshot['anggaran']);
         $selected = isset($filters['anggaran']) ? $estimates->firstWhere('id', (int) $filters['anggaran']) : null;
         abort_if(isset($filters['anggaran']) && $selected === null, 404);
@@ -66,6 +115,12 @@ class SemakanBidaanController extends Controller
 
         return response()->view('abm.review.show', [
             'bid' => $record, 'version' => $submission->versi, 'detail' => $detail,
+            'latestVersion' => $latest->versi, 'versions' => $versions, 'changes' => $changes, 'changeRows' => $changeRows,
+            'changeRecord' => $changeRecord, 'submission' => $submission, 'previousSubmission' => $previous,
+            'submissionAuthors' => User::whereIn('id', array_filter([$submission->penghantar_id, $previous?->penghantar_id]))
+                ->pluck('name', 'id'),
+            'submissionNote' => $snapshot['penghantaran'] ?? null, 'reviewer' => $reviewer, 'canReopen' => $access->admin($request->user()),
+            'history' => $history, 'reviewOpen' => $reviewOpen, 'canWriteThread' => $canWriteThread, 'threadCounts' => $threadCounts, 'selectedThread' => $selectedThread, 'messages' => $messages,
             'rows' => collect($rows)->sortBy([['code', 'asc'], ['title', 'asc']]),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -135,7 +190,12 @@ class SemakanBidaanController extends Controller
         }
 
         $page = (int) ($filters['page'] ?? 1);
-        $params = array_filter(['anggaran' => $estimate['id'], 'carian' => $query, 'susun' => $sort]);
+        if (! isset($filters['page']) && isset($filters['butiran'])) {
+            $position = $rows->values()->search(fn (array $row) => $row['id'] === (int) $filters['butiran']);
+            abort_if($position === false, 404);
+            $page = intdiv($position, 25) + 1;
+        }
+        $params = array_filter(['anggaran' => $estimate['id'], 'versi' => $filters['versi'] ?? null, 'carian' => $query, 'susun' => $sort]);
         $sources = new LengthAwarePaginator($rows->forPage($page, 25)->values(), $rows->count(), 25, $page, [
             'path' => request()->url(), 'query' => $params,
         ]);
@@ -170,6 +230,7 @@ class SemakanBidaanController extends Controller
 
     private function statuses(): array
     {
-        return [StatusBidaan::DalamSemakan->value, StatusBidaan::Muktamad->value];
+        return [StatusBidaan::DalamSemakan->value, StatusBidaan::Muktamad->value,
+            StatusBidaan::Dikembalikan->value, StatusBidaan::DalamPenyediaan->value];
     }
 }

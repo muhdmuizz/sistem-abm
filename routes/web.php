@@ -57,6 +57,14 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/semakan-bidaan', [\App\Http\Controllers\SemakanBidaanController::class, 'index'])->name('reviews.index');
     Route::get('/semakan-bidaan/{bid}', [\App\Http\Controllers\SemakanBidaanController::class, 'show'])
         ->whereNumber('bid')->name('reviews.show');
+    Route::post('/semakan-bidaan/muktamad-pukal', [\App\Http\Controllers\TindakanSemakanController::class, 'bulk'])
+        ->middleware('throttle:15,1,abm-review-bulk')->name('reviews.bulk');
+    Route::post('/semakan-bidaan/{bid}/keputusan', [\App\Http\Controllers\TindakanSemakanController::class, 'decision'])
+        ->whereNumber('bid')->middleware('throttle:30,1,abm-review-decision')->name('reviews.decision');
+    Route::get('/semakan-bidaan/{bid}/thread', [\App\Http\Controllers\TindakanSemakanController::class, 'threads'])
+        ->whereNumber('bid')->name('reviews.threads');
+    Route::post('/semakan-bidaan/{bid}/thread/{thread?}', [\App\Http\Controllers\TindakanSemakanController::class, 'write'])
+        ->whereNumber(['bid', 'thread'])->middleware('throttle:30,1,abm-review-thread')->name('reviews.thread-write');
     Route::get('/bida-peruntukan/{bid}', [BidaPeruntukanController::class, 'show'])->whereNumber('bid')->name('bids.show');
     Route::get('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'osForm'])->whereNumber(['bid','os'])->name('bids.os-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'activateOs'])->whereNumber(['bid','os'])->middleware('throttle:30,1')->name('bids.os-activate');
@@ -91,7 +99,7 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::put('/pentadbiran/pengguna/{user}', [PenggunaController::class, 'save'])->whereNumber('user')->middleware('throttle:30,1')->name('users.update');
     Route::post('/pentadbiran/pengguna/{user}/tamatkan-sesi', [PenggunaController::class, 'revoke'])->whereNumber('user')->middleware('throttle:10,1')->name('users.revoke');
     Route::post('/sesi/keluar-semua', [PenggunaController::class, 'logoutAll'])->middleware('throttle:10,1')->name('session.logout-all');
-    Route::view('/utama', 'abm.home')->name('home');
+    Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
     Route::post('/sesi/teruskan', fn () => redirect()->route('home'))->name('session.continue');
