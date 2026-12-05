@@ -129,3 +129,9 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media (max-width: 767px) {
     .account:has(.role-test-link) { flex-wrap: wrap; justify-content: flex-end; }
 }
+
+.role-test-setup { grid-template-columns: minmax(0, 1fr) auto; }
+.role-test-submit { justify-self: start; white-space: nowrap; }
+@media (max-width: 767px) {
+    .role-test-setup { grid-template-columns: minmax(0, 1fr); }
+}
