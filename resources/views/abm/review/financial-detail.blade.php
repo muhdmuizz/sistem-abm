@@ -7,7 +7,7 @@
         $pageParams = ['bid' => $bid->id, 'page' => $sources->currentPage()] + $detail['params'];
     @endphp
 
-    <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="bid-card-actions">
+    <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="review-filter-toolbar" role="search" aria-label="Tapis Butiran Anggaran">
         <input type="hidden" name="anggaran" value="{{ $detail['id'] }}">
         <input type="hidden" name="versi" value="{{ $version }}">
         <label>Cari Butiran <input type="search" name="carian" value="{{ $detail['query'] }}" maxlength="100"></label>
@@ -20,7 +20,7 @@
                 </select>
             </label>
         @endunless
-        <button type="submit" class="button">Guna</button>
+        <button type="submit" class="button">Tapis</button>
         @if($detail['query'] !== '' || $detail['sort'] !== 'rujukan')
             <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id']]) }}#butiran-anggaran">Set Semula</a>
         @endif
