@@ -167,7 +167,7 @@ class OvertimeSpreadsheetTest extends TestCase
 
         $input = ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1'];
         $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertConflict();
-        $this->get(route('reviews.threads', $bid->id))->assertOk()->assertSee('Mulakan Thread');
+        $this->get(route('reviews.threads', $bid->id))->assertOk()->assertSee('Mulakan Ulasan/ Kuiri');
         $this->postJson($threadUrl, ['versi' => 1, 'anggaran' => $estimate->id, 'butiran' => $source->id + 1, 'mesej' => 'Salah'])
             ->assertNotFound();
         $this->post($threadUrl, ['versi' => 1, 'anggaran' => $estimate->id, 'butiran' => $source->id, 'mesej' => 'Mohon semak amaun.'])
