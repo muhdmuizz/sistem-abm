@@ -9,11 +9,9 @@
 <div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
-@if($program && ($completeness ?? null))
 <section class="notice" aria-label="Ringkasan butiran tersimpan"><p><strong>{{ $completeness['status'] }}</strong> · Jumlah butiran lengkap <x-abm-money :amount="$completeness['total']" /></p>
 @if($completeness['incomplete'])<p>{{ $completeness['incomplete'] }} butiran memerlukan semakan.</p><ul>@foreach($completeness['issues'] as $id=>$issue)<li>Butiran #{{ $id }} · {{ $issue }}</li>@endforeach</ul>@endif
 </section>
-@else<p class="notice">Simpan Draf untuk menyimpan aktiviti dan komponennya. Jumlah ialah pratonton; jumlah rasmi dan kelengkapan Anggaran belum diaktifkan.</p>@endif
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tertakluk pada peranan, kebenaran OS, status Bidaan dan Fasa semasa.</p>@endif
 <form data-pakej-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] : [])) }}"
  data-columns="{{ json_encode($columns) }}" data-reference-selector="{{ $referenceSelector }}" data-reference-child-selector="{{ $referenceChildSelector }}" data-group-label="{{ $groupLabel }}" data-total-label="{{ $groupLabel==='Umum' ? 'Jumlah Aktiviti' : 'Jumlah Pakej' }} — Pratonton" data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}" data-year="{{ $bid->kitaran->tahun }}"

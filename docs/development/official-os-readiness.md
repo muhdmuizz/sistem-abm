@@ -7,3 +7,9 @@ OS11000, OS12000 and OS13000 use the revision-linked payroll outputs. Every elig
 - Excluded or unmapped variants, unavailable rates, unsupported grade references and incomplete source data remain subject to the existing catalogue and validation rules.
 
 This covers submission totals and reviewer snapshots. The final Excel column mapping and unresolved reference decisions remain tracked in AD-008 and AD-010.
+
+## Editor correction and verification
+
+Baseline `dev` is `f822272`. Each configured non-payroll editor now shows the same scoped completeness calculation used by submission, including OS26000 Pukal-only and grouped OS29000. The standalone OS14000 editor removes the date and duration columns when the page has no linked programme rows. Programme views retain the applicable dates. See the [OS14000 reference](../references/OS14000-reference-consolidated.md#owner-approved-monthly-input--5-december-2026), AD-008 and AD-010.
+
+[PostgreSQL and Chromium CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47490396391) passed at `33bb539e79e6800e804ed689e8f8695e3b259f5e`, before the editor correction. Verification of the corrected head, merge and local synchronisation are pending. The full per-variant Step 05 acceptance and official Excel extraction remain open.

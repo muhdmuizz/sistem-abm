@@ -10,6 +10,10 @@
 
 This is the implementation/execution register. [The architecture README](../architecture/README.md) remains the single master AD index; design approval is not implementation completion. Batch numbers are bounded delivery checkpoints, not replacements for the previously documented six workstreams.
 
+## Official results for all configured OS — in progress
+
+[PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PostgreSQL and Chromium verification passed at the prior head `33bb539`; verification of the editor corrections and local synchronisation are pending.
+
 ## Completed implementation and evidence
 
 | Batch / correction | Delivered scope | Merged PR / application checkpoint | Verification at that checkpoint | Local status |

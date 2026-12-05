@@ -6,7 +6,7 @@ use App\Models\Bidaan;
 use App\Services\KatalogDefinisiAnggaran;
 use App\Services\EditorAnggaran;
 use App\Services\DefinisiAlatPejabat;
-use App\Services\DefinisiBahanMentah;
+use App\Services\DefinisiLebihMasa;
 use App\Services\KelengkapanAnggaran;
 use App\Services\RuangAnggaran;
 use App\Services\RuangBidaPeruntukan;
@@ -47,15 +47,12 @@ class EditorAnggaranController extends Controller
         if ($program) { $query->where('program_aktiviti_id', $program->id); }
         $sources = (clone $query)->paginate(25)->withQueryString();
         $references = $definition->references();
-        $completeness = null;
-        if ($program || $definition instanceof DefinisiAlatPejabat || ($definition instanceof DefinisiBahanMentah && isset($references['Bukan Pukal']))) {
-            $completeness = app(KelengkapanAnggaran::class)->ringkasan(
-                $definition,
-                $query->without('tempatBertugas')->cursor(),
-                $references,
-                $sources->pluck('id')->all(),
-            );
-        }
+        $completeness = app(KelengkapanAnggaran::class)->ringkasan(
+            $definition,
+            $query->without('tempatBertugas')->cursor(),
+            $references,
+            $sources->pluck('id')->all(),
+        );
         $access=$editor->access($request->user(),$record,$entry);
         if ($program) { $access['places'] = $access['places']->where('id',$program->tempat_bertugas_id)->values(); $access['editable'] = $access['editable'] && $access['places']->isNotEmpty(); }
         $links=app(\App\Services\PautanFotostat::class);
@@ -100,8 +97,13 @@ class EditorAnggaranController extends Controller
                 'editable'=>$valid && $access['editable'] && $access['places']->contains('id',$source->tempat_bertugas_id),
                 'compatible'=>$valid,...$meta];
         })->values();
+        $columns = $definition->displayColumns();
+        if ($definition instanceof DefinisiLebihMasa && ! $program && ! $visible->contains(fn ($row) => isset($row['program_choice']))) {
+            $columns = array_values(array_filter($columns, fn ($column) =>
+                ($column['activeWhenReference'] ?? null) !== 'programmeDates'));
+        }
         return view(($definition instanceof \App\Services\DefinisiPakejBerkumpulan || $definition instanceof \App\Services\DefinisiUmumBerkumpulan) ? 'abm.estimates.pakej' : 'abm.estimates.editor',['programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$definition instanceof \App\Services\DefinisiUmumBerkumpulan ? 'Umum' : 'Pakej','bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
-            'canPropose'=>!$program && $access['editable'] && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$definition->displayColumns(),'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$definition->inputHelp(),'inputLabels'=>array_column(array_filter($definition->displayColumns(),fn($c)=>$c['type']!=='output'),'label')] + $access);
+            'canPropose'=>!$program && $access['editable'] && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output'),'label')] + $access);
     }
 
     public function cadangan(Request $request, int $bid, int $estimate, EditorAnggaran $editor, \App\Services\UrusCadanganItem $items)

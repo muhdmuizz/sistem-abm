@@ -73,6 +73,15 @@ class OvertimeSpreadsheetTest extends TestCase
         ]);
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))->assertOk();
 
+        $this->get($this->gridUrl($bid, $estimate))
+            ->assertOk()
+            ->assertViewHas('completeness', fn ($summary) => $summary['status'] === 'Lengkap'
+                && $summary['total'] === '2304.92')
+            ->assertViewHas('columns', fn ($columns) => array_intersect(
+                ['tarikh_mula', 'tarikh_tamat', 'tempoh', 'bil_hari'],
+                array_column($columns, 'key'),
+            ) === []);
+
         $readiness = app(\App\Services\KesediaanPenghantaran::class);
         $this->assertTrue($readiness->semak($bid->fresh(), [$this->os->id])['ready']);
         $this->assertDatabaseCount('hasil_pengiraan', 0);
