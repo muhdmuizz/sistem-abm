@@ -218,6 +218,16 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->assertSame($original, DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->where('versi', 1)->value('snapshot'));
         $this->assertDatabaseCount('keputusan_bidaan', 3);
         $this->assertDatabaseCount('catatan_semakan', 4);
+
+        $this->phase->forceFill(['dibuka' => true])->save();
+        $this->switchReviewRoles(Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran);
+        $submit = route('bids.submit', $bid->id);
+        $revision = ['semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 0];
+        $this->postJson($submit, $revision)->assertUnprocessable()->assertJsonValidationErrors('justifikasi');
+        $this->postJson($submit, $revision + ['justifikasi' => 'Pindaan disemak dan amaun masih tepat.'])
+            ->assertCreated()->assertJsonPath('versi', 3);
+        $reopened = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->where('versi', 3)->sole();
+        $this->assertTrue(app(\App\Services\AliranSemakanBidaan::class)->snapshot($reopened)['penghantaran']['tiada_perubahan']);
     }
 
     private function switchReviewRoles(Peranan ...$roles): void
