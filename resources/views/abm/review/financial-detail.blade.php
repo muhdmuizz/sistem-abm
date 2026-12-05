@@ -1,7 +1,7 @@
 <section id="butiran-anggaran" class="bid-readiness" aria-labelledby="review-detail-heading">
     <h2 id="review-detail-heading">OS{{ $detail['code'] }} — {{ $detail['title'] }}</h2>
     @forelse($detail['sources'] as $source)
-        <details>
+        <details class="bid-readiness-details">
             <summary><strong>Butiran #{{ $source['id'] }}</strong> · Tempat Bertugas #{{ $source['tempat_bertugas_id'] }}</summary>
             @if($source['program_aktiviti_id'])
                 <p>Program / Aktiviti #{{ $source['program_aktiviti_id'] }}</p>
@@ -26,7 +26,7 @@
         </details>
     @empty
         @forelse($detail['payroll'] as $workplace => $draft)
-            <details>
+            <details class="bid-readiness-details">
                 <summary><strong>Tempat Bertugas #{{ $workplace }}</strong></summary>
                 <ul>
                     @foreach($draft['wizard'] ?? [] as $entry)

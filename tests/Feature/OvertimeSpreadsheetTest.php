@@ -106,12 +106,15 @@ class OvertimeSpreadsheetTest extends TestCase
                 'abm_authenticated_at' => now()->timestamp,
                 'abm_last_activity' => now()->timestamp,
             ]);
-            $this->get($detail)->assertOk()
+            $response = $this->get($detail)->assertOk()
                 ->assertSee('Versi 1')
                 ->assertSee('Butiran #'.$source->id)
                 ->assertSee('AHMAD UJIAN')
                 ->assertSee('Bil. Hari Sebulan')
                 ->assertSee('RM 2,304.92');
+            if ($role === Peranan::PenyeliaBidaan) {
+                $this->gridCapture('submitted-overtime-review', $response);
+            }
             $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id + 1]))
                 ->assertNotFound();
         }
