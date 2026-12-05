@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Anggaran;
 use App\Models\Bidaan;
+use App\Models\HasilPengiraan;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
-/** Read-only check for callers that have verified full Bidaan scope. */
+/** Check full Bidaan readiness and generate results only during locked submission. */
 class KesediaanPenghantaran
 {
     public function __construct(
@@ -14,7 +16,7 @@ class KesediaanPenghantaran
         private KelengkapanAnggaran $completeness,
     ) {}
 
-    public function semak(Bidaan $bid, array $visibleOsIds): array
+    public function semak(Bidaan $bid, array $visibleOsIds, bool $simpanHasil = false): array
     {
         $estimates = $bid->anggaran()->where('diaktifkan', true)->with('rujukanOs')->get();
         $revision = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->value('revision');
@@ -30,7 +32,7 @@ class KesediaanPenghantaran
             $os = $estimate->rujukanOs;
             $issue = in_array($os->kod_objek, PengaktifanKewangan::PAYROLL_OS, true)
                 ? (($payroll[$estimate->id]->amaun ?? null) === null ? 'Lengkapkan draf Gaji & Emolumen dan semak hasil pengiraan.' : null)
-                : $this->semakButiran($bid, $estimate);
+                : $this->semakButiran($bid, $estimate, $simpanHasil);
             $rows[] = ['label' => $os->kod_objek.' — '.$os->butiran_perbelanjaan, 'issue' => $issue];
         }
 
@@ -41,7 +43,7 @@ class KesediaanPenghantaran
         ];
     }
 
-    private function semakButiran(Bidaan $bid, Anggaran $estimate): ?string
+    private function semakButiran(Bidaan $bid, Anggaran $estimate, bool $simpanHasil): ?string
     {
         $definition = $this->catalogue->untuk($estimate->rujukanOs, $bid);
         if ($definition === null) {
@@ -49,14 +51,32 @@ class KesediaanPenghantaran
         }
         $references = $definition->references();
         $hasSources = false;
-        foreach ($estimate->butiran()->withExists('hasilPengiraan')->lazyById() as $source) {
+        foreach ($estimate->butiran()->lazyById() as $source) {
             $hasSources = true;
-            [, $issue] = $this->completeness->semak($definition, $source->data_sumber, $references);
+            [$amount, $issue] = $this->completeness->semak($definition, $source->data_sumber, $references);
             if ($issue !== null) {
                 return $issue;
             }
-            if (! $source->hasil_pengiraan_exists) {
-                return 'Hasil pengiraan rasmi belum tersedia.';
+            $results = $definition->hasilRasmi($source->data_sumber, $amount);
+            $total = BigDecimal::zero();
+            foreach ($results as $result) {
+                $total = $total->plus($result['amaun']);
+            }
+            if ($results === [] || ! $total->isEqualTo($amount)) {
+                return 'Hasil pengiraan rasmi tidak sepadan dengan jumlah butiran.';
+            }
+
+            if ($simpanHasil) {
+                $source->hasilPengiraan()->delete();
+                foreach ($results as $index => $result) {
+                    HasilPengiraan::forceCreate([
+                        'butiran_anggaran_id' => $source->id,
+                        'semakan_sumber' => $source->semakan,
+                        'turutan' => $index + 1,
+                        'amaun' => $result['amaun'],
+                        'data_output' => (object) $result['data_output'],
+                    ]);
+                }
             }
         }
 

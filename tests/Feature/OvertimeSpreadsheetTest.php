@@ -64,6 +64,39 @@ class OvertimeSpreadsheetTest extends TestCase
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
     }
 
+    public function test_overtime_result_is_generated_with_submission(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $row = $this->row($place, [
+            'bil_hari' => null, 'kekerapan' => '2',
+            'tarikh_mula' => null, 'tarikh_tamat' => null,
+        ]);
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))->assertOk();
+
+        $this->get($this->gridUrl($bid, $estimate))
+            ->assertOk()
+            ->assertViewHas('completeness', fn ($summary) => $summary['status'] === 'Lengkap'
+                && $summary['total'] === '2304.92')
+            ->assertViewHas('columns', fn ($columns) => array_intersect(
+                ['tarikh_mula', 'tarikh_tamat', 'tempoh', 'bil_hari'],
+                array_column($columns, 'key'),
+            ) === []);
+
+        $readiness = app(\App\Services\KesediaanPenghantaran::class);
+        $this->assertTrue($readiness->semak($bid->fresh(), [$this->os->id])['ready']);
+        $this->assertDatabaseCount('hasil_pengiraan', 0);
+        $this->assertSame(1, app(\App\Services\HantarBidaan::class)->hantar($bid->id, $bid->fresh()->semakan, 0));
+
+        $source = $estimate->butiran()->sole();
+        $result = $source->hasilPengiraan()->sole();
+        $this->assertTrue(\Brick\Math\BigDecimal::of($result->amaun)->isEqualTo('2304.92'));
+        $this->assertSame($source->semakan, $result->semakan_sumber);
+
+        $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->sole();
+        $snapshot = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($result->amaun, $snapshot['anggaran'][0]['butiran'][0]['hasil'][0]['amaun']);
+    }
+
     private function workspaceRole(Peranan $role): void
     {
         $scope = ['peranan' => $role];
@@ -138,12 +171,14 @@ class OvertimeSpreadsheetTest extends TestCase
         }$this->assertSame(131,$count);
         // 6680 * 12 / 2504 = repeating rate; rounding that first would give 2304.72 instead.
         $this->assertSame('2304.92',$d->preview($d->source($this->row($place))));
+        $this->assertSame('2304.92',$d->preview($d->source($this->row($place,['bil_hari'=>null,'kekerapan'=>'2']))));
+        $this->assertSame('6',$d->project($d->source($this->row($place,['kekerapan'=>'3'])))['kekerapan']);
         // Exact half-cent ties, both signs, zero, arbitrary scale and large exact input.
         foreach([['0.1565','2.51'],['-0.1565','-2.51'],['0','0.00']] as [$hours,$amount]){
             $s=$d->source($this->row($place,['jam'=>$hours,'bil_hari'=>'0.5','kekerapan'=>'1','bil_bulan'=>'1']));$this->assertSame($amount,$d->preview($s));
         }
         $s=$d->source($this->row($place,['jam'=>'9007199254740993.12345']));$this->assertSame((string)\Brick\Math\BigDecimal::of('6680')->multipliedBy(12)->multipliedBy('9007199254740993.12345')->multipliedBy(24)->dividedBy(2504,2,\Brick\Math\RoundingMode::HalfUp),$d->preview($s));
-        foreach(['nama','jawatan','gred','tujuan','jam','bil_hari','kekerapan','bil_bulan'] as $key)$this->assertNull($d->preview($d->source($this->row($place,[$key=>null]))));
+        foreach(['nama','jawatan','gred','tujuan','jam','kekerapan','bil_bulan'] as $key)$this->assertNull($d->preview($d->source($this->row($place,[$key=>null]))));
         $this->assertNull($d->preview($d->source($this->row($place,['nama'=>'   ']))));
     }
     public function test_dates_do_not_set_chargeable_days_or_months(): void

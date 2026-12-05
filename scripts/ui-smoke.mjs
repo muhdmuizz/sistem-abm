@@ -1325,11 +1325,11 @@ for(const fixture of ['overtime-empty','overtime-populated','overtime-partial','
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']'),out=k=>row().locator('[data-output='+k+']');
  if(await out('preview').textContent()!=='2,304.92'||await out('kadar').textContent()!=='32.01')throw Error('Overtime initial rate/amount');
  if(await field('kadar').count())throw Error('Overtime derived rate editable');
- await field('jam').fill('0.1565');await field('bil_hari').fill('0.5');await field('kekerapan').fill('1');await field('bil_bulan').fill('1');
+ await field('jam').fill('0.1565');await field('kekerapan').fill('0.5');await field('bil_bulan').fill('1');
  if(await out('preview').getAttribute('data-exact')!=='2.51')throw Error('Overtime positive half-up tie');
  await field('jam').fill('-0.1565');if(await out('preview').getAttribute('data-exact')!=='-2.51')throw Error('Overtime negative half-up tie');
- await field('jam').fill('3');await field('bil_hari').fill('2');await field('bil_bulan').fill('12');
- await field('tarikh_mula').fill('2028-01-01');await field('tarikh_tamat').fill('2028-12-31');if(await out('preview').getAttribute('data-exact')!=='2304.92'||await out('tempoh').textContent()!=='366')throw Error('Overtime date factors coupled');
+ await field('jam').fill('3');await field('kekerapan').fill('2');await field('bil_bulan').fill('12');
+ if(await field('bil_hari').count()||await field('tarikh_mula').count()||await field('tarikh_tamat').count()||await out('preview').getAttribute('data-exact')!=='2304.92')throw Error('Overtime standalone fields or monthly-days calculation');
  await field('bil_bulan').fill('');if(await out('preview').textContent()!=='—')throw Error('Overtime partial preview');await field('bil_bulan').fill('12');
  await field('nama').fill('   ');if(await out('preview').textContent()!=='—')throw Error('Overtime blank name preview');await field('nama').fill('AHMAD UJIAN');
  await field('jam').fill('9007199254740993.12345');

@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 use RuntimeException;
 use stdClass;
 
-/** OS14000 source editor; final-row preview only, no generated financial output. */
+/** OS14000 source editor; exact calculation for preview and submission. */
 class DefinisiLebihMasa extends DefinisiAnggaran
 {
     public const VERSION='os14000.v1';
@@ -19,7 +19,7 @@ class DefinisiLebihMasa extends DefinisiAnggaran
     public function __construct(private int $year, private array $programmes=[]) {}
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='14000'&&$os->butiran_perbelanjaan==='Bayaran Lebih Masa'&&!$os->dikecualikan;}
     public function selector(): string {return 'tujuan';}
-    public function inputHelp(): string {return 'Satu baris bagi setiap pegawai dan tujuan. Anggaran Setahun = Kadar sejam × Jam Sehari × Hari Setiap Kejadian × Kekerapan Sebulan × Bilangan Bulan. Tarikh tidak menetapkan hari atau bulan yang dikira. Kadar tidak dibundarkan semasa pengiraan; jumlah akhir dibundarkan kepada dua tempat perpuluhan.';}
+    public function inputHelp(): string {return 'Satu baris bagi setiap pegawai dan tujuan. Anggaran Setahun = Kadar sejam × Jam Sehari × Bil. Hari Sebulan × Bilangan Bulan. Tarikh tidak menetapkan hari atau bulan yang dikira. Kadar tidak dibundarkan semasa pengiraan; jumlah akhir dibundarkan kepada dua tempat perpuluhan.';}
     public function salaries(): array
     {
         $h=fopen(base_path('docs/references/jawatan-gred-gaji-kgt.csv'),'rb');if(!$h)throw new RuntimeException('Rujukan gaji tidak tersedia.');
@@ -32,7 +32,7 @@ class DefinisiLebihMasa extends DefinisiAnggaran
     public function references(): array
     {
         $refs=[];$rates=$this->salaries();foreach(self::PURPOSES as $purpose)$refs[$purpose]=['ratesByJob'=>$rates];
-        foreach($this->programmes as $key=>$programme)$refs[$key]=['ratesByJob'=>$rates,'place'=>$programme['place']];return $refs;
+        foreach($this->programmes as $key=>$programme)$refs[$key]=['ratesByJob'=>$rates,'place'=>$programme['place'],'programmeDates'=>true];return $refs;
     }
     public function columns(): array
     {
@@ -42,15 +42,14 @@ class DefinisiLebihMasa extends DefinisiAnggaran
             ['key'=>'nama','label'=>'Nama','type'=>'text','maxLength'=>255,'width'=>230],
             ['key'=>'jawatan','label'=>'Jawatan','type'=>'select','options'=>'values','values'=>array_keys($jobs),'strictValues'=>true,'refreshOnSelect'=>true,'width'=>280],
             ['key'=>'gred','label'=>'Gred','type'=>'select','dependsOn'=>'jawatan','valuesByParent'=>$jobs,'width'=>120],
-            ['key'=>'tarikh_mula','label'=>'Tarikh Mula','type'=>'date','min'=>sprintf('%04d-01-01',$this->year),'max'=>sprintf('%04d-12-31',$this->year),'width'=>180],
-            ['key'=>'tarikh_tamat','label'=>'Tarikh Tamat','type'=>'date','min'=>sprintf('%04d-01-01',$this->year),'max'=>sprintf('%04d-12-31',$this->year),'width'=>180],
-            ['key'=>'tempoh','label'=>'Tempoh (Hari)','type'=>'output','formula'=>['operation'=>'inclusiveDays','inputs'=>['tarikh_mula','tarikh_tamat']],'width'=>140],
+            ['key'=>'tarikh_mula','label'=>'Tarikh Mula','type'=>'date','min'=>sprintf('%04d-01-01',$this->year),'max'=>sprintf('%04d-12-31',$this->year),'activeWhenReference'=>'programmeDates','width'=>180],
+            ['key'=>'tarikh_tamat','label'=>'Tarikh Tamat','type'=>'date','min'=>sprintf('%04d-01-01',$this->year),'max'=>sprintf('%04d-12-31',$this->year),'activeWhenReference'=>'programmeDates','width'=>180],
+            ['key'=>'tempoh','label'=>'Tempoh (Hari)','type'=>'output','formula'=>['operation'=>'inclusiveDays','inputs'=>['tarikh_mula','tarikh_tamat']],'activeWhenReference'=>'programmeDates','width'=>140],
             ['key'=>'kadar','label'=>'Kadar Sejam (RM)','type'=>'output','money'=>true,'numeric'=>true,'formula'=>['operation'=>'overtimeRate'],'width'=>170],
             ['key'=>'jam','label'=>'Jam Sehari','type'=>'decimal','width'=>140],
-            ['key'=>'bil_hari','label'=>'Hari Setiap Kejadian','type'=>'decimal','width'=>170],
-            ['key'=>'kekerapan','label'=>'Kekerapan Sebulan','type'=>'decimal','width'=>170],
+            ['key'=>'kekerapan','label'=>'Bil. Hari Sebulan','type'=>'decimal','width'=>170],
             ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'decimal','width'=>150],
-            ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','money'=>true,'numeric'=>true,'formula'=>['operation'=>'overtimeAmount','inputs'=>['jam','bil_hari','kekerapan','bil_bulan']],'width'=>230],
+            ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','money'=>true,'numeric'=>true,'formula'=>['operation'=>'overtimeAmount','inputs'=>['jam','kekerapan','bil_bulan']],'width'=>230],
         ];
     }
     public function validate(array $rows): array
@@ -80,7 +79,10 @@ class DefinisiLebihMasa extends DefinisiAnggaran
     private function median(stdClass $s): ?string {return $this->salaries()[$s->jawatan??''][$s->gred??'']['median']??null;}
     public function project(stdClass $s): array
     {
-        $m=$this->median($s);return parent::project($s)+['kadar'=>$m===null?null:(string)BigDecimal::of($m)->multipliedBy(12)->dividedBy(2504,2,RoundingMode::HalfUp),'tempoh'=>$this->duration($s->tarikh_mula,$s->tarikh_tamat)];
+        $m=$this->median($s);
+        $row=parent::project($s);
+        $row['kekerapan']=$this->daysPerMonth($s);
+        return $row+['kadar'=>$m===null?null:(string)BigDecimal::of($m)->multipliedBy(12)->dividedBy(2504,2,RoundingMode::HalfUp),'tempoh'=>$this->duration($s->tarikh_mula,$s->tarikh_tamat)];
     }
     public function duration(?string $a,?string $b): ?string
     {
@@ -89,8 +91,26 @@ class DefinisiLebihMasa extends DefinisiAnggaran
     public function preview(stdClass $s): ?string
     {
         $median=$this->median($s);if($median===null||trim($s->nama??'')===''||!isset($this->references()[$s->tujuan??'']))return null;
-        $n=BigDecimal::of($median)->multipliedBy(12);foreach(['jam','bil_hari','kekerapan','bil_bulan'] as $k){if(($s->$k??null)===null||$s->$k==='')return null;$n=$n->multipliedBy($s->$k);}
+        $n=BigDecimal::of($median)->multipliedBy(12);foreach([$s->jam ?? null,$this->daysPerMonth($s),$s->bil_bulan ?? null] as $factor){if($factor===null||$factor==='')return null;$n=$n->multipliedBy($factor);}
         // Multiply numerator exactly before the sole division/rounding; repeating hourly fractions are never truncated.
         return (string)$n->dividedBy(2504,2,RoundingMode::HalfUp);
+    }
+    private function daysPerMonth(stdClass $source): ?string
+    {
+        $frequency = $source->kekerapan ?? null;
+        if ($frequency === null || $frequency === '') {
+            return null;
+        }
+
+        $legacyDays = $source->bil_hari ?? null;
+
+        return $legacyDays === null || $legacyDays === ''
+            ? $frequency
+            : (string) BigDecimal::of($frequency)->multipliedBy($legacyDays);
+    }
+
+    public function hasilRasmi(stdClass $source, string $amount): array
+    {
+        return [['amaun' => $amount, 'data_output' => ['bil_hari_sebulan' => $this->daysPerMonth($source)]]];
     }
 }

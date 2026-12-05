@@ -146,4 +146,10 @@ class DefinisiAnggaran
         $value = (string)BigDecimal::of($source->bil_unit)->multipliedBy($reference['kadar']);
         return str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
     }
+
+    /** @return list<array{amaun: string, data_output: array}> */
+    public function hasilRasmi(stdClass $source, string $amount): array
+    {
+        return [['amaun' => $amount, 'data_output' => []]];
+    }
 }
