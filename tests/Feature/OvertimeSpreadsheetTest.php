@@ -153,6 +153,81 @@ class OvertimeSpreadsheetTest extends TestCase
             ->assertOk()->assertSee('Pegawai 26')->assertDontSee('Pegawai 25');
     }
 
+    public function test_review_decisions_threads_and_resubmission_preserve_submission_history(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$this->row($place)]))->assertOk();
+        $service = app(\App\Services\HantarBidaan::class);
+        $service->hantar($bid->id, $bid->fresh()->semakan, 0);
+        $original = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot');
+        $source = $estimate->butiran()->sole();
+        $decision = route('reviews.decision', $bid->id);
+        $threadUrl = route('reviews.thread-write', $bid->id);
+        $this->switchReviewRoles(Peranan::PenyeliaBidaan);
+
+        $input = ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1'];
+        $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertConflict();
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Kembalikan untuk Pembetulan')->assertDontSee('Muktamadkan Bidaan');
+        $this->postJson($decision, $input + ['tindakan' => 'muktamad'])->assertForbidden();
+        $this->postJson($decision, $input + ['tindakan' => 'pulang'])->assertUnprocessable();
+        $this->postJson($threadUrl, ['versi' => 1, 'anggaran' => $estimate->id, 'butiran' => $source->id + 1, 'mesej' => 'Salah'])
+            ->assertNotFound();
+        $this->post($threadUrl, ['versi' => 1, 'anggaran' => $estimate->id, 'butiran' => $source->id, 'mesej' => 'Mohon semak amaun.'])
+            ->assertRedirect();
+        $thread = DB::table('thread_semakan')->value('id');
+        $threadAction = route('reviews.thread-write', [$bid->id, $thread]);
+
+        $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertRedirect();
+        $this->assertSame(StatusBidaan::Dikembalikan, $bid->fresh()->status);
+        $this->assertDatabaseCount('hasil_pengiraan', 0);
+        $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertConflict();
+        $this->switchReviewRoles(Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran);
+        $this->get(route('home'))->assertOk()->assertSee('Betulkan amaun.');
+        $this->get(route('reviews.threads', ['bid' => $bid->id, 'thread' => $thread]))->assertOk()->assertSee('Mohon semak amaun.');
+        $this->postJson($threadAction, ['versi' => 1, 'tindakan' => 'tutup'])->assertForbidden();
+        $this->post($threadAction, ['versi' => 1, 'tindakan' => 'balas', 'mesej' => 'Amaun akan dikemas kini.'])->assertRedirect();
+        $this->phase->forceFill(['dibuka' => true])->save();
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
+            $this->row($place, ['butiran_id' => $source->id, 'semakan_butiran' => $source->semakan, 'jam' => '4']),
+        ]))->assertOk();
+        $this->assertSame(2, $service->hantar($bid->id, $bid->fresh()->semakan, 0));
+
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->switchReviewRoles(Peranan::KetuaBidaan);
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Perubahan Sejak Penghantaran Terdahulu');
+        $this->post($threadAction, ['versi' => 2, 'tindakan' => 'tutup'])->assertRedirect();
+        $this->post($threadAction, ['versi' => 2, 'tindakan' => 'buka'])->assertRedirect();
+        $this->postJson($decision, ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1', 'tindakan' => 'muktamad'])
+            ->assertConflict();
+        $selection = $bid->id.':2:'.$bid->fresh()->semakan;
+        $items = [$selection, '999999:1:0'];
+        $this->post(route('reviews.bulk'), ['pilihan' => $items])->assertOk()->assertSee('1 layak')->assertSee('1 tidak layak');
+        $this->post(route('reviews.bulk'), ['pilihan' => $items, 'sahkan' => '1'])->assertOk()->assertSee('1 dimuktamadkan');
+        $this->assertSame(StatusBidaan::Muktamad, $bid->fresh()->status);
+        $this->switchReviewRoles(Peranan::Superadmin);
+        $this->postJson($decision, ['versi' => 2, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1',
+            'tindakan' => 'buka', 'alasan' => 'Pindaan khas.'])->assertRedirect();
+        $this->assertSame(StatusBidaan::DalamPenyediaan, $bid->fresh()->status);
+        $this->assertDatabaseCount('penghantaran_bidaan', 2);
+        $this->assertSame($original, DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->where('versi', 1)->value('snapshot'));
+        $this->assertDatabaseCount('keputusan_bidaan', 3);
+        $this->assertDatabaseCount('catatan_semakan', 4);
+    }
+
+    private function switchReviewRoles(Peranan ...$roles): void
+    {
+        $this->operator->penugasanPeranan()->delete();
+        foreach ($roles as $role) {
+            $this->workspaceRole($role);
+        }
+        $this->actingAs($this->operator->fresh())->withSession([
+            'abm_access_revision' => $this->operator->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp,
+            'abm_last_activity' => now()->timestamp,
+        ]);
+    }
+
     private function workspaceRole(Peranan $role): void
     {
         $scope = ['peranan' => $role];

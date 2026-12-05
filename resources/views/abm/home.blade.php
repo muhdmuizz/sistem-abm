@@ -3,6 +3,17 @@
 @section('content')
 <p class="eyebrow">Ruang kerja</p><h1>Utama</h1>
 <p class="intro">Selamat datang, {{ auth()->user()->name }}.</p>
+@if($returns->isNotEmpty())
+<section class="section" aria-labelledby="review-return-notices">
+    <h2 id="review-return-notices">Bidaan Dikembalikan</h2>
+    <ul class="bid-readiness-list">
+        @foreach($returns as $item)
+            <li><a href="{{ route('bids.show', $item->id) }}">{{ $item->ptj }} · {{ $item->activity }}</a>
+                <span>{{ $item->alasan }}</span></li>
+        @endforeach
+    </ul>
+</section>
+@endif
 <section class="section"><h2>Penyediaan anggaran</h2><p>Penyediaan Bidaan dan Anggaran belum dibuka.</p></section>
 @if (auth()->user()->penugasanPeranan()->where('peranan', 'superadmin')->exists())
 <section class="section"><h2>Rujukan pentadbiran</h2><p>Semak data organisasi dan katalog OS yang digunakan oleh sistem.</p>

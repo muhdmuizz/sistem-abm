@@ -9,6 +9,7 @@
 
     <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="bid-card-actions">
         <input type="hidden" name="anggaran" value="{{ $detail['id'] }}">
+        <input type="hidden" name="versi" value="{{ $version }}">
         <label>Cari Butiran <input type="search" name="carian" value="{{ $detail['query'] }}" maxlength="100"></label>
         @unless($payroll)
             <label>Susun mengikut
@@ -41,7 +42,7 @@
                             <th scope="col" class="numeric">Bil. Hari Sebulan</th>
                             <th scope="col" class="numeric">Bilangan Bulan</th>
                         @endif
-                        <th scope="col" class="numeric" @if($detail['sort'] !== 'rujukan') aria-sort="{{ $detail['sort'] === 'amaun-rendah' ? 'ascending' : 'descending' }}" @endif>Amaun Rasmi</th>
+                        <th scope="col" class="numeric review-amount" @if($detail['sort'] !== 'rujukan') aria-sort="{{ $detail['sort'] === 'amaun-rendah' ? 'ascending' : 'descending' }}" @endif>Amaun Rasmi</th>
                     @endunless
                 </tr></thead>
                 <tbody>
@@ -52,6 +53,7 @@
                                     <a href="{{ route('reviews.show', $pageParams + ['butiran' => $row['id']]) }}#butiran-terpilih">
                                         Butiran #{{ $row['id'] }}
                                     </a>
+                                    @include('abm.review.anchor-links', ['anchorEstimate' => $detail['id'], 'anchorSource' => $row['id']])
                                 </th>
                             @endunless
                             <td>{{ $row['workplace'] }}</td>
@@ -65,7 +67,7 @@
                                     <td class="numeric">{{ $row['days'] ?? '—' }}</td>
                                     <td class="numeric">{{ $row['months'] ?? '—' }}</td>
                                 @endif
-                                <td class="numeric"><x-abm-money :amount="$row['amount']" /></td>
+                                <td class="numeric review-amount"><x-abm-money :amount="$row['amount']" /></td>
                             @endunless
                         </tr>
                     @endforeach

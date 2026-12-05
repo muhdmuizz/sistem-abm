@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
+use App\Models\Bidaan;
+use App\Services\AliranSemakanBidaan;
+use App\Services\PerbincanganBidaan;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+class TindakanSemakanController extends Controller
+{
+    public function decision(Request $request, int $bid, AliranSemakanBidaan $workflow)
+    {
+        $data = $request->validate([
+            'versi' => 'required|integer|min:1',
+            'semakan' => 'required|integer|min:0',
+            'tindakan' => 'required|in:pulang,muktamad,buka',
+            'alasan' => 'nullable|required_unless:tindakan,muktamad|string|max:1000',
+            'sahkan' => 'accepted|required',
+        ]);
+        $workflow->decision($bid, (int) $data['versi'], (int) $data['semakan'], $data['tindakan'], $data['alasan'] ?? null);
+
+        return redirect()->route('reviews.show', $bid)->with('status', 'Keputusan Bidaan direkodkan.');
+    }
+
+    public function bulk(Request $request, AliranSemakanBidaan $workflow)
+    {
+        abort_unless($request->user()->ptj?->kategori === 'JPNT'
+            && $request->user()->penugasanPeranan->contains('peranan', Peranan::KetuaBidaan), 403);
+        $data = $request->validate([
+            'pilihan' => 'required|array|min:1|max:25',
+            'pilihan.*' => 'required|string|distinct|regex:/^[1-9][0-9]*:[1-9][0-9]*:[0-9]+$/D',
+            'sahkan' => 'sometimes|accepted',
+        ]);
+        $confirm = isset($data['sahkan']);
+        $results = [];
+        foreach ($data['pilihan'] as $selection) {
+            [$id, $version, $revision] = array_map('intval', explode(':', $selection));
+            try {
+                $workflow->decision($id, $version, $revision, 'muktamad', null, preview: ! $confirm);
+                $results[] = ['selection' => $selection, 'id' => $id, 'issue' => null];
+            } catch (HttpExceptionInterface $failure) {
+                $results[] = ['selection' => $selection, 'id' => $id, 'issue' => match ($failure->getStatusCode()) {
+                    403, 404 => 'Bidaan tidak tersedia dalam skop anda.',
+                    409 => 'Status atau versi Bidaan telah berubah.',
+                    422 => $failure->getMessage(),
+                    default => throw $failure,
+                }];
+            }
+        }
+
+        return response()->view('abm.review.bulk', compact('results', 'confirm'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function threads(Request $request, int $bid, PerbincanganBidaan $threads, AliranSemakanBidaan $workflow)
+    {
+        $record = Bidaan::with(['ptj', 'aktivitiKewangan', 'kitaran'])->findOrFail($bid);
+        $filters = $request->validate([
+            'thread' => 'sometimes|required|integer|min:1',
+            'anggaran' => 'sometimes|required|integer|min:1',
+            'butiran' => 'sometimes|required|integer|min:1',
+        ]);
+        $query = $threads->visible($request->user(), $record);
+        $selected = $request->filled('thread') ? (clone $query)->where('thread.id', $request->integer('thread'))->first() : null;
+        abort_if($request->filled('thread') && ! $selected, 404);
+
+        $reviewer = $workflow->reviewer($request->user(), $record);
+        $listing = clone $query;
+        if (isset($filters['anggaran'])) {
+            $listing->where('thread.anggaran_id', $filters['anggaran']);
+        }
+        if (isset($filters['butiran'])) {
+            $listing->where('thread.butiran_id', $filters['butiran']);
+        }
+
+        return response()->view('abm.review.thread-page', [
+            'bid' => $record, 'submission' => $workflow->latest($bid), 'filters' => $filters,
+            'history' => $workflow->history($bid),
+            'threads' => $listing->orderByDesc('thread.terbuka')->orderByDesc('thread.id')->paginate(20)->withQueryString(),
+            'selected' => $selected, 'messages' => $selected ? $threads->messages($selected->id) : null,
+            'reviewer' => $reviewer,
+            'canWrite' => in_array($record->status, [StatusBidaan::DalamSemakan, StatusBidaan::Dikembalikan], true)
+                && (! $reviewer || $record->status === StatusBidaan::Dikembalikan || $workflow->reviewOpen($record))
+                && ! $request->user()->penugasanPeranan->contains('peranan', Peranan::Superadmin),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function write(Request $request, int $bid, PerbincanganBidaan $threads, ?int $thread = null)
+    {
+        $data = $request->validate([
+            'versi' => 'required|integer|min:1',
+            'anggaran' => $thread ? 'prohibited' : 'nullable|integer|min:1',
+            'butiran' => $thread ? 'prohibited' : 'nullable|integer|min:1',
+            'tindakan' => $thread ? 'required|in:balas,tutup,buka' : 'prohibited',
+            'mesej' => $thread ? 'nullable|required_if:tindakan,balas|string|max:4000' : 'required|string|max:4000',
+        ]);
+        $id = $threads->write($bid, $data, $thread);
+
+        return redirect()->route('reviews.threads', ['bid' => $bid, 'thread' => $id]);
+    }
+}

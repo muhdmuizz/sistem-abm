@@ -1,0 +1,14 @@
+<details class="bid-readiness-details">
+    <summary>{{ $label }}</summary>
+    <form method="post" action="{{ route('reviews.decision', $bid->id) }}">
+        @csrf
+        <input type="hidden" name="versi" value="{{ $version }}">
+        <input type="hidden" name="semakan" value="{{ $bid->semakan }}">
+        <input type="hidden" name="tindakan" value="{{ $action }}">
+        @if($action !== 'muktamad')
+            <label>Alasan <textarea name="alasan" required maxlength="1000">{{ old('alasan') }}</textarea></label>
+        @endif
+        <label><input name="sahkan" type="checkbox" value="1" required> Sahkan tindakan untuk seluruh Bidaan</label>
+        <button class="button primary" type="submit">{{ $label }}</button>
+    </form>
+</details>

@@ -153,3 +153,23 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
+
+.review-financial-table .review-amount {
+    position: sticky;
+    right: 0;
+    background: var(--surface, #fff);
+    box-shadow: -1px 0 var(--line);
+}
+.review-financial-table thead .review-amount { background: #f4f7fa; }
+.review-thread-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 30;
+    width: min(32rem, 100%);
+    padding: var(--space-5);
+    overflow: auto;
+    background: var(--surface, #fff);
+    border-left: 1px solid var(--line);
+    box-shadow: 0 0 18px #28364729;
+}
+.review-message { white-space: pre-wrap; overflow-wrap: anywhere; }
