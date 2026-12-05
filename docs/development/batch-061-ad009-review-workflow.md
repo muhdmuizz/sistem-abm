@@ -17,3 +17,5 @@ Allow authorised discussion once a Bidaan has been submitted, including while Fa
 [PR #155](https://github.com/muhdmuizz/sistem-abm/pull/155) merged into `dev` at `9b35c27e6e82611e5530f5401a737d8f34fda290`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) passed PostgreSQL, build, and Chromium. Authorised reviewers can start a thread on a submitted Bidaan while Fasa is open. No migration.
 
 Windows sync and compiled-view cache clearing for both fixes were owner-confirmed at `ae6c209`. Local visual and workflow acceptance remain pending.
+
+The Semakan workspace presents discussion actions as **Ulasan/ Kuiri**. The composer appears before the discussion list, identifies its anchor, and labels the message field. The discussion panel adds a visible close control and separates replies from status actions. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47535926863) passed PostgreSQL, build and desktop/mobile Chromium at `15292c99cc2f218bf6f102e242cec510be0eee7a`. Windows sync is pending.

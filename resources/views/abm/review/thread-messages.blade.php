@@ -1,4 +1,4 @@
-<h2 id="thread-heading">Thread #{{ $selected->id }}</h2>
+<h2 id="thread-heading">Ulasan/ Kuiri #{{ $selected->id }}</h2>
 <p>{{ $selected->terbuka ? 'Terbuka' : 'Ditutup' }} · Versi {{ $selected->versi }}
     @if($selected->butiran_id) · Butiran #{{ $selected->butiran_id }} @endif
 </p>
@@ -8,11 +8,11 @@
     @endphp
     @if($canWrite)
         <a href="{{ route('reviews.threads', array_filter(['bid' => $bid->id,
-            'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id])) }}#thread-baharu">Mulakan thread lain pada rekod ini</a>
+            'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id])) }}#thread-baharu">Mulakan Ulasan/ Kuiri lain</a>
     @endif
     <a href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
 @endif
-<ol class="bid-readiness-list">
+<ol class="bid-readiness-list review-discussion-list">
     @foreach($messages as $entry)
         <li>
             <strong>{{ $entry->nama_pelaku }} · {{ \App\Services\RuangAnggaran::ROLE_LABELS[$entry->peranan] }}</strong>
@@ -20,19 +20,20 @@
             @if($entry->mesej)
                 <p class="review-message">{{ $entry->mesej }}</p>
             @else
-                <p>{{ $entry->tindakan === 'tutup' ? 'Thread ditutup' : 'Thread dibuka semula' }}</p>
+                <p>{{ $entry->tindakan === 'tutup' ? 'Ulasan/ Kuiri ditutup' : 'Ulasan/ Kuiri dibuka semula' }}</p>
             @endif
         </li>
     @endforeach
 </ol>
 {{ $messages->links() }}
 @if($canWrite && $selected->terbuka)
-    <form method="post" action="{{ route('reviews.thread-write', [$bid->id, $selected->id]) }}">
+    <form class="review-discussion-composer" method="post" action="{{ route('reviews.thread-write', [$bid->id, $selected->id]) }}">
         @csrf
         @include('abm.review.thread-return-context')
         <input type="hidden" name="versi" value="{{ $submissionVersion }}">
         <input type="hidden" name="tindakan" value="balas">
-        <label>Balasan <textarea name="mesej" maxlength="4000" required>{{ old('mesej') }}</textarea></label>
+        <label for="review-reply">Balasan</label>
+        <textarea id="review-reply" name="mesej" rows="3" maxlength="4000" required>{{ old('mesej') }}</textarea>
         <button type="submit" class="button primary">Balas</button>
     </form>
 @endif
@@ -41,6 +42,6 @@
         @csrf
         @include('abm.review.thread-return-context')
         <input type="hidden" name="versi" value="{{ $submissionVersion }}">
-        <button type="submit" class="button" name="tindakan" value="{{ $selected->terbuka ? 'tutup' : 'buka' }}">{{ $selected->terbuka ? 'Tutup Thread' : 'Buka Semula Thread' }}</button>
+        <button type="submit" class="button" name="tindakan" value="{{ $selected->terbuka ? 'tutup' : 'buka' }}">{{ $selected->terbuka ? 'Tutup Ulasan/ Kuiri' : 'Buka Semula Ulasan/ Kuiri' }}</button>
     </form>
 @endif

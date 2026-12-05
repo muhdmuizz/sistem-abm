@@ -78,7 +78,7 @@ class PerbincanganBidaan
                 abort_if(
                     ($action === 'balas' || $action === 'tutup') && ! $thread->terbuka
                     || $action === 'buka' && $thread->terbuka,
-                    409, 'Status thread telah berubah.'
+                    409, 'Status Ulasan/ Kuiri telah berubah.'
                 );
             }
 

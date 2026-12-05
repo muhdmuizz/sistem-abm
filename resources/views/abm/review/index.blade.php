@@ -15,7 +15,7 @@
             <label><input form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}">
                 Pilih {{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }}</label>
         @endif
-        <a href="{{ route('reviews.threads', $bid->id) }}">{{ $counts[$bid->id] ?? 0 }} thread terbuka</a>
+        <a href="{{ route('reviews.threads', $bid->id) }}">{{ $counts[$bid->id] ?? 0 }} Ulasan/ Kuiri terbuka</a>
         <a class="button" href="{{ route('reviews.show', $bid->id) }}">Buka Semakan</a>
     </article>
 @empty

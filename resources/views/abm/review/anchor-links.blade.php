@@ -5,7 +5,7 @@
     $preview = $threadCounts->get($threadKey)->latest ?? null;
 @endphp
 @if($preview)
-    <a href="{{ request()->fullUrlWithQuery(['thread' => $preview, 'mesej' => null]) }}#thread-heading">{{ $openThreads }} thread terbuka</a>
+    <a href="{{ request()->fullUrlWithQuery(['thread' => $preview, 'mesej' => null]) }}#thread-heading">{{ $openThreads }} Ulasan/ Kuiri terbuka</a>
 @elseif($canWriteThread)
-    <a href="{{ route('reviews.threads', $anchorParams) }}#thread-baharu">Mulakan thread</a>
+    <a href="{{ route('reviews.threads', $anchorParams) }}#thread-baharu">Mulakan Ulasan/ Kuiri</a>
 @endif
