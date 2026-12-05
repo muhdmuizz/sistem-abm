@@ -6,12 +6,14 @@ One additive review-record migration. [CI](https://github.com/muhdmuizz/sistem-a
 
 [PR #150](https://github.com/muhdmuizz/sistem-abm/pull/150) merged into `dev` at `423173fa775e390ce6ebc01a17867cd875c4727f`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47503410557) passed 604 PostgreSQL tests (7,810 assertions), production build and Chromium. Apply additive migration `2026_12_05_000003_create_review_records.php` in the Windows checkout. The owner confirmed completion of the Windows sync command at `a304e1c`, including the targeted review-record migration and compiled-view cache clear. Local reviewer workflow and visual acceptance are pending.
 
-The financial review toolbar uses the shared control height and aligns Tapis with the search and sort inputs. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47520178424) passed PostgreSQL, build and desktop/mobile Chromium at `39e26392b43024cc9f46c544de2e99745e4163d6`. Windows sync remains pending.
+The financial review toolbar uses the shared control height and aligns Tapis with the search and sort inputs. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47520178424) passed PostgreSQL, build and desktop/mobile Chromium at `39e26392b43024cc9f46c544de2e99745e4163d6`.
 
-[PR #153](https://github.com/muhdmuizz/sistem-abm/pull/153) merged the aligned review filter controls at `d425b58ee23c4768f5356d1576cf76a7d718c077`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47520178424) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync is pending.
+[PR #153](https://github.com/muhdmuizz/sistem-abm/pull/153) merged the aligned review filter controls at `d425b58ee23c4768f5356d1576cf76a7d718c077`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47520178424) passed PostgreSQL, build and desktop/mobile Chromium.
 
 ## Open-Fasa thread correction
 
-Allow authorised discussion once a Bidaan has been submitted, including while Fasa is open. Formal return and finalisation continue to require closure. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) verified that Penyelia can create a thread while a formal return is rejected in the same open Fasa at `bd0eb1c4d25bce189f949a4fb3e9b33d1f3c08f5`. No migration. Windows sync is pending.
+Allow authorised discussion once a Bidaan has been submitted, including while Fasa is open. Formal return and finalisation continue to require closure. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) verified that Penyelia can create a thread while a formal return is rejected in the same open Fasa at `bd0eb1c4d25bce189f949a4fb3e9b33d1f3c08f5`. No migration.
 
-[PR #155](https://github.com/muhdmuizz/sistem-abm/pull/155) merged into `dev` at `9b35c27e6e82611e5530f5401a737d8f34fda290`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) passed PostgreSQL, build, and Chromium. Authorised reviewers can start a thread on a submitted Bidaan while Fasa is open. Windows sync is pending. No migration.
+[PR #155](https://github.com/muhdmuizz/sistem-abm/pull/155) merged into `dev` at `9b35c27e6e82611e5530f5401a737d8f34fda290`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) passed PostgreSQL, build, and Chromium. Authorised reviewers can start a thread on a submitted Bidaan while Fasa is open. No migration.
+
+Windows sync and compiled-view cache clearing for both fixes were owner-confirmed at `ae6c209`. Local visual and workflow acceptance remain pending.
