@@ -852,6 +852,8 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 
 [PR #147](https://github.com/muhdmuizz/sistem-abm/pull/147) merged the financial table correction into `dev` at `770932342a256620d020088339c68c7d8e58db65`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47500443934) passed 603 PostgreSQL tests, 7,759 assertions, the production build and desktop/mobile Chromium checks. The owner confirmed Windows sync and compiled-view cache clearing for the repaired financial review table at `b39fa98`. Local workflow and visual acceptance remain pending.
 
-## Batch 061 — AD-009 Semakan Bidaan (in progress)
+## Batch 061 — AD-009 Semakan Bidaan (merged)
 
-[Batch 061](batch-061-ad009-review-workflow.md) implements the shared review lifecycle and anchored discussions. CI and Windows acceptance are pending.
+[Batch 061](batch-061-ad009-review-workflow.md) implements the shared review lifecycle and anchored discussions.
+
+[PR #150](https://github.com/muhdmuizz/sistem-abm/pull/150) merged into `dev` at `423173fa775e390ce6ebc01a17867cd875c4727f`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47503410557) passed 604 PostgreSQL tests (7,810 assertions), production build and Chromium. Apply additive migration `2026_12_05_000003_create_review_records.php` in the Windows checkout. Local sync and acceptance are pending.
