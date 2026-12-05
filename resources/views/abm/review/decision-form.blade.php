@@ -1,4 +1,4 @@
-<details class="bid-readiness-details">
+<details class="bid-readiness-details" @if(old('tindakan') === $action) open @endif>
     <summary>{{ $label }}</summary>
     <form method="post" action="{{ route('reviews.decision', $bid->id) }}">
         @csrf

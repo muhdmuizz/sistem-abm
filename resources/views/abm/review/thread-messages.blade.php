@@ -6,6 +6,10 @@
     @php
         $anchor = array_filter(['bid' => $bid->id, 'versi' => $selected->versi, 'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id]);
     @endphp
+    @if($canWrite)
+        <a href="{{ route('reviews.threads', array_filter(['bid' => $bid->id,
+            'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id])) }}#thread-baharu">Mulakan thread lain pada rekod ini</a>
+    @endif
     <a href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
 @endif
 <ol class="bid-readiness-list">

@@ -21,7 +21,15 @@ class TindakanSemakanController extends Controller
             'alasan' => 'nullable|required_unless:tindakan,muktamad|string|max:1000',
             'sahkan' => 'accepted|required',
         ]);
-        $workflow->decision($bid, (int) $data['versi'], (int) $data['semakan'], $data['tindakan'], $data['alasan'] ?? null);
+        try {
+            $workflow->decision($bid, (int) $data['versi'], (int) $data['semakan'], $data['tindakan'], $data['alasan'] ?? null);
+        } catch (HttpExceptionInterface $failure) {
+            if ($request->expectsJson() || ! in_array($failure->getStatusCode(), [409, 422], true)) {
+                throw $failure;
+            }
+
+            return redirect()->back()->withInput()->withErrors(['keputusan' => $failure->getMessage()]);
+        }
 
         return redirect()->route('reviews.show', $bid)->with('status', 'Keputusan Bidaan direkodkan.');
     }

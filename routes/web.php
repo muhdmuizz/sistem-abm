@@ -58,13 +58,13 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/semakan-bidaan/{bid}', [\App\Http\Controllers\SemakanBidaanController::class, 'show'])
         ->whereNumber('bid')->name('reviews.show');
     Route::post('/semakan-bidaan/muktamad-pukal', [\App\Http\Controllers\TindakanSemakanController::class, 'bulk'])
-        ->middleware('throttle:15,1')->name('reviews.bulk');
+        ->middleware('throttle:15,1,abm-review-bulk')->name('reviews.bulk');
     Route::post('/semakan-bidaan/{bid}/keputusan', [\App\Http\Controllers\TindakanSemakanController::class, 'decision'])
-        ->whereNumber('bid')->middleware('throttle:30,1')->name('reviews.decision');
+        ->whereNumber('bid')->middleware('throttle:30,1,abm-review-decision')->name('reviews.decision');
     Route::get('/semakan-bidaan/{bid}/thread', [\App\Http\Controllers\TindakanSemakanController::class, 'threads'])
         ->whereNumber('bid')->name('reviews.threads');
     Route::post('/semakan-bidaan/{bid}/thread/{thread?}', [\App\Http\Controllers\TindakanSemakanController::class, 'write'])
-        ->whereNumber(['bid', 'thread'])->middleware('throttle:30,1')->name('reviews.thread-write');
+        ->whereNumber(['bid', 'thread'])->middleware('throttle:30,1,abm-review-thread')->name('reviews.thread-write');
     Route::get('/bida-peruntukan/{bid}', [BidaPeruntukanController::class, 'show'])->whereNumber('bid')->name('bids.show');
     Route::get('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'osForm'])->whereNumber(['bid','os'])->name('bids.os-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'activateOs'])->whereNumber(['bid','os'])->middleware('throttle:30,1')->name('bids.os-activate');
