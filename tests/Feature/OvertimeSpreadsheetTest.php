@@ -64,6 +64,30 @@ class OvertimeSpreadsheetTest extends TestCase
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
     }
 
+    public function test_overtime_result_is_generated_with_submission(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $row = $this->row($place, [
+            'bil_hari' => null, 'kekerapan' => '2',
+            'tarikh_mula' => null, 'tarikh_tamat' => null,
+        ]);
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))->assertOk();
+
+        $readiness = app(\App\Services\KesediaanPenghantaran::class);
+        $this->assertTrue($readiness->semak($bid->fresh(), [$this->os->id])['ready']);
+        $this->assertDatabaseCount('hasil_pengiraan', 0);
+        $this->assertSame(1, app(\App\Services\HantarBidaan::class)->hantar($bid->id, $bid->fresh()->semakan, 0));
+
+        $source = $estimate->butiran()->sole();
+        $result = $source->hasilPengiraan()->sole();
+        $this->assertTrue(\Brick\Math\BigDecimal::of($result->amaun)->isEqualTo('2304.92'));
+        $this->assertSame($source->semakan, $result->semakan_sumber);
+
+        $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->sole();
+        $snapshot = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($result->amaun, $snapshot['anggaran'][0]['butiran'][0]['hasil'][0]['amaun']);
+    }
+
     private function workspaceRole(Peranan $role): void
     {
         $scope = ['peranan' => $role];
