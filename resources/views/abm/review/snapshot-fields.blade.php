@@ -1,0 +1,27 @@
+@php
+    $labels = [
+        'tujuan' => 'Program / Aktiviti / Tujuan',
+        'kategori1' => 'Kategori 1',
+        'kategori2' => 'Kategori 2',
+        'kategori3' => 'Kategori 3',
+        'jam' => 'Jam Sehari',
+        'bil_hari' => 'Hari Setiap Kejadian',
+        'kekerapan' => 'Kekerapan',
+        'bil_hari_sebulan' => 'Bil. Hari Sebulan',
+        'bil_bulan' => 'Bilangan Bulan',
+    ];
+    $visible = collect($fields)->except(['definition', 'id', 'komponen_id', 'komponen'])
+        ->filter(fn ($value) => is_scalar($value) && filled($value));
+@endphp
+@if($visible->isNotEmpty())
+    <dl>
+        @foreach($visible as $key => $value)
+            <dt><strong>{{ $labels[$key] ?? str($key)->replace('_', ' ')->title() }}</strong></dt>
+            <dd>{{ $value }}</dd>
+        @endforeach
+    </dl>
+@endif
+@foreach($fields['komponen'] ?? [] as $component)
+    <h3>Komponen {{ $loop->iteration }}</h3>
+    @include('abm.review.snapshot-fields', ['fields' => $component])
+@endforeach
