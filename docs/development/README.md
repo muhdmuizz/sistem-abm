@@ -864,4 +864,4 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 
 Windows sync and compiled-view cache clearing for both fixes were owner-confirmed at `ae6c209`. Local visual and workflow acceptance remain pending.
 
-[PR #158](https://github.com/muhdmuizz/sistem-abm/pull/158) merged the **Ulasan/ Kuiri** presentation at `8a85a8e732917552a183fb84d32ef1f9f5db327d`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47535926863) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and local visual acceptance remain pending. No migration.
+[PR #158](https://github.com/muhdmuizz/sistem-abm/pull/158) merged the **Ulasan/ Kuiri** presentation at `8a85a8e732917552a183fb84d32ef1f9f5db327d`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47535926863) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and compiled-view cache clearing were owner-confirmed at `1b54e05`. Local visual acceptance remains pending. No migration.
