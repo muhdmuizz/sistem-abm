@@ -90,7 +90,7 @@ class SemakanBidaanController extends Controller
         abort_if(isset($filters['thread']) && ! $selectedThread, 404);
         $messages = $selectedThread ? $financialThreads->messages($selectedThread->id) : null;
         $reviewOpen = $workflow->reviewOpen($record);
-        $canWriteThread = ($reviewOpen || $record->status === StatusBidaan::Dikembalikan) && $reviewer && ! $access->admin($request->user())
+        $canWriteThread = $reviewer && ! $access->admin($request->user())
             && in_array($record->status->value, ['dalam_semakan', 'dikembalikan'], true);
         $threadCounts = (clone $threads)->where('thread.terbuka', true)
             ->select([])->selectRaw('thread.anggaran_id, thread.butiran_id, count(*) as jumlah, max(thread.id) as latest')

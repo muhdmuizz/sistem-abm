@@ -91,7 +91,6 @@ class TindakanSemakanController extends Controller
             'selected' => $selected, 'messages' => $selected ? $threads->messages($selected->id) : null,
             'reviewer' => $reviewer,
             'canWrite' => in_array($record->status, [StatusBidaan::DalamSemakan, StatusBidaan::Dikembalikan], true)
-                && (! $reviewer || $record->status === StatusBidaan::Dikembalikan || $workflow->reviewOpen($record))
                 && ! $request->user()->penugasanPeranan->contains('peranan', Peranan::Superadmin),
         ])->header('Cache-Control', 'private, no-store');
     }
