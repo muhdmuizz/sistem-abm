@@ -57,16 +57,16 @@ class KesediaanPenghantaran
             if ($issue !== null) {
                 return $issue;
             }
-            if ($simpanHasil) {
-                $results = $definition->hasilRasmi($source->data_sumber, $amount);
-                $total = BigDecimal::zero();
-                foreach ($results as $result) {
-                    $total = $total->plus($result['amaun']);
-                }
-                if ($results === [] || ! $total->isEqualTo($amount)) {
-                    return 'Hasil pengiraan rasmi tidak sepadan dengan jumlah butiran.';
-                }
+            $results = $definition->hasilRasmi($source->data_sumber, $amount);
+            $total = BigDecimal::zero();
+            foreach ($results as $result) {
+                $total = $total->plus($result['amaun']);
+            }
+            if ($results === [] || ! $total->isEqualTo($amount)) {
+                return 'Hasil pengiraan rasmi tidak sepadan dengan jumlah butiran.';
+            }
 
+            if ($simpanHasil) {
                 $source->hasilPengiraan()->delete();
                 foreach ($results as $index => $result) {
                     HasilPengiraan::forceCreate([
