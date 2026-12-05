@@ -277,6 +277,8 @@ Preserve AD-009's **parallel review routing**. Both reviewing roles retain their
 
 ### 10.2 Collaborative Review Threads (Approved)
 
+Label discussion records and actions **Ulasan/ Kuiri** in the interface. The consolidated tab remains **Semakan**.
+
 Adopt a lightweight GitHub Issues-inspired **shared discussion timeline**, without developer issue-management features. A review thread begins at one canonical parent: **Bidaan**, **Anggaran (OS)** or **Butiran Anggaran**; the parent is the starting point of that thread's chain of replies. Allow multiple threads on the same parent. Show the parent context and a direct link to the corresponding record; use the stable canonical Butiran ID rather than a visible grid row number.
 
 Both **Ketua Aktiviti** and **Penyelia Aktiviti** may initiate and reply to threads and mark them **Terbuka** or **Ditutup**. **Penyedia Bidaan** and **Penyedia Anggaran** can read and reply where their existing record access permits; they cannot close threads. Show author, role, timestamp, discussion entries and auditable close/reopen events. Reviewer dashboards display counts and links for open threads, not comment counts. Keep thread actions distinct from formal Kembalikan/Muktamadkan actions. Closing all threads does **not** itself finalise the Bidaan; replies do not modify submitted snapshots.
