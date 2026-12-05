@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
+use App\Models\TempatBertugas;
 use App\Models\User;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
@@ -43,7 +44,7 @@ class SemakanBidaanController extends Controller
         $estimates = collect($snapshot['anggaran']);
         $selected = isset($filters['anggaran']) ? $estimates->firstWhere('id', (int) $filters['anggaran']) : null;
         abort_if(isset($filters['anggaran']) && $selected === null, 404);
-        $detail = $selected === null ? null : $this->financialDetail($selected, $snapshot['gaji'] ?? null, $filters);
+        $detail = $selected === null ? null : $this->financialDetail($record, $selected, $snapshot['gaji'] ?? null, $filters);
         $rows = [];
         foreach ($snapshot['anggaran'] as $estimate) {
             $amount = $estimate['amaun_gaji'] === null ? BigDecimal::zero() : BigDecimal::of($estimate['amaun_gaji']);
@@ -63,7 +64,7 @@ class SemakanBidaanController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    private function financialDetail(array $estimate, ?array $payroll, array $filters): array
+    private function financialDetail(Bidaan $bid, array $estimate, ?array $payroll, array $filters): array
     {
         $rows = collect($estimate['butiran']);
         $page = (int) ($filters['page'] ?? 1);
@@ -73,12 +74,17 @@ class SemakanBidaanController extends Controller
         ]);
         abort_if($page > $sources->lastPage(), 404);
 
+        $workplaces = $estimate['amaun_gaji'] === null ? [] : ($payroll['workplaces'] ?? []);
+        $workplaceIds = collect($sources->items())->pluck('tempat_bertugas_id')->merge(array_keys($workplaces))->unique();
+
         return [
             'id' => $estimate['id'],
             'code' => $estimate['kod_os'],
             'title' => $estimate['tajuk_os'],
             'sources' => $sources,
-            'payroll' => $estimate['amaun_gaji'] === null ? [] : ($payroll['workplaces'] ?? []),
+            'payroll' => $workplaces,
+            'workplaceNames' => TempatBertugas::where('ptj_id', $bid->ptj_id)
+                ->whereIn('id', $workplaceIds)->pluck('nama', 'id'),
         ];
     }
 
