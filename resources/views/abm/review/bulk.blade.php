@@ -2,7 +2,9 @@
 @section('title', 'Muktamadkan Bidaan Pukal')
 @section('content')
 <div class="page-heading"><h1>Muktamadkan Bidaan Pukal</h1><a class="button" href="{{ route('reviews.index') }}">Kembali ke Semakan Bidaan</a></div>
-@php($eligible = collect($results)->whereNull('issue'))
+@php
+    $eligible = collect($results)->whereNull('issue');
+@endphp
 <section class="bid-readiness">
     <p>{{ $eligible->count() }} {{ $confirm ? 'dimuktamadkan' : 'layak' }} · {{ count($results) - $eligible->count() }} tidak layak</p>
     <ul class="bid-readiness-list">

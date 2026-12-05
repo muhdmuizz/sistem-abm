@@ -7,7 +7,9 @@
 @if($isReviewPreparer && in_array($bid->status->value, ['dalam_semakan', 'dikembalikan', 'muktamad'], true))
     <section class="bid-readiness" aria-label="Semakan Bidaan">
         @if($bid->status->value === 'dikembalikan')
-            @php($return = $reviewHistory->firstWhere('tindakan', 'pulang'))
+            @php
+                $return = $reviewHistory->firstWhere('tindakan', 'pulang');
+            @endphp
             @if($return)<p role="status"><strong>Bidaan dikembalikan untuk pembetulan.</strong> {{ $return->alasan }}</p>@endif
         @endif
         <a href="{{ route('reviews.threads', $bid->id) }}">Lihat Semakan Bidaan</a>
