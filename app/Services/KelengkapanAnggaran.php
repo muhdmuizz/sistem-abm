@@ -73,9 +73,6 @@ class KelengkapanAnggaran
 
         $reference = $references[$source->kategori1 ?? ''][$source->kategori2 ?? ''] ?? [];
         if ($definition instanceof DefinisiBahanMentah) {
-            if ($source->kategori1 === 'Pukal') {
-                return [null, 'Semakan ini belum meliputi butiran Pukal.'];
-            }
             $reference = $reference[$source->kategori3 ?? ''] ?? [];
         }
 
@@ -97,6 +94,9 @@ class KelengkapanAnggaran
 
         $amount = $definition->preview($source, $references);
 
-        return $amount === null ? [null, 'Isi Bil. Unit.'] : [$amount, null];
+        return $amount === null
+            ? [null, ($source->kategori1 ?? null) === 'Pukal' && $definition instanceof DefinisiBahanMentah
+                ? 'Lengkapkan kuantiti, kekerapan dan bilangan bulan.' : 'Isi Bil. Unit.']
+            : [$amount, null];
     }
 }

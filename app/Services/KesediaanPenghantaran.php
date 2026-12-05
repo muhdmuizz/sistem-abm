@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Anggaran;
 use App\Models\Bidaan;
+use App\Models\HasilPengiraan;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
-/** Read-only check for callers that have verified full Bidaan scope. */
+/** Check full Bidaan readiness and generate results only during locked submission. */
 class KesediaanPenghantaran
 {
     public function __construct(
@@ -49,20 +51,32 @@ class KesediaanPenghantaran
         }
         $references = $definition->references();
         $hasSources = false;
-        foreach ($estimate->butiran()->withExists('hasilPengiraan')->lazyById() as $source) {
+        foreach ($estimate->butiran()->lazyById() as $source) {
             $hasSources = true;
             [$amount, $issue] = $this->completeness->semak($definition, $source->data_sumber, $references);
             if ($issue !== null) {
                 return $issue;
             }
-            if ($definition instanceof DefinisiLebihMasa) {
-                if ($simpanHasil) {
-                    $definition->simpanHasil($source, $amount);
+            if ($simpanHasil) {
+                $results = $definition->hasilRasmi($source->data_sumber, $amount);
+                $total = BigDecimal::zero();
+                foreach ($results as $result) {
+                    $total = $total->plus($result['amaun']);
                 }
-                continue;
-            }
-            if (! $source->hasil_pengiraan_exists) {
-                return 'Hasil pengiraan rasmi belum tersedia.';
+                if ($results === [] || ! $total->isEqualTo($amount)) {
+                    return 'Hasil pengiraan rasmi tidak sepadan dengan jumlah butiran.';
+                }
+
+                $source->hasilPengiraan()->delete();
+                foreach ($results as $index => $result) {
+                    HasilPengiraan::forceCreate([
+                        'butiran_anggaran_id' => $source->id,
+                        'semakan_sumber' => $source->semakan,
+                        'turutan' => $index + 1,
+                        'amaun' => $result['amaun'],
+                        'data_output' => (object) $result['data_output'],
+                    ]);
+                }
             }
         }
 

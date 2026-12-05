@@ -102,4 +102,16 @@ class DefinisiPakejBerkumpulan extends DefinisiPakej
         foreach($source->komponen as $component){$value=parent::preview($component);if($value===null)return null;$sum=$sum->plus($value);}
         $text=(string)$sum;return str_contains($text,'.')?rtrim(rtrim($text,'0'),'.'):$text;
     }
+
+    public function hasilRasmi(stdClass $source, string $amount): array
+    {
+        if ($source->definition === parent::VERSION) {
+            return parent::hasilRasmi($source, $amount);
+        }
+
+        return array_map(fn (stdClass $component) => [
+            'amaun' => parent::preview($component),
+            'data_output' => ['komponen_id' => $component->id],
+        ], $source->komponen);
+    }
 }

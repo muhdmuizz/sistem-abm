@@ -3,8 +3,6 @@
 namespace App\Services;
 
 use App\Models\RujukanOs;
-use App\Models\ButiranAnggaran;
-use App\Models\HasilPengiraan;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\Validator;
@@ -111,15 +109,8 @@ class DefinisiLebihMasa extends DefinisiAnggaran
             : (string) BigDecimal::of($frequency)->multipliedBy($legacyDays);
     }
 
-    public function simpanHasil(ButiranAnggaran $source, string $amount): void
+    public function hasilRasmi(stdClass $source, string $amount): array
     {
-        $source->hasilPengiraan()->delete();
-        HasilPengiraan::forceCreate([
-            'butiran_anggaran_id' => $source->id,
-            'semakan_sumber' => $source->semakan,
-            'turutan' => 1,
-            'amaun' => $amount,
-            'data_output' => (object) ['bil_hari_sebulan' => $this->daysPerMonth($source->data_sumber)],
-        ]);
+        return [['amaun' => $amount, 'data_output' => ['bil_hari_sebulan' => $this->daysPerMonth($source)]]];
     }
 }
