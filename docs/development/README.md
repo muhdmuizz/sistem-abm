@@ -846,6 +846,6 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 
 [Batch 059](batch-059-semakan-snapshot.md) adds scoped read-only review of submitted OS amounts. CI pending.
 
-## Batch 060 — Anggaran & Butiran (in progress)
+## Batch 060 — Anggaran & Butiran (merged)
 
-[Batch 060](batch-060-review-financial-detail.md) extends the scoped submission summary with read-only financial detail. CI and local acceptance are pending.
+[Batch 060](batch-060-review-financial-detail.md) extends the scoped submission summary with read-only financial detail. [PR #144](https://github.com/muhdmuizz/sistem-abm/pull/144) merged into `dev` at `80c2c397eafa7b57f138e5bb3fa2c861c2bb0165`. PostgreSQL, production build and Chromium passed. Windows sync and local workflow acceptance are pending.
