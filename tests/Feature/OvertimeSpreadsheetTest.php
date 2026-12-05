@@ -109,6 +109,7 @@ class OvertimeSpreadsheetTest extends TestCase
             $response = $this->get($detail)->assertOk()
                 ->assertSee('Versi 1')
                 ->assertSee('Butiran #'.$source->id)
+                ->assertSee($place->nama)
                 ->assertSee('AHMAD UJIAN')
                 ->assertSee('Bil. Hari Sebulan')
                 ->assertSee('RM 2,304.92');
