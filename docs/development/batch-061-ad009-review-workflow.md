@@ -13,3 +13,5 @@ The financial review toolbar uses the shared control height and aligns Tapis wit
 ## Open-Fasa thread correction
 
 Allow authorised discussion once a Bidaan has been submitted, including while Fasa is open. Formal return and finalisation continue to require closure. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) verified that Penyelia can create a thread while a formal return is rejected in the same open Fasa at `bd0eb1c4d25bce189f949a4fb3e9b33d1f3c08f5`. No migration. Windows sync is pending.
+
+[PR #155](https://github.com/muhdmuizz/sistem-abm/pull/155) merged into `dev` at `9b35c27e6e82611e5530f5401a737d8f34fda290`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47522090205) passed PostgreSQL, build, and Chromium. Authorised reviewers can start a thread on a submitted Bidaan while Fasa is open. Windows sync is pending. No migration.
