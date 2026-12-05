@@ -138,12 +138,14 @@ class OvertimeSpreadsheetTest extends TestCase
         }$this->assertSame(131,$count);
         // 6680 * 12 / 2504 = repeating rate; rounding that first would give 2304.72 instead.
         $this->assertSame('2304.92',$d->preview($d->source($this->row($place))));
+        $this->assertSame('2304.92',$d->preview($d->source($this->row($place,['bil_hari'=>null,'kekerapan'=>'2']))));
+        $this->assertSame('6',$d->project($d->source($this->row($place,['kekerapan'=>'3'])))['kekerapan']);
         // Exact half-cent ties, both signs, zero, arbitrary scale and large exact input.
         foreach([['0.1565','2.51'],['-0.1565','-2.51'],['0','0.00']] as [$hours,$amount]){
             $s=$d->source($this->row($place,['jam'=>$hours,'bil_hari'=>'0.5','kekerapan'=>'1','bil_bulan'=>'1']));$this->assertSame($amount,$d->preview($s));
         }
         $s=$d->source($this->row($place,['jam'=>'9007199254740993.12345']));$this->assertSame((string)\Brick\Math\BigDecimal::of('6680')->multipliedBy(12)->multipliedBy('9007199254740993.12345')->multipliedBy(24)->dividedBy(2504,2,\Brick\Math\RoundingMode::HalfUp),$d->preview($s));
-        foreach(['nama','jawatan','gred','tujuan','jam','bil_hari','kekerapan','bil_bulan'] as $key)$this->assertNull($d->preview($d->source($this->row($place,[$key=>null]))));
+        foreach(['nama','jawatan','gred','tujuan','jam','kekerapan','bil_bulan'] as $key)$this->assertNull($d->preview($d->source($this->row($place,[$key=>null]))));
         $this->assertNull($d->preview($d->source($this->row($place,['nama'=>'   ']))));
     }
     public function test_dates_do_not_set_chargeable_days_or_months(): void

@@ -37,7 +37,7 @@ class HantarBidaan
             $payroll = DB::table('draf_gaji_emolumen')->where('bidaan_id', $id)->first();
             abort_unless((int) ($payroll->revision ?? 0) === $payrollRevision, 409, 'Draf Gaji & Emolumen telah berubah.');
             $visible = $this->workspace->catalogue($actor, $bid)->pluck('id')->all();
-            if (! $this->readiness->semak($bid, $visible)['ready']) {
+            if (! $this->readiness->semak($bid, $visible, simpanHasil: true)['ready']) {
                 throw ValidationException::withMessages(['bidaan' => 'Lengkapkan semua OS aktif sebelum menghantar Bidaan.']);
             }
 
