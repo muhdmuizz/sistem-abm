@@ -132,10 +132,15 @@ class AliranSemakanBidaan
 
     public function changes(array $previous, array $current): array
     {
-        $before = collect($previous['anggaran'])->flatMap(fn ($os) => $os['butiran'])->keyBy('id');
-        $after = collect($current['anggaran'])->flatMap(fn ($os) => $os['butiran'])->keyBy('id');
+        $flatten = fn (array $snapshot) => collect($snapshot['anggaran'])
+            ->flatMap(fn ($os) => collect($os['butiran'])->map(
+                fn ($row) => $row + ['anggaran' => $os['id'], 'kod' => $os['kod_os'], 'tajuk' => $os['tajuk_os']]
+            ))->keyBy('id');
+        $before = $flatten($previous);
+        $after = $flatten($current);
         $counts = ['Ditambah' => 0, 'Dipinda' => 0, 'Dipadam' => 0, 'Tiada Perubahan' => 0];
-        foreach ($before->keys()->merge($after->keys())->unique() as $id) {
+        $details = [];
+        foreach ($before->keys()->merge($after->keys())->unique()->sort() as $id) {
             $old = $before->get($id);
             $new = $after->get($id);
             $kind = match (true) {
@@ -147,9 +152,16 @@ class AliranSemakanBidaan
                 default => 'Dipinda',
             };
             $counts[$kind]++;
+            if ($kind !== 'Tiada Perubahan') {
+                $record = $new ?? $old;
+                $details[$id] = [
+                    'id' => $id, 'kind' => $kind, 'before' => $old, 'after' => $new,
+                    'code' => $record['kod'], 'title' => $record['tajuk'],
+                ];
+            }
         }
 
-        return $counts;
+        return ['counts' => $counts, 'details' => $details];
     }
 
     public function history(int $bid)

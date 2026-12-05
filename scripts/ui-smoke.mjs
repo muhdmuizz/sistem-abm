@@ -1461,4 +1461,20 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  }
  await review.close();
 }
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/review-thread-panel.html');
+  await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Semakan',exact:true}).waitFor();
+  const panel = page.locator('.review-thread-panel');
+  await panel.getByText('Amaun akan dikemas kini.', {exact:true}).waitFor();
+  const box = await panel.boundingBox();
+  if (!box || (width === 390 && box.width < width - 2) || (width === 1440 && box.width >= width / 2)) {
+   throw Error('Review thread panel width does not match the workspace layout');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/review-thread-panel-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
 await browser.close();

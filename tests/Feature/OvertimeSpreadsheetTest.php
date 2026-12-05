@@ -196,6 +196,11 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->phase->forceFill(['dibuka' => false])->save();
         $this->switchReviewRoles(Peranan::KetuaBidaan);
         $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Perubahan Sejak Penghantaran Terdahulu');
+        $this->get(route('reviews.show', ['bid' => $bid->id, 'perubahan' => $source->id]))
+            ->assertOk()->assertSee('Versi 1')->assertSee('Versi 2')->assertSee('Nilai Penghantaran');
+        $this->gridCapture('review-thread-panel', $this->get(route('reviews.show', [
+            'bid' => $bid->id, 'anggaran' => $estimate->id, 'thread' => $thread,
+        ]))->assertOk()->assertSee('Amaun akan dikemas kini.'));
         $this->post($threadAction, ['versi' => 2, 'tindakan' => 'tutup'])->assertRedirect();
         $this->post($threadAction, ['versi' => 2, 'tindakan' => 'buka'])->assertRedirect();
         $this->postJson($decision, ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1', 'tindakan' => 'muktamad'])

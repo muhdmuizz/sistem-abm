@@ -59,6 +59,8 @@ class SemakanBidaanController extends Controller
         $filters = $request->validate([
             'versi' => 'sometimes|required|integer|min:1',
             'thread' => 'sometimes|required|integer|min:1',
+            'perubahan' => 'sometimes|required|integer|min:1',
+            'halaman_perubahan' => 'sometimes|required|integer|min:1',
             'anggaran' => 'sometimes|required|integer|min:1',
             'butiran' => 'sometimes|required|integer|min:1',
             'page' => 'sometimes|required|integer|min:1',
@@ -73,6 +75,17 @@ class SemakanBidaanController extends Controller
         $versions = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->orderByDesc('versi')->pluck('versi');
         $previous = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->where('versi', '<', $submission->versi)->orderByDesc('versi')->first();
         $changes = $previous ? $workflow->changes($workflow->snapshot($previous), $snapshot) : null;
+        $changeRecord = isset($filters['perubahan']) ? ($changes['details'][$filters['perubahan']] ?? null) : null;
+        abort_if(isset($filters['perubahan']) && ! $changeRecord, 404);
+        $changeRows = null;
+        if ($changes !== null) {
+            $changePage = (int) ($filters['halaman_perubahan'] ?? 1);
+            $changeRows = new LengthAwarePaginator(
+                collect($changes['details'])->forPage($changePage, 25)->values(), count($changes['details']), 25, $changePage,
+                ['path' => $request->url(), 'pageName' => 'halaman_perubahan', 'query' => ['versi' => $submission->versi]],
+            );
+            abort_if($changePage > $changeRows->lastPage(), 404);
+        }
         $selectedThread = isset($filters['thread']) ? (clone $threads)->where('thread.id', $filters['thread'])->first() : null;
         abort_if(isset($filters['thread']) && ! $selectedThread, 404);
         $messages = $selectedThread ? $financialThreads->messages($selectedThread->id) : null;
@@ -102,7 +115,10 @@ class SemakanBidaanController extends Controller
 
         return response()->view('abm.review.show', [
             'bid' => $record, 'version' => $submission->versi, 'detail' => $detail,
-            'latestVersion' => $latest->versi, 'versions' => $versions, 'changes' => $changes,
+            'latestVersion' => $latest->versi, 'versions' => $versions, 'changes' => $changes, 'changeRows' => $changeRows,
+            'changeRecord' => $changeRecord, 'submission' => $submission, 'previousSubmission' => $previous,
+            'submissionAuthors' => User::whereIn('id', array_filter([$submission->penghantar_id, $previous?->penghantar_id]))
+                ->pluck('name', 'id'),
             'submissionNote' => $snapshot['penghantaran'] ?? null, 'reviewer' => $reviewer, 'canReopen' => $access->admin($request->user()),
             'history' => $history, 'reviewOpen' => $reviewOpen, 'canWriteThread' => $canWriteThread, 'threadCounts' => $threadCounts, 'selectedThread' => $selectedThread, 'messages' => $messages,
             'rows' => collect($rows)->sortBy([['code', 'asc'], ['title', 'asc']]),

@@ -18,13 +18,7 @@
     </form>
 @endif
 @if($changes !== null)
-    <section class="bid-readiness" aria-label="Perubahan Sejak Penghantaran Terdahulu">
-        <h2>Perubahan Sejak Penghantaran Terdahulu</h2>
-        <dl class="bid-context-facts">
-            @foreach($changes as $label => $count)<div><dt>{{ $label }}</dt><dd>{{ $count }}</dd></div>@endforeach
-        </dl>
-        @if($submissionNote['tiada_perubahan'] ?? false)<p><strong>Tiada Perubahan</strong> · {{ $submissionNote['justifikasi'] }}</p>@endif
-    </section>
+    @include('abm.review.changes')
 @endif
 <nav aria-label="Ruang semakan" class="bid-card-actions">
     <a class="button primary" aria-current="page" href="{{ route('reviews.show', ['bid' => $bid->id, 'versi' => $version]) }}">Anggaran &amp; Butiran</a>
