@@ -15,10 +15,12 @@
         ->filter(fn ($value) => is_scalar($value) && filled($value));
 @endphp
 @if($visible->isNotEmpty())
-    <dl>
+    <dl class="bid-context-facts">
         @foreach($visible as $key => $value)
-            <dt><strong>{{ $labels[$key] ?? str($key)->replace('_', ' ')->title() }}</strong></dt>
-            <dd>{{ $value }}</dd>
+            <div>
+                <dt>{{ $labels[$key] ?? str($key)->replace('_', ' ')->title() }}</dt>
+                <dd>{{ $value }}</dd>
+            </div>
         @endforeach
     </dl>
 @endif

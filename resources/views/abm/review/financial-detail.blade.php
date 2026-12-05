@@ -1,57 +1,95 @@
 <section id="butiran-anggaran" class="bid-readiness" aria-labelledby="review-detail-heading">
     <h2 id="review-detail-heading">OS{{ $detail['code'] }} — {{ $detail['title'] }}</h2>
-    @forelse($detail['sources'] as $source)
-        <details class="bid-readiness-details">
-            <summary><strong>Butiran #{{ $source['id'] }}</strong> · Tempat Bertugas #{{ $source['tempat_bertugas_id'] }}</summary>
-            @if($source['program_aktiviti_id'])
-                <p>Program / Aktiviti #{{ $source['program_aktiviti_id'] }}</p>
-            @endif
-            @include('abm.review.snapshot-fields', ['fields' => $source['data_sumber']])
-            <h3>Hasil Pengiraan</h3>
-            <ol class="bid-readiness-list">
-                @foreach($source['hasil'] as $result)
-                    <li>
-                        <div>
-                            @php
-                                $component = collect($source['data_sumber']['komponen'] ?? [])
-                                    ->firstWhere('id', $result['data_output']['komponen_id'] ?? null);
-                            @endphp
-                            <strong>{{ ($component['kategori2'] ?? $component['kategori1'] ?? null) ?: 'Hasil '.$result['turutan'] }}</strong>
-                            @include('abm.review.snapshot-fields', ['fields' => $result['data_output']])
-                        </div>
-                        <x-abm-money :amount="$result['amaun']" />
-                    </li>
-                @endforeach
-            </ol>
-        </details>
-    @empty
-        @forelse($detail['payroll'] as $workplace => $draft)
-            <details class="bid-readiness-details">
-                <summary><strong>Tempat Bertugas #{{ $workplace }}</strong></summary>
-                <ul>
-                    @foreach($draft['wizard'] ?? [] as $entry)
-                        <li>{{ $entry['position'] }} · {{ $entry['vacant'] ? 'Kosong' : ($entry['fields'][0] ?? '—') }}
-                            @if(filled($entry['fields'][2] ?? null)) · {{ $entry['fields'][2] }} @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </details>
-        @empty
-            <p>Tiada butiran dalam versi penghantaran ini.</p>
-        @endforelse
-    @endforelse
+    @php
+        $sources = $detail['sources'];
+        $overtime = $detail['code'] === '14000';
+        $payroll = $detail['payroll'];
+        $pageParams = ['bid' => $bid->id, 'page' => $sources->currentPage()] + $detail['params'];
+    @endphp
 
-    @if($detail['sources']->hasPages())
+    <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="bid-card-actions">
+        <input type="hidden" name="anggaran" value="{{ $detail['id'] }}">
+        <label>Cari Butiran <input type="search" name="carian" value="{{ $detail['query'] }}" maxlength="100"></label>
+        @unless($payroll)
+            <label>Susun mengikut
+                <select name="susun">
+                    <option value="rujukan" @selected($detail['sort'] === 'rujukan')>Rujukan</option>
+                    <option value="amaun-tinggi" @selected($detail['sort'] === 'amaun-tinggi')>Amaun tertinggi</option>
+                    <option value="amaun-rendah" @selected($detail['sort'] === 'amaun-rendah')>Amaun terendah</option>
+                </select>
+            </label>
+        @endunless
+        <button type="submit" class="button">Guna</button>
+        @if($detail['query'] !== '' || $detail['sort'] !== 'rujukan')
+            <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id']]) }}#butiran-anggaran">Set Semula</a>
+        @endif
+    </form>
+
+    @if($sources->isNotEmpty())
+        <div class="review-financial-table" tabindex="0" role="region" aria-labelledby="review-detail-heading">
+            <table>
+                <thead><tr>
+                    @unless($payroll)<th scope="col">Rujukan</th>@endunless
+                    <th scope="col">Tempat Bertugas</th>
+                    <th scope="col">Nama</th>
+                    <th scope="col">Jawatan</th>
+                    <th scope="col">Gred</th>
+                    @unless($payroll)
+                        <th scope="col">Program / Aktiviti / Tujuan</th>
+                        @if($overtime)
+                            <th scope="col" class="numeric">Jam Sehari</th>
+                            <th scope="col" class="numeric">Bil. Hari Sebulan</th>
+                            <th scope="col" class="numeric">Bilangan Bulan</th>
+                        @endif
+                        <th scope="col" class="numeric" @if($detail['sort'] !== 'rujukan') aria-sort="{{ $detail['sort'] === 'amaun-rendah' ? 'ascending' : 'descending' }}" @endif>Amaun Rasmi</th>
+                    @endunless
+                </tr></thead>
+                <tbody>
+                    @foreach($sources as $row)
+                        <tr>
+                            @unless($payroll)
+                                <th scope="row">
+                                    <a href="{{ route('reviews.show', $pageParams + ['butiran' => $row['id']]) }}#butiran-terpilih">
+                                        Butiran #{{ $row['id'] }}
+                                    </a>
+                                </th>
+                            @endunless
+                            <td>{{ $row['workplace'] }}</td>
+                            <td>{{ $row['name'] ?? '—' }}</td>
+                            <td>{{ $row['position'] ?? '—' }}</td>
+                            <td>{{ $row['grade'] ?? '—' }}</td>
+                            @unless($payroll)
+                                <td>{{ $row['description'] ?: '—' }}</td>
+                                @if($overtime)
+                                    <td class="numeric">{{ $row['hours'] ?? '—' }}</td>
+                                    <td class="numeric">{{ $row['days'] ?? '—' }}</td>
+                                    <td class="numeric">{{ $row['months'] ?? '—' }}</td>
+                                @endif
+                                <td class="numeric"><x-abm-money :amount="$row['amount']" /></td>
+                            @endunless
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
         <nav class="pagination" aria-label="Halaman Butiran Anggaran">
-            <span>Halaman {{ $detail['sources']->currentPage() }} daripada {{ $detail['sources']->lastPage() }}</span>
+            <span>{{ $sources->firstItem() }}–{{ $sources->lastItem() }} daripada {{ $sources->total() }} rekod</span>
             <div>
-                @if($detail['sources']->onFirstPage() === false)
-                    <a href="{{ $detail['sources']->previousPageUrl() }}#butiran-anggaran">Sebelumnya</a>
+                @if(! $sources->onFirstPage())
+                    <a href="{{ $sources->previousPageUrl() }}#butiran-anggaran">Sebelumnya</a>
                 @endif
-                @if($detail['sources']->hasMorePages())
-                    <a href="{{ $detail['sources']->nextPageUrl() }}#butiran-anggaran">Seterusnya</a>
+                @if($sources->hasMorePages())
+                    <a href="{{ $sources->nextPageUrl() }}#butiran-anggaran">Seterusnya</a>
                 @endif
             </div>
         </nav>
+    @elseif($detail['count'])
+        <p class="empty-state">Tiada rekod sepadan dengan carian.</p>
+    @else
+        <p class="empty-state">Tiada butiran dalam versi penghantaran ini.</p>
+    @endif
+
+    @if($detail['selected'])
+        @include('abm.review.selected-source', ['row' => $detail['selected']])
     @endif
 </section>

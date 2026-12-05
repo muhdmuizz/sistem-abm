@@ -1443,12 +1443,17 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for (const width of [1440, 390]) {
   await review.setViewportSize({width, height:900});
   await review.goto('http://127.0.0.1:4173/submitted-overtime-review.html');
-  const detail = review.locator('#butiran-anggaran details').first();
-  const name = detail.getByText('AHMAD UJIAN', {exact:true});
-  if (await name.isVisible()) throw Error('Submitted review detail starts expanded');
-  await detail.locator('summary').click();
-  await name.waitFor();
-  await detail.getByText('RM 2,304.92', {exact:true}).waitFor();
+  const table = review.locator('#butiran-anggaran table');
+  const row = table.locator('tbody tr').first();
+  await row.getByText('AHMAD UJIAN', {exact:true}).waitFor();
+  await row.getByText('RM 2,304.92', {exact:true}).waitFor();
+  const href = await row.getByRole('link', {name:/Butiran #/}).getAttribute('href');
+  if (!href?.includes('butiran=') || await review.locator('#butiran-terpilih').count()) {
+   throw Error('Submitted review does not keep the table separate from selected detail');
+  }
+  if (width === 390 && !await table.locator('..').evaluate(el => el.scrollWidth > el.clientWidth)) {
+   throw Error('Submitted review mobile table must scroll within its region');
+  }
   if (await review.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
    throw Error('Submitted review document overflow');
   }

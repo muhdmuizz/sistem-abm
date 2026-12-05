@@ -109,15 +109,48 @@ class OvertimeSpreadsheetTest extends TestCase
             $response = $this->get($detail)->assertOk()
                 ->assertSee('Versi 1')
                 ->assertSee('Butiran #'.$source->id)
+                ->assertSee($place->nama)
                 ->assertSee('AHMAD UJIAN')
                 ->assertSee('Bil. Hari Sebulan')
                 ->assertSee('RM 2,304.92');
             if ($role === Peranan::PenyeliaBidaan) {
                 $this->gridCapture('submitted-overtime-review', $response);
             }
+            $this->get($detail.'&carian=ahmad&susun=amaun-tinggi')->assertOk()
+                ->assertSee('AHMAD UJIAN')->assertSee('aria-sort="descending"', false);
+            $this->get($detail.'&carian=tiada-padan')->assertOk()
+                ->assertSee('Tiada rekod sepadan')->assertDontSee('AHMAD UJIAN');
+            $this->get($detail.'&butiran='.$source->id)->assertOk()->assertSee('Tutup butiran');
+            $this->get($detail.'&butiran='.($source->id + 1))->assertNotFound();
             $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id + 1]))
                 ->assertNotFound();
         }
+    }
+
+    public function test_review_filters_and_sorts_submitted_rows_before_pagination(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $rows = [];
+        foreach (range(1, 26) as $number) {
+            $rows[] = $this->row($place, ['nama' => 'Pegawai '.sprintf('%02d', $number), 'jam' => (string) $number]);
+        }
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, $rows))->assertOk();
+        app(\App\Services\HantarBidaan::class)->hantar($bid->id, $bid->fresh()->semakan, 0);
+        $this->workspaceRole(Peranan::PenyeliaBidaan);
+        $this->actingAs($this->operator->fresh())->withSession([
+            'abm_access_revision' => $this->operator->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp,
+            'abm_last_activity' => now()->timestamp,
+        ]);
+
+        $route = ['bid' => $bid->id, 'anggaran' => $estimate->id, 'carian' => 'Pegawai', 'susun' => 'amaun-tinggi'];
+        $this->get(route('reviews.show', $route))->assertOk()
+            ->assertSeeInOrder(['Pegawai 26', 'Pegawai 25'])
+            ->assertDontSee('Pegawai 01')->assertSee('Seterusnya');
+        $this->get(route('reviews.show', $route + ['page' => 2]))->assertOk()
+            ->assertSee('Pegawai 01')->assertDontSee('Pegawai 26')->assertSee('Sebelumnya');
+        $this->get(route('reviews.show', array_replace($route, ['carian' => 'Pegawai 26'])))
+            ->assertOk()->assertSee('Pegawai 26')->assertDontSee('Pegawai 25');
     }
 
     private function workspaceRole(Peranan $role): void
