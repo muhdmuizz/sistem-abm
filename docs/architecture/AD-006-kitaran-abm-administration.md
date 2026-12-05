@@ -36,7 +36,7 @@ Superadmin may open, close, extend and reopen Fasa, including selectively for PT
 
 No automatic submission, approval, rejection or finalisation occurs at closure. Existing statuses persist. An unsubmitted draft remains saved, read-only, and is shown as **Belum Dihantar** in submission monitoring; this is a compliance classification, not a new workflow status.
 
-Formal submission by Penyedia Bidaan remains mandatory. For missed deadlines or required corrections, Superadmin can selectively reopen the relevant Fasa/scope. **No independent per-Bidaan edit exception** is introduced: Penyedia permissions remain governed by Fasa. Detailed Ulasan/ Kuiri and returned-work mechanics are deferred to AD-009.
+Formal submission by Penyedia Bidaan remains mandatory. For missed deadlines or required corrections, Superadmin can selectively reopen the relevant Fasa/scope. **No independent per-Bidaan edit exception** is introduced: Penyedia permissions remain governed by Fasa. Detailed Ulasan/ Kuiri and returned-work mechanics are governed by [AD-009](AD-009-submission-review-finalisation.md#approved-extension--collaborative-review-threads-11-november-2026). Authorised participants can use threads on a submitted Bidaan in **Dalam Semakan** or **Dikembalikan**, including while the applicable Fasa is open. The closure rule above governs formal **Kembalikan untuk Pembetulan** and **Muktamadkan Bidaan**.
 
 ## Pindaan and version integrity
 
