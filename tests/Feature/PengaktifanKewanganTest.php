@@ -335,7 +335,9 @@ SQL);
         $this->activationAssign(Peranan::PenyeliaBidaan);
         $this->activationSession();
         $this->get(route('reviews.index'))->assertOk()->assertSee($this->activity->nama);
-        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Versi 1')->assertSee('82290.00');
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Versi 1')->assertSee('RM 82,290.00');
+        $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $snapshot['anggaran'][0]['id']]))
+            ->assertOk()->assertSee('Pegawai A')->assertSee('AKAUNTAN');
     }
 
     public function test_unused_os_can_be_deactivated_and_reactivated(): void

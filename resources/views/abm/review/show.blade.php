@@ -9,11 +9,20 @@
     <a class="button" href="{{ route('reviews.index') }}">Kembali ke Semakan Bidaan</a>
 </div>
 <section class="bid-readiness" aria-labelledby="review-amounts">
-    <h2 id="review-amounts">Anggaran Dihantar</h2>
+    <h2 id="review-amounts">Anggaran &amp; Butiran</h2>
     <ul class="bid-readiness-list">
         @foreach($rows as $row)
-            <li><strong>OS{{ $row['code'] }} — {{ $row['title'] }}</strong><span>RM {{ $row['amount'] }}</span></li>
+            <li>
+                <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id']]) }}#butiran-anggaran"
+                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif>
+                    <strong>OS{{ $row['code'] }} — {{ $row['title'] }}</strong>
+                </a>
+                <x-abm-money :amount="$row['amount']" />
+            </li>
         @endforeach
     </ul>
 </section>
+@if($detail)
+    @include('abm.review.financial-detail')
+@endif
 @endsection

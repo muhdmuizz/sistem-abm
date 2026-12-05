@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,11 @@ class SemakanBidaanController extends Controller
         $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->orderByDesc('versi')->first();
         abort_unless($submission, 404);
         $snapshot = json_decode(Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
+        $filters = $request->validate(['anggaran' => 'sometimes|required|integer|min:1', 'page' => 'sometimes|required|integer|min:1']);
+        $estimates = collect($snapshot['anggaran']);
+        $selected = isset($filters['anggaran']) ? $estimates->firstWhere('id', (int) $filters['anggaran']) : null;
+        abort_if(isset($filters['anggaran']) && $selected === null, 404);
+        $detail = $selected === null ? null : $this->financialDetail($selected, $snapshot['gaji'] ?? null, $filters);
         $rows = [];
         foreach ($snapshot['anggaran'] as $estimate) {
             $amount = $estimate['amaun_gaji'] === null ? BigDecimal::zero() : BigDecimal::of($estimate['amaun_gaji']);
@@ -47,14 +53,33 @@ class SemakanBidaanController extends Controller
                 }
             }
             $rows[] = [
-                'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $amount,
+                'id' => $estimate['id'], 'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $amount,
             ];
         }
 
         return response()->view('abm.review.show', [
-            'bid' => $record, 'version' => $submission->versi,
+            'bid' => $record, 'version' => $submission->versi, 'detail' => $detail,
             'rows' => collect($rows)->sortBy([['code', 'asc'], ['title', 'asc']]),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function financialDetail(array $estimate, ?array $payroll, array $filters): array
+    {
+        $rows = collect($estimate['butiran']);
+        $page = (int) ($filters['page'] ?? 1);
+        $sources = new LengthAwarePaginator($rows->forPage($page, 25)->values(), $rows->count(), 25, $page, [
+            'path' => request()->url(),
+            'query' => ['anggaran' => $estimate['id']],
+        ]);
+        abort_if($page > $sources->lastPage(), 404);
+
+        return [
+            'id' => $estimate['id'],
+            'code' => $estimate['kod_os'],
+            'title' => $estimate['tajuk_os'],
+            'sources' => $sources,
+            'payroll' => $estimate['amaun_gaji'] === null ? [] : ($payroll['workplaces'] ?? []),
+        ];
     }
 
     private function activities(User $user): array

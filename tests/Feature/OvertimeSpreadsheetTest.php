@@ -95,6 +95,29 @@ class OvertimeSpreadsheetTest extends TestCase
         $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->sole();
         $snapshot = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame($result->amaun, $snapshot['anggaran'][0]['butiran'][0]['hasil'][0]['amaun']);
+
+        $detail = route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id]);
+        $this->get($detail)->assertForbidden();
+        foreach ([Peranan::PenyeliaBidaan, Peranan::KetuaBidaan] as $role) {
+            $this->operator->penugasanPeranan()->delete();
+            $this->workspaceRole($role);
+            $this->actingAs($this->operator->fresh())->withSession([
+                'abm_access_revision' => $this->operator->fresh()->access_revision,
+                'abm_authenticated_at' => now()->timestamp,
+                'abm_last_activity' => now()->timestamp,
+            ]);
+            $response = $this->get($detail)->assertOk()
+                ->assertSee('Versi 1')
+                ->assertSee('Butiran #'.$source->id)
+                ->assertSee('AHMAD UJIAN')
+                ->assertSee('Bil. Hari Sebulan')
+                ->assertSee('RM 2,304.92');
+            if ($role === Peranan::PenyeliaBidaan) {
+                $this->gridCapture('submitted-overtime-review', $response);
+            }
+            $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id + 1]))
+                ->assertNotFound();
+        }
     }
 
     private function workspaceRole(Peranan $role): void

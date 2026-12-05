@@ -845,3 +845,7 @@ Batch 055 merged into `dev` at `94bb6089aeb04af39dde29001321fe08f03347c2` via [P
 ## Batch 059 — Semakan Bidaan (in progress)
 
 [Batch 059](batch-059-semakan-snapshot.md) adds scoped read-only review of submitted OS amounts. CI pending.
+
+## Batch 060 — Anggaran & Butiran (in progress)
+
+[Batch 060](batch-060-review-financial-detail.md) extends the scoped submission summary with read-only financial detail. CI and local acceptance are pending.

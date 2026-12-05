@@ -1438,4 +1438,22 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  await payrollPage.screenshot({path:'storage/app/ui-qa/payroll-permanent-conflict-mobile.png',fullPage:true});
  await payrollPage.close();
 }
+{
+ const review = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await review.setViewportSize({width, height:900});
+  await review.goto('http://127.0.0.1:4173/submitted-overtime-review.html');
+  const detail = review.locator('#butiran-anggaran details').first();
+  const name = detail.getByText('AHMAD UJIAN', {exact:true});
+  if (await name.isVisible()) throw Error('Submitted review detail starts expanded');
+  await detail.locator('summary').click();
+  await name.waitFor();
+  await detail.getByText('RM 2,304.92', {exact:true}).waitFor();
+  if (await review.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+   throw Error('Submitted review document overflow');
+  }
+  await review.screenshot({path:'storage/app/ui-qa/submitted-overtime-review-'+width+'.png',fullPage:true});
+ }
+ await review.close();
+}
 await browser.close();
