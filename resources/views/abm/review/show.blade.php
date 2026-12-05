@@ -45,7 +45,7 @@
 @endif
 @if($selectedThread)
     <aside class="review-thread-panel" aria-labelledby="thread-heading">
-        <a href="{{ request()->fullUrlWithoutQuery(['thread', 'mesej']) }}#butiran-anggaran">Tutup panel</a>
+        <a class="button review-panel-close" href="{{ request()->fullUrlWithoutQuery(['thread', 'mesej']) }}#butiran-anggaran">Tutup panel</a>
         @include('abm.review.thread-messages', ['selected' => $selectedThread, 'submissionVersion' => $latestVersion,
             'canWrite' => $canWriteThread])
     </aside>
