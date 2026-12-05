@@ -167,14 +167,15 @@ class OvertimeSpreadsheetTest extends TestCase
 
         $input = ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1'];
         $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertConflict();
-        $this->phase->forceFill(['dibuka' => false])->save();
-        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Kembalikan untuk Pembetulan')->assertDontSee('Muktamadkan Bidaan');
-        $this->postJson($decision, $input + ['tindakan' => 'muktamad'])->assertForbidden();
-        $this->postJson($decision, $input + ['tindakan' => 'pulang'])->assertUnprocessable();
+        $this->get(route('reviews.threads', $bid->id))->assertOk()->assertSee('Mulakan Thread');
         $this->postJson($threadUrl, ['versi' => 1, 'anggaran' => $estimate->id, 'butiran' => $source->id + 1, 'mesej' => 'Salah'])
             ->assertNotFound();
         $this->post($threadUrl, ['versi' => 1, 'anggaran' => $estimate->id, 'butiran' => $source->id, 'mesej' => 'Mohon semak amaun.'])
             ->assertRedirect();
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Kembalikan untuk Pembetulan')->assertDontSee('Muktamadkan Bidaan');
+        $this->postJson($decision, $input + ['tindakan' => 'muktamad'])->assertForbidden();
+        $this->postJson($decision, $input + ['tindakan' => 'pulang'])->assertUnprocessable();
         $thread = DB::table('thread_semakan')->value('id');
         $threadAction = route('reviews.thread-write', [$bid->id, $thread]);
 
