@@ -5,8 +5,9 @@
         'kategori2' => 'Kategori 2',
         'kategori3' => 'Kategori 3',
         'jam' => 'Jam Sehari',
-        'bil_hari' => 'Hari Setiap Kejadian',
-        'kekerapan' => 'Kekerapan',
+        'bil_hari' => $detail['code'] === '14000' ? 'Hari Setiap Kejadian' : 'Bilangan Hari / Malam',
+        'kekerapan' => $detail['code'] === '14000' && ! filled($fields['bil_hari'] ?? null)
+            ? 'Bil. Hari Sebulan' : 'Kekerapan',
         'bil_hari_sebulan' => 'Bil. Hari Sebulan',
         'bil_bulan' => 'Bilangan Bulan',
     ];
