@@ -186,6 +186,9 @@ class UmumSpreadsheetTest extends TestCase
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$d=new \App\Services\DefinisiUmumBerkumpulan(2028);
         $row=$this->umumActivity($place,[$this->umumComponent($this->personnelRow($place,['bil_unit'=>'3'])),$this->umumComponent($this->row($place,['bil_unit'=>'20'])),$this->umumComponent($this->row($place,['kategori2'=>'Dobi','kadar'=>'1,234.567']))]);
         $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$source=$estimate->butiran()->sole();$this->assertSame('os29000.umum.v2',$source->data_sumber->definition);$this->assertSame('3229.134',$d->preview($source->data_sumber));$this->assertTrue($d->readable($source->data_sumber));$this->assertCount(3,$source->data_sumber->komponen);$this->assertObjectNotHasProperty('nama',$source->data_sumber);
+        $results = $d->hasilRasmi($source->data_sumber, '3229.134');
+        $this->assertCount(3, $results);
+        $this->assertSame(array_column($row['komponen'], 'id'), array_column(array_column($results, 'data_output'), 'komponen_id'));
         foreach($source->data_sumber->komponen as $component){$this->assertObjectNotHasProperty('tujuan',$component);$this->assertObjectNotHasProperty('tarikh_mula',$component);$this->assertObjectNotHasProperty('payment_grade',$component);}
         $this->assertSame('AHMAD',$source->data_sumber->komponen[0]->nama);$this->assertNull($source->data_sumber->komponen[1]->nama);$this->assertNull($source->data_sumber->komponen[0]->kadar);$this->assertSame('1234.567',$source->data_sumber->komponen[2]->kadar);
         $response=$this->get($url)->assertOk()->assertViewIs('abm.estimates.pakej');$this->assertCount(1,$response->viewData('records'));$this->assertCount(3,$response->viewData('records')[0]['komponen']);$this->gridCapture('umum-grouped-populated',$response);

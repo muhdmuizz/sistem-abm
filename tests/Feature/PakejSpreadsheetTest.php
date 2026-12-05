@@ -139,6 +139,9 @@ class PakejSpreadsheetTest extends TestCase
         $row=$this->groupRow($place,[$this->pakejComponent(),$this->pakejComponent('Makan Minum','20','35','3'),$this->pakejComponent('Sewaan Dewan','1','500','3')]);
         $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$source=$estimate->butiran()->sole();$definition=new \App\Services\DefinisiPakejBerkumpulan(2028);
         $this->assertSame('os29000.pakej.v2',$source->data_sumber->definition);$this->assertCount(3,$source->data_sumber->komponen);$this->assertSame('7200',$definition->preview($source->data_sumber));$this->assertTrue($definition->readable($source->data_sumber));
+        $results = $definition->hasilRasmi($source->data_sumber, '7200');
+        $this->assertSame(['3600', '2100', '1500'], array_column($results, 'amaun'));
+        $this->assertSame(array_column($row['komponen'], 'id'), array_column(array_column($results, 'data_output'), 'komponen_id'));
         foreach($source->data_sumber->komponen as $component){$this->assertObjectNotHasProperty('tujuan',$component);$this->assertObjectNotHasProperty('tarikh_mula',$component);}
         $response=$this->get($url)->assertOk()->assertViewIs('abm.estimates.pakej');$this->gridCapture('pakej-grouped-populated',$response);$this->assertCount(3,$response->viewData('records')[0]['komponen']);
         $row+=['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan];$row['tarikh_tamat']='2028-12-31';$row['komponen'][1]['kadar']='1,234.567';
