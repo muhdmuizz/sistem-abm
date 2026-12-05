@@ -135,3 +135,21 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media (max-width: 767px) {
     .role-test-setup { grid-template-columns: minmax(0, 1fr); }
 }
+
+.review-financial-table {
+    margin-block-start: var(--space-3);
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+.review-financial-table table { min-width: max(720px, 100%); }
+.review-financial-table th, .review-financial-table td {
+    padding: 8px 12px;
+    vertical-align: top;
+}
+.review-financial-table th[scope="row"] { background: transparent; }
+.review-financial-table .numeric {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}

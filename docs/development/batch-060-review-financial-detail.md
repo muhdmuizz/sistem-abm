@@ -10,4 +10,4 @@ The owner confirmed Windows sync and compiled-view cache clearing at checkpoint 
 
 ## Presentation correction
 
-The financial detail shows the official amount above the supporting fields and uses the existing compact context layout. Workplace labels resolve within the Bidaan's PTJ, with snapshot identifiers as a fallback. The submitted values still come from the immutable snapshot. The two-tab workspace, anchored discussions and formal review actions remain pending under AD-013 §10.
+The financial view uses a compact submitted-record table under AD-013 §6. Search and exact amount sorting operate on the selected submitted OS before 25-row pagination. OS14000 factors and the official amount are visible beside the record. Supplemental input and component results open through the stable Butiran reference. Workplace labels resolve within the Bidaan's PTJ, with captured IDs as a fallback. The payroll table lists captured personnel without implying per-person amounts. Desktop/mobile verification is pending for this correction. The Semakan discussion tab, anchored discussions and formal review actions remain pending under AD-013 §10.
