@@ -25,6 +25,7 @@
 @if($canWrite && $selected->terbuka)
     <form method="post" action="{{ route('reviews.thread-write', [$bid->id, $selected->id]) }}">
         @csrf
+        @include('abm.review.thread-return-context')
         <input type="hidden" name="versi" value="{{ $submissionVersion }}">
         <input type="hidden" name="tindakan" value="balas">
         <label>Balasan <textarea name="mesej" maxlength="4000" required>{{ old('mesej') }}</textarea></label>
@@ -34,6 +35,7 @@
 @if($canWrite && $reviewer)
     <form method="post" action="{{ route('reviews.thread-write', [$bid->id, $selected->id]) }}">
         @csrf
+        @include('abm.review.thread-return-context')
         <input type="hidden" name="versi" value="{{ $submissionVersion }}">
         <button type="submit" class="button" name="tindakan" value="{{ $selected->terbuka ? 'tutup' : 'buka' }}">{{ $selected->terbuka ? 'Tutup Thread' : 'Buka Semula Thread' }}</button>
     </form>

@@ -97,7 +97,24 @@ class TindakanSemakanController extends Controller
             'tindakan' => $thread ? 'required|in:balas,tutup,buka' : 'prohibited',
             'mesej' => $thread ? 'nullable|required_if:tindakan,balas|string|max:4000' : 'required|string|max:4000',
         ]);
+        $context = $request->validate([
+            'konteks' => 'nullable|in:anggaran',
+            'konteks_os' => 'nullable|integer|min:1',
+            'konteks_butiran' => 'nullable|integer|min:1',
+            'konteks_versi' => 'nullable|integer|min:1',
+            'konteks_halaman' => 'nullable|integer|min:1',
+            'konteks_carian' => 'nullable|string|max:100',
+            'konteks_susun' => 'nullable|in:rujukan,amaun-tinggi,amaun-rendah',
+        ]);
         $id = $threads->write($bid, $data, $thread);
+        if (($context['konteks'] ?? null) === 'anggaran') {
+            return redirect()->to(route('reviews.show', array_filter([
+                'bid' => $bid, 'thread' => $id, 'anggaran' => $context['konteks_os'] ?? null,
+                'butiran' => $context['konteks_butiran'] ?? null, 'versi' => $context['konteks_versi'] ?? null,
+                'page' => $context['konteks_halaman'] ?? null, 'carian' => $context['konteks_carian'] ?? null,
+                'susun' => $context['konteks_susun'] ?? null,
+            ])).'#thread-heading');
+        }
 
         return redirect()->route('reviews.threads', ['bid' => $bid, 'thread' => $id]);
     }

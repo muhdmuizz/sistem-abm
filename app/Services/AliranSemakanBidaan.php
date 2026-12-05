@@ -53,7 +53,9 @@ class AliranSemakanBidaan
     {
         DB::transaction(function () use ($bidId, $version, $revision, $action, $reason, $preview) {
             $actor = $this->guard->actor();
-            $this->guard->prepareLocks(Bidaan::findOrFail($bidId)->kitaran_id);
+            $cycle = Bidaan::whereKey($bidId)->value('kitaran_id');
+            abort_unless($cycle, 404);
+            $this->guard->prepareLocks($cycle);
             $bid = Bidaan::lockForUpdate()->findOrFail($bidId);
             $role = $this->reviewer($actor, $bid);
             $admin = $actor->penugasanPeranan->contains('peranan', Peranan::Superadmin);
@@ -154,7 +156,8 @@ class AliranSemakanBidaan
     {
         return DB::table('penghantaran_bidaan as submission')
             ->join('keputusan_bidaan as decision', 'decision.penghantaran_id', '=', 'submission.id')
+            ->join('users as actor', 'actor.id', '=', 'decision.pelaku_id')
             ->where('submission.bidaan_id', $bid)->orderByDesc('submission.versi')->orderByDesc('decision.id')
-            ->get(['submission.versi', 'decision.tindakan', 'decision.alasan', 'decision.berlaku_pada']);
+            ->get(['submission.versi', 'decision.tindakan', 'decision.alasan', 'decision.berlaku_pada', 'actor.name as pelaku']);
     }
 }
