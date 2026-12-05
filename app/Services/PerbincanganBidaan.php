@@ -69,8 +69,6 @@ class PerbincanganBidaan
             $submission = $this->workflow->latest($bidId);
             abort_unless((int) $submission->versi === (int) $input['versi'], 409, 'Versi penghantaran telah berubah.');
             $reviewer = $this->workflow->reviewer($actor, $bid);
-            abort_if($reviewer && $bid->status === StatusBidaan::DalamSemakan && ! $this->workflow->reviewOpen($bid), 409,
-                'Semakan rasmi bermula selepas Fasa ditutup.');
             $thread = $threadId === null ? null : $this->visible($actor, $bid)->where('thread.id', $threadId)->first();
             abort_if($threadId !== null && ! $thread, 404);
             $action = $thread ? $input['tindakan'] : 'mula';
