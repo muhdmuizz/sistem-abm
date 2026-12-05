@@ -1443,6 +1443,16 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for (const width of [1440, 390]) {
   await review.setViewportSize({width, height:900});
   await review.goto('http://127.0.0.1:4173/submitted-overtime-review.html');
+  const filter = review.getByRole('search', {name:'Tapis Butiran Anggaran'});
+  const [searchBox, sortBox, applyBox] = await Promise.all([
+   filter.getByRole('searchbox').boundingBox(),
+   filter.getByRole('combobox').boundingBox(),
+   filter.getByRole('button', {name:'Tapis', exact:true}).boundingBox(),
+  ]);
+  if (!searchBox || !sortBox || !applyBox || Math.abs(applyBox.height - sortBox.height) > 1
+      || (width === 1440 && Math.abs(applyBox.y + applyBox.height - searchBox.y - searchBox.height) > 1)) {
+   throw Error('Review filter controls have inconsistent height or alignment');
+  }
   const table = review.locator('#butiran-anggaran table');
   const row = table.locator('tbody tr').first();
   await row.getByText('AHMAD UJIAN', {exact:true}).waitFor();
