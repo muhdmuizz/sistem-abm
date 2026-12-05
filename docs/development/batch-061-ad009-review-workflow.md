@@ -19,3 +19,5 @@ Allow authorised discussion once a Bidaan has been submitted, including while Fa
 Windows sync and compiled-view cache clearing for both fixes were owner-confirmed at `ae6c209`. Local visual and workflow acceptance remain pending.
 
 The Semakan workspace presents discussion actions as **Ulasan/ Kuiri**. The composer appears before the discussion list, identifies its anchor, and labels the message field. The discussion panel adds a visible close control and separates replies from status actions. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47535926863) passed PostgreSQL, build and desktop/mobile Chromium at `15292c99cc2f218bf6f102e242cec510be0eee7a`. Windows sync is pending.
+
+[PR #158](https://github.com/muhdmuizz/sistem-abm/pull/158) merged the **Ulasan/ Kuiri** presentation at `8a85a8e732917552a183fb84d32ef1f9f5db327d`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47535926863) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and local visual acceptance remain pending. No migration.
