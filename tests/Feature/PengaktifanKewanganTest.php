@@ -127,7 +127,15 @@ class PengaktifanKewanganTest extends TestCase
             $this->assertNull($profile->google_subject);
             $this->assertEquals($this->activity->id, $profile->penugasanPeranan->sole()->aktiviti_kewangan_id);
         }
-        $this->get(route('role-test.index'))->assertOk()->assertSee('Mula Ujian');
+        $page = $this->get(route('role-test.index'))->assertOk()->assertSee('Mula Ujian');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+            $html = preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 3600).'"', $page->getContent());
+            file_put_contents($directory.'/role-test-profiles.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $html));
+        }
     }
 
     private function activationSession(): void

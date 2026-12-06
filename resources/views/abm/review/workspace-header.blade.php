@@ -10,7 +10,11 @@
     <div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>
     <div><dt>Aktiviti Kewangan</dt><dd>{{ $bid->aktivitiKewangan->nama }}</dd></div>
     <div><dt>Kitaran</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>
-    <div><dt>Penghantaran</dt><dd>Versi {{ $version }}</dd></div>
+    @php($submittedAt = \Carbon\CarbonImmutable::parse($submission->dihantar_pada)->setTimezone('Asia/Kuala_Lumpur'))
+    <div>
+        <dt>Versi</dt>
+        <dd>Versi {{ $version }} - Tarikh Hantar <time datetime="{{ $submittedAt->toDateString() }}">{{ $submittedAt->format('d/m/Y') }}</time></dd>
+    </div>
     <div><dt>Status Bidaan</dt><dd><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></dd></div>
     @if($total !== null)
         <div><dt>Jumlah Bidaan</dt><dd><x-abm-money :amount="$total" /></dd></div>
