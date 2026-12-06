@@ -7,6 +7,7 @@ use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +48,28 @@ class AliranSemakanBidaan
     public function snapshot(object $submission): array
     {
         return json_decode(Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function estimateAmount(array $estimate): BigDecimal
+    {
+        $amount = $estimate['amaun_gaji'] === null ? BigDecimal::zero() : BigDecimal::of($estimate['amaun_gaji']);
+        foreach ($estimate['butiran'] as $source) {
+            foreach ($source['hasil'] as $output) {
+                $amount = $amount->plus($output['amaun']);
+            }
+        }
+
+        return $amount;
+    }
+
+    public function submittedTotal(array $snapshot): string
+    {
+        $total = BigDecimal::zero();
+        foreach ($snapshot['anggaran'] as $estimate) {
+            $total = $total->plus($this->estimateAmount($estimate));
+        }
+
+        return (string) $total;
     }
 
     public function decision(int $bidId, int $version, int $revision, string $action, ?string $reason, bool $preview = false): void

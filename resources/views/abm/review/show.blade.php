@@ -2,12 +2,7 @@
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
-<div class="page-heading">
-    <div><h1>Semakan Bidaan</h1>
-        <p>{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Versi {{ $version }}</p>
-    </div>
-    <a class="button" href="{{ route('reviews.index') }}">Kembali ke Semakan Bidaan</a>
-</div>
+@include('abm.review.workspace-header', ['reviewTab' => 'financial'])
 @include('abm.bids.feedback')
 @if($versions->count() > 1)
     <form class="bid-card-actions" method="get" action="{{ route('reviews.show', $bid->id) }}">
@@ -20,13 +15,9 @@
 @if($changes !== null)
     @include('abm.review.changes')
 @endif
-<nav aria-label="Ruang semakan" class="bid-card-actions">
-    <a class="button primary" aria-current="page" href="{{ route('reviews.show', ['bid' => $bid->id, 'versi' => $version]) }}">Anggaran &amp; Butiran</a>
-    <a class="button" href="{{ route('reviews.threads', $bid->id) }}">Semakan</a>
-</nav>
-@include('abm.review.anchor-links', ['anchorEstimate' => null, 'anchorSource' => null])
+@include('abm.review.workspace-tabs', ['reviewTab' => 'financial'])
 <section class="bid-readiness" aria-labelledby="review-amounts">
-    <h2 id="review-amounts">Butiran Anggaran</h2>
+    <div class="review-workspace-heading"><h2 id="review-amounts">Butiran Anggaran</h2></div>
     <div class="review-summary-table" tabindex="0" role="region" aria-labelledby="review-amounts">
         <table>
             <thead><tr>
@@ -37,7 +28,7 @@
             </tr></thead>
             <tbody>
                 @forelse($rows as $row)
-                    <tr>
+                    <tr @class(['review-selected-os' => ($detail['id'] ?? null) === $row['id']])>
                         <td>{{ $loop->iteration }}</td>
                         <th scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}</th>
                         <td class="numeric"><x-abm-money :amount="$row['amount']" /></td>

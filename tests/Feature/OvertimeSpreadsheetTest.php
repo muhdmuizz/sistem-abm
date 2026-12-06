@@ -203,6 +203,10 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->gridCapture('review-thread-panel', $this->get(route('reviews.show', [
             'bid' => $bid->id, 'anggaran' => $estimate->id, 'thread' => $thread,
         ]))->assertOk()->assertSee('Amaun akan dikemas kini.'));
+        $this->gridCapture('review-discussion-workspace', $this->get(route('reviews.threads', [
+            'bid' => $bid->id, 'kembali_os' => $estimate->id, 'kembali_versi' => 2,
+        ]))->assertOk()->assertSee('Butiran Anggaran')->assertSee('Jumlah Bidaan')
+            ->assertSee('Amaun akan dikemas kini.')->assertSee('Keputusan Bidaan'));
         $this->post($threadAction, ['versi' => 2, 'tindakan' => 'tutup'])->assertRedirect();
         $this->post($threadAction, ['versi' => 2, 'tindakan' => 'buka'])->assertRedirect();
         $this->postJson($decision, ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1', 'tindakan' => 'muktamad'])

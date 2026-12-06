@@ -38,12 +38,7 @@ class SemakanBidaanController extends Controller
                 ->on('latest.versi', '=', 'submission.versi'))
             ->get(['submission.bidaan_id', 'submission.versi', 'submission.snapshot'])->keyBy('bidaan_id');
         $amounts = $submissions->map(function ($submission) use ($workflow) {
-            $total = BigDecimal::zero();
-            foreach ($workflow->snapshot($submission)['anggaran'] as $estimate) {
-                $total = $total->plus($this->estimateAmount($estimate));
-            }
-
-            return (string) $total;
+            return $workflow->submittedTotal($workflow->snapshot($submission));
         });
         $counts = DB::table('thread_semakan as thread')
             ->join('penghantaran_bidaan as submission', 'submission.id', '=', 'thread.penghantaran_id')
@@ -121,12 +116,13 @@ class SemakanBidaanController extends Controller
         $rows = [];
         foreach ($snapshot['anggaran'] as $estimate) {
             $rows[] = [
-                'id' => $estimate['id'], 'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $this->estimateAmount($estimate),
+                'id' => $estimate['id'], 'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $workflow->estimateAmount($estimate),
             ];
         }
 
         return response()->view('abm.review.show', [
             'bid' => $record, 'version' => $submission->versi, 'detail' => $detail,
+            'total' => $workflow->submittedTotal($snapshot), 'openDiscussionCount' => $threadCounts->sum('jumlah'),
             'latestVersion' => $latest->versi, 'versions' => $versions, 'changes' => $changes, 'changeRows' => $changeRows,
             'changeRecord' => $changeRecord, 'submission' => $submission, 'previousSubmission' => $previous,
             'submissionAuthors' => User::whereIn('id', array_filter([$submission->penghantar_id, $previous?->penghantar_id]))
@@ -135,18 +131,6 @@ class SemakanBidaanController extends Controller
             'history' => $history, 'reviewOpen' => $reviewOpen, 'canWriteThread' => $canWriteThread, 'threadCounts' => $threadCounts, 'selectedThread' => $selectedThread, 'messages' => $messages,
             'rows' => collect($rows)->sortBy([['code', 'asc'], ['title', 'asc']]),
         ])->header('Cache-Control', 'private, no-store');
-    }
-
-    private function estimateAmount(array $estimate): BigDecimal
-    {
-        $amount = $estimate['amaun_gaji'] === null ? BigDecimal::zero() : BigDecimal::of($estimate['amaun_gaji']);
-        foreach ($estimate['butiran'] as $source) {
-            foreach ($source['hasil'] as $output) {
-                $amount = $amount->plus($output['amaun']);
-            }
-        }
-
-        return $amount;
     }
 
     private function financialDetail(Bidaan $bid, array $estimate, ?array $payroll, array $filters): array

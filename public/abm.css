@@ -219,3 +219,27 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .review-bulk-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-block: var(--space-3); }
 .review-list-ptj { display: flex; align-items: flex-start; gap: var(--space-2); }
 .review-list-ptj small { display: block; font-weight: 400; color: var(--muted); }
+
+.review-workspace-heading { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: baseline; justify-content: space-between; }
+.review-workspace-heading h2 { margin: 0; }
+.review-workspace-facts { background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 6px; padding: var(--space-4); margin-block: var(--space-4); }
+.review-workspace-tabs { display: flex; gap: var(--space-4); flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-block: var(--space-4); }
+.review-workspace-tabs a { color: var(--muted); padding: var(--space-2) 0; border-bottom: 3px solid transparent; font-weight: 600; }
+.review-workspace-tabs a[aria-current="page"] { color: var(--accent); border-color: var(--accent); }
+.review-summary-table .review-selected-os { background: #edf5fc; }
+.review-summary-actions [aria-current="true"] { border-color: var(--accent); color: var(--accent); }
+.review-workspace-discussions { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: var(--space-4); }
+.review-workspace-discussions > section { min-width: 0; overflow-wrap: anywhere; }
+.review-workspace-conversation { border-inline-start: 1px solid var(--line); padding-inline-start: var(--space-4); }
+.review-discussion-topic[aria-current="true"] { font-weight: 700; color: var(--accent); }
+@media (max-width: 767px) {
+    .review-workspace-discussions { grid-template-columns: 1fr; }
+    .review-workspace-conversation { border-inline-start: 0; padding-inline-start: 0; border-block-start: 1px solid var(--line); padding-block-start: var(--space-4); }
+}
+
+.review-workspace-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.review-new-discussion { margin-block: var(--space-3); }
+.review-new-discussion summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+@media (max-width: 620px) {
+    .review-workspace-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

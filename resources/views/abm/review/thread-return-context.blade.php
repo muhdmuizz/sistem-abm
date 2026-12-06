@@ -6,3 +6,10 @@
         @endif
     @endforeach
 @endif
+@if(request()->routeIs('reviews.threads'))
+    @foreach(['kembali_os', 'kembali_versi'] as $key)
+        @if(request()->filled($key))
+            <input type="hidden" name="{{ $key }}" value="{{ request()->query($key) }}">
+        @endif
+    @endforeach
+@endif

@@ -1,0 +1,18 @@
+<div class="page-heading">
+    <h1>Semakan Bidaan</h1>
+    @if($reviewer || $canReopen)
+        <a class="button" href="{{ route('reviews.index') }}">Kembali ke Senarai Bidaan</a>
+    @else
+        <a class="button" href="{{ route('bids.show', $bid->id) }}">Kembali ke Bidaan</a>
+    @endif
+</div>
+<dl class="bid-context-facts review-workspace-facts">
+    <div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>
+    <div><dt>Aktiviti Kewangan</dt><dd>{{ $bid->aktivitiKewangan->nama }}</dd></div>
+    <div><dt>Kitaran</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>
+    <div><dt>Penghantaran</dt><dd>Versi {{ $version }}</dd></div>
+    <div><dt>Status Bidaan</dt><dd><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></dd></div>
+    @if($total !== null)
+        <div><dt>Jumlah Bidaan</dt><dd><x-abm-money :amount="$total" /></dd></div>
+    @endif
+</dl>

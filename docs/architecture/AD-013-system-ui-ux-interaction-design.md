@@ -279,7 +279,7 @@ Preserve AD-009's **parallel review routing**. Both reviewing roles retain their
 
 ### 10.2 Collaborative Review Threads (Approved)
 
-Label discussion records and actions **Ulasan/ Kuiri** in the interface. The consolidated tab remains **Semakan**.
+Label discussion records and actions **Ulasan/ Kuiri** in the interface. The consolidated tab is **Ulasan/ Kuiri**.
 
 Adopt a lightweight GitHub Issues-inspired **shared discussion timeline**, without developer issue-management features. A review thread begins at one canonical parent: **Bidaan**, **Anggaran (OS)** or **Butiran Anggaran**; the parent is the starting point of that thread's chain of replies. Allow multiple threads on the same parent. Show the parent context and a direct link to the corresponding record; use the stable canonical Butiran ID rather than a visible grid row number.
 
@@ -289,14 +289,16 @@ Keep the UI compact: a discussion timeline, clear anchored-record context, reply
 
 ### 10.3 Review Page Layout (Approved)
 
+After **Buka Semakan**, show PTJ, Aktiviti Kewangan, Kitaran, submission version, status and submitted total in the reviewer header. The default tab is **Butiran Anggaran**. Show the selected OS's submitted rows below the OS summary and mark the selected OS. In **Ulasan/ Kuiri**, display the discussion list alongside the selected conversation on desktop and stack them on narrow screens. Keep **Keputusan Bidaan** below the workspace.
+
 Use **two tabs** within the single unified review workspace:
 
-1. **Anggaran & Butiran** — the primary financial examination view, with direct indicators and links to review threads anchored to the relevant Bidaan, Anggaran or Butiran Anggaran.
-2. **Semakan** — the consolidated review-thread view for the current Bidaan, including **Terbuka** and **Ditutup** threads.
+1. **Butiran Anggaran** — the primary financial examination view, with direct indicators and links to review threads anchored to the relevant Bidaan, Anggaran or Butiran Anggaran.
+2. **Ulasan/ Kuiri** — the consolidated review-thread view for the current Bidaan, including **Terbuka** and **Ditutup** threads.
 
-**Semakan** is the approved tab label; do not use **Perbincangan** as its name. Do not duplicate thread data or introduce a separate workflow for each tab. When a user opens a review indicator beside a financial record, display the associated thread in a **contextual side panel on desktop** or **full-screen panel on mobile**, without forcing unnecessary tab switching. Preserve the selected record and return context.
+**Ulasan/ Kuiri** is the approved discussion tab label; do not use **Perbincangan** as its name. Do not duplicate thread data or introduce a separate workflow for each tab. When a user opens a review indicator beside a financial record, display the associated thread in a **contextual side panel on desktop** or **full-screen panel on mobile**, without forcing unnecessary tab switching. Preserve the selected record and return context.
 
-In **Anggaran & Butiran**, present the OS summary in a **Butiran Anggaran** card with columns **#**, **OS**, **Bidaan (RM)** and **Tindakan**. The row actions open its submitted details and relevant Ulasan/ Kuiri.
+In **Butiran Anggaran**, present the OS summary in a **Butiran Anggaran** card with columns **#**, **OS**, **Bidaan (RM)** and **Tindakan**. The row actions open its submitted details and relevant Ulasan/ Kuiri.
 
 The review page may display the existing Bidaan summary and count of open threads, without combining Jumlah Anggaran Semasa with Jumlah Muktamad. Keep formal return/finalisation controls separate from comments and thread closure.
 

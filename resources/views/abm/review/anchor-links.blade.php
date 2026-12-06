@@ -7,5 +7,5 @@
 @if($preview)
     <a href="{{ request()->fullUrlWithQuery(['thread' => $preview, 'mesej' => null]) }}#thread-heading">{{ $openThreads }} Ulasan/ Kuiri terbuka</a>
 @elseif($canWriteThread)
-    <a href="{{ route('reviews.threads', $anchorParams) }}#thread-baharu">Mulakan Ulasan/ Kuiri</a>
+    <a href="{{ route('reviews.threads', $anchorParams + ['baharu' => 1]) }}#thread-baharu">Mulakan Ulasan/ Kuiri</a>
 @endif
