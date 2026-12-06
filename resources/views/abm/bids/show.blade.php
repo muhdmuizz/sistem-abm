@@ -10,11 +10,9 @@
             @php
                 $return = $reviewHistory->firstWhere('tindakan', 'pulang');
             @endphp
-            @if($return)
-                <div class="bid-return-reason">
-                    <h2>Alasan Dikembalikan</h2>
-                    <p>{{ $return->alasan }}</p>
-                </div>
+            @if(filled($return?->alasan))
+                <x-abm-authored-note label="Alasan Dikembalikan" :message="$return->alasan"
+                    :author="$return->pelaku" :timestamp="$return->berlaku_pada" />
             @endif
         @endif
         <a class="button" href="{{ route('reviews.threads', $bid->id) }}">Lihat Ulasan/ Kuiri</a>
