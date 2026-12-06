@@ -100,7 +100,8 @@ class HantarBidaan
             foreach ($estimate['butiran'] as &$source) {
                 unset($source['semakan']);
                 foreach ($source['hasil'] as &$result) {
-                    $result['amaun'] = (string) BigDecimal::of($result['amaun'])->stripTrailingZeros();
+                    $amount = (string) BigDecimal::of($result['amaun']);
+                    $result['amaun'] = str_contains($amount, '.') ? rtrim(rtrim($amount, '0'), '.') : $amount;
                     $result['data_output'] = self::orderedOutput($result['data_output']);
                 }
                 unset($result);
