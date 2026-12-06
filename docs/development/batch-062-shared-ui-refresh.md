@@ -4,7 +4,7 @@ Baseline `c971425ddc212525ca5bce5ba5c4f0a194cf16ec`. AD-010 implementation is pa
 
 The first pass covers navigation, page hierarchy, action styling, and the review queue on desktop and mobile. Broader rollout depends on reviewing this first pass. Batch 061 local visual acceptance remains pending.
 
-Verification: the first application revision passed CI; targeted keyboard/mobile checks and local acceptance are tracked below.
+Verification: PostgreSQL, build and desktop/mobile Chromium passed. Manual and local acceptance remain pending.
 
 ## JDS and JES review
 
@@ -30,3 +30,5 @@ Compared the populated review queue in Chromium at 1440 × 900 and 390 × 900 us
 - The desktop table uses the width previously occupied by the surrounding panel; the status and row-action columns remain visible. At 390 px, the controls wrap, the PTJ context wraps more naturally, and the wide table retains its own horizontal scroll area. Status and row-action columns still require scrolling on that fixture.
 - [Targeted browser run](https://github.com/muhdmuizz/sistem-abm/actions/runs/47621539996), head `42c0491cde18e9cf68d6986e44f23d7c1ed2c54b`, adds checks for the scroll region focus indicator, Tab navigation to the selection checkbox, accessible row-action context and mobile action height.
 - Manual zoom, assistive-technology checks and local Windows acceptance remain open. This comparison covers the populated queue fixture with no selection.
+
+The initial targeted browser check matched both the labelled section and its scroll region. After scoping the locator to the table, [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47622197393) passed at `28ddae6c453de52ce2bfaaf12bb250389f25b315`, including the targeted assertions at 1440 px and 390 px where applicable.
