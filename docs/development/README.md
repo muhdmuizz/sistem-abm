@@ -915,3 +915,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 070](batch-070-google-sign-in-guidance.md) adds the Google mark and first-time access guidance. Verification pending.
 
 [PR #191](https://github.com/muhdmuizz/sistem-abm/pull/191) merged into `dev` at `4d297fc04136e4358caa8b793301f978f9bc74c8`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47673339094) passed. Windows sync, visual acceptance and live Google verification pending. No migration.
+
+[Batch 071](batch-071-utama-workspace.md) redesigns Utama around scoped work, returned Bidaan and relevant module links. Verification pending.

@@ -1682,4 +1682,19 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  }
  await page.close();
 }
+{
+ const page = await browser.newPage();
+ for (const width of [1366, 390, 320]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/utama-returned.html');
+  await page.getByRole('article', {name:'Alasan Dikembalikan'}).waitFor();
+  await page.getByRole('link', {name:/^Buka Bidaan JPNT/}).waitFor();
+  await page.getByRole('link', {name:'Buka Bida Peruntukan', exact:true}).waitFor();
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+   throw Error('Utama returned records cause page overflow');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/utama-returned-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
 await browser.close();

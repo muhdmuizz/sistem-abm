@@ -20,7 +20,7 @@ class SemakanBidaanController extends Controller
     public function index(Request $request, RuangBidaPeruntukan $access)
     {
         $admin = $access->admin($request->user());
-        $activities = $admin ? [] : $this->activities($request->user());
+        $activities = $admin ? [] : app(AliranSemakanBidaan::class)->queueActivities($request->user());
         abort_if(! $admin && $activities === [], 403);
         $bids = Bidaan::query()->with(['ptj', 'aktivitiKewangan', 'kitaran'])
             ->when(! $admin, fn ($query) => $query->whereIn('aktiviti_kewangan_id', $activities))
@@ -60,7 +60,7 @@ class SemakanBidaanController extends Controller
     {
         $record = Bidaan::with(['ptj', 'aktivitiKewangan', 'kitaran'])->findOrFail($bid);
         abort_unless($access->admin($request->user())
-            || in_array($record->aktiviti_kewangan_id, $this->activities($request->user()), true), 403);
+            || in_array($record->aktiviti_kewangan_id, app(AliranSemakanBidaan::class)->queueActivities($request->user()), true), 403);
         abort_unless(in_array($record->status->value, $this->statuses(), true), 404);
         $workflow = app(AliranSemakanBidaan::class);
         $latest = $workflow->latest($bid);
@@ -223,17 +223,6 @@ class SemakanBidaanController extends Controller
             'count' => $count,
             'payroll' => $estimate['amaun_gaji'] !== null,
         ];
-    }
-
-    private function activities(User $user): array
-    {
-        $roles = [Peranan::PenyeliaBidaan->value];
-        if ($user->ptj?->kategori === 'JPNT') {
-            $roles[] = Peranan::KetuaBidaan->value;
-        }
-
-        return $user->penugasanPeranan()->whereIn('peranan', $roles)
-            ->whereNotNull('aktiviti_kewangan_id')->pluck('aktiviti_kewangan_id')->unique()->all();
     }
 
     private function statuses(): array

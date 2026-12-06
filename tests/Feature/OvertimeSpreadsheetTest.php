@@ -177,6 +177,7 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Kembalikan untuk Pembetulan')->assertDontSee('Muktamadkan Bidaan');
         $this->postJson($decision, $input + ['tindakan' => 'muktamad'])->assertForbidden();
         $this->postJson($decision, $input + ['tindakan' => 'pulang'])->assertUnprocessable();
+        $this->get(route('home'))->assertOk()->assertSee('1 Ulasan/ Kuiri terbuka')->assertSee('Buka Semakan Bidaan');
         $thread = DB::table('thread_semakan')->value('id');
         $threadAction = route('reviews.thread-write', [$bid->id, $thread]);
 
@@ -185,7 +186,9 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('hasil_pengiraan', 0);
         $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertConflict();
         $this->switchReviewRoles(Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran);
-        $this->get(route('home'))->assertOk()->assertSee('Betulkan amaun.');
+        $this->gridCapture('utama-returned', $this->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['Bidaan Dikembalikan', 'Buka Bidaan', 'Alasan Dikembalikan', 'Betulkan amaun.'])
+            ->assertDontSee('Buka Semakan Bidaan'));
         $bidPage = route('bids.show', $bid->id);
         $this->get($bidPage)->assertOk()
             ->assertSeeInOrder(['Alasan Dikembalikan', 'Betulkan amaun.', 'Lihat Ulasan/ Kuiri'])
