@@ -35,7 +35,7 @@
                         <td>
                             <div class="review-summary-actions">
                                 <a class="button" href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id'], 'versi' => $version]) }}#butiran-anggaran"
-                                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif>{{ ($detail['id'] ?? null) === $row['id'] ? 'Butiran Dibuka' : 'Lihat Butiran' }}</a>
+                                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif>Lihat Butiran</a>
                                 @include('abm.review.anchor-links', ['anchorEstimate' => $row['id'], 'anchorSource' => null])
                             </div>
                         </td>
