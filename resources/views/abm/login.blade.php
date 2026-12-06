@@ -25,11 +25,12 @@
             <p class="notice error" role="alert">{{ $errors->first() }}</p>
         @endif
         @if($configured)
-            <a class="button primary full" href="{{ route('google.redirect') }}">Log masuk dengan Google</a>
+            <a class="button full google-sign-in" href="{{ route('google.redirect') }}">Log masuk dengan Google</a>
         @else
             <p class="notice" id="google-unavailable">Log masuk Google belum disediakan. Sila hubungi pentadbir untuk mengaktifkan akses.</p>
-            <button class="button primary full" type="button" disabled aria-describedby="google-unavailable">Log masuk dengan Google</button>
+            <button class="button full google-sign-in" type="button" disabled aria-describedby="google-unavailable">Log masuk dengan Google</button>
         @endif
+        <p class="login-first-access"><strong>Kali pertama?</strong> Jika akaun MyGovUC anda belum didaftarkan, hubungi pentadbir Sistem ABM untuk mendapatkan akses.</p>
     </section>
 </main>
 </body>
