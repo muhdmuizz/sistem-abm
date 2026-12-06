@@ -29,6 +29,8 @@ Priorities reflect the 15 December 2026 shipping target, not a claim that the re
 
 Batch 072 governance maintenance was committed directly to `dev` at `418c49dbfd2b48e13d606d80091d2ab609f8bd9b`, pushed and confirmed at the remote head. The owner acknowledged and accepted it. See [Batch 072](batch-072-continuous-development-governance.md) for the scope and evidence limits.
 
+[Batch 073](batch-073-local-environments-and-regression.md) is in progress: a pinned separate UAT worktree is prepared, but its empty database and complete environment verification are pending. Existing development remains on port 8000. Unit and JavaScript checks passed; isolated PostgreSQL regression is in progress. Manual UAT and release acceptance remain pending.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
