@@ -881,3 +881,5 @@ Windows sync and compiled-view cache clearing for both fixes were owner-confirme
 The shared UI refresh starts with the application shell and Semakan Bidaan queue under AD-013. AD-010 work is paused. See [Batch 062](batch-062-shared-ui-refresh.md).
 
 [PR #173](https://github.com/muhdmuizz/sistem-abm/pull/173) merged into `dev` at `909bce28108504e107181f1aef3f3456fb150e92`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47622630784) passed at `390201070a5e7f4dccfe72aebc76b6ed935b4120`. Windows `dev` sync, local visual acceptance, manual zoom and assistive-technology checks remain pending. No migration.
+
+[Batch 063](batch-063-responsive-workspace.md) addresses the owner's request for a more substantial UI change with a redesigned shared shell and a complete mobile Semakan Bidaan record layout. CI and rendered review pending. AD-010 stays paused.
