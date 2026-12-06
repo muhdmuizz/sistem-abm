@@ -207,6 +207,15 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->postJson($decision, ['versi' => 1, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1', 'tindakan' => 'muktamad'])
             ->assertConflict();
         $selection = $bid->id.':2:'.$bid->fresh()->semakan;
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Tutup semua Ulasan/ Kuiri terbuka');
+        $this->postJson($decision, ['versi' => 2, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1', 'tindakan' => 'muktamad'])
+            ->assertUnprocessable();
+        $this->post(route('reviews.bulk'), ['pilihan' => [$selection]])->assertOk()
+            ->assertSee('0 layak')->assertSee('Tutup semua Ulasan/ Kuiri terbuka');
+        $this->post(route('reviews.bulk'), ['pilihan' => [$selection], 'sahkan' => '1'])->assertOk()
+            ->assertSee('0 dimuktamadkan')->assertSee('Tutup semua Ulasan/ Kuiri terbuka');
+        $this->assertSame(StatusBidaan::DalamSemakan, $bid->fresh()->status);
+        $this->post($threadAction, ['versi' => 2, 'tindakan' => 'tutup'])->assertRedirect();
         $items = [$selection, '999999:1:0'];
         $this->post(route('reviews.bulk'), ['pilihan' => $items])->assertOk()->assertSee('1 layak')->assertSee('1 tidak layak');
         $this->post(route('reviews.bulk'), ['pilihan' => $items, 'sahkan' => '1'])->assertOk()->assertSee('1 dimuktamadkan');
@@ -218,7 +227,7 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('penghantaran_bidaan', 2);
         $this->assertSame($original, DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->where('versi', 1)->value('snapshot'));
         $this->assertDatabaseCount('keputusan_bidaan', 3);
-        $this->assertDatabaseCount('catatan_semakan', 4);
+        $this->assertDatabaseCount('catatan_semakan', 5);
 
         $this->phase->forceFill(['dibuka' => true])->save();
         $this->switchReviewRoles(Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran);
