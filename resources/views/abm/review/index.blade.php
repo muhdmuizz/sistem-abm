@@ -36,7 +36,7 @@
                                         <input form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}"
                                             aria-label="Pilih {{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}">
                                     @endif
-                                    <span>{{ $bid->ptj->nama }}
+                                    <span id="review-bid-context-{{ $bid->id }}">{{ $bid->ptj->nama }}
                                         <small>{{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</small>
                                     </span>
                                 </div>
@@ -50,7 +50,7 @@
                                 @endif
                             </td>
                             <td><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></td>
-                            <td><a class="button" href="{{ route('reviews.show', $bid->id) }}">Buka Semakan</a></td>
+                            <td><a class="button" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}">Buka Semakan</a></td>
                         </tr>
                     @endforeach
                 </tbody>
