@@ -4,7 +4,10 @@
             <li>
                 <strong>{{ ['pulang' => 'Dikembalikan', 'muktamad' => 'Muktamad', 'buka' => 'Dibuka Semula'][$decision->tindakan] }} · Versi {{ $decision->versi }}</strong>
                 <span>{{ $decision->pelaku }} · {{ \Carbon\CarbonImmutable::parse($decision->berlaku_pada)->setTimezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }}</span>
-                @if($decision->alasan)<span>{{ $decision->alasan }}</span>@endif
+                @if(filled($decision->alasan))
+                    <x-abm-authored-note :label="$decision->tindakan === 'pulang' ? 'Alasan Dikembalikan' : 'Alasan Dibuka Semula'"
+                        :message="$decision->alasan" :author="$decision->pelaku" :timestamp="$decision->berlaku_pada" />
+                @endif
             </li>
         @endforeach
     </ul>
