@@ -186,6 +186,12 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->postJson($decision, $input + ['tindakan' => 'pulang', 'alasan' => 'Betulkan amaun.'])->assertConflict();
         $this->switchReviewRoles(Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran);
         $this->get(route('home'))->assertOk()->assertSee('Betulkan amaun.');
+        $bidPage = route('bids.show', $bid->id);
+        $this->get($bidPage)->assertOk()
+            ->assertSeeInOrder(['Alasan Dikembalikan', 'Betulkan amaun.', 'Lihat Ulasan/ Kuiri'])
+            ->assertSee($this->phase->tarikh_mula->format('d/m/Y'))
+            ->assertSee($this->phase->tarikh_tamat->format('d/m/Y'))
+            ->assertDontSee('Hantar Semula Bidaan');
         $this->get(route('reviews.threads', ['bid' => $bid->id, 'thread' => $thread]))->assertOk()->assertSee('Mohon semak amaun.');
         $this->postJson($threadAction, ['versi' => 1, 'tindakan' => 'tutup'])->assertForbidden();
         $this->post($threadAction, ['versi' => 1, 'tindakan' => 'balas', 'mesej' => 'Amaun akan dikemas kini.'])->assertRedirect();
@@ -193,6 +199,8 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
             $this->row($place, ['butiran_id' => $source->id, 'semakan_butiran' => $source->semakan, 'jam' => '4']),
         ]))->assertOk();
+        $this->get($bidPage)->assertOk()->assertSee('Hantar Semula Bidaan')
+            ->assertDontSee('Lihat OS lengkap')->assertDontSee('submission-justification');
         $this->assertSame(2, $service->hantar($bid->id, $bid->fresh()->semakan, 0));
 
         $this->phase->forceFill(['dibuka' => false])->save();
@@ -248,6 +256,10 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->switchReviewRoles(Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran);
         $submit = route('bids.submit', $bid->id);
         $revision = ['semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 0];
+        $this->gridCapture('bid-resubmission-unchanged', $this->get($bidPage)->assertOk()
+            ->assertSee('Justifikasi penghantaran tanpa perubahan (wajib)')
+            ->assertSee('rows="3" required', false));
+        $this->assertDatabaseCount('hasil_pengiraan', 0);
         $this->postJson($submit, $revision)->assertUnprocessable()->assertJsonValidationErrors('justifikasi');
         $this->postJson($submit, $revision + ['justifikasi' => 'Pindaan disemak dan amaun masih tepat.'])
             ->assertCreated()->assertJsonPath('versi', 3);
