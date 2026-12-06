@@ -310,6 +310,12 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error(name+' login horizontal overflow');
         if (width>=1280 && await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight)) throw Error(name+' login does not fit a standard laptop display');
         await page.getByRole('heading', {name:'Log masuk', exact:true}).waitFor();
+        await page.getByText('Kali pertama?', {exact:true}).waitFor();
+        const mark = await page.locator('.google-sign-in').evaluate(el => {
+            const style = getComputedStyle(el, '::before');
+            return [style.width, style.height, style.backgroundImage.startsWith('url("data:image/png;base64,')];
+        });
+        if (mark[0] !== '20px' || mark[1] !== '20px' || !mark[2]) throw Error('Google sign-in mark is missing');
         if (name === 'login-ready') {
             await page.getByRole('link', {name:'Log masuk dengan Google'}).waitFor();
         }
