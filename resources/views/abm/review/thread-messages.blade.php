@@ -1,4 +1,4 @@
-<h2 id="thread-heading">Ulasan/ Kuiri #{{ $selected->id }}</h2>
+<h2 id="thread-heading" tabindex="-1">Ulasan/ Kuiri #{{ $selected->id }}</h2>
 <p>{{ $selected->terbuka ? 'Terbuka' : 'Ditutup' }} · Versi {{ $selected->versi }}
     @if($selected->butiran_id) · Butiran #{{ $selected->butiran_id }} @endif
 </p>
@@ -12,11 +12,14 @@
     @endif
     <a href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
 @endif
-<ol class="bid-readiness-list review-discussion-list">
+<ol class="review-conversation" aria-label="Perbualan Ulasan dan Kuiri">
     @foreach($messages as $entry)
-        <li>
-            <strong>{{ $entry->nama_pelaku }} · {{ \App\Services\RuangAnggaran::ROLE_LABELS[$entry->peranan] }}</strong>
-            <span>{{ \Carbon\CarbonImmutable::parse($entry->berlaku_pada)->setTimezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }} · Versi {{ $entry->versi }}</span>
+        <li @class(['review-conversation-item', 'review-conversation-event' => ! $entry->mesej])>
+            <header class="review-conversation-meta">
+                <strong>{{ $entry->nama_pelaku }}</strong>
+                <span>{{ \App\Services\RuangAnggaran::ROLE_LABELS[$entry->peranan] }}</span>
+                <small>{{ \Carbon\CarbonImmutable::parse($entry->berlaku_pada)->setTimezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }} · Versi {{ $entry->versi }}</small>
+            </header>
             @if($entry->mesej)
                 <p class="review-message">{{ $entry->mesej }}</p>
             @else
