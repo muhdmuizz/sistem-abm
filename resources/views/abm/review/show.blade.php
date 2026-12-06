@@ -26,19 +26,35 @@
 </nav>
 @include('abm.review.anchor-links', ['anchorEstimate' => null, 'anchorSource' => null])
 <section class="bid-readiness" aria-labelledby="review-amounts">
-    <h2 id="review-amounts">Anggaran &amp; Butiran</h2>
-    <ul class="bid-readiness-list">
-        @foreach($rows as $row)
-            <li>
-                <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id'], 'versi' => $version]) }}#butiran-anggaran"
-                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif>
-                    <strong>OS{{ $row['code'] }} — {{ $row['title'] }}</strong>
-                </a>
-                <x-abm-money :amount="$row['amount']" />
-                @include('abm.review.anchor-links', ['anchorEstimate' => $row['id'], 'anchorSource' => null])
-            </li>
-        @endforeach
-    </ul>
+    <h2 id="review-amounts">Butiran Anggaran</h2>
+    <div class="review-summary-table" tabindex="0" role="region" aria-labelledby="review-amounts">
+        <table>
+            <thead><tr>
+                <th scope="col">#</th>
+                <th scope="col">OS</th>
+                <th scope="col" class="numeric">Bidaan (RM)</th>
+                <th scope="col">Tindakan</th>
+            </tr></thead>
+            <tbody>
+                @forelse($rows as $row)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <th scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}</th>
+                        <td class="numeric"><x-abm-money :amount="$row['amount']" /></td>
+                        <td>
+                            <div class="review-summary-actions">
+                                <a class="button" href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id'], 'versi' => $version]) }}#butiran-anggaran"
+                                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif>Lihat Butiran</a>
+                                @include('abm.review.anchor-links', ['anchorEstimate' => $row['id'], 'anchorSource' => null])
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4">Tiada Anggaran dalam versi penghantaran ini.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </section>
 @if($detail)
     @include('abm.review.financial-detail')
