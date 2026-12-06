@@ -26,4 +26,4 @@ The close/reopen form now supplies its action independently of the disabled subm
 
 [PR #161](https://github.com/muhdmuizz/sistem-abm/pull/161) merged the Ulasan/ Kuiri status action repair into `dev` at `8bbe2ac992afb8cc476fe62232666cc9826207e1`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47596012912) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and compiled-view cache clearing for the status action repair were owner-confirmed at `73869ce`. No migration.
 
-Finalisation now requires all Ulasan/ Kuiri for the Bidaan to be closed, including discussions from earlier submissions. The check applies to individual decisions, bulk preview, and bulk confirmation. CI and Windows sync are pending for this change.
+Finalisation now requires all Ulasan/ Kuiri for the Bidaan to be closed, including discussions from earlier submissions. The check applies to individual decisions, bulk preview, and bulk confirmation. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47597177593) passed PostgreSQL, build and Chromium at `4f65fd7b5fb3c5bce27d438f1380fcefbb6350bb`. Windows sync is pending. No migration.
