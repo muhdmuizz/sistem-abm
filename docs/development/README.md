@@ -903,3 +903,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [PR #183](https://github.com/muhdmuizz/sistem-abm/pull/183) merged into `dev` at `4c40d62d73efdbc9fe58938f59c23cfbfaa6bc18`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47667697129) passed. Windows sync and visual acceptance pending. No migration.
 
 [Batch 068](batch-068-bulk-finalisation-confirmation.md) identifies bulk finalisation selections by PTJ and explains blockers. Verification pending.
+
+[PR #185](https://github.com/muhdmuizz/sistem-abm/pull/185) merged into `dev` at `2a69f55b7b9a8eccf1ca1e42b7cca7e9c4bea3be`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47669312104) passed. Windows sync and visual acceptance pending. No migration.
