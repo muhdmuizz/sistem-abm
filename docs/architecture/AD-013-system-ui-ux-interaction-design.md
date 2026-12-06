@@ -294,6 +294,8 @@ Use **two tabs** within the single unified review workspace:
 
 **Semakan** is the approved tab label; do not use **Perbincangan** as its name. Do not duplicate thread data or introduce a separate workflow for each tab. When a user opens a review indicator beside a financial record, display the associated thread in a **contextual side panel on desktop** or **full-screen panel on mobile**, without forcing unnecessary tab switching. Preserve the selected record and return context.
 
+In **Anggaran & Butiran**, present the OS summary in a **Butiran Anggaran** card with columns **#**, **OS**, **Bidaan (RM)** and **Tindakan**. The row actions open its submitted details and relevant Ulasan/ Kuiri.
+
 The review page may display the existing Bidaan summary and count of open threads, without combining Jumlah Anggaran Semasa with Jumlah Muktamad. Keep formal return/finalisation controls separate from comments and thread closure.
 
 ### 10.4 Formal Review Actions (Approved)
