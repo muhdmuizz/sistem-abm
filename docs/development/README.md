@@ -887,3 +887,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [PR #175](https://github.com/muhdmuizz/sistem-abm/pull/175) merged into `dev` at `1b8ee2121208f32b81aade62a8ea5cb7078fdc18`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47628063920) passed on the tested application head. Windows sync and manual acceptance remain pending. No migration.
 
 [Batch 064](batch-064-review-spacing-and-version.md) addresses the reported role-card and conversation spacing, and shows the selected submission date. Verification pending.
+
+[PR #177](https://github.com/muhdmuizz/sistem-abm/pull/177) merged into `dev` at `156743331f2127a32e461c0b6da7c1b122928317`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47629901968) passed PostgreSQL, production build and desktop/mobile Chromium. Windows sync and visual acceptance pending. No migration.
