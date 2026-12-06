@@ -309,6 +309,15 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         await page.goto('http://127.0.0.1:4173/'+name+'.html');
         if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error(name+' login horizontal overflow');
         if (width>=1280 && await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight)) throw Error(name+' login does not fit a standard laptop display');
+        await page.getByRole('heading', {name:'Log masuk', exact:true}).waitFor();
+        if (name === 'login-ready') {
+            await page.getByRole('link', {name:'Log masuk dengan Google'}).waitFor();
+        }
+        if (name === 'login' && !await page.getByRole('button', {name:'Log masuk dengan Google'}).isDisabled()) {
+            throw Error('Unavailable Google sign-in must be disabled');
+        }
+        if (name === 'login-error') await page.getByRole('alert').waitFor();
+        if (name === 'login-status') await page.getByRole('status').waitFor();
         const panel=page.locator('.login-panel');
         if (await panel.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft))<24) throw Error('Login insets crowded');
         await page.screenshot({path:'storage/app/ui-qa/refined-'+name+'-'+width+'.png',fullPage:true});
@@ -1648,6 +1657,22 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Resubmission justification lacks the shared authored note treatment');
   }
   await page.screenshot({path:'storage/app/ui-qa/review-resubmission-note-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
+{
+ const page = await browser.newPage();
+ for (const width of [1366, 320]) {
+  await page.setViewportSize({width, height:768});
+  await page.goto('http://127.0.0.1:4173/ptj.html');
+  const warning = page.getByRole('dialog', {name:'Sesi Hampir Tamat'});
+  await page.locator('#session-warning').evaluate(el => el.showModal());
+  await warning.getByRole('button', {name:'Teruskan Sesi'}).waitFor();
+  if (!await warning.getByRole('button').evaluate(el => el === document.activeElement)
+      || await warning.evaluate(el => el.scrollWidth > el.clientWidth)) {
+   throw Error('Session expiry dialog focus or responsive size is incorrect');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/session-warning-'+width+'.png'});
  }
  await page.close();
 }
