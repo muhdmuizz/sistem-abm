@@ -4,4 +4,4 @@ Baseline `faaa005aa71adf11c601231f4ffecc85ab5ef2bb`. The owner requested documen
 
 The queue preserves the owner-directed pause on AD-010 implementation and identifies unresolved business, financial, security, architectural and operational decisions for escalation. Unrelated pending local acceptance does not block independent approved work. Acceptance and release gates remain open until supported by evidence.
 
-Verification: documentation scope and diff reviewed; `git diff --check` passed. Direct `dev` commit and remote confirmation pending. This documentation-only batch does not claim application CI, local acceptance or release acceptance.
+Verification: documentation scope and diff reviewed; `git diff --check` passed. Direct `dev` commit `418c49dbfd2b48e13d606d80091d2ab609f8bd9b` was pushed and independently confirmed as the remote `dev` head. The owner acknowledged and accepted Batch 072. This documentation-only batch does not claim application CI, manual UAT or release acceptance.
