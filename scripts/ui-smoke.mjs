@@ -1498,4 +1498,24 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  }
  await page.close();
 }
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/review-bid-list.html');
+  const action = page.getByRole('button', {name:'Semak pilihan untuk dimuktamadkan'});
+  const row = page.getByRole('checkbox', {name:/Pilih JPNT/});
+  if (!await action.isDisabled()) throw Error('Bulk action enabled with no selection');
+  await row.check();
+  if (!await action.isEnabled()) throw Error('Bulk action did not enable after selection');
+  await page.getByText('1 dipilih', {exact:true}).waitFor();
+  await row.uncheck();
+  if (!await action.isDisabled()) throw Error('Bulk action did not disable after deselection');
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+   throw Error('Senarai Bidaan document overflow');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/review-bid-list-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
 await browser.close();

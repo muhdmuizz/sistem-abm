@@ -1,28 +1,64 @@
 @extends('abm.layout')
 @section('title', 'Semakan Bidaan')
+@section('cycle-context', 'Semua Kitaran')
 @section('content')
 <div class="page-heading"><h1>Semakan Bidaan</h1></div>
-@if($canBulk)
-<form id="review-bulk" method="post" action="{{ route('reviews.bulk') }}">@csrf</form>
-@endif
-@forelse($bids as $bid)
-    <article class="bid-card">
-        <div class="bid-card-heading">
-            <div><h2>{{ $bid->aktivitiKewangan->nama }}</h2><p class="small">{{ $bid->ptj->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p></div>
-            <span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span>
+
+<section class="bid-readiness" aria-labelledby="review-list-heading">
+    <h2 id="review-list-heading">Senarai Bidaan</h2>
+    @if($reviewable !== [])
+        <form id="review-bulk" class="review-bulk-bar" method="post" action="{{ route('reviews.bulk') }}">
+            @csrf
+            <span role="status" data-review-selection-count>0 dipilih</span>
+            <button class="button primary" type="submit" disabled>Semak pilihan untuk dimuktamadkan</button>
+        </form>
+    @endif
+    @if($bids->isNotEmpty())
+        <div class="review-summary-table" role="region" aria-labelledby="review-list-heading" tabindex="0">
+            <table>
+                <thead><tr>
+                    <th scope="col">PTJ</th>
+                    <th scope="col" class="numeric">Jumlah Bidaan (RM)</th>
+                    <th scope="col">Status Ulasan/ Kuiri</th>
+                    <th scope="col">Status Bidaan</th>
+                    <th scope="col">Tindakan</th>
+                </tr></thead>
+                <tbody>
+                    @foreach($bids as $bid)
+                        @php
+                            $discussion = $counts->get($bid->id);
+                            $openCount = (int) ($discussion->terbuka ?? 0);
+                        @endphp
+                        <tr>
+                            <th scope="row">
+                                <div class="review-list-ptj">
+                                    @if(in_array($bid->id, $reviewable, true))
+                                        <input form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}"
+                                            aria-label="Pilih {{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}">
+                                    @endif
+                                    <span>{{ $bid->ptj->nama }}
+                                        <small>{{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</small>
+                                    </span>
+                                </div>
+                            </th>
+                            <td class="numeric"><x-abm-money :amount="$amounts->get($bid->id)" /></td>
+                            <td>
+                                @if($discussion)
+                                    <a href="{{ route('reviews.threads', $bid->id) }}">{{ $openCount ? $openCount.' terbuka' : 'Semua ditutup' }}</a>
+                                @else
+                                    Tiada
+                                @endif
+                            </td>
+                            <td><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></td>
+                            <td><a class="button" href="{{ route('reviews.show', $bid->id) }}">Buka Semakan</a></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-        @if($canBulk && in_array($bid->id, $reviewable, true))
-            <label><input form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}">
-                Pilih {{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }}</label>
-        @endif
-        <a href="{{ route('reviews.threads', $bid->id) }}">{{ $counts[$bid->id] ?? 0 }} Ulasan/ Kuiri terbuka</a>
-        <a class="button" href="{{ route('reviews.show', $bid->id) }}">Buka Semakan</a>
-    </article>
-@empty
-    <p class="notice">Tiada Bidaan dihantar dalam skop semakan anda.</p>
-@endforelse
-@if($canBulk && $reviewable !== [])
-    <button form="review-bulk" class="button primary" type="submit">Semak pilihan untuk dimuktamadkan</button>
-@endif
-{{ $bids->links() }}
+        {{ $bids->links() }}
+    @else
+        <p class="notice">Tiada Bidaan dihantar dalam skop semakan anda.</p>
+    @endif
+</section>
 @endsection

@@ -151,6 +151,21 @@
         select.addEventListener('change', () => { input.value = selectedLabel(); input.setCustomValidity(''); });
     });
 
+    const reviewBulk = document.getElementById('review-bulk');
+    if (reviewBulk) {
+        const selections = Array.from(reviewBulk.elements).filter(field => field.name === 'pilihan[]');
+        const button = reviewBulk.querySelector('button[type=submit]');
+        const status = reviewBulk.querySelector('[data-review-selection-count]');
+        const syncSelection = () => {
+            const count = selections.filter(field => field.checked).length;
+            status.textContent = count + ' dipilih';
+            button.disabled = count === 0;
+        };
+        selections.forEach(field => field.addEventListener('change', syncSelection));
+        window.addEventListener('pageshow', syncSelection);
+        syncSelection();
+    }
+
     const deadline = Number(document.body.dataset.deadline) * 1000;
     if (deadline > 0) {
         const warning = document.getElementById('session-warning');

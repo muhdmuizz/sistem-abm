@@ -217,6 +217,13 @@ class OvertimeSpreadsheetTest extends TestCase
             ->assertSee('0 dimuktamadkan')->assertSee('Tutup semua Ulasan/ Kuiri terbuka');
         $this->assertSame(StatusBidaan::DalamSemakan, $bid->fresh()->status);
         $this->post($threadAction, ['versi' => 2, 'tindakan' => 'tutup'])->assertRedirect();
+        $index = $this->get(route('reviews.index'))->assertOk()
+            ->assertSeeInOrder(['PTJ', 'Jumlah Bidaan (RM)', 'Status Ulasan/ Kuiri', 'Status Bidaan', 'Tindakan'])
+            ->assertSee('Semua ditutup')->assertSee('0 dipilih');
+        $expectedAmount = $estimate->butiran()->sole()->hasilPengiraan()->sole()->amaun;
+        $index->assertViewHas('amounts', fn ($amounts) =>
+            \Brick\Math\BigDecimal::of($amounts->get($bid->id))->isEqualTo($expectedAmount));
+        $this->gridCapture('review-bid-list', $index);
         $items = [$selection, '999999:1:0'];
         $this->post(route('reviews.bulk'), ['pilihan' => $items])->assertOk()->assertSee('1 layak')->assertSee('1 tidak layak');
         $this->post(route('reviews.bulk'), ['pilihan' => $items, 'sahkan' => '1'])->assertOk()->assertSee('1 dimuktamadkan');
