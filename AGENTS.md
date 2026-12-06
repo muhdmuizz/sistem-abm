@@ -17,8 +17,14 @@ The architecture README is the single master AD tracker. The development README 
 - After merging, record the verified merge checkpoint and PR link. Use a documentation-only follow-up when final metadata was not available before merge; do not invent a self-referential commit SHA.
 - After local confirmation, record exactly what the user confirmed, without claiming direct access to Windows or independent database inspection. A brief “Clean” or “Completed without errors” confirms the supplied synchronisation commands; it does not certify unexecuted UI, security or financial behaviour.
 - Reconcile stale status-only statements in relevant reference/index documents without silently changing approved requirements. Mark historical counts as historical when later corrections change the inventory.
-- Do not move to another implementation batch with the previous batch's known checkpoint/test/local status missing from Markdown. Do not call a batch fully closed while required verification or local synchronisation is pending.
-- Keep pending work and uncertainties explicit. A proposed next interface or batch is not approved merely because it was suggested in conversation.
+- Record the previous batch's known checkpoint, test and local status before starting dependent work. Pending local acceptance does not block independent approved work; retain the acceptance item and do not represent it as passed. A dependency, failed verification or unresolved decision still blocks the affected work.
+- Keep pending work and uncertainties explicit. Existing approved requirements authorise bounded implementation batches without separate approval for each batch. A proposal or an unresolved requirement is not itself approval.
+
+## Continuous development and escalation
+
+Use the dependency-aware queue in the development register to select the next ready slice of already approved work. Define its scope and evidence in the existing batch record, preserve prior decisions, and proceed through implementation and proportionate verification without asking for batch-by-batch approval. Update the queue and status as evidence changes. The queue sequences the existing plan; it does not approve new requirements or change AD status.
+
+Escalate unresolved or conflicting business decisions, financial rules, reference assignments, security policy, architectural changes and production operations or deployment decisions. Do not invent missing rates, formulas, mappings or release approval. Continue independent authorised work while awaiting a decision. Record implementation completion, technical verification, local acceptance and release acceptance separately; none implies another. Apply pinned JDS 1.2.0, JES 1.2.0 and AD-013 for applicable work.
 
 ## Execution and scope safeguards
 
