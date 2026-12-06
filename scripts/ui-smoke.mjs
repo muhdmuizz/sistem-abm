@@ -1576,12 +1576,38 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await second.locator('.review-message-author strong').waitFor();
   await second.locator('time[datetime]').waitFor();
   await event.getByText('Ulasan/ Kuiri ditutup', {exact:true}).waitFor();
+  for (const selector of ['.review-message-author', '.review-message-date']) {
+   if (await second.locator(selector).evaluate(el => getComputedStyle(el).columnGap) !== '8px') {
+    throw Error('Conversation metadata spacing token is missing');
+   }
+  }
+  if (await event.evaluate(el => getComputedStyle(el).columnGap) !== '12px'
+      || await page.locator('.review-thread-actions').evaluate(el => getComputedStyle(el).columnGap) !== '12px') {
+   throw Error('Review log or contextual actions lack the required spacing');
+  }
+  const version = page.locator('.review-workspace-facts').getByText(/^Versi \d+ - Tarikh Hantar \d{2}\/\d{2}\/\d{4}$/);
+  await version.waitFor();
   const rail = await second.evaluate(el => getComputedStyle(el, '::before').borderInlineStartWidth);
   const eventRail = await event.evaluate(el => getComputedStyle(el, '::before').borderInlineStartWidth);
   if (rail !== '2px' || eventRail !== '0px' || await event.locator('.review-conversation-meta').count()) {
    throw Error('The message connector and status event must be visually distinct');
   }
   await page.screenshot({path:'storage/app/ui-qa/review-discussion-closed-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/role-test-profiles.html');
+  const [setup, cards] = await Promise.all([
+   page.locator('.role-test-setup').boundingBox(), page.locator('.role-test-grid').boundingBox(),
+  ]);
+  if (!setup || !cards || cards.y - (setup.y + setup.height) < 24) {
+   throw Error('Role cards sit too close to the activity setup');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/role-test-profiles-'+width+'.png',fullPage:true});
  }
  await page.close();
 }
