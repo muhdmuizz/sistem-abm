@@ -6,12 +6,14 @@
     @php
         $anchor = array_filter(['bid' => $bid->id, 'versi' => $selected->versi, 'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id]);
     @endphp
-    @if($canWrite)
-        <a href="{{ route('reviews.threads', array_filter(['bid' => $bid->id,
-            'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id, 'baharu' => 1,
-            'kembali_os' => request()->query('kembali_os'), 'kembali_versi' => request()->query('kembali_versi')])) }}#thread-baharu">Mulakan Ulasan/ Kuiri lain</a>
-    @endif
-    <a href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
+    <div class="review-thread-actions">
+        @if($canWrite)
+            <a class="button" href="{{ route('reviews.threads', array_filter(['bid' => $bid->id,
+                'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id, 'baharu' => 1,
+                'kembali_os' => request()->query('kembali_os'), 'kembali_versi' => request()->query('kembali_versi')])) }}#thread-baharu">Mulakan Ulasan/ Kuiri lain</a>
+        @endif
+        <a class="button" href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
+    </div>
 @endif
 <ol class="review-conversation" aria-label="Perbualan Ulasan dan Kuiri">
     @foreach($messages as $entry)
