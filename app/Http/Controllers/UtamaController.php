@@ -20,6 +20,7 @@ class UtamaController extends Controller
                 ->join('penghantaran_bidaan as submission', 'submission.bidaan_id', '=', 'bid.id')
                 ->join('keputusan_bidaan as decision', 'decision.penghantaran_id', '=', 'submission.id')
                 ->join('aktiviti_kewangans as activity', 'activity.id', '=', 'bid.aktiviti_kewangan_id')
+                ->join('users as actor', 'actor.id', '=', 'decision.pelaku_id')
                 ->join('ptjs as ptj', 'ptj.id', '=', 'bid.ptj_id')
                 ->where('bid.status', StatusBidaan::Dikembalikan->value)
                 ->where('decision.tindakan', 'pulang')
@@ -32,7 +33,8 @@ class UtamaController extends Controller
                     }
                 })
                 ->orderByDesc('decision.berlaku_pada')
-                ->get(['bid.id', 'bid.ptj_id', 'bid.aktiviti_kewangan_id', 'ptj.nama as ptj', 'activity.nama as activity', 'decision.alasan'])
+                ->get(['bid.id', 'bid.ptj_id', 'bid.aktiviti_kewangan_id', 'ptj.nama as ptj', 'activity.nama as activity',
+                    'decision.alasan', 'decision.berlaku_pada', 'actor.name as pelaku'])
                 ->filter(fn ($row) => $access->bolehAksesAktiviti($row->ptj_id, $row->aktiviti_kewangan_id));
         }
 
