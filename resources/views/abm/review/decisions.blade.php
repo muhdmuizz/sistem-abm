@@ -7,7 +7,13 @@
         @elseif($reviewer && $bid->status->value === 'dalam_semakan')
             @include('abm.review.decision-form', ['action' => 'pulang', 'label' => 'Kembalikan untuk Pembetulan'])
             @if($reviewer === \App\Enums\Peranan::KetuaBidaan)
-                @include('abm.review.decision-form', ['action' => 'muktamad', 'label' => 'Muktamadkan Bidaan'])
+                @if($threadCounts->sum('jumlah') > 0)
+                    <p class="notice">Tutup semua Ulasan/ Kuiri terbuka sebelum memuktamadkan Bidaan.
+                        <a href="{{ route('reviews.threads', $bid->id) }}">Lihat Ulasan/ Kuiri</a>
+                    </p>
+                @else
+                    @include('abm.review.decision-form', ['action' => 'muktamad', 'label' => 'Muktamadkan Bidaan'])
+                @endif
             @endif
         @elseif($canReopen && $bid->status->value === 'muktamad')
             @include('abm.review.decision-form', ['action' => 'buka', 'label' => 'Buka Semula'])

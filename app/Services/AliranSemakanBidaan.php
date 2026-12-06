@@ -123,6 +123,11 @@ class AliranSemakanBidaan
             && $bid->semakan === $snapshot['bidaan']['semakan'] + 1, 422, 'Anggaran aktif tidak sepadan dengan penghantaran yang sah.');
         abort_if(DB::table('keputusan_bidaan')->where('penghantaran_id', $submission->id)
             ->where('tindakan', 'pulang')->exists(), 409, 'Bidaan ini telah dikembalikan.');
+        $hasOpenDiscussion = DB::table('thread_semakan as thread')
+            ->join('penghantaran_bidaan as submission', 'submission.id', '=', 'thread.penghantaran_id')
+            ->where('submission.bidaan_id', $bid->id)->where('thread.terbuka', true)->exists();
+        abort_if($hasOpenDiscussion, 422, 'Tutup semua Ulasan/ Kuiri terbuka sebelum memuktamadkan Bidaan.');
+
         foreach ($snapshot['anggaran'] as $estimate) {
             abort_unless($estimate['amaun_gaji'] !== null || ($estimate['butiran'] !== []
                 && collect($estimate['butiran'])->every(fn ($source) => $source['hasil'] !== [])),
