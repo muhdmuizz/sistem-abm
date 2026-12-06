@@ -117,6 +117,8 @@ class TindakanSemakanController extends Controller
         ]);
         $context = $request->validate([
             'konteks' => 'nullable|in:anggaran',
+            'kembali_os' => 'nullable|integer|min:1',
+            'kembali_versi' => 'nullable|integer|min:1',
             'konteks_os' => 'nullable|integer|min:1',
             'konteks_butiran' => 'nullable|integer|min:1',
             'konteks_versi' => 'nullable|integer|min:1',
@@ -134,6 +136,9 @@ class TindakanSemakanController extends Controller
             ])).'#thread-heading');
         }
 
-        return redirect()->route('reviews.threads', ['bid' => $bid, 'thread' => $id]);
+        return redirect()->route('reviews.threads', array_filter([
+            'bid' => $bid, 'thread' => $id,
+            'kembali_os' => $context['kembali_os'] ?? null, 'kembali_versi' => $context['kembali_versi'] ?? null,
+        ]));
     }
 }
