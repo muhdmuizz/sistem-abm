@@ -196,6 +196,10 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->postJson($threadAction, ['versi' => 1, 'tindakan' => 'tutup'])->assertForbidden();
         $this->post($threadAction, ['versi' => 1, 'tindakan' => 'balas', 'mesej' => 'Amaun akan dikemas kini.'])->assertRedirect();
         $this->phase->forceFill(['dibuka' => true])->save();
+        $this->gridCapture('bid-returned-handoff', $this->get($bidPage)->assertOk()
+            ->assertSee('Hantar Semula Bidaan')
+            ->assertSee('Justifikasi penghantaran tanpa perubahan (wajib)'));
+        $this->assertDatabaseCount('hasil_pengiraan', 0);
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
             $this->row($place, ['butiran_id' => $source->id, 'semakan_butiran' => $source->semakan, 'jam' => '4']),
         ]))->assertOk();
