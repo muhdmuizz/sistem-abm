@@ -70,6 +70,8 @@ class TindakanSemakanController extends Controller
             'thread' => 'sometimes|required|integer|min:1',
             'anggaran' => 'sometimes|required|integer|min:1',
             'butiran' => 'sometimes|required|integer|min:1',
+            'kembali_os' => 'sometimes|required|integer|min:1',
+            'kembali_versi' => 'sometimes|required|integer|min:1',
         ]);
         $query = $threads->visible($request->user(), $record);
         $selected = $request->filled('thread') ? (clone $query)->where('thread.id', $request->integer('thread'))->first() : null;
@@ -84,10 +86,19 @@ class TindakanSemakanController extends Controller
             $listing->where('thread.butiran_id', $filters['butiran']);
         }
 
+        $submission = $workflow->latest($bid);
+        $canReopen = $request->user()->penugasanPeranan->contains('peranan', Peranan::Superadmin);
+        $list = $listing->orderByDesc('thread.terbuka')->orderByDesc('thread.id')->paginate(20)->withQueryString();
+        $selected ??= $list->first();
+
         return response()->view('abm.review.thread-page', [
-            'bid' => $record, 'submission' => $workflow->latest($bid), 'filters' => $filters,
+            'bid' => $record, 'submission' => $submission, 'filters' => $filters,
+            'version' => $submission->versi, 'latestVersion' => $submission->versi,
+            'total' => $reviewer || $canReopen ? $workflow->submittedTotal($workflow->snapshot($submission)) : null,
+            'canReopen' => $canReopen, 'reviewOpen' => $workflow->reviewOpen($record),
+            'openDiscussionCount' => (clone $query)->where('thread.terbuka', true)->count(),
             'history' => $workflow->history($bid),
-            'threads' => $listing->orderByDesc('thread.terbuka')->orderByDesc('thread.id')->paginate(20)->withQueryString(),
+            'threads' => $list,
             'selected' => $selected, 'messages' => $selected ? $threads->messages($selected->id) : null,
             'reviewer' => $reviewer,
             'canWrite' => in_array($record->status, [StatusBidaan::DalamSemakan, StatusBidaan::Dikembalikan], true)
