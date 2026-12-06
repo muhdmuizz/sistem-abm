@@ -351,7 +351,11 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     overflow-wrap: anywhere;
 }
 .app-body.sidebar-collapsed { --sidebar-width: 80px; }
-.sidebar-collapsed .sidebar-brand { justify-content: center; }
+.app-body.sidebar-collapsed .sidebar-brand {
+    justify-content: center;
+    padding-inline: var(--space-2);
+}
+.app-body.sidebar-collapsed .sidebar > nav { padding-inline: var(--space-2); }
 @media (max-width: 767px) {
     .app-body {
         --sidebar-width: 0px;
@@ -384,8 +388,10 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 .review-queue .review-summary-table th,
 .review-queue .review-summary-table td { padding: var(--space-3) var(--space-4); }
-.review-queue .review-summary-table th:first-child { min-width: 13rem; }
-.review-queue .review-summary-table th:last-child { width: 1%; }
+@media (min-width: 768px) {
+    .review-queue .review-summary-table th:first-child { min-width: 13rem; }
+    .review-queue .review-summary-table th:last-child { width: 1%; }
+}
 .review-queue-action .button {
     min-height: var(--control-height);
     white-space: nowrap;
