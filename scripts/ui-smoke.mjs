@@ -1484,6 +1484,17 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Review thread panel width does not match the workspace layout');
   }
   await page.screenshot({path:'storage/app/ui-qa/review-thread-panel-'+width+'.png',fullPage:true});
+  const closeAction = panel.getByRole('button', {name:'Tutup Ulasan/ Kuiri', exact:true});
+  const actionUrl = await closeAction.evaluate(button => button.form.action);
+  await page.route(actionUrl, route => route.fulfill({status:204}));
+  const [submitted] = await Promise.all([
+   page.waitForRequest(request => request.url() === actionUrl && request.method() === 'POST'),
+   closeAction.click(),
+  ]);
+  if (new URLSearchParams(submitted.postData()).get('tindakan') !== 'tutup') {
+   throw Error('Closing Ulasan/ Kuiri omitted the tindakan form value');
+  }
+  await page.unroute(actionUrl);
  }
  await page.close();
 }
