@@ -9,7 +9,8 @@
     <ul class="bid-readiness-list">
         @foreach($returns as $item)
             <li><a href="{{ route('bids.show', $item->id) }}">{{ $item->ptj }} · {{ $item->activity }}</a>
-                <span>{{ $item->alasan }}</span></li>
+                <x-abm-authored-note label="Alasan Dikembalikan" :message="$item->alasan"
+                    :author="$item->pelaku" :timestamp="$item->berlaku_pada" /></li>
         @endforeach
     </ul>
 </section>
