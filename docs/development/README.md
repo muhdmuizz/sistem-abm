@@ -891,3 +891,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [PR #177](https://github.com/muhdmuizz/sistem-abm/pull/177) merged into `dev` at `156743331f2127a32e461c0b6da7c1b122928317`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47629901968) passed PostgreSQL, production build and desktop/mobile Chromium. Windows sync and visual acceptance pending. No migration.
 
 [Batch 065](batch-065-returned-bid-handoff.md) clarifies Fasa, the returned Bidaan reason, scoped discussion access, incomplete OS and resubmission. Verification pending.
+
+[PR #179](https://github.com/muhdmuizz/sistem-abm/pull/179) merged into `dev` at `e986a07db75f0eab7d3cd78007c15d92c43adf13`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47633348093) passed. Windows sync and acceptance pending. No migration.
