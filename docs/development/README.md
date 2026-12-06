@@ -873,3 +873,5 @@ Windows sync and compiled-view cache clearing for both fixes were owner-confirme
 [PR #165](https://github.com/muhdmuizz/sistem-abm/pull/165) merged the Butiran Anggaran summary and Ulasan/ Kuiri timeline at `abac9b2caef39d8e089dec55bc39ea2e0f51b582`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47598399034) passed PostgreSQL, build and Chromium. Windows sync and local visual acceptance are pending. No migration.
 
 [PR #167](https://github.com/muhdmuizz/sistem-abm/pull/167) merged the approved Senarai Bidaan layout at `cedb816708a33af9f1b145574f79775390c71b3f`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47606860200) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and local visual acceptance are pending. No migration.
+
+[PR #169](https://github.com/muhdmuizz/sistem-abm/pull/169) merged the approved Semakan Bidaan workspace at `c25fe234b8289b33f631d364fa1d6e727dd57321`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47609108667) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and local visual acceptance are pending. No migration.
