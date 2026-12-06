@@ -877,3 +877,5 @@ Windows sync and compiled-view cache clearing for both fixes were owner-confirme
 [PR #169](https://github.com/muhdmuizz/sistem-abm/pull/169) merged the approved Semakan Bidaan workspace at `c25fe234b8289b33f631d364fa1d6e727dd57321`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47609108667) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and local visual acceptance are pending. No migration.
 
 [PR #171](https://github.com/muhdmuizz/sistem-abm/pull/171) merged the Ulasan/ Kuiri conversation connector and message header refinement at `021e75c4fa6f8918a66a50f8592ebeab67ca3feb`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47610404852) passed PostgreSQL, build, and desktop/mobile Chromium. Windows sync and local visual acceptance are pending. No migration.
+
+The shared UI refresh starts with the application shell and Semakan Bidaan queue under AD-013. AD-010 work is paused. See [Batch 062](batch-062-shared-ui-refresh.md).
