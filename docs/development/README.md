@@ -909,3 +909,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to-end Bidaan workflow on Windows through Muktamad. This records owner-reported workflow acceptance. The exact Windows commit, mixed eligibility and blocked PTJ confirmation, and notification delivery were not separately reported.
 
 [Batch 069](batch-069-identity-access-ui.md) begins the modular UI rollout with the public sign-in and session-expiry experience. Verification pending.
+
+[PR #189](https://github.com/muhdmuizz/sistem-abm/pull/189) merged into `dev` at `d4888430aaf5bb4680ee3cc1e4f7495abbd789eb`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47672140310) passed. Google live sign-in and Windows acceptance pending. No migration.
