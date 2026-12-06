@@ -42,4 +42,4 @@ The approved review workspace preview is implemented with a shared Bidaan header
 
 [PR #169](https://github.com/muhdmuizz/sistem-abm/pull/169) merged the approved Semakan Bidaan workspace at `c25fe234b8289b33f631d364fa1d6e727dd57321`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47609108667) passed PostgreSQL, build and desktop/mobile Chromium. Windows sync and local visual acceptance are pending. No migration.
 
-Ulasan/ Kuiri connects consecutive messages, displays close/reopen events off the connector, and separates author and role from timestamp and version in the message header. Verification and Windows sync are pending for this refinement.
+Ulasan/ Kuiri connects consecutive messages, displays close/reopen events off the connector, and separates author and role from timestamp and version in the message header. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47610404852) passed PostgreSQL, build, and desktop/mobile Chromium at `9d2487a99a9896e77501cd66e7de1a636fc58a7b`. Windows sync and local visual acceptance are pending. No migration.
