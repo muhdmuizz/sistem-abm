@@ -16,7 +16,7 @@ class UtamaController extends Controller
     {
         $actor = $request->user();
         $admin = $workspace->admin($actor);
-        $canPrepare = $workspace->canUse($actor);
+        $canUseBids = $workspace->canUse($actor);
         $reviewActivities = $admin ? [] : $review->queueActivities($actor);
         $canReview = $admin || $reviewActivities !== [];
         $openDiscussions = $canReview
@@ -37,7 +37,7 @@ class UtamaController extends Controller
                 ->join('keputusan_bidaan as decision', 'decision.penghantaran_id', '=', 'submission.id')
                 ->join('aktiviti_kewangans as activity', 'activity.id', '=', 'bid.aktiviti_kewangan_id')
                 ->join('users as actor', 'actor.id', '=', 'decision.pelaku_id')
-                ->join('kitaran as cycle', 'cycle.id', '=', 'bid.kitaran_id')
+                ->join('kitarans as cycle', 'cycle.id', '=', 'bid.kitaran_id')
                 ->join('ptjs as ptj', 'ptj.id', '=', 'bid.ptj_id')
                 ->where('bid.status', StatusBidaan::Dikembalikan->value)
                 ->where('decision.tindakan', 'pulang')
@@ -55,6 +55,6 @@ class UtamaController extends Controller
                 ->filter(fn ($row) => $access->bolehAksesAktiviti($row->ptj_id, $row->aktiviti_kewangan_id));
         }
 
-        return response()->view('abm.home', compact('returns', 'admin', 'canPrepare', 'canReview', 'openDiscussions'))->header('Cache-Control', 'private, no-store');
+        return response()->view('abm.home', compact('returns', 'admin', 'canUseBids', 'canReview', 'openDiscussions'))->header('Cache-Control', 'private, no-store');
     }
 }
