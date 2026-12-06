@@ -170,7 +170,7 @@ class FirstInterfaceTest extends TestCase
     {
         $user = $this->registered();
         $this->signedIn($user);
-        $home = $this->get('/utama')->assertOk()->assertSee('Rujukan pentadbiran');
+        $home = $this->get('/utama')->assertOk()->assertSee('Rujukan pentadbiran')->assertSee('Buka Semakan Bidaan');
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
         $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('69 rekod')->assertSee('Halaman 1 daripada 3');
         $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
@@ -188,7 +188,7 @@ class FirstInterfaceTest extends TestCase
     {
         $user = $this->registered(Peranan::PemantauBidaan);
         $this->signedIn($user);
-        $this->get('/utama')->assertOk()->assertDontSee('Rujukan pentadbiran');
+        $this->get('/utama')->assertOk()->assertSee('Buka Bida Peruntukan')->assertDontSee('Rujukan pentadbiran')->assertDontSee('Buka Semakan Bidaan');
         $this->get('/pentadbiran/rujukan/ptj')->assertForbidden();
         $user->penugasanPeranan()->delete();
         $this->get('/utama')->assertRedirect('/login');
