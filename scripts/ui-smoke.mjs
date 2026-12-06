@@ -1476,7 +1476,7 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for (const width of [1440, 390]) {
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/review-thread-panel.html');
-  await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Semakan',exact:true}).waitFor();
+  await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Ulasan/ Kuiri',exact:true}).waitFor();
   const panel = page.locator('.review-thread-panel');
   await panel.getByText('Amaun akan dikemas kini.', {exact:true}).waitFor();
   const box = await panel.boundingBox();
@@ -1515,6 +1515,28 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Senarai Bidaan document overflow');
   }
   await page.screenshot({path:'storage/app/ui-qa/review-bid-list-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/review-discussion-workspace.html');
+  const list = page.locator('.review-workspace-discussions > section').first();
+  const conversation = page.getByRole('region', {name:'Perbualan Ulasan dan Kuiri'});
+  await conversation.getByText('Amaun akan dikemas kini.', {exact:true}).waitFor();
+  const [listBox, conversationBox] = await Promise.all([list.boundingBox(), conversation.boundingBox()]);
+  if (!listBox || !conversationBox || (width === 1440 && conversationBox.x <= listBox.x)
+      || (width === 390 && conversationBox.y < listBox.y + listBox.height)) {
+   throw Error('Discussion list and conversation do not follow the preview layout');
+  }
+  const returnLink = await page.getByRole('navigation', {name:'Ruang semakan'})
+   .getByRole('link', {name:'Butiran Anggaran'}).getAttribute('href');
+  if (!returnLink?.includes('anggaran=') || !returnLink.endsWith('#butiran-anggaran')) {
+   throw Error('Discussion navigation loses the selected OS');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/review-discussion-workspace-'+width+'.png',fullPage:true});
  }
  await page.close();
 }
