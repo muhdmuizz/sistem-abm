@@ -61,7 +61,7 @@ Only **Ketua Aktiviti** may finalise a Bidaan, provided all of the following are
 
 1. The Bidaan is currently **Dalam Semakan**.
 2. At least one OS is active and complete, and **all active Anggaran (OS) are complete and valid**.
-3. There is **no outstanding return-for-correction action**.
+3. There is **no outstanding return-for-correction action**, and all **Ulasan/ Kuiri** linked to the Bidaan are closed, including discussions opened on earlier submission versions. This requirement applies to individual and bulk finalisation.
 4. The system verifies that the action targets the **latest current submitted version** and the user has authority.
 5. Ketua Aktiviti explicitly **confirms** the finalisation.
 
