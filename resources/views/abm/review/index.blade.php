@@ -15,22 +15,22 @@
     @endif
     @if($bids->isNotEmpty())
         <div class="review-summary-table" role="region" aria-labelledby="review-list-heading" tabindex="0">
-            <table>
-                <thead><tr>
-                    <th scope="col">PTJ</th>
-                    <th scope="col" class="numeric">Jumlah Bidaan (RM)</th>
-                    <th scope="col">Status Ulasan/ Kuiri</th>
-                    <th scope="col">Status Bidaan</th>
-                    <th scope="col">Tindakan</th>
+            <table role="table">
+                <thead role="rowgroup"><tr role="row">
+                    <th role="columnheader" scope="col">PTJ</th>
+                    <th role="columnheader" scope="col" class="numeric">Jumlah Bidaan (RM)</th>
+                    <th role="columnheader" scope="col">Status Ulasan/ Kuiri</th>
+                    <th role="columnheader" scope="col">Status Bidaan</th>
+                    <th role="columnheader" scope="col">Tindakan</th>
                 </tr></thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach($bids as $bid)
                         @php
                             $discussion = $counts->get($bid->id);
                             $openCount = (int) ($discussion->terbuka ?? 0);
                         @endphp
-                        <tr>
-                            <th scope="row">
+                        <tr role="row">
+                            <th role="rowheader" scope="row">
                                 <div class="review-list-ptj">
                                     @if(in_array($bid->id, $reviewable, true))
                                         <input form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}"
@@ -41,16 +41,20 @@
                                     </span>
                                 </div>
                             </th>
-                            <td class="numeric"><x-abm-money :amount="$amounts->get($bid->id)" /></td>
-                            <td>
+                            <td role="cell" class="numeric review-queue-amount">
+                                <span class="review-mobile-label" aria-hidden="true">Jumlah Bidaan (RM)</span>
+                                <x-abm-money :amount="$amounts->get($bid->id)" />
+                            </td>
+                            <td role="cell">
+                                <span class="review-mobile-label" aria-hidden="true">Status Ulasan/ Kuiri</span>
                                 @if($discussion)
                                     <a href="{{ route('reviews.threads', $bid->id) }}">{{ $openCount ? $openCount.' terbuka' : 'Semua ditutup' }}</a>
                                 @else
                                     Tiada
                                 @endif
                             </td>
-                            <td><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></td>
-                            <td><a class="button" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}">Buka Semakan</a></td>
+                            <td role="cell"><span class="review-mobile-label" aria-hidden="true">Status Bidaan</span><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></td>
+                            <td role="cell" class="review-queue-action"><a class="button" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}">Buka Semakan</a></td>
                         </tr>
                     @endforeach
                 </tbody>
