@@ -20,6 +20,17 @@ class AliranSemakanBidaan
         private PembukaanFasa $phases,
     ) {}
 
+    public function queueActivities(User $user): array
+    {
+        $roles = [Peranan::PenyeliaBidaan->value];
+        if ($user->ptj?->kategori === 'JPNT') {
+            $roles[] = Peranan::KetuaBidaan->value;
+        }
+
+        return $user->penugasanPeranan()->whereIn('peranan', $roles)
+            ->whereNotNull('aktiviti_kewangan_id')->pluck('aktiviti_kewangan_id')->unique()->all();
+    }
+
     public function reviewer(User $actor, Bidaan $bid): ?Peranan
     {
         foreach ([Peranan::KetuaBidaan, Peranan::PenyeliaBidaan] as $role) {
