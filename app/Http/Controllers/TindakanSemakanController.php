@@ -59,8 +59,7 @@ class TindakanSemakanController extends Controller
                 }
                 $issue = match ($failure->getStatusCode()) {
                     403, 404 => 'Bidaan tidak tersedia dalam skop anda.',
-                    409 => 'Status atau versi Bidaan telah berubah.',
-                    422 => $failure->getMessage(),
+                    409, 422 => $failure->getMessage(),
                     default => throw $failure,
                 };
             }
