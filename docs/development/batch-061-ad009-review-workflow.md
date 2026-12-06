@@ -30,4 +30,4 @@ Finalisation now requires all Ulasan/ Kuiri for the Bidaan to be closed, includi
 
 [PR #163](https://github.com/muhdmuizz/sistem-abm/pull/163) merged the open Ulasan/ Kuiri finalisation guard at `912f3275bbe755a6e93b98fd5f8be3e40d51c2ca`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47597177593) passed PostgreSQL, build and Chromium. Windows sync and compiled-view cache clearing for the finalisation guard were owner-confirmed at `bc73d5a`. No migration.
 
-Butiran Anggaran now lists the OS summary as #, OS, Bidaan (RM), and Tindakan. Ulasan/ Kuiri uses the AD-013 §10.2 conversation layout with distinct message entries and chronological status events. Verification and Windows sync are pending.
+Butiran Anggaran now lists the OS summary as #, OS, Bidaan (RM), and Tindakan. Ulasan/ Kuiri uses the AD-013 §10.2 conversation layout with distinct message entries and chronological status events. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47598399034) passed PostgreSQL, build and Chromium at `bb6d6cdec9d1c66be9ee55ad88893fb10885f11a`. Windows sync is pending.
