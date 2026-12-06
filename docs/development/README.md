@@ -893,3 +893,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [Batch 065](batch-065-returned-bid-handoff.md) clarifies Fasa, the returned Bidaan reason, scoped discussion access, incomplete OS and resubmission. Verification pending.
 
 [PR #179](https://github.com/muhdmuizz/sistem-abm/pull/179) merged into `dev` at `e986a07db75f0eab7d3cd78007c15d92c43adf13`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47633348093) passed. Windows sync and acceptance pending. No migration.
+
+[Batch 066](batch-066-version-picker-alignment.md) aligns Lihat with the submission version selector using the shared review toolbar. Verification pending.

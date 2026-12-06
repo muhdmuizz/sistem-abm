@@ -5,7 +5,7 @@
 @include('abm.review.workspace-header', ['reviewTab' => 'financial'])
 @include('abm.bids.feedback')
 @if($versions->count() > 1)
-    <form class="bid-card-actions" method="get" action="{{ route('reviews.show', $bid->id) }}">
+    <form class="review-filter-toolbar" method="get" action="{{ route('reviews.show', $bid->id) }}">
         <label>Versi penghantaran <select name="versi">
             @foreach($versions as $item)<option value="{{ $item }}" @selected((int) $item === (int) $version)>Versi {{ $item }}</option>@endforeach
         </select></label>
