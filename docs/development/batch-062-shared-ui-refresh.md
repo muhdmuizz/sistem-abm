@@ -4,7 +4,7 @@ Baseline `c971425ddc212525ca5bce5ba5c4f0a194cf16ec`. AD-010 implementation is pa
 
 The first pass covers navigation, page hierarchy, action styling, and the review queue on desktop and mobile. Broader rollout depends on reviewing this first pass. Batch 061 local visual acceptance remains pending.
 
-Verification: pending CI and local visual acceptance.
+Verification: the first application revision passed CI; targeted keyboard/mobile checks and local acceptance are tracked below.
 
 ## JDS and JES review
 
@@ -20,3 +20,13 @@ Verification: pending CI and local visual acceptance.
 | First draft introduced standalone palette values | Weaker consistency with shared components | Remove the new palette and reuse approved ABM tokens. |
 
 Source review confirms semantic table headings and native controls. Verify populated, empty and selection states for eligible Ketua Bidaan and Penyelia Bidaan fixtures. Capture before/after desktop and mobile states, check keyboard focus and table overflow at narrow widths and zoom, and record automated and manual evidence separately. Initial draft findings above are from source inspection. Visual acceptance and WCAG conformance remain unverified.
+
+## Rendered comparison
+
+Compared the populated review queue in Chromium at 1440 × 900 and 390 × 900 using `review-bid-list-1440.png` and `review-bid-list-390.png` from both runs.
+
+- [Baseline CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47610404852), head `9d2487a99a9896e77501cd66e7de1a636fc58a7b`.
+- [Refinement CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47621376439), head `658c1aea9a52b50a5be5774ad2feac8f79601d6a`. PostgreSQL, production build and browser smoke passed.
+- The desktop table uses the width previously occupied by the surrounding panel; the status and row-action columns remain visible. At 390 px, the controls wrap, the PTJ context wraps more naturally, and the wide table retains its own horizontal scroll area. Status and row-action columns still require scrolling on that fixture.
+- [Targeted browser run](https://github.com/muhdmuizz/sistem-abm/actions/runs/47621539996), head `42c0491cde18e9cf68d6986e44f23d7c1ed2c54b`, adds checks for the scroll region focus indicator, Tab navigation to the selection checkbox, accessible row-action context and mobile action height.
+- Manual zoom, assistive-technology checks and local Windows acceptance remain open. This comparison covers the populated queue fixture with no selection.
