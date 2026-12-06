@@ -1516,6 +1516,15 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   if (!await rowAction.evaluate(el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent.includes('JPNT'))) {
    throw Error('Buka Semakan lacks its row context');
   }
+  if (width === 390 && !await queue.evaluate(el => {
+   const bounds = el.getBoundingClientRect();
+   return [...el.querySelectorAll('tbody td')].every(cell => {
+    const rect = cell.getBoundingClientRect();
+    return rect.width > 0 && rect.left >= bounds.left && rect.right <= bounds.right;
+   }) && el.scrollWidth <= el.clientWidth;
+  })) {
+   throw Error('Mobile review records require horizontal scrolling');
+  }
   if (width === 390 && await rowAction.evaluate(el => el.getBoundingClientRect().height < 44)) {
    throw Error('Mobile review action is shorter than 44px');
   }
