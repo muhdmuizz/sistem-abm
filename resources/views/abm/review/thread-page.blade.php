@@ -13,8 +13,11 @@
         <a href="{{ route('reviews.threads', $bid->id) }}">Lihat semua Ulasan/ Kuiri Bidaan</a>
     @endif
     @if($reviewer && $canWrite)
-        <form class="review-discussion-composer" id="thread-baharu" method="post" action="{{ route('reviews.thread-write', $bid->id) }}">
+        <details id="thread-baharu" class="review-new-discussion" @if($threads->isEmpty() || $errors->any() || request()->boolean('baharu')) open @endif>
+        <summary>Baharu</summary>
+        <form class="review-discussion-composer" method="post" action="{{ route('reviews.thread-write', $bid->id) }}">
             @csrf
+            @include('abm.review.thread-return-context')
             <input type="hidden" name="versi" value="{{ $submission->versi }}">
             @isset($filters['anggaran'])<input type="hidden" name="anggaran" value="{{ $filters['anggaran'] }}">@endisset
             @isset($filters['butiran'])<input type="hidden" name="butiran" value="{{ $filters['butiran'] }}">@endisset
@@ -24,6 +27,7 @@
             <textarea id="review-new-message" name="mesej" rows="3" maxlength="4000" required>{{ old('mesej') }}</textarea>
             <button type="submit" class="button primary">Mulakan Ulasan/ Kuiri</button>
         </form>
+        </details>
     @endif
     <ul class="bid-readiness-list review-discussion-list">
         @forelse($threads as $thread)
