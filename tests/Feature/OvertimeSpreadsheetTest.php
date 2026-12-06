@@ -269,6 +269,9 @@ class OvertimeSpreadsheetTest extends TestCase
             ->assertCreated()->assertJsonPath('versi', 3);
         $reopened = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->where('versi', 3)->sole();
         $this->assertTrue(app(\App\Services\AliranSemakanBidaan::class)->snapshot($reopened)['penghantaran']['tiada_perubahan']);
+        $this->switchReviewRoles(Peranan::PenyeliaBidaan);
+        $this->gridCapture('review-resubmission-note', $this->get(route('reviews.show', $bid->id))->assertOk()
+            ->assertSeeInOrder(['Tiada Perubahan', 'Justifikasi Penghantaran Semula', 'Penyedia Bidaan', 'Pindaan disemak dan amaun masih tepat.']));
     }
 
     private function switchReviewRoles(Peranan ...$roles): void

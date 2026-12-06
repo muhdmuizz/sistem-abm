@@ -19,6 +19,11 @@ class CadanganItemAnggaran extends Model
         return $this->belongsTo(User::class, 'pemohon_id');
     }
 
+    public function penyemak()
+    {
+        return $this->belongsTo(User::class, 'penyemak_id');
+    }
+
     public function ptj()
     {
         return $this->belongsTo(Ptj::class);

@@ -14,7 +14,7 @@ class SemakanCadanganItemController extends Controller
         abort_unless($workspace->admin($request->user()), 403);
 
         return view('abm.estimates.semakan-cadangan', [
-            'proposals' => CadanganItemAnggaran::with(['pemohon', 'ptj'])
+            'proposals' => CadanganItemAnggaran::with(['pemohon', 'ptj', 'penyemak'])
                 ->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")
                 ->latest('id')->paginate(20),
         ]);

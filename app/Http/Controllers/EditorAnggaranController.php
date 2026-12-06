@@ -117,7 +117,7 @@ class EditorAnggaranController extends Controller
         return view('abm.estimates.cadangan', [
             'bid' => $record, 'estimate' => $entry, 'os' => $os, 'categories' => $categories,
             'needsReason' => $access['needsReason'],
-            'proposals' => \App\Models\CadanganItemAnggaran::where('anggaran_id', $estimate)
+            'proposals' => \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $estimate)
                 ->where('pemohon_id', $request->user()->id)->latest('id')->paginate(15),
         ]);
     }

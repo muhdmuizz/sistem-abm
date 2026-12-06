@@ -13,8 +13,9 @@
         <dl>
             <dt>Pemohon</dt><dd>{{ $item->pemohon->name }} · {{ $item->ptj->nama }}</dd>
             <dt>Kadar Cadangan</dt><dd><x-abm-money :amount="$item->kadar_cadangan" /> / {{ $item->unit }}</dd>
-            <dt>Justifikasi</dt><dd>{{ $item->justifikasi }}</dd>
         </dl>
+        <x-abm-authored-note label="Justifikasi Cadangan" :message="$item->justifikasi"
+            :author="$item->pemohon->name" :timestamp="$item->created_at" />
         @if($item->status === 'menunggu')
             <form method="post" action="{{ route('item-proposals.decide', $item->id) }}">
                 @csrf
@@ -27,7 +28,10 @@
             </form>
         @else
             @if($item->kadar_diluluskan !== null)<p>Kadar Diluluskan <x-abm-money :amount="$item->kadar_diluluskan" /></p>@endif
-            <p>{{ $item->catatan_keputusan }}</p>
+            @if(filled($item->catatan_keputusan))
+                <x-abm-authored-note label="Catatan Keputusan" :message="$item->catatan_keputusan"
+                    :author="$item->penyemak?->name" :timestamp="$item->diputuskan_pada" />
+            @endif
         @endif
     </article>
 @empty

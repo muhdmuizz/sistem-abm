@@ -37,7 +37,10 @@
                 <h3>{{ $item->nama }}</h3>
                 <p>{{ \App\Models\CadanganItemAnggaran::STATUS[$item->status] }} · {{ $item->kategori }}</p>
                 @if($item->kadar_diluluskan !== null)<p>Kadar Diluluskan <x-abm-money :amount="$item->kadar_diluluskan" /></p>@endif
-                @if($item->catatan_keputusan)<p>{{ $item->catatan_keputusan }}</p>@endif
+                @if(filled($item->catatan_keputusan))
+                    <x-abm-authored-note label="Catatan Keputusan" :message="$item->catatan_keputusan"
+                        :author="$item->penyemak?->name" :timestamp="$item->diputuskan_pada" />
+                @endif
             </article>
         @endforeach
         {{ $proposals->links() }}

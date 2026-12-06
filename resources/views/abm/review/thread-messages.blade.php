@@ -23,17 +23,9 @@
         @endphp
         @if($entry->mesej !== null)
             <li class="review-conversation-item">
-                <header class="review-conversation-meta">
-                    <div class="review-message-author">
-                        <strong>{{ $entry->nama_pelaku }}</strong>
-                        <span class="review-message-role">{{ $roleLabel }}</span>
-                    </div>
-                    <div class="review-message-date">
-                        <time datetime="{{ $timestamp->toIso8601String() }}">{{ $timestamp->format('d/m/Y · H:i') }}</time>
-                        <span>Versi {{ $entry->versi }}</span>
-                    </div>
-                </header>
-                <p class="review-message">{{ $entry->mesej }}</p>
+                <x-abm-authored-note :label="$entry->tindakan === 'balas' ? 'Balasan' : 'Ulasan/ Kuiri'"
+                    :message="$entry->mesej" :author="$entry->nama_pelaku" :role="$roleLabel"
+                    :timestamp="$timestamp" :context="'Versi '.$entry->versi" />
             </li>
         @else
             <li class="review-conversation-event">

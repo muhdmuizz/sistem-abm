@@ -897,3 +897,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [Batch 066](batch-066-version-picker-alignment.md) aligns Lihat with the submission version selector using the shared review toolbar. Verification pending.
 
 [PR #181](https://github.com/muhdmuizz/sistem-abm/pull/181) merged into `dev` at `538a85cc84bae1ea541724483447cdce42ea0547`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47665992405) passed. Windows sync and visual confirmation pending. No migration.
+
+[Batch 067](batch-067-authored-notes.md) introduces the shared authored-note presentation. Verification pending.

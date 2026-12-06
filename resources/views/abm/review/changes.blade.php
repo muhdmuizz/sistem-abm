@@ -3,7 +3,14 @@
     <dl class="bid-context-facts">
         @foreach($changes['counts'] as $label => $count)<div><dt>{{ $label }}</dt><dd>{{ $count }}</dd></div>@endforeach
     </dl>
-    @if($submissionNote['tiada_perubahan'] ?? false)<p><strong>Tiada Perubahan</strong> · {{ $submissionNote['justifikasi'] }}</p>@endif
+    @if($submissionNote['tiada_perubahan'] ?? false)
+        <p><strong>Tiada Perubahan</strong></p>
+        @if(filled($submissionNote['justifikasi'] ?? null))
+            <x-abm-authored-note label="Justifikasi Penghantaran Semula" :message="$submissionNote['justifikasi']"
+                :author="$submissionAuthors[$submission->penghantar_id] ?? null" role="Penyedia Bidaan"
+                :timestamp="$submission->dihantar_pada" />
+        @endif
+    @endif
     @if($changeRows->isNotEmpty())
         <div class="review-financial-table">
             <table>
