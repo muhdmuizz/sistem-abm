@@ -8,7 +8,8 @@
     @endphp
     @if($canWrite)
         <a href="{{ route('reviews.threads', array_filter(['bid' => $bid->id,
-            'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id])) }}#thread-baharu">Mulakan Ulasan/ Kuiri lain</a>
+            'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id, 'baharu' => 1,
+            'kembali_os' => request()->query('kembali_os'), 'kembali_versi' => request()->query('kembali_versi')])) }}#thread-baharu">Mulakan Ulasan/ Kuiri lain</a>
     @endif
     <a href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
 @endif
