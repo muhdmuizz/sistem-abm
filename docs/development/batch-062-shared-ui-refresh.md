@@ -32,3 +32,5 @@ Compared the populated review queue in Chromium at 1440 × 900 and 390 × 900 us
 - Manual zoom, assistive-technology checks and local Windows acceptance remain open. This comparison covers the populated queue fixture with no selection.
 
 The initial targeted browser check matched both the labelled section and its scroll region. After scoping the locator to the table, [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47622197393) passed at `28ddae6c453de52ce2bfaaf12bb250389f25b315`, including the targeted assertions at 1440 px and 390 px where applicable.
+
+[PR #173](https://github.com/muhdmuizz/sistem-abm/pull/173) merged into `dev` at `909bce28108504e107181f1aef3f3456fb150e92`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47622630784) passed at `390201070a5e7f4dccfe72aebc76b6ed935b4120`. Windows `dev` sync, local visual acceptance, manual zoom and assistive-technology checks remain pending. No migration.
