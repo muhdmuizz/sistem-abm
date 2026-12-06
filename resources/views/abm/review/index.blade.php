@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-heading"><h1>Semakan Bidaan</h1></div>
 
-<section class="bid-readiness" aria-labelledby="review-list-heading">
+<section class="review-queue" aria-labelledby="review-list-heading">
     <h2 id="review-list-heading">Senarai Bidaan</h2>
     @if($reviewable !== [])
         <form id="review-bulk" class="review-bulk-bar" method="post" action="{{ route('reviews.bulk') }}">
