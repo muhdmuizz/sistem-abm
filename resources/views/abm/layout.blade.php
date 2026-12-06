@@ -47,6 +47,14 @@
     <footer class="workspace-footer">Jabatan Pendidikan Negeri Terengganu</footer>
 </div>
 <dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><strong>Sistem ABM</strong><button class="button" id="mobile-close" type="button">Tutup</button></div>@include('abm.navigation')</dialog>
-<dialog id="session-warning" aria-labelledby="session-title"><h2 id="session-title">Sesi Hampir Tamat</h2><p>Simpan kerja anda. Sesi akan tamat selepas tempoh tidak aktif atau had lapan jam.</p><form method="post" action="{{ route('session.continue') }}">@csrf<button class="button primary" type="submit">Teruskan Sesi</button></form><p class="small">Had lapan jam tidak dilanjutkan.</p></dialog>
+<dialog id="session-warning" class="session-warning" aria-labelledby="session-title" aria-describedby="session-description session-limit">
+    <h2 id="session-title">Sesi Hampir Tamat</h2>
+    <p id="session-description">Simpan kerja anda sebelum sesi tamat.</p>
+    <p id="session-limit" class="small">Teruskan sesi jika anda masih bekerja. Had lapan jam tidak dilanjutkan.</p>
+    <form method="post" action="{{ route('session.continue') }}">
+        @csrf
+        <button class="button primary" type="submit">Teruskan Sesi</button>
+    </form>
+</dialog>
 </body>
 </html>
