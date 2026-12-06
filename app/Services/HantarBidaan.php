@@ -6,6 +6,7 @@ use App\Audit\PeristiwaAudit;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -98,6 +99,11 @@ class HantarBidaan
         foreach ($estimates as &$estimate) {
             foreach ($estimate['butiran'] as &$source) {
                 unset($source['semakan']);
+                foreach ($source['hasil'] as &$result) {
+                    $result['amaun'] = (string) BigDecimal::of($result['amaun'])->stripTrailingZeros();
+                    $result['data_output'] = self::orderedOutput($result['data_output']);
+                }
+                unset($result);
             }
             unset($source);
         }
@@ -106,6 +112,22 @@ class HantarBidaan
         unset($payroll['revision']);
 
         return [$estimates, $payroll];
+    }
+
+    private static function orderedOutput(array $data): array
+    {
+        // PostgreSQL JSONB may reorder object keys; result lists retain their order.
+        if (! array_is_list($data)) {
+            ksort($data);
+        }
+
+        foreach ($data as &$value) {
+            if (is_array($value)) {
+                $value = self::orderedOutput($value);
+            }
+        }
+
+        return $data;
     }
 
     private function snapshot(Bidaan $bid, ?object $payroll, ?array $projectedResults = null): array
