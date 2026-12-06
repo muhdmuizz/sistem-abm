@@ -44,20 +44,26 @@ class TindakanSemakanController extends Controller
             'sahkan' => 'sometimes|accepted',
         ]);
         $confirm = isset($data['sahkan']);
+        $ids = array_map(fn ($selection) => (int) explode(':', $selection, 2)[0], $data['pilihan']);
+        $bids = Bidaan::with(['ptj', 'aktivitiKewangan', 'kitaran'])->whereKey($ids)->get()->keyBy('id');
         $results = [];
         foreach ($data['pilihan'] as $selection) {
             [$id, $version, $revision] = array_map('intval', explode(':', $selection));
+            $issue = null;
+            $bid = $bids->get($id);
             try {
                 $workflow->decision($id, $version, $revision, 'muktamad', null, preview: ! $confirm);
-                $results[] = ['selection' => $selection, 'id' => $id, 'issue' => null];
             } catch (HttpExceptionInterface $failure) {
-                $results[] = ['selection' => $selection, 'id' => $id, 'issue' => match ($failure->getStatusCode()) {
+                if (in_array($failure->getStatusCode(), [403, 404], true)) {
+                    $bid = null;
+                }
+                $issue = match ($failure->getStatusCode()) {
                     403, 404 => 'Bidaan tidak tersedia dalam skop anda.',
-                    409 => 'Status atau versi Bidaan telah berubah.',
-                    422 => $failure->getMessage(),
+                    409, 422 => $failure->getMessage(),
                     default => throw $failure,
-                }];
+                };
             }
+            $results[] = ['selection' => $selection, 'bid' => $bid, 'issue' => $issue];
         }
 
         return response()->view('abm.review.bulk', compact('results', 'confirm'))->header('Cache-Control', 'private, no-store');
