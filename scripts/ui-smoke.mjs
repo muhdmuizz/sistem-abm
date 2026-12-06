@@ -1536,7 +1536,7 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   if (width === 390 && await rowAction.evaluate(el => el.getBoundingClientRect().height < 44)) {
    throw Error('Mobile review action is shorter than 44px');
   }
-  const action = page.getByRole('button', {name:'Semak pilihan untuk dimuktamadkan'});
+  const action = page.getByRole('button', {name:'Muktamadkan'});
   const row = page.getByRole('checkbox', {name:/Pilih JPNT/});
   if (!await action.isDisabled()) throw Error('Bulk action enabled with no selection');
   await row.check();
