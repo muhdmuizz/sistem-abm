@@ -33,3 +33,5 @@ Finalisation now requires all Ulasan/ Kuiri for the Bidaan to be closed, includi
 Butiran Anggaran now lists the OS summary as #, OS, Bidaan (RM), and Tindakan. Ulasan/ Kuiri uses the AD-013 §10.2 conversation layout with distinct message entries and chronological status events. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47598399034) passed PostgreSQL, build and Chromium at `bb6d6cdec9d1c66be9ee55ad88893fb10885f11a`. Windows sync is pending.
 
 [PR #165](https://github.com/muhdmuizz/sistem-abm/pull/165) merged the Butiran Anggaran summary and Ulasan/ Kuiri timeline at `abac9b2caef39d8e089dec55bc39ea2e0f51b582`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47598399034) passed PostgreSQL, build and Chromium. Windows sync and local visual acceptance are pending. No migration.
+
+The review entry page presents an authorised Senarai Bidaan with the approved five columns and totals from the latest submitted snapshot. Status Ulasan/ Kuiri distinguishes no discussion, open and all closed. The bulk action shows the selection count and is disabled with an empty selection. Verification and Windows sync are pending.
