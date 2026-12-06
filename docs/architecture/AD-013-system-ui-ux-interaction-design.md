@@ -271,6 +271,8 @@ Embed submission readiness and the **Hantar Bidaan** action within the existing 
 
 ### 10.1 Unified Review Workspace (Approved)
 
+The entry page for Ketua Bidaan and Penyelia Bidaan is **Senarai Bidaan**, with one row per authorised Bidaan and the columns **PTJ**, **Jumlah Bidaan (RM)**, **Status Ulasan/ Kuiri**, **Status Bidaan**, and **Tindakan**. Use the latest submitted snapshot for the total and show Aktiviti Kewangan and Kitaran with the PTJ. The bulk action for Ketua Bidaan activates when at least one selectable row is checked.
+
 Use **one shared review workspace** for **Penyelia Bidaan** and **Ketua Bidaan**, with the same authorised financial details, OS breakdown and review history. The visible, enabled actions depend on the user's effective role, assigned Aktiviti Kewangan and the Bidaan's current workflow state; **server-side authorisation remains authoritative**. Avoid separate role-specific page implementations and duplicated financial data views.
 
 Preserve AD-009's **parallel review routing**. Both reviewing roles retain their existing authority to return the entire Bidaan for correction; **only an authorised Ketua Bidaan** can finalise under the existing eligibility rules. Do not change snapshot immutability or Superadmin-only reopening authority. The example queue status labels, record amounts and OS figures in the conceptual UI are illustrative and do not establish new workflow statuses.
