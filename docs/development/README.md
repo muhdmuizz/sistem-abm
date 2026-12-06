@@ -889,3 +889,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [Batch 064](batch-064-review-spacing-and-version.md) addresses the reported role-card and conversation spacing, and shows the selected submission date. Verification pending.
 
 [PR #177](https://github.com/muhdmuizz/sistem-abm/pull/177) merged into `dev` at `156743331f2127a32e461c0b6da7c1b122928317`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47629901968) passed PostgreSQL, production build and desktop/mobile Chromium. Windows sync and visual acceptance pending. No migration.
+
+[Batch 065](batch-065-returned-bid-handoff.md) clarifies Fasa, the returned Bidaan reason, scoped discussion access, incomplete OS and resubmission. Verification pending.

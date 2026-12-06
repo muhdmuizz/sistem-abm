@@ -6,6 +6,7 @@ use App\Audit\PeristiwaAudit;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,18 @@ class HantarBidaan
         private KesediaanPenghantaran $readiness,
         private JejakAudit $audit,
     ) {}
+
+    public function requiresJustification(Bidaan $bid, array $projectedResults): bool
+    {
+        $previous = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->orderByDesc('versi')->first();
+        if ($previous === null) {
+            return false;
+        }
+
+        $payroll = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->first();
+
+        return $this->sameFinancialContent($this->snapshot($bid, $payroll, $projectedResults), $previous);
+    }
 
     public function hantar(int $id, int $revision, int $payrollRevision, ?string $justification = null): int
     {
@@ -45,9 +58,7 @@ class HantarBidaan
             $previous = (clone $table)->where('bidaan_id', $id)->orderByDesc('versi')->first();
             $version = (int) ($previous->versi ?? 0) + 1;
             $data = json_decode(json_encode($this->snapshot($bid, $payroll), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
-            $unchanged = $previous && self::financialContent($data) === self::financialContent(
-                json_decode(Crypt::decryptString($previous->snapshot), true, flags: JSON_THROW_ON_ERROR)
-            );
+            $unchanged = $previous && $this->sameFinancialContent($data, $previous);
             if ($unchanged && trim($justification ?? '') === '') {
                 throw ValidationException::withMessages(['justifikasi' => 'Nyatakan justifikasi bagi penghantaran Tiada Perubahan.']);
             }
@@ -76,12 +87,24 @@ class HantarBidaan
         });
     }
 
+    private function sameFinancialContent(array $data, object $previous): bool
+    {
+        return self::financialContent(json_decode(json_encode($data, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR))
+            === self::financialContent(json_decode(Crypt::decryptString($previous->snapshot), true, flags: JSON_THROW_ON_ERROR));
+    }
+
     private static function financialContent(array $snapshot): array
     {
         $estimates = $snapshot['anggaran'];
         foreach ($estimates as &$estimate) {
             foreach ($estimate['butiran'] as &$source) {
                 unset($source['semakan']);
+                foreach ($source['hasil'] as &$result) {
+                    $amount = (string) BigDecimal::of($result['amaun']);
+                    $result['amaun'] = str_contains($amount, '.') ? rtrim(rtrim($amount, '0'), '.') : $amount;
+                    $result['data_output'] = self::orderedOutput($result['data_output']);
+                }
+                unset($result);
             }
             unset($source);
         }
@@ -92,7 +115,23 @@ class HantarBidaan
         return [$estimates, $payroll];
     }
 
-    private function snapshot(Bidaan $bid, ?object $payroll): array
+    private static function orderedOutput(array $data): array
+    {
+        // PostgreSQL JSONB may reorder object keys; result lists retain their order.
+        if (! array_is_list($data)) {
+            ksort($data);
+        }
+
+        foreach ($data as &$value) {
+            if (is_array($value)) {
+                $value = self::orderedOutput($value);
+            }
+        }
+
+        return $data;
+    }
+
+    private function snapshot(Bidaan $bid, ?object $payroll, ?array $projectedResults = null): array
     {
         $estimates = $bid->anggaran()->where('diaktifkan', true)
             ->with(['rujukanOs', 'butiran.hasilPengiraan'])->orderBy('id')->get();
@@ -127,7 +166,7 @@ class HantarBidaan
                     'program_aktiviti_id' => $source->program_aktiviti_id,
                     'semakan' => $source->semakan,
                     'data_sumber' => $source->data_sumber,
-                    'hasil' => $source->hasilPengiraan->sortBy('turutan')->values()
+                    'hasil' => $projectedResults[$source->id] ?? $source->hasilPengiraan->sortBy('turutan')->values()
                         ->map(fn ($result) => $result->only(['turutan', 'amaun', 'data_output']))->all(),
                 ])->all(),
             ])->all(),

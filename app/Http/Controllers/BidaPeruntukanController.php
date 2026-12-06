@@ -58,19 +58,26 @@ class BidaPeruntukanController extends Controller
         [$payrollCards, $otherCards] = $cards->partition(fn ($card) =>
             app()->environment('local') && in_array($card['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
 
-        $submissionReadiness = app(SkopPeranan::class)->meliputi(
-            $request->user()->id, Peranan::PenyediaBidaan, $record->ptj_id, $record->aktiviti_kewangan_id,
-        ) || app(SkopPeranan::class)->meliputi(
-            $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
-        ) ? app(\App\Services\KesediaanPenghantaran::class)->semak($record, $cards->pluck('os.id')->all()) : null;
-
         $canSubmit = $open && in_array($record->status, [\App\Enums\StatusBidaan::DalamPenyediaan, \App\Enums\StatusBidaan::Dikembalikan], true)
             && $request->user()->penugasanPeranan()->where('peranan', Peranan::PenyediaBidaan->value)
                 ->where('ptj_id', $record->ptj_id)->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)->exists();
 
+        $previouslySubmitted = $canSubmit && DB::table('penghantaran_bidaan')->where('bidaan_id', $record->id)->exists();
+        $submissionReadiness = app(SkopPeranan::class)->meliputi(
+            $request->user()->id, Peranan::PenyediaBidaan, $record->ptj_id, $record->aktiviti_kewangan_id,
+        ) || app(SkopPeranan::class)->meliputi(
+            $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
+        ) ? app(\App\Services\KesediaanPenghantaran::class)->semak(
+            $record, $cards->pluck('os.id')->all(), pratontonHasil: $previouslySubmitted,
+        ) : null;
+
         return view('abm.bids.show', [
             'canSubmit' => $canSubmit,
-            'hasPreviousSubmission' => DB::table('penghantaran_bidaan')->where('bidaan_id', $record->id)->exists(),
+            'requiresJustification' => $previouslySubmitted && ($submissionReadiness['ready'] ?? false)
+                && app(\App\Services\HantarBidaan::class)->requiresJustification($record, $submissionReadiness['projected_results']),
+            'phaseWindows' => app(\App\Services\PembukaanFasa::class)->applicableWindows(
+                $record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id,
+            ),
             'reviewHistory' => app(\App\Services\AliranSemakanBidaan::class)->history($record->id),
             'isReviewPreparer' => $request->user()->penugasanPeranan->contains(fn ($role) =>
                 in_array($role->peranan, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)
