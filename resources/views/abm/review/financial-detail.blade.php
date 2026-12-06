@@ -1,5 +1,8 @@
 <section id="butiran-anggaran" class="bid-readiness" aria-labelledby="review-detail-heading">
-    <h2 id="review-detail-heading">OS{{ $detail['code'] }} — {{ $detail['title'] }}</h2>
+    <div class="review-workspace-heading">
+        <h2 id="review-detail-heading">OS{{ $detail['code'] }} — {{ $detail['title'] }}</h2>
+        <a href="{{ route('reviews.show', ['bid' => $bid->id, 'versi' => $version]) }}#review-amounts">Tutup butiran</a>
+    </div>
     @php
         $sources = $detail['sources'];
         $overtime = $detail['code'] === '14000';
