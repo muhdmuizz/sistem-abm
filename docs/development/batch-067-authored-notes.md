@@ -2,4 +2,4 @@
 
 Baseline `57d8f53b5d342265f99cec0cba76ba3604ea1cdd`. Implements the approved AD-013 shared authored-note pattern for review messages and replies, no-change resubmission justifications, return and reopening reasons, dashboard return notices and item proposal justifications and decision notes. System events retain their existing separate treatment. Attribution uses available recorded metadata. No migration or workflow permission change.
 
-Verification pending.
+[CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47667697129) passed PostgreSQL, build and desktop/mobile Chromium at `5dd655ae8cf7073f75a3d0eb313cc2a02c32ade7`. Browser checks cover the resubmission note, return note, thread metadata spacing and separate status events. Windows sync and visual verification pending.
