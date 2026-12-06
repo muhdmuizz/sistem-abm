@@ -1503,6 +1503,22 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for (const width of [1440, 390]) {
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/review-bid-list.html');
+  const queue = page.getByRole('region', {name:'Senarai Bidaan'});
+  await queue.focus();
+  if (!await queue.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'solid')) {
+   throw Error('Senarai Bidaan scroll region lacks visible keyboard focus');
+  }
+  await queue.press('Tab');
+  if (!await page.getByRole('checkbox', {name:/Pilih JPNT/}).evaluate(el => el === document.activeElement)) {
+   throw Error('Keyboard navigation did not enter the review table');
+  }
+  const rowAction = queue.getByRole('link', {name:'Buka Semakan'}).first();
+  if (!await rowAction.evaluate(el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent.includes('JPNT'))) {
+   throw Error('Buka Semakan lacks its row context');
+  }
+  if (width === 390 && await rowAction.evaluate(el => el.getBoundingClientRect().height < 44)) {
+   throw Error('Mobile review action is shorter than 44px');
+  }
   const action = page.getByRole('button', {name:'Semak pilihan untuk dimuktamadkan'});
   const row = page.getByRole('checkbox', {name:/Pilih JPNT/});
   if (!await action.isDisabled()) throw Error('Bulk action enabled with no selection');
