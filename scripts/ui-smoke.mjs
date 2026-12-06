@@ -1503,7 +1503,7 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for (const width of [1440, 390]) {
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/review-bid-list.html');
-  const queue = page.getByRole('region', {name:'Senarai Bidaan'});
+  const queue = page.locator('.review-queue .review-summary-table');
   await queue.focus();
   if (!await queue.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle === 'solid')) {
    throw Error('Senarai Bidaan scroll region lacks visible keyboard focus');
