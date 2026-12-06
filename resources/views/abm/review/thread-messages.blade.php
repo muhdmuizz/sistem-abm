@@ -15,18 +15,31 @@
 @endif
 <ol class="review-conversation" aria-label="Perbualan Ulasan dan Kuiri">
     @foreach($messages as $entry)
-        <li @class(['review-conversation-item', 'review-conversation-event' => ! $entry->mesej])>
-            <header class="review-conversation-meta">
-                <strong>{{ $entry->nama_pelaku }}</strong>
-                <span>{{ \App\Services\RuangAnggaran::ROLE_LABELS[$entry->peranan] }}</span>
-                <small>{{ \Carbon\CarbonImmutable::parse($entry->berlaku_pada)->setTimezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }} · Versi {{ $entry->versi }}</small>
-            </header>
-            @if($entry->mesej)
+        @php
+            $timestamp = \Carbon\CarbonImmutable::parse($entry->berlaku_pada)->setTimezone('Asia/Kuala_Lumpur');
+            $roleLabel = \App\Services\RuangAnggaran::ROLE_LABELS[$entry->peranan];
+        @endphp
+        @if($entry->mesej !== null)
+            <li class="review-conversation-item">
+                <header class="review-conversation-meta">
+                    <div class="review-message-author">
+                        <strong>{{ $entry->nama_pelaku }}</strong>
+                        <span class="review-message-role">{{ $roleLabel }}</span>
+                    </div>
+                    <div class="review-message-date">
+                        <time datetime="{{ $timestamp->toIso8601String() }}">{{ $timestamp->format('d/m/Y · H:i') }}</time>
+                        <span>Versi {{ $entry->versi }}</span>
+                    </div>
+                </header>
                 <p class="review-message">{{ $entry->mesej }}</p>
-            @else
-                <p>{{ $entry->tindakan === 'tutup' ? 'Ulasan/ Kuiri ditutup' : 'Ulasan/ Kuiri dibuka semula' }}</p>
-            @endif
-        </li>
+            </li>
+        @else
+            <li class="review-conversation-event">
+                <strong>{{ $entry->tindakan === 'tutup' ? 'Ulasan/ Kuiri ditutup' : 'Ulasan/ Kuiri dibuka semula' }}</strong>
+                <span>{{ $entry->nama_pelaku }} · {{ $roleLabel }}</span>
+                <span><time datetime="{{ $timestamp->toIso8601String() }}">{{ $timestamp->format('d/m/Y · H:i') }}</time> · Versi {{ $entry->versi }}</span>
+            </li>
+        @endif
     @endforeach
 </ol>
 {{ $messages->links() }}

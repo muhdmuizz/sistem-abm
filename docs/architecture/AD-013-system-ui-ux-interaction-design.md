@@ -285,6 +285,8 @@ Adopt a lightweight GitHub Issues-inspired **shared discussion timeline**, witho
 
 Both **Ketua Aktiviti** and **Penyelia Aktiviti** may initiate and reply to threads and mark them **Terbuka** or **Ditutup**. **Penyedia Bidaan** and **Penyedia Anggaran** can read and reply where their existing record access permits; they cannot close threads. Show author, role, timestamp, discussion entries and auditable close/reopen events. Reviewer dashboards display counts and links for open threads, not comment counts. Keep thread actions distinct from formal Kembalikan/Muktamadkan actions. Closing all threads does **not** itself finalise the Bidaan; replies do not modify submitted snapshots.
 
+Connect consecutive conversation messages with a visible line. Present close/reopen audit events as unconnected entries in chronological order. Message headers distinguish author, role, timestamp and submission version.
+
 Keep the UI compact: a discussion timeline, clear anchored-record context, reply composer and reviewer-controlled close/reopen. Use Laravel/PostgreSQL, indexed lookups and pagination rather than live sockets or extra infrastructure, based on approximately **300 Bidaan per cycle**. These are approved experience and lightweight architecture constraints, not implemented screens.
 
 ### 10.3 Review Page Layout (Approved)

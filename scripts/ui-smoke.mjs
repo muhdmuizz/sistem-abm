@@ -1540,4 +1540,24 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  }
  await page.close();
 }
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/review-discussion-closed.html');
+  const timeline = page.locator('.review-conversation');
+  const second = timeline.locator('.review-conversation-item').nth(1);
+  const event = timeline.locator('.review-conversation-event').first();
+  await second.locator('.review-message-author strong').waitFor();
+  await second.locator('time[datetime]').waitFor();
+  await event.getByText('Ulasan/ Kuiri ditutup', {exact:true}).waitFor();
+  const rail = await second.evaluate(el => getComputedStyle(el, '::before').borderInlineStartWidth);
+  const eventRail = await event.evaluate(el => getComputedStyle(el, '::before').borderInlineStartWidth);
+  if (rail !== '2px' || eventRail !== '0px' || await event.locator('.review-conversation-meta').count()) {
+   throw Error('The message connector and status event must be visually distinct');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/review-discussion-closed-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
 await browser.close();
