@@ -231,7 +231,8 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->postJson($decision, ['versi' => 2, 'semakan' => $bid->fresh()->semakan, 'sahkan' => '1', 'tindakan' => 'muktamad'])
             ->assertUnprocessable();
         $this->post(route('reviews.bulk'), ['pilihan' => [$selection]])->assertOk()
-            ->assertSee('0 layak')->assertSee('Tutup semua Ulasan/ Kuiri terbuka');
+            ->assertSee('0 layak')->assertSeeInOrder([$bid->ptj->nama, $bid->aktivitiKewangan->nama, 'Tutup semua Ulasan/ Kuiri terbuka'])
+            ->assertDontSee('Bidaan #'.$bid->id);
         $this->post(route('reviews.bulk'), ['pilihan' => [$selection], 'sahkan' => '1'])->assertOk()
             ->assertSee('0 dimuktamadkan')->assertSee('Tutup semua Ulasan/ Kuiri terbuka');
         $this->assertSame(StatusBidaan::DalamSemakan, $bid->fresh()->status);
@@ -244,7 +245,9 @@ class OvertimeSpreadsheetTest extends TestCase
             \Brick\Math\BigDecimal::of($amounts->get($bid->id))->isEqualTo($expectedAmount));
         $this->gridCapture('review-bid-list', $index);
         $items = [$selection, '999999:1:0'];
-        $this->post(route('reviews.bulk'), ['pilihan' => $items])->assertOk()->assertSee('1 layak')->assertSee('1 tidak layak');
+        $this->post(route('reviews.bulk'), ['pilihan' => $items])->assertOk()->assertSee('1 layak')->assertSee('1 tidak layak')
+            ->assertSee('Sahkan Pemuktamadan Bidaan')->assertSee($bid->ptj->nama)
+            ->assertSee('Bidaan tidak tersedia dalam skop anda.')->assertDontSee('999999');
         $this->post(route('reviews.bulk'), ['pilihan' => $items, 'sahkan' => '1'])->assertOk()->assertSee('1 dimuktamadkan');
         $this->assertSame(StatusBidaan::Muktamad, $bid->fresh()->status);
         $this->switchReviewRoles(Peranan::Superadmin);
