@@ -287,6 +287,8 @@ Both **Ketua Aktiviti** and **Penyelia Aktiviti** may initiate and reply to thre
 
 Connect consecutive conversation messages with a visible line. Present close/reopen audit events as unconnected entries in chronological order. Message headers distinguish author, role, timestamp and submission version.
 
+**Authored notes across Sistem ABM.** Render stored human-written review messages, replies, reasons and justifications using the shared authored-note component. Keep the type label visible, place recorded author, role, Malaysian timestamp and version context below it where available, and render the person's words in a separate text block. Use a lightly tinted surface, an accent border and shared spacing tokens. Keep system statuses and audit events visually distinct, even when they show who performed an action. On mobile, allow attribution to wrap without clipping. Preserve line breaks and escape authored text. Omit unavailable historical attribution and preserve the existing record scope.
+
 Keep the UI compact: a discussion timeline, clear anchored-record context, reply composer and reviewer-controlled close/reopen. Use Laravel/PostgreSQL, indexed lookups and pagination rather than live sockets or extra infrastructure, based on approximately **300 Bidaan per cycle**. These are approved experience and lightweight architecture constraints, not implemented screens.
 
 ### 10.3 Review Page Layout (Approved)
