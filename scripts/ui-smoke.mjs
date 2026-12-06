@@ -1611,4 +1611,23 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  }
  await page.close();
 }
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/bid-returned-handoff.html');
+  await page.getByRole('heading', {name:'Alasan Dikembalikan'}).waitFor();
+  await page.getByRole('link', {name:'Lihat Ulasan/ Kuiri'}).waitFor();
+  const reason = page.getByRole('textbox', {name:'Justifikasi penghantaran tanpa perubahan (wajib)'});
+  const send = page.getByRole('button', {name:'Hantar Semula Bidaan'});
+  const [reasonBox, sendBox] = await Promise.all([reason.boundingBox(), send.boundingBox()]);
+  if (!reasonBox || !sendBox || sendBox.y - reasonBox.y - reasonBox.height < 16
+      || sendBox.height !== (width === 390 ? 44 : 40)
+      || !await reason.evaluate(el => el.required && el.validity.valueMissing)) {
+   throw Error('Resubmission justification or button layout is incorrect');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/bid-returned-handoff-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
 await browser.close();
