@@ -1581,13 +1581,11 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   const timeline = page.locator('.review-conversation');
   const second = timeline.locator('.review-conversation-item').nth(1);
   const event = timeline.locator('.review-conversation-event').first();
-  await second.locator('.review-message-author strong').waitFor();
+  await second.getByRole('article', {name:'Balasan'}).locator('.abm-authored-note-meta strong').waitFor();
   await second.locator('time[datetime]').waitFor();
   await event.getByText('Ulasan/ Kuiri ditutup', {exact:true}).waitFor();
-  for (const selector of ['.review-message-author', '.review-message-date']) {
-   if (await second.locator(selector).evaluate(el => getComputedStyle(el).columnGap) !== '8px') {
-    throw Error('Conversation metadata spacing token is missing');
-   }
+  if (await second.locator('.abm-authored-note-meta').evaluate(el => getComputedStyle(el).columnGap) !== '8px') {
+   throw Error('Authored note metadata lacks the shared horizontal gap');
   }
   if (await event.evaluate(el => getComputedStyle(el).columnGap) !== '12px'
       || await page.locator('.review-thread-actions').evaluate(el => getComputedStyle(el).columnGap) !== '12px') {
@@ -1597,7 +1595,7 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await version.waitFor();
   const rail = await second.evaluate(el => getComputedStyle(el, '::before').borderInlineStartWidth);
   const eventRail = await event.evaluate(el => getComputedStyle(el, '::before').borderInlineStartWidth);
-  if (rail !== '2px' || eventRail !== '0px' || await event.locator('.review-conversation-meta').count()) {
+  if (rail !== '2px' || eventRail !== '0px' || await event.locator('.abm-authored-note').count()) {
    throw Error('The message connector and status event must be visually distinct');
   }
   await page.screenshot({path:'storage/app/ui-qa/review-discussion-closed-'+width+'.png',fullPage:true});
@@ -1624,7 +1622,7 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for (const width of [1440, 390]) {
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/bid-returned-handoff.html');
-  await page.getByRole('heading', {name:'Alasan Dikembalikan'}).waitFor();
+  await page.getByRole('article', {name:'Alasan Dikembalikan'}).waitFor();
   await page.getByRole('link', {name:'Lihat Ulasan/ Kuiri'}).waitFor();
   const reason = page.getByRole('textbox', {name:'Justifikasi penghantaran tanpa perubahan (wajib)'});
   const send = page.getByRole('button', {name:'Hantar Semula Bidaan'});
@@ -1635,6 +1633,21 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Resubmission justification or button layout is incorrect');
   }
   await page.screenshot({path:'storage/app/ui-qa/bid-returned-handoff-'+width+'.png',fullPage:true});
+ }
+ await page.close();
+}
+{
+ const page = await browser.newPage();
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({width, height:900});
+  await page.goto('http://127.0.0.1:4173/review-resubmission-note.html');
+  const note = page.getByRole('article', {name:'Justifikasi Penghantaran Semula'});
+  await note.getByText('Pindaan disemak dan amaun masih tepat.', {exact:true}).waitFor();
+  await note.locator('time[datetime]').waitFor();
+  if (await note.evaluate(el => getComputedStyle(el).borderInlineStartWidth) !== '3px') {
+   throw Error('Resubmission justification lacks the shared authored note treatment');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/review-resubmission-note-'+width+'.png',fullPage:true});
  }
  await page.close();
 }
