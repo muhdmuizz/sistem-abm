@@ -62,18 +62,18 @@ class BidaPeruntukanController extends Controller
             && $request->user()->penugasanPeranan()->where('peranan', Peranan::PenyediaBidaan->value)
                 ->where('ptj_id', $record->ptj_id)->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)->exists();
 
-        $returning = $record->status === \App\Enums\StatusBidaan::Dikembalikan;
+        $previouslySubmitted = $canSubmit && DB::table('penghantaran_bidaan')->where('bidaan_id', $record->id)->exists();
         $submissionReadiness = app(SkopPeranan::class)->meliputi(
             $request->user()->id, Peranan::PenyediaBidaan, $record->ptj_id, $record->aktiviti_kewangan_id,
         ) || app(SkopPeranan::class)->meliputi(
             $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
         ) ? app(\App\Services\KesediaanPenghantaran::class)->semak(
-            $record, $cards->pluck('os.id')->all(), pratontonHasil: $returning && $canSubmit,
+            $record, $cards->pluck('os.id')->all(), pratontonHasil: $previouslySubmitted,
         ) : null;
 
         return view('abm.bids.show', [
             'canSubmit' => $canSubmit,
-            'requiresJustification' => $returning && $canSubmit && ($submissionReadiness['ready'] ?? false)
+            'requiresJustification' => $previouslySubmitted && ($submissionReadiness['ready'] ?? false)
                 && app(\App\Services\HantarBidaan::class)->requiresJustification($record, $submissionReadiness['projected_results']),
             'phaseWindows' => app(\App\Services\PembukaanFasa::class)->applicableWindows(
                 $record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id,
