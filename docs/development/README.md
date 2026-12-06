@@ -885,3 +885,5 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 [Batch 063](batch-063-responsive-workspace.md) addresses the owner's request for a more substantial UI change with a redesigned shared shell and a complete mobile Semakan Bidaan record layout. CI and rendered review pending. AD-010 stays paused.
 
 [PR #175](https://github.com/muhdmuizz/sistem-abm/pull/175) merged into `dev` at `1b8ee2121208f32b81aade62a8ea5cb7078fdc18`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47628063920) passed on the tested application head. Windows sync and manual acceptance remain pending. No migration.
+
+[Batch 064](batch-064-review-spacing-and-version.md) addresses the reported role-card and conversation spacing, and shows the selected submission date. Verification pending.
