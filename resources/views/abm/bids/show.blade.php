@@ -28,12 +28,12 @@
         <dt>Fasa &amp; Tempoh</dt>
         @forelse($phaseWindows as $phase)
             <dd>
-                <strong>{{ $phase->label() }}</strong> · {{ $phase->dibuka ? 'Dibuka' : 'Ditutup' }}<br>
+                <strong>{{ $phase->label() }}</strong> · {{ $phase->dalamTempoh() ? ($phase->dibuka ? 'Dibuka' : 'Ditutup') : 'Di luar tempoh' }}<br>
                 <time datetime="{{ $phase->tarikh_mula->toDateString() }}">{{ $phase->tarikh_mula->format('d/m/Y') }}</time>
                 hingga <time datetime="{{ $phase->tarikh_tamat->toDateString() }}">{{ $phase->tarikh_tamat->format('d/m/Y') }}</time>
             </dd>
         @empty
-            <dd>Tiada Fasa dalam tempoh</dd>
+            <dd>Tiada Fasa untuk skop ini</dd>
         @endforelse
     </div>
 </dl>
@@ -71,6 +71,9 @@
                     @endforeach
                 </ul>
             </details>
+        @endif
+        @if($bid->status->value === 'dikembalikan' && ! $open)
+            <p class="notice">Penghantaran semula tersedia apabila Fasa dibuka untuk skop Bidaan ini.</p>
         @endif
         @if($canSubmit && $submissionReadiness['ready'])
             <form method="post" action="{{ route('bids.submit', $bid->id) }}" class="bid-submit-form">
