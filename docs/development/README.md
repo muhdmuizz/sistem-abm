@@ -35,6 +35,8 @@ The UAT bootstrap passed [CI 47729914740](https://github.com/muhdmuizz/sistem-ab
 
 [PR #196](https://github.com/muhdmuizz/sistem-abm/pull/196) merged at `cef175dd0c71ba54ae785bb03ab0561fb4ade36c`. Development and pinned UAT were advanced to that commit; UAT login and the missing-identity guard were checked. Real operator bootstrap, provider callback, persistent startup and manual UAT acceptance remain pending.
 
+The owner subsequently reported having UAT access. Record this as owner-reported access only; detailed account setup, workflow and visual acceptance, persistent startup and release acceptance remain unverified. The owner selected Bida Peruntukan and Anggaran as the next UI/UX focus.
+
 [Batch 074](batch-074-dependency-security.md) follows a PHP dependency audit that reported 19 advisories across four packages. A minimal five-package lockfile update reports no known Composer advisories and passed [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47731490346) at `155ffa89429beb3755dcdeb3296543209893399a`. [PR #198](https://github.com/muhdmuizz/sistem-abm/pull/198) merged at `8a6ea68ecf94138903258a0807c36448f6682bc3`; local `dev` has the new lockfile but neither running installation has the updated packages. Their advisory exposure remains until installation and any needed restart. UAT stays pinned to `cef175d`. The JavaScript audit reported zero vulnerabilities.
 
 ## Official results for all configured OS — merged
