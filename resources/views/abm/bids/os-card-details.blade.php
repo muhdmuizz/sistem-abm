@@ -4,9 +4,9 @@
 @if(($card['deactivation'] ?? false) && ($card['activation']['admin'] || ($card['activation']['central'] && $card['activation']['open'])))
     @php($fotostat = app(\App\Services\PautanFotostat::class))
     @if($fotostat->rental($card['os']))
-        <a class="button" href="{{ route('fotostat.deactivate-form', $bid->id) }}">Nyahaktifkan OS</a>
+        <a class="button caution" href="{{ route('fotostat.deactivate-form', $bid->id) }}">Nyahaktifkan OS</a>
     @elseif(! $fotostat->meter($card['os']))
-        <a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $card['os']->id]) }}">Nyahaktifkan OS</a>
+        <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $card['os']->id]) }}">Nyahaktifkan OS</a>
     @endif
 @endif
 </div>

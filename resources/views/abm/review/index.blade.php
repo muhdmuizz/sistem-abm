@@ -10,7 +10,7 @@
         <form id="review-bulk" class="review-bulk-bar" method="post" action="{{ route('reviews.bulk') }}">
             @csrf
             <span role="status" data-review-selection-count>0 dipilih</span>
-            <button class="button primary" type="submit" disabled>Muktamadkan</button>
+            <button class="button positive-action" type="submit" disabled>Muktamadkan</button>
         </form>
     @endif
     @if($bids->isNotEmpty())

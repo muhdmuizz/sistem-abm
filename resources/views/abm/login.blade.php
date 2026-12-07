@@ -9,7 +9,7 @@
 <body class="login-body">
 <main class="login-panel" aria-labelledby="login-heading">
     <header class="login-identity">
-        <span class="brand-mark" aria-hidden="true">ABM</span>
+        <img class="brand-logo" src="{{ asset('jata-negara.png') }}" alt="Jata Negara" width="44" height="40">
         <div>
             <p class="login-system-name">Sistem Anggaran Belanja Mengurus</p>
             <p class="login-organisation">Jabatan Pendidikan Negeri Terengganu</p>

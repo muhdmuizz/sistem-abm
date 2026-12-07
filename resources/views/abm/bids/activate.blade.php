@@ -16,7 +16,7 @@
 <div class="action-field"><label for="activation-reason">Alasan pintasan <span class="required">*</span></label><textarea id="activation-reason" name="reason" rows="3" maxlength="1000" required @if($errors->has('reason')) aria-invalid="true" aria-describedby="activation-reason-error" @endif>{{ old('activation_context') === $context && is_scalar(old('reason')) ? old('reason') : '' }}</textarea>
 @if($errors->has('reason'))<p id="activation-reason-error" class="field-error">{{ $errors->first('reason') }}</p>@endif</div>
 @endif
-<div class="form-actions"><button class="button primary" type="submit">@if(! ($deactivating ?? false))<x-abm-icon name="plus"/>@endif{{ ($deactivating ?? false) ? 'Nyahaktifkan OS' : ($os ? 'Aktifkan OS' : 'Aktifkan Bidaan') }}</button><a class="button" href="{{ $backUrl }}">Batal</a></div>
+<div class="form-actions"><button class="button {{ ($deactivating ?? false) ? 'caution' : 'positive-action' }}" type="submit">@if(! ($deactivating ?? false))<x-abm-icon name="plus"/>@endif{{ ($deactivating ?? false) ? 'Nyahaktifkan OS' : ($os ? 'Aktifkan OS' : 'Aktifkan Bidaan') }}</button><a class="button" href="{{ $backUrl }}">Batal</a></div>
 </form>
 </section>
 @endsection

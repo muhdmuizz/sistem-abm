@@ -597,6 +597,21 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .abm-footer-credit{display:flex;flex-direction:column;gap:2px;line-height:1.5;overflow-wrap:anywhere}
 .login-footer{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line);color:var(--muted);font-size:11px}
 .bid-catalogue .bid-card:not(.inactive){border-left:3px solid var(--accent)}
+
+/* Shared identity and action semantics. */
+.brand-logo{display:block;flex:0 0 44px;width:44px;height:40px;object-fit:contain;background:transparent}
+.sidebar .nav-link>.icon,#mobile-navigation .nav-link>.icon{width:18px;height:18px;flex:0 0 18px}
+.app-body .sidebar-toggle{align-self:flex-end;width:40px;min-width:40px;padding:8px}
+.sidebar-collapsed .sidebar-toggle{align-self:center}
+.sidebar-collapsed .sidebar-toggle>.icon{transform:rotate(180deg)}
+.app-body .button:not(.primary):not(.danger):not(.caution):not(.positive-action):not(:disabled){color:#264f78;border-color:#6b87a3}
+.app-body .button.subtle:not(.danger):not(:disabled){border-color:transparent}
+.app-body .button.positive-action:not(:disabled){color:#205c38;border-color:#56866a;background:#e8f5ec}
+.app-body .button.positive-action:hover:not(:disabled){background:#d9eddf}
+.app-body .button.caution:not(:disabled){color:#744b0b;border-color:#a67e38;background:#fff5df}
+.app-body .button.caution:hover:not(:disabled){background:#f7e9c9}
+.app-body .button.danger:not(:disabled){color:#932f29;border-color:#bd7169;background:#fff1ef}
+.app-body .button.danger:hover:not(:disabled){background:#fce1de}
 .home-return-list, .home-links { padding: 0; margin: 0; list-style: none; }
 .home-return-list > li {
     display: grid;

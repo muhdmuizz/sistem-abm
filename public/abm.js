@@ -3,6 +3,8 @@
     const apply = (collapsed) => {
         document.body.classList.toggle('sidebar-collapsed', collapsed);
         toggle?.setAttribute('aria-expanded', String(!collapsed));
+        toggle?.setAttribute('aria-label', collapsed ? 'Kembangkan navigasi' : 'Runtuhkan navigasi');
+        toggle?.setAttribute('title', collapsed ? 'Kembangkan navigasi' : 'Runtuhkan navigasi');
     };
     try { apply(localStorage.getItem('abm.sidebar.collapsed') === 'yes'); } catch (_) {}
     toggle?.addEventListener('click', () => {

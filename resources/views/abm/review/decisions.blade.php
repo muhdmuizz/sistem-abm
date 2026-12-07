@@ -8,7 +8,7 @@
             @include('abm.review.decision-form', ['action' => 'pulang', 'label' => 'Kembalikan untuk Pembetulan'])
             @if($reviewer === \App\Enums\Peranan::KetuaBidaan)
                 @if($openDiscussionCount > 0)
-                    <button class="button primary" type="button" disabled aria-describedby="finalisation-blocker">Muktamadkan Bidaan</button>
+                    <button class="button positive-action" type="button" disabled aria-describedby="finalisation-blocker">Muktamadkan Bidaan</button>
                     <p class="notice" id="finalisation-blocker">Tutup semua Ulasan/ Kuiri terbuka sebelum memuktamadkan Bidaan.
                         <a href="{{ route('reviews.threads', $bid->id) }}">Lihat Ulasan/ Kuiri</a>
                     </p>
