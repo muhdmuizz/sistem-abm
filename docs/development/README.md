@@ -35,6 +35,8 @@ The UAT bootstrap passed [CI 47729914740](https://github.com/muhdmuizz/sistem-ab
 
 [PR #196](https://github.com/muhdmuizz/sistem-abm/pull/196) merged at `cef175dd0c71ba54ae785bb03ab0561fb4ade36c`. Development and pinned UAT were advanced to that commit; UAT login and the missing-identity guard were checked. Real operator bootstrap, provider callback, persistent startup and manual UAT acceptance remain pending.
 
+[Batch 074](batch-074-dependency-security.md) is in progress following a PHP dependency audit that reported 19 advisories across four packages. A minimal five-package lockfile update now reports no known Composer advisories; application compatibility and CI remain pending. The running development and UAT dependencies were not changed. The JavaScript audit reported zero vulnerabilities.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
