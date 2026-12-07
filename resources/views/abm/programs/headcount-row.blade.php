@@ -9,5 +9,5 @@ $identity = $group.'-'.$index;
 <label for="{{ $identity }}-class"><span data-class-label>Gred/ Tahun/ Tingkatan</span><input id="{{ $identity }}-class" name="{{ $prefix }}[klasifikasi]" type="number" step="1" min="1" value="{{ $cell('klasifikasi') }}" data-person-class><span class="small" data-class-help>Ikut kategori yang dipilih.</span></label>
 <label for="{{ $identity }}-note" data-note-label>Catatan (Lain-lain)<input id="{{ $identity }}-note" name="{{ $prefix }}[catatan]" value="{{ $cell('catatan') }}" data-person-note></label>
 <label for="{{ $identity }}-count">Bilangan <span class="program-required" aria-hidden="true">*</span><input id="{{ $identity }}-count" name="{{ $prefix }}[bilangan]" type="number" min="1" step="1" value="{{ $cell('bilangan') }}" data-person-count required></label>
-<button type="button" class="button program-remove" data-remove-person title="Padam baris" aria-label="Padam baris {{ $group === 'jemputan' ? 'Jemputan/ Urus Setia' : 'Peserta' }}"><x-abm-icon name="trash"/></button>
+<button type="button" class="button danger program-remove" data-remove-person title="Padam baris" aria-label="Padam baris {{ $group === 'jemputan' ? 'Jemputan/ Urus Setia' : 'Peserta' }}"><x-abm-icon name="trash"/></button>
 </div>

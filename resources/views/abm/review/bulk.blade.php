@@ -25,7 +25,7 @@
                 <input type="hidden" name="pilihan[]" value="{{ $result['selection'] }}">
             @endforeach
             <label><input type="checkbox" name="sahkan" value="1" required> Sahkan semua Bidaan yang layak</label>
-            <button class="button primary" type="submit">Muktamadkan</button>
+            <button class="button positive-action" type="submit">Muktamadkan</button>
         </form>
     @endif
 </section>

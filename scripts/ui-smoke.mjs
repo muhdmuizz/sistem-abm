@@ -4,8 +4,12 @@ import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 await page.goto('http://127.0.0.1:4173/ptj.html');
+if (await page.locator('.sidebar .nav-link').count() !== await page.locator('.sidebar .nav-link > svg').count()) throw Error('Sidebar navigation icon missing');
+if (!await page.locator('.sidebar .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Sidebar Jata Negara image missing');
+if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Runtuhkan navigasi') throw Error('Expanded sidebar toggle label incorrect');
 await page.screenshot({ path: 'storage/app/ui-qa/desktop.png', fullPage: true });
 await page.locator('#sidebar-toggle').click();
+if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Kembangkan navigasi') throw Error('Collapsed sidebar toggle label incorrect');
 await page.reload();
 if (!(await page.locator(".sidebar").getByRole("link", { name: "Utama", exact: true }).count())) throw Error("Collapsed navigation has no accessible name");
 if (!(await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed')))) throw Error('Sidebar preference lost');
@@ -311,6 +315,7 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         if (width>=1280 && await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight)) throw Error(name+' login does not fit a standard laptop display');
         await page.getByRole('heading', {name:'Log masuk', exact:true}).waitFor();
         await page.getByText('Kali pertama?', {exact:true}).waitFor();
+        if (!await page.locator('.login-identity .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Login Jata Negara image missing');
         const mark = await page.locator('.google-sign-in').evaluate(el => {
             const style = getComputedStyle(el, '::before');
             return [style.width, style.height, style.backgroundImage.startsWith('url("data:image/png;base64,')];
@@ -327,8 +332,10 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         const panel=page.locator('.login-panel');
         if (await panel.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft))<24) throw Error('Login insets crowded');
         const footer = page.locator('.login-footer');
+        if (await footer.locator('.abm-footer-credit > span').count() !== 3) throw Error('Login footer must have three credit lines');
         if (!(await footer.innerText()).includes('© 2026 Jabatan Pendidikan Negeri Terengganu') ||
-            !(await footer.innerText()).includes('Pembangunan & pengurusan sistem oleh Unit Kewangan, Sektor Pengurusan')) throw Error('Login footer credit missing');
+            !(await footer.innerText()).includes('Pembangunan & pengurusan sistem oleh') ||
+            !(await footer.innerText()).includes('Unit Kewangan, Sektor Pengurusan')) throw Error('Login footer credit missing');
         if (await footer.evaluate(el => el.scrollWidth > el.clientWidth)) throw Error('Login footer content overflows');
         await page.screenshot({path:'storage/app/ui-qa/refined-'+name+'-'+width+'.png',fullPage:true});
     }

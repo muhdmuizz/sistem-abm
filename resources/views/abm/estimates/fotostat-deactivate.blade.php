@@ -9,5 +9,5 @@
 <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
 @if($needsReason)<label>Alasan pintasan Superadmin<textarea name="reason" required maxlength="1000"></textarea></label>@endif
 <label><input type="checkbox" name="sahkan" value="1" required> Saya mengesahkan kedua-dua OS dinyahaktifkan dan draf dikekalkan.</label>
-<button class="button primary" type="submit">Nyahaktifkan Pasangan</button></form></section>
+<button class="button caution" type="submit">Nyahaktifkan Pasangan</button></form></section>
 @endsection

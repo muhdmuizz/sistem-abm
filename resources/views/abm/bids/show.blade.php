@@ -112,7 +112,7 @@
                 <a class="button" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
                 <a class="button" href="{{ route('gaji.preview', $bid->id) }}">Pratonton</a>
                 @if(($payrollCards->first()['deactivation'] ?? false) && ($payrollActivation['open'] && $payrollActivation['central'] || $payrollActivation['needs_reason']))
-                    <a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a>
+                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a>
                 @endif
             </div>
         @elseif($payrollActivation['allowed'])

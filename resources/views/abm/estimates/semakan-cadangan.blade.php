@@ -23,7 +23,7 @@
                     <label>Kadar Diluluskan (RM)<input name="kadar" inputmode="decimal" maxlength="19" value="{{ $item->kadar_cadangan }}"></label>
                     <label>Catatan Keputusan<textarea name="catatan" maxlength="2000" required></textarea></label>
                 </div>
-                <button class="button primary" type="submit" name="status" value="diluluskan">Luluskan</button>
+                <button class="button positive-action" type="submit" name="status" value="diluluskan">Luluskan</button>
                 <button class="button danger" type="submit" name="status" value="ditolak">Tolak</button>
             </form>
         @else

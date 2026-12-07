@@ -43,6 +43,8 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [PR #201](https://github.com/muhdmuizz/sistem-abm/pull/201) merged at `439880f1b501085202c895c2d7ec0ff95295513f` and local development was fast-forwarded. UAT remains on `cef175d`; the new footer/UI, dependency updates, visual-state review and manual acceptance remain pending there.
 
+[Batch 076](batch-076-shell-identity-actions.md) is in progress for the owner's corrected three-line footer, Jata Negara, visible navigation icons, icon-only sidebar toggle and semantic action colours. The development mobile sign-in has been inspected; broader shell/state review and verification remain pending. UAT remains unchanged.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.

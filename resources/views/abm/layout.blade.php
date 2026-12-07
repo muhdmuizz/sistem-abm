@@ -9,9 +9,9 @@
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}">
 <a class="skip-link" href="#content">Langkau ke kandungan</a>
 <aside class="sidebar">
-    <a class="sidebar-brand" aria-label="Sistem ABM — Utama" href="{{ route('home') }}"><span class="brand-mark">ABM</span><span class="nav-label">Sistem ABM<small>JPNT</small></span></a>
+    <a class="sidebar-brand" aria-label="Sistem ABM — Utama" href="{{ route('home') }}"><img class="brand-logo" src="{{ asset('jata-negara.png') }}" alt="" width="44" height="40"><span class="nav-label">Sistem ABM<small>JPNT</small></span></a>
     @include('abm.navigation')
-    <button id="sidebar-toggle" class="button sidebar-toggle" type="button" aria-expanded="true" aria-label="Runtuhkan atau kembangkan navigasi"><span class="nav-label">Runtuhkan</span><span aria-hidden="true">↔</span></button>
+    <button id="sidebar-toggle" class="button sidebar-toggle" type="button" aria-expanded="true" aria-label="Runtuhkan navigasi" title="Runtuhkan navigasi"><x-abm-icon name="panel-toggle"/></button>
 </aside>
 @php($roleTestProfile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
 <div class="workspace">
