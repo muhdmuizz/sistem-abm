@@ -56,7 +56,9 @@ class FirstInterfaceTest extends TestCase
     {
         config(['google.client_id' => null]);
         $this->get('/')->assertRedirect('/login');
-        $login = $this->get('/login')->assertOk()->assertSee('Log masuk dengan Google')->assertSee('belum disediakan');
+        $login = $this->get('/login')->assertOk()->assertSee('Log masuk dengan Google')->assertSee('belum disediakan')
+            ->assertSee('© 2026 Jabatan Pendidikan Negeri Terengganu')
+            ->assertSee('Pembangunan & pengurusan sistem oleh Unit Kewangan, Sektor Pengurusan');
         $this->get('/pentadbiran/rujukan/ptj')->assertRedirect('/login');
         if (getenv('ABM_UI_CAPTURE') === '1') {
             $this->capture('login', $login->getContent());
@@ -170,7 +172,9 @@ class FirstInterfaceTest extends TestCase
     {
         $user = $this->registered();
         $this->signedIn($user);
-        $home = $this->get('/utama')->assertOk()->assertSee('Rujukan pentadbiran')->assertSee('Buka Semakan Bidaan');
+        $home = $this->get('/utama')->assertOk()->assertSee('Rujukan pentadbiran')->assertSee('Buka Semakan Bidaan')
+            ->assertSee('© 2026 Jabatan Pendidikan Negeri Terengganu')
+            ->assertSee('Pembangunan & pengurusan sistem oleh Unit Kewangan, Sektor Pengurusan');
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
         $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('69 rekod')->assertSee('Halaman 1 daripada 3');
         $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');

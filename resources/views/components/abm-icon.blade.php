@@ -10,5 +10,7 @@
 @case('calendar')<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v4M10 16h4"/>@break
 @case('lock')<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>@break
 @case('unlock')<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>@break
+@case('search')<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>@break
+@case('arrow-left')<path d="M19 12H5m7-7-7 7 7 7"/>@break
 @endswitch
 </svg>

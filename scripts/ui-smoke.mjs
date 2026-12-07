@@ -326,6 +326,10 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         if (name === 'login-status') await page.getByRole('status').waitFor();
         const panel=page.locator('.login-panel');
         if (await panel.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft))<24) throw Error('Login insets crowded');
+        const footer = page.locator('.login-footer');
+        if (!(await footer.innerText()).includes('© 2026 Jabatan Pendidikan Negeri Terengganu') ||
+            !(await footer.innerText()).includes('Pembangunan & pengurusan sistem oleh Unit Kewangan, Sektor Pengurusan')) throw Error('Login footer credit missing');
+        if (await footer.evaluate(el => el.scrollWidth > el.clientWidth)) throw Error('Login footer content overflows');
         await page.screenshot({path:'storage/app/ui-qa/refined-'+name+'-'+width+'.png',fullPage:true});
     }
 }
