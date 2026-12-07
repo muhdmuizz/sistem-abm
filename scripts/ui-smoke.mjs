@@ -13,6 +13,10 @@ if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Kemban
 await page.reload();
 if (!(await page.locator(".sidebar").getByRole("link", { name: "Utama", exact: true }).count())) throw Error("Collapsed navigation has no accessible name");
 if (!(await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed')))) throw Error('Sidebar preference lost');
+await page.route('**/abm.js', route => route.abort());
+await page.reload();
+if (!(await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed')))) throw Error('Collapsed sidebar must be restored before deferred script');
+await page.unroute('**/abm.js');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.reload();
 await page.locator('#mobile-open').click();
@@ -318,9 +322,9 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         if (!await page.locator('.login-identity .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Login Jata Negara image missing');
         const mark = await page.locator('.google-sign-in').evaluate(el => {
             const style = getComputedStyle(el, '::before');
-            return [style.width, style.height, style.backgroundImage.startsWith('url("data:image/png;base64,')];
+            return [style.width, style.height, style.backgroundImage.includes('google-mark.svg'), style.backgroundColor];
         });
-        if (mark[0] !== '20px' || mark[1] !== '20px' || !mark[2]) throw Error('Google sign-in mark is missing');
+        if (mark[0] !== '20px' || mark[1] !== '20px' || !mark[2] || mark[3] !== 'rgba(0, 0, 0, 0)') throw Error('Transparent Google sign-in mark is missing');
         if (name === 'login-ready') {
             await page.getByRole('link', {name:'Log masuk dengan Google'}).waitFor();
         }

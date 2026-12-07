@@ -263,5 +263,6 @@ class FirstInterfaceTest extends TestCase
         copy(public_path('abm.css'), $directory.'/abm.css');
         copy(public_path('abm.js'), $directory.'/abm.js');
         copy(public_path('jata-negara.png'), $directory.'/jata-negara.png');
+        copy(public_path('google-mark.svg'), $directory.'/google-mark.svg');
     }
 }
