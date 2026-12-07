@@ -49,7 +49,7 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 078](batch-078-sidebar-toggle.md) covers the owner's requested borderless sidebar chevron and separator and shared in-system form confirmations. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47771860813) passed PostgreSQL, build and Chromium at `88debbc044c9f1ce1fb22f32dbacfa26d76ae0cb`. [PR #208](https://github.com/muhdmuizz/sistem-abm/pull/208) merged at `316100968cfdcf24d240fc36afc9236a11ff78eb`; development and UAT were synchronised, compiled views cleared and UAT login returned HTTP 200. Other native prompts, visual review and owner acceptance remain pending.
 
-[Batch 079](batch-079-reference-search.md) is in progress after review of Superadmin list pages: reference lists receive scoped search and reset with pagination. Existing users, PTJ permission management and Kitaran searches are retained. Verification, further review and owner acceptance remain pending.
+[Batch 079](batch-079-reference-search.md) adds scoped search and reset with pagination to Superadmin reference lists. Existing users, PTJ permission management and Kitaran searches are retained. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47777465688) passed PostgreSQL, build and Chromium at `d0d5ef199652fb8aa9580209871aef32fccc6927`. The Cadangan Item review list has no search or status filter and merits a separate bounded review. Merge, UAT promotion, visual review and owner acceptance remain pending.
 
 ## Official results for all configured OS — merged
 
