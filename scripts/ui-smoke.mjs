@@ -16,6 +16,10 @@ for (const width of [1440, 390]) {
 await page.setViewportSize({width:1440,height:1000});
 await page.goto('http://127.0.0.1:4173/ptj.html');
 if (await page.locator('.sidebar .nav-link').count() !== await page.locator('.sidebar .nav-link > svg').count()) throw Error('Sidebar navigation icon missing');
+const hoverNav = page.locator('.sidebar .nav-link:not(.selected)').first();
+const navBeforeHover = await hoverNav.evaluate(el => getComputedStyle(el).backgroundColor);
+await hoverNav.hover();
+if (await hoverNav.evaluate(el => getComputedStyle(el).backgroundColor) === navBeforeHover) throw Error('Sidebar navigation needs visible hover feedback');
 if (!await page.locator('.sidebar .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Sidebar Jata Negara image missing');
 if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Runtuhkan navigasi') throw Error('Expanded sidebar toggle label incorrect');
 const toggleStyle = await page.locator('#sidebar-toggle').evaluate(el => ({border: getComputedStyle(el).borderTopWidth, separator: getComputedStyle(el.parentElement).borderTopStyle}));

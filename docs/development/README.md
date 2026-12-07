@@ -51,6 +51,8 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 079](batch-079-reference-search.md) adds scoped search and reset with pagination to Superadmin reference lists. Existing users, PTJ permission management and Kitaran searches are retained. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47777465688) passed PostgreSQL, build and Chromium at `d0d5ef199652fb8aa9580209871aef32fccc6927`. [PR #210](https://github.com/muhdmuizz/sistem-abm/pull/210) merged at `2940fa020dbc3d46d5026ea6420e80cc349846b1`; development and UAT were synchronised and UAT login returned HTTP 200. The Cadangan Item review list has no search or status filter and merits a separate bounded review. Visual review and owner acceptance remain pending.
 
+[Batch 080](batch-080-navigation-hover.md) provides more visible navigation hover feedback. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47784231656) passed PostgreSQL, build and Chromium at `a3d00ccc93e7932e71e222276653bab8cc540758`. Merge and owner acceptance remain pending.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
