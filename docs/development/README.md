@@ -47,6 +47,8 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 077](batch-077-uat-feedback.md) addresses the owner's feedback on the Google hover mark, workspace footer, action colours and collapsed-sidebar flash. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47769374790) passed PostgreSQL, build and Chromium at `1334259c689d2db2c665ad5290a6da4820271d2b`. [PR #206](https://github.com/muhdmuizz/sistem-abm/pull/206) merged at `523a1a8b0fef005264fd511f4c90c0d53a050ed8`, and development and UAT were advanced to it. UAT login and Google asset returned HTTP 200 after view-cache clearing. Owner acceptance and wider visual and accessibility review remain open.
 
+[Batch 078](batch-078-sidebar-toggle.md) covers the owner's requested borderless sidebar chevron and separator and shared in-system form confirmations. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47771860813) passed PostgreSQL, build and Chromium at `88debbc044c9f1ce1fb22f32dbacfa26d76ae0cb`. Other native prompts, merge, UAT promotion and owner acceptance remain pending.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.

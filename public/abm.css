@@ -628,6 +628,14 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .app-body .button.danger:not(:disabled){background:#fbdedb;color:#83271f;border-color:#bd7169}
 .app-body .button.danger:hover:not(:disabled){background:#f5c3bd}
 .app-body .button.subtle:hover:not(:disabled){background:#e5eff9}
+
+/* A quiet sidebar control separated from navigation. */
+.app-body .sidebar-controls{display:flex;justify-content:flex-end;flex-shrink:0;margin:12px 12px 0;padding-top:10px;border-top:1px solid var(--line)}
+.app-body .sidebar-controls .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;margin:0;padding:8px;border:0;border-radius:50%;background:transparent;color:#526779;cursor:pointer}
+.app-body .sidebar-controls .sidebar-toggle:hover{background:#edf2f6;color:#264f78}
+.app-body.sidebar-collapsed .sidebar-controls{justify-content:center;margin-inline:0}
+#action-confirmation p{margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
+.confirmation-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
 .home-return-list, .home-links { padding: 0; margin: 0; list-style: none; }
 .home-return-list > li {
     display: grid;
