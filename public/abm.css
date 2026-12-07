@@ -636,6 +636,9 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .app-body.sidebar-collapsed .sidebar-controls{justify-content:center;margin-inline:0}
 #action-confirmation p{margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
 .confirmation-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+/* Make navigation hover visible without obscuring the selected indicator. */
+:is(.sidebar,#mobile-navigation) .nav-link:not(.selected):hover{background:#dfeaf5;color:#234f78}
+:is(.sidebar,#mobile-navigation) .nav-link.selected:hover{background:#d8e7f5}
 .home-return-list, .home-links { padding: 0; margin: 0; list-style: none; }
 .home-return-list > li {
     display: grid;
