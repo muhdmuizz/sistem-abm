@@ -370,6 +370,7 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         const panel=page.locator('.login-panel');
         if (await panel.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft))<24) throw Error('Login insets crowded');
         const footer = page.locator('.login-footer');
+        if (await footer.evaluate(el => getComputedStyle(el).textAlign) !== 'center') throw Error('Login footer must be centred');
         if (await footer.locator('.abm-footer-credit > span').count() !== 3) throw Error('Login footer must have three credit lines');
         if (!(await footer.innerText()).includes('© 2026 Jabatan Pendidikan Negeri Terengganu') ||
             !(await footer.innerText()).includes('Pembangunan & pengurusan sistem oleh') ||

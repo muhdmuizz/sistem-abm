@@ -595,7 +595,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .home-panel > p { color: var(--muted); margin-bottom: var(--space-4); }
 .home-work .button { margin-top: auto; }
 .abm-footer-credit{display:flex;flex-direction:column;gap:2px;line-height:1.5;overflow-wrap:anywhere}
-.login-footer{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.login-footer{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line);color:var(--muted);font-size:11px;text-align:center}
+.login-footer .abm-footer-credit{gap:0;line-height:1.4}
 .bid-catalogue .bid-card:not(.inactive){border-left:3px solid var(--accent)}
 
 /* Shared identity and action semantics. */
