@@ -12,7 +12,7 @@
 <aside class="sidebar">
     <a class="sidebar-brand" aria-label="Sistem ABM — Utama" href="{{ route('home') }}"><img class="brand-logo" src="{{ asset('jata-negara.png') }}" alt="" width="44" height="40"><span class="nav-label">Sistem ABM<small>JPNT</small></span></a>
     @include('abm.navigation')
-    <button id="sidebar-toggle" class="button sidebar-toggle" type="button" aria-expanded="true" aria-label="Runtuhkan navigasi" title="Runtuhkan navigasi"><x-abm-icon name="panel-toggle"/></button>
+    <div class="sidebar-controls"><button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-expanded="true" aria-label="Runtuhkan navigasi" title="Runtuhkan navigasi"><x-abm-icon name="sidebar-chevron"/></button></div>
 </aside>
 @php($roleTestProfile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
 <div class="workspace">
@@ -48,6 +48,14 @@
     <footer class="workspace-footer"><x-abm-footer /></footer>
 </div>
 <dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><strong>Sistem ABM</strong><button class="button" id="mobile-close" type="button">Tutup</button></div>@include('abm.navigation')</dialog>
+<dialog id="action-confirmation" aria-labelledby="action-confirmation-title" aria-describedby="action-confirmation-message">
+    <h2 id="action-confirmation-title">Pengesahan tindakan</h2>
+    <p id="action-confirmation-message"></p>
+    <div class="confirmation-actions">
+        <button class="button" type="button" data-confirm-cancel autofocus>Batal</button>
+        <button class="button primary" type="button" data-confirm-accept>Teruskan</button>
+    </div>
+</dialog>
 <dialog id="session-warning" class="session-warning" aria-labelledby="session-title" aria-describedby="session-description session-limit">
     <h2 id="session-title">Sesi Hampir Tamat</h2>
     <p id="session-description">Simpan kerja anda sebelum sesi tamat.</p>

@@ -1,0 +1,5 @@
+# Batch 078 — Sidebar toggle refinement
+
+Baseline `07f9dc8f0666aba10ff8475a864f49028b2d70cb`. The owner supplied a screenshot showing a simple borderless chevron below a separator and requested a similar sidebar toggle. This bounded change retains the existing accessible names, keyboard focus, persisted collapsed preference and mobile navigation. AD-013 and the JDS/JES 1.2.0 pins in Batch 062 remain applicable. No business rules, schema or production operations change.
+
+The owner supplied a screenshot identifying the reported notification as a browser-native confirmation for closing a phase. This batch replaces the shared `data-confirm` form prompt with an accessible in-system confirmation, preserving the existing message, cancellation and submission safeguards. Other native confirmations for unsaved changes and specialised financial editors remain a separate follow-up; browser-controlled navigation warnings cannot be restyled. Implementation, verification, merge and UAT acceptance are pending.
