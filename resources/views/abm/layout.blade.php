@@ -7,6 +7,7 @@
     <script src="{{ asset('abm.js') }}" defer></script>
 </head>
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}">
+<script>try{if(localStorage.getItem('abm.sidebar.collapsed')==='yes')document.body.classList.add('sidebar-collapsed')}catch(e){}</script>
 <a class="skip-link" href="#content">Langkau ke kandungan</a>
 <aside class="sidebar">
     <a class="sidebar-brand" aria-label="Sistem ABM — Utama" href="{{ route('home') }}"><img class="brand-logo" src="{{ asset('jata-negara.png') }}" alt="" width="44" height="40"><span class="nav-label">Sistem ABM<small>JPNT</small></span></a>

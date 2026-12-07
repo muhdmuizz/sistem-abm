@@ -45,6 +45,8 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 076](batch-076-shell-identity-actions.md) covers the owner's corrected three-line footer, transparent Jata Negara, visible navigation icons, icon-only sidebar toggle and semantic action colours. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47765166502) passed PostgreSQL, build and Chromium at `006c924e3c40c474471d28569d313c8afe0488e0`. [PR #203](https://github.com/muhdmuizz/sistem-abm/pull/203) merged at `3c42ef7c84a07de642f558ff186de1883025ad5e`; the development worktree was synchronised. Development mobile sign-in and synthetic expanded/collapsed sidebar and mobile drawer were inspected; broader state and owner acceptance remain pending. UAT was promoted to `23393d7787e80a9f4038caf64c4b1870560b446c`; login HTTP 200 and locked dependency audit passed, while authenticated workflows and owner acceptance remain pending.
 
+[Batch 077](batch-077-uat-feedback.md) is in progress, addressing the owner's feedback on the Google hover mark, workspace footer, action colours and collapsed-sidebar flash. Verification, promotion and owner acceptance remain pending.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
