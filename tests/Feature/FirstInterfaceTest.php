@@ -198,6 +198,22 @@ class FirstInterfaceTest extends TestCase
         $this->get('/utama')->assertRedirect('/login');
     }
 
+    public function test_reference_search_is_scoped_and_preserves_pagination(): void
+    {
+        $this->signedIn($this->registered());
+        $this->get('/pentadbiran/rujukan/ptj?q=41620101')->assertOk()->assertSee('JPNT')->assertDontSee('PPD Dungun');
+        $this->get('/pentadbiran/rujukan/aktiviti?q=Pentadbiran%20Negeri')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
+        $this->get('/pentadbiran/rujukan/tempat-bertugas?q=41620101')->assertOk()->assertSee('JPNT');
+        $this->get('/pentadbiran/rujukan/os?q=11000')->assertOk()->assertSee('11000');
+        $filtered = $this->get('/pentadbiran/rujukan/ptj?q=SMK')->assertOk()->assertSee('q=SMK', false);
+        $empty = $this->get('/pentadbiran/rujukan/ptj?q=NO_MATCH_079')->assertOk()->assertSee('Tiada rekod sepadan')->assertSee('Set Semula');
+        $this->get('/pentadbiran/rujukan/ptj?q%5B%5D=invalid')->assertOk()->assertSee('69 rekod');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $this->capture('references-filtered', $filtered->getContent());
+            $this->capture('references-no-results', $empty->getContent());
+        }
+    }
+
     public function test_idle_and_absolute_expiry_are_server_enforced(): void
     {
         $user = $this->registered();

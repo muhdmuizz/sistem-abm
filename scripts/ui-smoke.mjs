@@ -4,6 +4,17 @@ import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 await page.goto('http://127.0.0.1:4173/ptj.html');
+for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: 900});
+    for (const name of ['references-filtered', 'references-no-results']) {
+        await page.goto(`http://127.0.0.1:4173/${name}.html`);
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error(`${name} search overflow at ${width}`);
+        if (!await page.getByRole('searchbox', {name:'Cari PTJ'}).isVisible()) throw Error('Reference search unavailable');
+        if (name === 'references-no-results' && !await page.getByText('Tiada rekod sepadan. Cuba carian lain atau set semula.').isVisible()) throw Error('Filtered empty state missing');
+    }
+}
+await page.setViewportSize({width:1440,height:1000});
+await page.goto('http://127.0.0.1:4173/ptj.html');
 if (await page.locator('.sidebar .nav-link').count() !== await page.locator('.sidebar .nav-link > svg').count()) throw Error('Sidebar navigation icon missing');
 if (!await page.locator('.sidebar .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Sidebar Jata Negara image missing');
 if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Runtuhkan navigasi') throw Error('Expanded sidebar toggle label incorrect');

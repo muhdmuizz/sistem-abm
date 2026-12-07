@@ -22,7 +22,22 @@ class ReferenceController extends Controller
         ];
         abort_unless(isset($definitions[$section]), 404);
         [$title, $query, $headers] = $definitions[$section];
-        $records = $query->paginate(25);
+        $search = $request->query('q');
+        $search = is_string($search) ? mb_substr(trim($search), 0, 255) : '';
+        if ($search !== '') {
+            $query->where(function ($query) use ($section, $search) {
+                $term = '%'.$search.'%';
+                match ($section) {
+                    'ptj' => $query->where('kod_ptj', 'ilike', $term)->orWhere('nama', 'ilike', $term)
+                        ->orWhere('kategori', 'ilike', $term)->orWhere('daerah', 'ilike', $term),
+                    'aktiviti' => $query->where('nama', 'ilike', $term)->orWhere('singkatan', 'ilike', $term),
+                    'tempat-bertugas' => $query->where('nama', 'ilike', $term)->orWhere('jenis', 'ilike', $term)
+                        ->orWhereHas('ptj', fn ($ptj) => $ptj->where('nama', 'ilike', $term)->orWhere('kod_ptj', 'ilike', $term)),
+                    'os' => $query->where('kod_objek', 'ilike', $term)->orWhere('butiran_perbelanjaan', 'ilike', $term),
+                };
+            });
+        }
+        $records = $query->paginate(25)->withQueryString();
         $rows = $records->getCollection()->map(fn ($record) => match ($section) {
             'ptj' => [$record->kod_ptj, $record->nama, $record->kategori, $record->daerah ?? '—'],
             'aktiviti' => [$record->nama, $record->singkatan ?? '—', $record->kod_aktiviti_count],
@@ -32,6 +47,6 @@ class ReferenceController extends Controller
             'os' => [$record->kod_objek, $record->butiran_perbelanjaan, $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });
-        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows'));
+        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search'));
     }
 }
