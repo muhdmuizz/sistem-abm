@@ -25,6 +25,7 @@ class BootstrapLocalSuperadmin extends Command
         {--workplace= : Exact existing JPNT Sektor name}
         {--reason= : Reason for this local initialisation}
         {--role-test : Initialise the dedicated local role-test database}
+        {--uat : Initialise the dedicated local UAT database}
         {--confirm : Declare that the account is the real local operator}';
 
     protected $description = 'Register the first local Superadmin with an explicit operator-declared audit record';
@@ -34,18 +35,27 @@ class BootstrapLocalSuperadmin extends Command
         $testing = app()->runningUnitTests() && app()->environment('testing');
         if (! app()->environment('local') && ! $testing) {
             $this->error('This command is available only for local development.');
+
             return self::FAILURE;
         }
         $roleTest = (bool) $this->option('role-test');
-        if ($roleTest && (! app()->environment('local') || config('uji-peranan.enabled') !== true)) {
-            $this->error('Enable local role testing before initialising the sandbox.');
+        $uat = (bool) $this->option('uat');
+        if ($uat && ($roleTest || ! app()->environment('local'))) {
+            $this->error('UAT initialisation requires local mode and cannot be combined with role testing.');
+
             return self::FAILURE;
         }
-        $expectedDatabase = $roleTest ? 'sistem_abm_uji_peranan' : ($testing ? 'sistem_abm_testing' : 'sistem_abm');
+        if ($roleTest && (! app()->environment('local') || config('uji-peranan.enabled') !== true)) {
+            $this->error('Enable local role testing before initialising the sandbox.');
+
+            return self::FAILURE;
+        }
+        $expectedDatabase = $uat ? 'sistem_abm_uat' : ($roleTest ? 'sistem_abm_uji_peranan' : ($testing ? 'sistem_abm_testing' : 'sistem_abm'));
         $db = DB::connection();
         if ($db->getDriverName() !== 'pgsql' ||
             $db->selectOne('select current_database() as name')->name !== $expectedDatabase) {
             $this->error('Unexpected development database.');
+
             return self::FAILURE;
         }
         $email = strtolower(trim((string) $this->option('email')));
@@ -57,6 +67,7 @@ class BootstrapLocalSuperadmin extends Command
             $name === '' || mb_strlen($name) > 255 || $reason === '' || mb_strlen($reason) > 1000 ||
             $workplace === '' || $ptjCode === '') {
             $this->error('Supply valid identity, organisation, reason and --confirm.');
+
             return self::FAILURE;
         }
         $guard = Auth::guard();
@@ -101,11 +112,13 @@ class BootstrapLocalSuperadmin extends Command
             });
         } catch (RuntimeException $exception) {
             $this->error($exception->getMessage());
+
             return self::FAILURE;
         } finally {
             $previous === null ? $guard->forgetUser() : $guard->setUser($previous);
         }
         $this->info('Initial local Superadmin registered and audited. Sign in through Google to continue.');
+
         return self::SUCCESS;
     }
 }

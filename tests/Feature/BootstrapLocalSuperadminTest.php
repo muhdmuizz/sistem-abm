@@ -121,6 +121,23 @@ class BootstrapLocalSuperadminTest extends TestCase
         }
     }
 
+    public function test_uat_option_rejects_nonlocal_and_conflicting_modes_without_creating_accounts(): void
+    {
+        $this->artisan('abm:bootstrap-local-superadmin', $this->bootstrapOptions(['--uat' => true]))
+            ->expectsOutputToContain('UAT initialisation requires local mode')->assertExitCode(1);
+        $this->app['env'] = 'local';
+        try {
+            $this->artisan('abm:bootstrap-local-superadmin', $this->bootstrapOptions(['--uat' => true, '--role-test' => true]))
+                ->expectsOutputToContain('cannot be combined')->assertExitCode(1);
+            $this->artisan('abm:bootstrap-local-superadmin', $this->bootstrapOptions(['--uat' => true]))
+                ->expectsOutputToContain('Unexpected development database')->assertExitCode(1);
+            $this->assertDatabaseCount('users', 0);
+            $this->assertDatabaseCount('rekod_audit', 0);
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
+
     public function test_audit_failure_rolls_back_account_and_assignment_and_clears_console_identity(): void
     {
         $this->mock(JejakAudit::class, function ($mock) {
