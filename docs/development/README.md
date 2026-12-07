@@ -53,6 +53,8 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 080](batch-080-navigation-hover.md) provides more visible navigation hover feedback. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47784231656) passed PostgreSQL, build and Chromium at `a3d00ccc93e7932e71e222276653bab8cc540758`. [PR #212](https://github.com/muhdmuizz/sistem-abm/pull/212) merged at `3267c97c51adfb761b5501b7fbc90d3b20a7a21b`; development and UAT were synchronised and the UAT stylesheet returned HTTP 200. Visual review and owner acceptance remain pending.
 
+[Batch 081](batch-081-login-footer.md) centres and compacts the login footer while retaining readable text and approved wording. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47786453789) passed PostgreSQL, build and Chromium at `6a4f84e982391b55276bc3a092da9f70e1f4fc5f`; desktop and 390 px development login were visually inspected. Merge and owner acceptance remain pending.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
