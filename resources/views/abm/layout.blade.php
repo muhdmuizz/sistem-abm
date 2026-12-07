@@ -44,7 +44,7 @@
         @endif
         @yield('content')
     </main>
-    <footer class="workspace-footer">Jabatan Pendidikan Negeri Terengganu</footer>
+    <footer class="workspace-footer"><x-abm-footer /></footer>
 </div>
 <dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><strong>Sistem ABM</strong><button class="button" id="mobile-close" type="button">Tutup</button></div>@include('abm.navigation')</dialog>
 <dialog id="session-warning" class="session-warning" aria-labelledby="session-title" aria-describedby="session-description session-limit">

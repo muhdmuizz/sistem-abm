@@ -32,6 +32,7 @@
         @endif
         <p class="login-first-access"><strong>Kali pertama?</strong> Jika akaun MyGovUC anda belum didaftarkan, hubungi pentadbir Sistem ABM untuk mendapatkan akses.</p>
     </section>
+    <footer class="login-footer"><x-abm-footer /></footer>
 </main>
 </body>
 </html>

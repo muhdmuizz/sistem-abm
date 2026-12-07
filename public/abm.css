@@ -594,6 +594,9 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 .home-panel > p { color: var(--muted); margin-bottom: var(--space-4); }
 .home-work .button { margin-top: auto; }
+.abm-footer-credit{display:flex;flex-direction:column;gap:2px;line-height:1.5;overflow-wrap:anywhere}
+.login-footer{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.bid-catalogue .bid-card:not(.inactive){border-left:3px solid var(--accent)}
 .home-return-list, .home-links { padding: 0; margin: 0; list-style: none; }
 .home-return-list > li {
     display: grid;

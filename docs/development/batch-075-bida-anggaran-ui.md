@@ -1,0 +1,7 @@
+# Batch 075 — Bida Peruntukan, Anggaran and footer refinement
+
+Baseline `3570f48310cd60cc8def4615eb92349e54712c94`. The owner selected Bida Peruntukan and Anggaran as the next visual focus and supplied the exact 2026 JPNT and Unit Kewangan footer. This bounded first pass adds the shared footer to sign-in and the authenticated shell, a clearer preparation heading and primary action in the Bida list, meaningful line icons for context selection and Anggaran navigation, and an accent edge for active cards. Existing routes, permissions, financial calculations and states remain unchanged. No migration or seed.
+
+AD-013 §§01, 04, 09 and 12 govern the interface; use the pinned JDS/JES 1.2.0 references in [Batch 062](batch-062-shared-ui-refresh.md). The application-specific muted-blue palette and compact layout are retained. Icons supplement text, and state is not conveyed by colour alone. The footer uses the owner's supplied fixed year and wording.
+
+The updated development login footer was inspected in a browser at the default desktop viewport and 390 × 844; the footer wraps without observed horizontal overflow at that mobile viewport. This is not a complete visual review: Bida and Anggaran populated, empty, filtered-empty, validation/error, loading and expanded states, desktop/mobile keyboard and zoom, and assistive technology remain to be inspected as applicable. The separate UAT checkout remains pinned and unchanged. Functional tests, CI, merge and local acceptance are pending.
