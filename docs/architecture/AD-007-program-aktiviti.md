@@ -10,7 +10,7 @@
 
 **Anggaran = OS** is the main financial entity and stores **Butiran Anggaran**. Butiran may be entered directly from the Anggaran (OS) list or through a Program/ Aktiviti, which guides the Penyedia Anggaran through its selected OS.
 
-**Owner UAT notes, 8 December 2026:** Direct navigation between Program/ Aktiviti and related Anggaran (OS) is desired in both directions; contextual hyperlinks may be sufficient. Preserve authorised scopes, stable programme identities and the existing financial hierarchy. For programme-entry Nama Pegawai, the owner requested editable default names by category, such as `Jemputan #1`, `Jemputan #2`. Confirm the exact category labels, numbering scope and behaviour on edits/removals before implementing; users must remain able to enter real names. This note does not define new eligibility, calculation or persistence rules.
+**Owner UAT notes, 8 December 2026:** Direct navigation between Program/ Aktiviti and related Anggaran (OS) is desired in both directions; contextual hyperlinks may be sufficient. Preserve authorised scopes, stable programme identities and the existing financial hierarchy. For programme-entry Nama Pegawai, the owner requested editable default names by category, such as `Jemputan #1`, `Jemputan #2`. Confirm the exact category labels, numbering scope and behaviour on edits/removals before implementing; users may retain generated names through submission or enter real names during drafting. Real-name entry is optional. This note does not define new eligibility, calculation or persistence rules.
 
 The canonical hierarchy remains:
 
