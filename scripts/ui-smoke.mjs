@@ -137,7 +137,7 @@ await page.locator('#action-confirmation [data-confirm-cancel]').click();
 if (await permissionGroup.locator('button[type=submit]').isDisabled()) throw Error('Cancelled save left button disabled');
 await permissionGroup.locator('button[type=submit]').click();
 await page.locator('#action-confirmation [data-confirm-accept]').click();
-if (!(await page.locator('#action-confirmation-message').innerText()).includes('Simpan tetapan')) throw Error('Action confirmation was skipped after unsaved warning');
+await page.waitForFunction(() => document.querySelector('#action-confirmation')?.open && document.querySelector('#action-confirmation-message')?.textContent.includes('Simpan tetapan'));
 await page.locator('#action-confirmation [data-confirm-cancel]').click();
 if (await permissionGroup.locator('button[type=submit]').isDisabled()) throw Error('Cancelled action confirmation left button disabled');
 await otherGroup.locator('summary').click();
