@@ -147,6 +147,19 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.evaluate(() => scrollTo(0, 0));
 if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Mobile permission editor overflow');
 await page.screenshot({ path: 'storage/app/ui-qa/permissions-mobile.png', fullPage: true });
+await permissionGroup.locator('form').evaluate(form => {
+    form.addEventListener('submit', event => {
+        if (form.dataset.confirmed === 'yes') {
+            event.preventDefault();
+            window.confirmedPermissionSubmissions = (window.confirmedPermissionSubmissions || 0) + 1;
+        }
+    });
+});
+await permissionGroup.locator('button[type=submit]').click();
+await page.locator('#action-confirmation [data-confirm-accept]').click();
+await page.waitForFunction(() => document.querySelector('#action-confirmation')?.open && document.querySelector('#action-confirmation-message')?.textContent.includes('Simpan tetapan'));
+await page.locator('#action-confirmation [data-confirm-accept]').click();
+await page.waitForFunction(() => window.confirmedPermissionSubmissions === 1);
 page.removeAllListeners('dialog');
 page.on('dialog', dialog => dialog.accept());
 await page.goto('http://127.0.0.1:4173/permissions-ptj.html');
