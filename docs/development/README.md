@@ -73,6 +73,8 @@ Restore prerequisite check, 8 December 2026: PostgreSQL `pg_dump` and `pg_restor
 
 The owner requested that a [proposed panel-width and text-wrapping rule](../architecture/AD-013-system-ui-ux-interaction-design.md#proposed-panel-width-and-wrapping-rule--awaiting-owner-approval) be recorded for later consideration. It is not approved for implementation; existing AD-013 rules remain authoritative.
 
+The owner's 8 December UAT notes on panel consistency, site-wide wrapping, Kembali styling, concise completeness, two-way programme/OS navigation and native prompts are recorded in [AD-013](../architecture/AD-013-system-ui-ux-interaction-design.md#owner-uat-notes--8-december-2026). Editable category-based officer-name defaults are noted in [AD-007](../architecture/AD-007-program-aktiviti.md); OS21000 frequency/months and its entry-route assumptions require clarification in the [travel reference](../references/OS21000-perjalanan-sara-hidup-variants-and-kategori.md). These notes do not establish new financial formulas or completed acceptance.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
