@@ -14,6 +14,8 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
+[Batch 088 — programme-linked OS21000 claims](batch-088-programme-travel.md) implements the owner’s 8 December travel-estimate decisions on a feature branch. Development merge, browser acceptance and UAT promotion are separate checkpoints.
+
 The owner authorised continuous execution of documented approved requirements on 7 December 2026. Select a ready bounded slice, document its scope and evidence in the existing batch process, and proceed without separate approval for each batch. Independent work may proceed while unrelated local acceptance is pending. Preserve every outstanding check in its batch record; dependencies and failed verification block affected work. Escalate unresolved business, financial, security, architecture and production-operation decisions. This queue sequences the existing six workstreams; it does not approve new requirements or resume paused work.
 
 Record four distinct states: **implementation complete** means the bounded change is merged; **technical verification** identifies the tested revision and checks; **local acceptance** requires evidence of the particular local checks; **release acceptance** requires applicable AD-012 gates and an authorised release decision. Synchronisation alone proves neither local nor release acceptance. Use the JDS 1.2.0 and JES 1.2.0 pins in [Batch 062](batch-062-shared-ui-refresh.md), together with AD-013.

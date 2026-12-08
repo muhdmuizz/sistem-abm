@@ -64,6 +64,7 @@ class EditorAnggaran
                 $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$program->tempat_bertugas_id);
             }
             $rowPrograms = [];
+            $travelPeople = [];
             foreach ($data['rekod'] as $i => &$row) {
                 if (!is_array($row)) continue;
                 $choice = $row['program_choice'] ?? null;
@@ -84,6 +85,16 @@ class EditorAnggaran
                     abort_if($existing && $existing->program_aktiviti_id !== $linked->id,409);
                     $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$linked->tempat_bertugas_id);
                     $row = JanaButiranProgram::inherit($row,$linked,$definition,$existing?->program_grade === null ? null : (int)$existing->program_grade);
+                    if ($definition instanceof DefinisiPerjalanan && $existing?->program_slot) {
+                        foreach (['bil_bulan', 'kekerapan'] as $factor) {
+                            $row[$factor] = $existing->data_sumber->{$factor} ?? '1';
+                        }
+                        $person = explode('~', $existing->program_slot)[0];
+                        $travelPeople[$linked->id][$person] ??= [];
+                        if (($row['nama'] ?? null) !== $existing->data_sumber->nama) {
+                            $travelPeople[$linked->id][$person][] = $row['nama'] ?? null;
+                        }
+                    }
                     $rowPrograms[$i] = $linked->id;
                 }
             }
@@ -121,6 +132,30 @@ class EditorAnggaran
             }
             if($save) { $this->drafts->simpanBanyak($estimateId,['semakan_bidaan'=>$bid->semakan,
                 'semakan_anggaran'=>$estimate->semakan,'reason'=>$data['reason'] ?? null,'rekod'=>$save]); }
+            foreach ($travelPeople as $linkedId => $people) {
+                $claims = $estimate->butiran()->where('program_aktiviti_id', $linkedId)->whereNotNull('program_slot')->get()
+                    ->groupBy(fn ($claim) => explode('~', $claim->program_slot)[0]);
+                foreach ($people as $person => $names) {
+                    $names = array_unique($names);
+                    abort_if(count($names) > 1, 422, 'Gunakan satu nama bagi orang yang sama.');
+                    $components = [];
+                    foreach ($claims[$person] as $claim) {
+                        $source = $claim->data_sumber;
+                        if ($source->kategori1) {
+                            $key = $source->kategori1.'|'.$source->kategori2;
+                            abort_if(isset($components[$key]), 422, 'Komponen tuntutan ini telah tersedia bagi orang yang sama.');
+                            $components[$key] = true;
+                        }
+                        if (!$names || $source->nama === $names[0]) continue;
+                        $source->nama = $names[0];
+                        $this->drafts->simpan($estimateId, $claim->id, [
+                            'data_sumber'=>$source, 'tempat_bertugas_id'=>$claim->tempat_bertugas_id,
+                            'semakan_bidaan'=>$bid->fresh()->semakan, 'semakan_anggaran'=>$estimate->fresh()->semakan,
+                            'semakan_butiran'=>$claim->semakan, 'reason'=>$data['reason'] ?? null,
+                        ]);
+                    }
+                }
+            }
             foreach($data['padam'] as $row) {
                 $this->drafts->padam($estimateId,(int)$row['butiran_id'],['semakan_bidaan'=>$bid->fresh()->semakan,
                     'semakan_anggaran'=>$estimate->fresh()->semakan,'semakan_butiran'=>$row['semakan_butiran'],'reason'=>$data['reason'] ?? null,...array_intersect_key($row,array_flip(['sahkan_meter','semakan_meter']))]);

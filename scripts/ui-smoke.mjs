@@ -1427,12 +1427,30 @@ for(const fixture of ['overtime-empty','overtime-populated','overtime-partial','
 }
 
 
-for(const fixture of ['travel-empty','travel-populated','travel-partial','travel-readonly']){
+for(const fixture of ['travel-empty','travel-populated','travel-partial','travel-readonly','travel-programme']){
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
   for(const side of ['left','right']){await page.locator('.anggaran-grid-scroll').evaluate((el,side)=>el.scrollLeft=side==='left'?0:el.scrollWidth,side);await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'-'+side+'.png',fullPage:true});}
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Travel document overflow');
  }
+}
+{
+ await page.goto('http://127.0.0.1:4173/travel-programme.html');
+ const bulk=page.locator('#travel-bulk');
+ await bulk.locator('[name=kategori]').selectOption('Penginapan');
+ await bulk.locator('[name=skop]').selectOption('dipilih');
+ await bulk.getByRole('button').click();
+ if(!await page.locator('[data-grid-error]').isVisible())throw Error('Missing participant selection was accepted');
+ const person=page.locator('[data-grid-body] tr').first();
+ await person.locator('[data-row-select]').check();
+ await bulk.getByRole('button').click();
+ if(!(await page.locator('#action-confirmation-message').textContent()).includes('1 peserta dipilih'))throw Error('Bulk confirmation lost selection');
+ await page.locator('[data-confirm-cancel]').click();
+ await person.locator('[data-field=kategori1]').selectOption('Penginapan');
+ if(await person.locator('[data-field=bil_hari]').inputValue()!=='2')throw Error('Programme hotel default');
+ await person.locator('[data-field=bil_hari]').fill('1');
+ await person.locator('[data-field=lokasi]').selectOption('Semenanjung');
+ if(await person.locator('[data-field=bil_hari]').inputValue()!=='1')throw Error('Programme hotel override was lost');
 }
 {
  await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/travel-populated.html');

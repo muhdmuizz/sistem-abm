@@ -30,6 +30,17 @@ class JanaButiranProgram
                     ? null : $program->{$field}?->toDateString();
             }
         }
+        if ($definition instanceof DefinisiPerjalanan) {
+            $row['kekerapan'] ??= '1';
+            $row['bil_bulan'] ??= '1';
+            $category = $row['kategori1'] ?? null;
+            if (in_array($category, [DefinisiPerjalanan::MEALS, DefinisiPerjalanan::HOTEL], true)
+                && ($row['bil_hari'] ?? '') === ''
+                && $program->tarikh_mula && $program->tarikh_tamat) {
+                $nights = (int) $program->tarikh_mula->diffInDays($program->tarikh_tamat);
+                $row['bil_hari'] = (string) ($category === DefinisiPerjalanan::HOTEL ? $nights : $nights + 1);
+            }
+        }
         if ($grade !== null) {
             $jobs = app(RujukanJawatan::class)->grades();
             $allowed = array_filter($jobs, fn ($codes) => count(array_filter($codes,fn ($code) => self::matches($code,$grade))) > 0);
@@ -65,18 +76,46 @@ class JanaButiranProgram
             }
             $existing = $estimate->butiran()->where('program_aktiviti_id',$program->id)->get();
             $slots = [];
+            $names = [];
+            $numbers = [];
+            $bySlot = $existing->whereNotNull('program_slot')->keyBy('program_slot');
+            foreach ($existing as $source) {
+                if (preg_match('/^(Jemputan|Urus Setia|Peserta) #(\d+)$/u', $source->data_sumber->nama ?? '', $match)) {
+                    $numbers[$match[1]] = max($numbers[$match[1]] ?? 0, (int) $match[2]);
+                }
+            }
             if ($definition instanceof DefinisiLebihMasa || $definition instanceof DefinisiPerjalanan) {
                 foreach ($program->bilangan()->orderBy('id')->get() as $line) {
                     if ($definition instanceof DefinisiLebihMasa ? ($line->kumpulan !== 'jemputan' || $line->kategori !== 'Urus Setia — AKP') : !in_array($line->kategori,['Pegawai','Guru','AKP','Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP'],true)) continue;
                     // Bound a single synchronous operation; never silently truncate.
                     abort_if($line->bilangan > 10000 || count($slots)+$line->bilangan > 10000,422,'Bilangan melebihi had penjanaan satu OS.');
-                    for ($i=1;$i<=$line->bilangan;$i++) $slots['person:'.$line->id.':'.$i]=(int)$line->klasifikasi;
+                    for ($i = 1; $i <= $line->bilangan; $i++) {
+                        $slot = 'person:'.$line->id.':'.$i;
+                        $slots[$slot] = (int) $line->klasifikasi;
+                        if ($definition instanceof DefinisiPerjalanan && empty($bySlot->get($slot)?->data_sumber->nama)) {
+                            $group = $line->kumpulan === 'peserta' ? 'Peserta' : explode(' — ', $line->kategori)[0];
+                            $numbers[$group] = ($numbers[$group] ?? 0) + 1;
+                            $names[$slot] = $group.' #'.$numbers[$group];
+                        }
+                    }
                 }
             } else { $slots['initial']=null; }
             // Never discard manually entered information after a headcount reduction/change.
             foreach ($existing as $source) {
+                $person = explode('~', $source->program_slot ?? '')[0];
+                if ($definition instanceof DefinisiPerjalanan && isset($slots[$person]) && str_contains($source->program_slot, '~')) {
+                    $slots[$source->program_slot] = $slots[$person];
+                }
+            }
+            foreach ($existing as $source) {
                 if ($source->program_slot !== null && !array_key_exists($source->program_slot,$slots)) {
                     $manual = array_diff_key(get_object_vars($source->data_sumber),array_flip(['definition','tujuan','tarikh_mula','tarikh_tamat']));
+                    if ($definition instanceof DefinisiPerjalanan) {
+                        foreach (['kekerapan','bil_bulan'] as $factor) {
+                            if (($manual[$factor] ?? null) === '1') unset($manual[$factor]);
+                        }
+                        if (preg_match('/^(Jemputan|Urus Setia|Peserta) #\d+$/u', $manual['nama'] ?? '')) unset($manual['nama']);
+                    }
                     if (array_filter($manual,fn($v)=>$v!==null && $v!=='' && $v!==[])) {
                         throw ValidationException::withMessages(['rekod'=>'Kosongkan input khusus pada Butiran #'.$source->id.' sebelum mengurangkan bilangan.']);
                     }
@@ -85,13 +124,13 @@ class JanaButiranProgram
                         'semakan_butiran'=>$source->semakan,'reason'=>$reason],true);
                 }
             }
-            $bySlot=$existing->whereNotNull('program_slot')->keyBy('program_slot');
             $adopted = null;
             foreach ($slots as $slot=>$grade) {
                 $source=$bySlot->get($slot);
                 if (!$source && $slot === 'initial') { $source = $existing->whereNull('program_slot')->first(); $adopted = $source?->id; }
                 if ($source) abort_unless(isset($source->data_sumber->definition),409,'Butiran asal memerlukan semakan.');
                 $row=$source ? $definition->project($source->data_sumber) : [];
+                if (isset($names[$slot])) $row['nama'] = $names[$slot];
                 // Existing grouped component selections specify the initial group; preserve user-added inputs.
                 if ($definition instanceof DefinisiPakejBerkumpulan || $definition instanceof DefinisiUmumBerkumpulan) {
                     $row['komponen'] ??= [];

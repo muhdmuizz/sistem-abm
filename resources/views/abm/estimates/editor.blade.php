@@ -27,6 +27,25 @@
 @if($editable)<div class="grid-toolbar"><a class="button" href="{{ route('fotostat.links',$bid->id) }}">Pautan Bacaan Meter</a><a class="button caution" href="{{ route('fotostat.deactivate-form',$bid->id) }}">Nyahaktifkan Pasangan</a></div>@endif
 @endif
 @if(($dependentMeter ?? false) && !($pairActive ?? true))<p class="notice">Aktifkan pasangan melalui OS24000 Sewaan Mesin Fotostat dan Riso sebelum menyediakan Bacaan Meter.</p>@endif
+@if($editable && $program && in_array($os->butiran_perbelanjaan,\App\Services\DefinisiPerjalanan::LABELS,true))
+@if($errors->any())<ul class="notice error" role="alert">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>@endif
+<form id="travel-bulk" class="grid-toolbar" method="post" action="{{ route('estimates.program-category',[$bid->id,$estimate->id,'program'=>$program->id]) }}" data-confirm="Gunakan kategori tuntutan bagi peserta dalam skop yang dipilih?">
+@csrf
+<input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
+<input type="hidden" name="semakan_anggaran" value="{{ $estimate->semakan }}">
+<label>Kategori tuntutan<select name="kategori" required><option value="">Pilih kategori</option>
+@foreach($references as $category=>$components)
+@foreach(array_keys($components) as $component)
+<option value="{{ $category.($component ? '|'.$component : '') }}">{{ $component ?: $category }}</option>
+@endforeach
+@endforeach
+</select></label>
+<label>Skop<select name="skop"><option value="semua">Semua peserta dalam program ({{ $travelPeopleCount }})</option><option value="dipilih">Peserta dipilih pada halaman ini</option></select></label>
+<label>Tindakan<select name="tindakan"><option value="kosong">Isi kategori kosong sahaja</option><option value="tambah">Tambah kategori tuntutan bagi peserta</option><option value="ganti">Ganti kategori utama dan kosongkan input tuntutan lama</option></select></label>
+@if($needsReason)<label>Alasan pintasan Superadmin<textarea name="reason" required maxlength="1000"></textarea></label>@endif
+<button type="submit" class="button primary">Gunakan kategori</button>
+</form>
+@endif
 <form data-anggaran-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] : [])) }}"
  data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-travel-only="{{ $os->kod_objek === '21000' && in_array($os->butiran_perbelanjaan,\App\Services\DefinisiPerjalanan::LABELS,true) ? 'yes' : 'no' }}" data-headcount-driven="{{ in_array($os->kod_objek,['14000','21000'],true) ? 'yes' : 'no' }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}"
  data-columns="{{ json_encode($columns) }}" data-reference-selector="{{ $referenceSelector }}" data-reference-child-selector="{{ $referenceChildSelector }}"

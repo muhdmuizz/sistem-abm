@@ -20,9 +20,10 @@ class DefinisiPerjalanan extends DefinisiAnggaran
     public const LABELS=['Perjalanan Sara Hidup (Umum)','Perjalanan Sara Hidup (Sukan)','Perjalanan Sara Hidup (Kokurikulum)'];
     private const FIELDS=['tujuan','nama','jawatan','gred','tarikh_mula','tarikh_tamat','kategori1','kategori2','lokasi','kadar','jarak','bil_hari','kekerapan','bil_bulan'];
     public function __construct(private int $year) {}
+    private ?array $referenceCache = null;
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='21000'&&in_array($os->butiran_perbelanjaan,self::LABELS,true)&&!$os->dikecualikan;}
     public function childSelector(): string {return 'kategori2';}
-    public function inputHelp(): string {return 'Satu pegawai dan satu komponen tuntutan bagi setiap baris. Kekerapan ialah perjalanan sebulan. Hari tuntutan, malam penginapan dan bulan diisi sendiri; Tempoh ialah hari kalendar termasuk tarikh akhir dan tidak menetapkannya. Jarak hanya untuk kenderaan. Tambang diisi sendiri; kadar makanan, penginapan dan kenderaan mengikut rujukan. Gred C belum dipadankan.';}
+    public function inputHelp(): string {return 'Satu pegawai dan satu komponen tuntutan bagi setiap baris. Kekerapan ialah perjalanan sebulan. Bagi Program/ Aktiviti, hari makan dan malam penginapan diisi daripada tarikh program dan boleh dipinda bagi setiap orang. Jarak hanya untuk kenderaan. Tambang diisi sendiri; kadar makanan, penginapan dan kenderaan mengikut rujukan. Gred C belum dipadankan.';}
     public function columns(): array
     {
         $jobs=app(RujukanJawatan::class)->grades();return [
@@ -38,8 +39,8 @@ class DefinisiPerjalanan extends DefinisiAnggaran
             ['key'=>'kategori2','label'=>'Kategori2 — Komponen Tuntutan','type'=>'select','dependsOn'=>'kategori1','activeWhen'=>['field'=>'kategori1','value'=>self::COMBINED],'width'=>280],
             ['key'=>'lokasi','label'=>'Lokasi Urusan Rasmi','type'=>'select','dependsOn'=>'kategori2','referenceParents'=>['kategori1','kategori2'],'referenceLeaf'=>true,'width'=>300],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'decimal','money'=>true,'mixed'=>true,'activeWhenReference'=>'matched','hintReference'=>'basis','resetOn'=>['kategori1','kategori2','lokasi','jawatan','gred'],'width'=>250],
-            ['key'=>'jarak','label'=>'Jarak Setiap Perjalanan','type'=>'decimal','activeWhenReference'=>'distance','width'=>190],
-            ['key'=>'bil_hari','label'=>'Bilangan Hari/ Malam','type'=>'decimal','activeWhenReference'=>'days','hintReference'=>'quantity_help','labelReference'=>'quantity_label','width'=>190],
+            ['key'=>'jarak','label'=>'Jarak Pergi Balik (km)','type'=>'decimal','activeWhenReference'=>'distance','width'=>190],
+            ['key'=>'bil_hari','label'=>'Bilangan Hari/ Malam','type'=>'decimal','activeWhen'=>['field'=>'kategori1','values'=>[self::MEALS,self::HOTEL]],'hintReference'=>'quantity_help','labelReference'=>'quantity_label','width'=>190],
             ['key'=>'kekerapan','label'=>'Kekerapan Sebulan','type'=>'decimal','width'=>170],
             ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'decimal','width'=>150],
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','numeric'=>true,'money'=>true,'formula'=>['operation'=>'multiply','requiresReference'=>true,'requiresMatched'=>true,'requiresPersonnel'=>true,'inputs'=>['kadar','kekerapan','bil_bulan'],'inputsReference'=>'factors'],'width'=>230],
@@ -48,6 +49,7 @@ class DefinisiPerjalanan extends DefinisiAnggaran
     public function rateRows(): array {return (new DefinisiPertukaran)->rateRows();}
     public function references(): array
     {
+        if ($this->referenceCache !== null) return $this->referenceCache;
         $grades=array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades())));$refs=[];
         foreach($this->rateRows() as $r){$components=$r[1]===self::COMBINED?[self::VEHICLE,self::TAXI]:[''];
             foreach($components as $component){$distance=$component===self::VEHICLE;$days=in_array($r[1],[self::MEALS,self::HOTEL],true);$manual=$component===self::TAXI||$r[3]==='';
@@ -58,7 +60,7 @@ class DefinisiPerjalanan extends DefinisiAnggaran
                     $ref['ratesByGrade'][$grade]=['mode'=>$manual?'USER_INPUT_KADAR':'FIXED_REFERENCE','kadar'=>$manual?null:$r[3],'matched'=>true,'basis'=>$manual?'Isi tambang bagi setiap perjalanan.':($distance?'Kadar rujukan × Jarak setiap perjalanan.':($r[1]===self::HOTEL?'Kadar rujukan semalam.':'Kadar rujukan sehari.'))];
                 }unset($ref);
             }
-        }return $refs;
+        }return $this->referenceCache = $refs;
     }
     public function rowReference(array $row): ?array
     {
@@ -82,7 +84,7 @@ class DefinisiPerjalanan extends DefinisiAnggaran
             $validShape=is_string($cat??'')&&is_string($component??'')&&is_string($location??'')&&is_string($r['jawatan']??'')&&is_string($r['gred']??'');$ref=$validShape?$this->rowReference($r):null;
             if(($r['kadar']??null)!==null&&$r['kadar']!==''&&(!$ref||!$ref['matched']||$ref['mode']!=='USER_INPUT_KADAR'))$v->errors()->add($p.'kadar','Kadar hanya boleh diisi bagi tambang yang dibenarkan.');
             if(($r['jarak']??null)!==null&&$r['jarak']!==''&&!($ref['distance']??false))$v->errors()->add($p.'jarak','Jarak hanya untuk Elaun Perjalanan Kenderaan.');
-            if(($r['bil_hari']??null)!==null&&$r['bil_hari']!==''&&!($ref['days']??false))$v->errors()->add($p.'bil_hari','Hari/ Malam hanya untuk makanan atau penginapan.');
+            if(($r['bil_hari']??null)!==null&&$r['bil_hari']!==''&&!in_array($cat,[self::MEALS,self::HOTEL],true))$v->errors()->add($p.'bil_hari','Hari/ Malam hanya untuk makanan atau penginapan.');
             foreach(['tarikh_mula','tarikh_tamat'] as $k)if(is_string($r[$k]??null)&&$r[$k]!==''&&!$v->errors()->has($p.$k)&&substr($r[$k],0,4)!==sprintf('%04d',$this->year))$v->errors()->add($p.$k,'Tarikh mesti dalam tahun Kitaran.');
             if(!empty($r['tarikh_mula'])&&!empty($r['tarikh_tamat'])&&!$v->errors()->has($p.'tarikh_mula')&&!$v->errors()->has($p.'tarikh_tamat')&&$r['tarikh_tamat']<$r['tarikh_mula'])$v->errors()->add($p.'tarikh_tamat','Tarikh Tamat tidak boleh mendahului Tarikh Mula.');
         }});return $v->validate()['rekod'];
