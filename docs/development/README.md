@@ -61,7 +61,7 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 084](batch-084-integration-verification.md) records selected local PostgreSQL payroll activation, programme and overtime submission/review integration tests at `036e788c7041432f220cda7a3451f325593da8dc`: 118 tests / 1,216 assertions passed against `sistem_abm_testing`. [PR #220](https://github.com/muhdmuizz/sistem-abm/pull/220) merged at `ed1c8fc89fed9a74eae505f8b7b7f7f45f4fa4da`; development was synchronised. This does not establish complete per-OS or manual UAT acceptance.
 
-[Batch 085](batch-085-os-verification.md) records the existing OS editor test classes at `f39f5e5733fc585eb1566eac4b7954eb56858522`: 150 tests / 4,339 assertions passed against `sistem_abm_testing` after rerunning directly with a higher test-process memory limit. Per-variant financial acceptance, Step 05 and owner UAT remain open. Merge metadata pending.
+[Batch 085](batch-085-os-verification.md) records the existing OS editor test classes at `f39f5e5733fc585eb1566eac4b7954eb56858522`: 150 tests / 4,339 assertions passed against `sistem_abm_testing` after rerunning directly with a higher test-process memory limit. [PR #222](https://github.com/muhdmuizz/sistem-abm/pull/222) merged at `ea1ba384f7ded33c058e5224c30debc41f9b5e1d`; development was synchronised. Per-variant financial acceptance, Step 05 and owner UAT remain open.
 
 ## Official results for all configured OS — merged
 
