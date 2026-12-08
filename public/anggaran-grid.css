@@ -320,3 +320,11 @@
     .gaji-detail-toolbar label:first-child,
     .gaji-detail-toolbar .gaji-detail-head { flex-basis: 100%; max-width: none; }
 }
+#travel-bulk label {
+    flex: 1 1 15rem;
+    min-width: 0;
+    max-width: 100%;
+}
+#travel-bulk select {
+    width: 100%;
+}

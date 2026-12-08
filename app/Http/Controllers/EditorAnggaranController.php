@@ -46,6 +46,9 @@ class EditorAnggaranController extends Controller
         $query = $scope->sources($request->user(), $record, $entry)->addSelect(['semakan', 'data_sumber','program_aktiviti_id','program_slot','program_grade'])->orderBy('id');
         if ($program) { $query->where('program_aktiviti_id', $program->id); }
         $sources = (clone $query)->paginate(25)->withQueryString();
+        $travelPeopleCount = $program && $definition instanceof \App\Services\DefinisiPerjalanan
+            ? (clone $query)->where('program_slot', 'like', 'person:%')->where('program_slot', 'not like', '%~%')->count()
+            : 0;
         $references = $definition->references();
         $completeness = app(KelengkapanAnggaran::class)->ringkasan(
             $definition,
@@ -84,6 +87,9 @@ class EditorAnggaranController extends Controller
                 $meta['program_grade']=$source->program_grade;
                 $meta['program_slot']=$source->program_slot;
                 $meta['readonly_fields']=['tempat_bertugas_id','tujuan','tarikh_mula','tarikh_tamat'];
+                if ($definition instanceof \App\Services\DefinisiPerjalanan && $source->program_slot) {
+                    array_push($meta['readonly_fields'], 'kekerapan', 'bil_bulan');
+                }
             }
             if ($definition instanceof DefinisiAlatPejabat) {
                 $associated = $programChoices->firstWhere('id',$source->program_aktiviti_id);
@@ -103,7 +109,7 @@ class EditorAnggaranController extends Controller
                 ($column['activeWhenReference'] ?? null) !== 'programmeDates'));
         }
         return view(($definition instanceof \App\Services\DefinisiPakejBerkumpulan || $definition instanceof \App\Services\DefinisiUmumBerkumpulan) ? 'abm.estimates.pakej' : 'abm.estimates.editor',['programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$definition instanceof \App\Services\DefinisiUmumBerkumpulan ? 'Umum' : 'Pakej','bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
-            'canPropose'=>!$program && $access['editable'] && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output'),'label')] + $access);
+            'travelPeopleCount'=>$travelPeopleCount, 'canPropose'=>!$program && $access['editable'] && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output'),'label')] + $access);
     }
 
     public function cadangan(Request $request, int $bid, int $estimate, EditorAnggaran $editor, \App\Services\UrusCadanganItem $items)
@@ -129,6 +135,22 @@ class EditorAnggaranController extends Controller
 
         return redirect()->route('estimates.editor', [$bid, $estimate])
             ->with('status', 'Cadangan dihantar. Item sementara boleh dipilih dalam draf.');
+    }
+
+    public function kategoriProgram(Request $request, int $bid, int $estimate, \App\Services\KategoriPerjalananProgram $service)
+    {
+        [$record, $entry, $os] = $this->context($request, $bid, $estimate);
+        $program = $this->programme($request, $record, $entry, $os);
+        abort_unless($program, 404);
+        $data = $request->validate([
+            'semakan_bidaan'=>'required|integer|min:0', 'semakan_anggaran'=>'required|integer|min:0',
+            'kategori'=>'required|string|max:255', 'skop'=>'required|in:semua,dipilih',
+            'pilihan'=>'required_if:skop,dipilih|array', 'pilihan.*'=>'integer|min:1|distinct',
+            'tindakan'=>'required|in:kosong,tambah,ganti', 'reason'=>'nullable|string|max:1000',
+        ]);
+        $count = $service->apply($record, $estimate, $program->id, $data);
+        return redirect()->route('estimates.editor', [$bid, $estimate, 'program'=>$program->id])
+            ->with('status', "Kategori digunakan pada {$count} butiran.");
     }
 
     public function save(Request $request,int $bid,int $estimate,EditorAnggaran $editor)

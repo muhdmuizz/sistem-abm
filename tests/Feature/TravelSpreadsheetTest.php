@@ -137,6 +137,64 @@ class TravelSpreadsheetTest extends TestCase
             'tempat_bertugas_id'=>$row['tempat_bertugas_id'],'semakan'=>1,'data_sumber'=>$definition->source($definition->validate([$row])[0])]);
     }
 
+    public function test_programme_claims_across_months_support_bulk_categories_and_individual_overrides(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $this->seed(\Database\Seeders\RpmReferenceSeeder::class);
+        $teras = \App\Models\TerasStrategik::firstOrFail();
+        $strategy = $teras->strategi()->firstOrFail();
+        $program = \App\Models\ProgramAktiviti::forceCreate([
+            'nama'=>'Mesyuarat', 'bidaan_id'=>$bid->id, 'tempat_bertugas_id'=>$place->id,
+            'ptj_id'=>$bid->ptj_id, 'kitaran_id'=>$bid->kitaran_id, 'tahun_kitaran'=>2028,
+            'created_by'=>$this->operator->id, 'teras_strategik_id'=>$teras->id, 'strategi_id'=>$strategy->id,
+            'prakarsa_id'=>$strategy->prakarsa()->firstOrFail()->id, 'os_terpilih'=>[$this->os->id],
+            'tarikh_mula'=>'2028-04-30', 'tarikh_tamat'=>'2028-05-02',
+        ]);
+        $program->bilangan()->forceCreate(['kumpulan'=>'jemputan','kategori'=>'Jemputan — Pegawai',
+            'turutan'=>1,'klasifikasi'=>9,'bilangan'=>40]);
+        app(\App\Services\JanaButiranProgram::class)->sync($bid,$program,null);
+        $url = route('estimates.program-category', [$bid->id,$estimate->id,'program'=>$program->id]);
+        $apply = function ($category, $selected = []) use ($url, $bid, $estimate) {
+            return $this->post($url, ['kategori'=>$category, 'skop'=>$selected ? 'dipilih' : 'semua',
+                'tindakan'=>'tambah', 'pilihan'=>$selected, 'semakan_bidaan'=>$bid->fresh()->semakan,
+                'semakan_anggaran'=>$estimate->fresh()->semakan])->assertSessionHasNoErrors()->assertRedirect();
+        };
+        $apply('Makanan dan Minuman');
+        [$first,$second] = $estimate->butiran()->orderBy('id')->get()->all();
+        $this->assertSame('Jemputan #1',$first->data_sumber->nama);
+        $this->assertSame('Jemputan #2',$second->data_sumber->nama);
+        $this->assertSame('3',$second->data_sumber->bil_hari);
+        $apply('Penginapan',[$first->id]);
+        $apply('Penginapan',[$first->id]);
+        $this->assertSame(41,$estimate->butiran()->count());
+        $this->assertSame('3',$estimate->butiran()->orderBy('id')->offset(39)->firstOrFail()->data_sumber->bil_hari);
+        $hotel = $estimate->butiran()->latest('id')->firstOrFail();
+        $this->assertSame('2',$hotel->data_sumber->bil_hari);
+        $row = get_object_vars($hotel->data_sumber);
+        unset($row['definition']);
+        $row['nama'] = 'Aminah';
+        $row['bil_hari'] = '1';
+        $row += ['butiran_id'=>$hotel->id,'semakan_butiran'=>$hotel->semakan,'tempat_bertugas_id'=>$place->id];
+        $this->postJson($this->gridUrl($bid,$estimate).'?program='.$program->id,$this->payload($bid,$estimate,[$row]))->assertOk();
+        app(\App\Services\JanaButiranProgram::class)->sync($bid,$program,null);
+        $this->assertSame('Aminah',$first->fresh()->data_sumber->nama);
+        $this->assertSame('1',$hotel->fresh()->data_sumber->bil_hari);
+        $this->assertSame('3',$first->fresh()->data_sumber->bil_hari);
+        $this->assertSame('1',$first->fresh()->data_sumber->bil_bulan);
+        $this->assertSame('1',$first->fresh()->data_sumber->kekerapan);
+        $this->gridCapture('travel-programme', $this->get($this->gridUrl($bid,$estimate).'?program='.$program->id)
+            ->assertOk()->assertSee('Semua peserta dalam program (40)'));
+        $payload = ['kategori'=>'Penginapan','skop'=>'dipilih','pilihan'=>[$second->id],'tindakan'=>'ganti',
+            'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan];
+        $this->post($url,$payload)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('2',$second->fresh()->data_sumber->bil_hari);
+        $this->post($url,$payload)->assertConflict();
+        $this->assertSame(41,$estimate->butiran()->count());
+        $program->tarikh_tamat = $program->tarikh_mula;
+        $row = \App\Services\JanaButiranProgram::inherit(['kategori1'=>'Penginapan'], $program, new \App\Services\DefinisiPerjalanan(2028));
+        $this->assertSame('0',$row['bil_hari']);
+    }
+
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);

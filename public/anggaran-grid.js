@@ -4,6 +4,19 @@
  const references=JSON.parse(form.dataset.references),places=JSON.parse(form.dataset.places),editable=form.dataset.editable==='yes';
  const programs=JSON.parse(form.dataset.programChoices||'[]'), scopedProgram=form.dataset.programId, headcountDriven=form.dataset.headcountDriven==='yes', fixedCount=form.dataset.travelOnly==='yes'||(headcountDriven&&!!scopedProgram);
  const lockedRow=r=>headcountDriven&&!!r.program_choice;
+ const bulk=document.getElementById('travel-bulk');
+ bulk?.addEventListener('submit',event=>{
+  const selected=bulk.querySelector('[name=skop]').selectedOptions[0];
+  const count=Array.from(bulk.elements).filter(el=>el.name==='pilihan[]'&&el.checked).length;
+  if(selected.value==='dipilih' && !count){
+   event.preventDefault();event.stopImmediatePropagation();
+   error.hidden=false;error.textContent='Pilih sekurang-kurangnya seorang peserta dalam jadual.';error.focus();return;
+  }
+  const scope=selected.value==='dipilih'?count+' peserta dipilih':selected.textContent;
+  const action=bulk.querySelector('[name=tindakan]').selectedOptions[0].textContent;
+  const category=bulk.querySelector('[name=kategori]').selectedOptions[0].textContent;
+  bulk.dataset.confirm=action+' — '+category+' · '+scope+'?';
+ },true);
  const rows=JSON.parse(form.dataset.records); let next=0,submitting=false;
  rows.forEach(r=>r.key=++next);
  const columns=JSON.parse(form.dataset.columns),inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
@@ -89,8 +102,8 @@
    for(let i=0;i<columns.length+2;i++)tr.append(document.createElement('td'));
    const cells=tr.children;
    columns.forEach((column,index)=>{if(column.numeric||column.type==='decimal')cells[index+2].classList.add('grid-numeric');});
-   if(row.editable&&editable&&row.selectable!==false&&!lockedRow(row)){
-    const check=document.createElement('input');check.type='checkbox';check.dataset.rowSelect='';check.checked=!!row.selected;check.setAttribute('aria-label','Pilih '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
+   if(row.editable&&editable&&row.selectable!==false&&(!lockedRow(row)||(scopedProgram&&form.dataset.travelOnly==='yes'&&/^person:\d+:\d+$/.test(row.program_slot)))){
+    const check=document.createElement('input');check.type='checkbox';if(scopedProgram&&form.dataset.travelOnly==='yes'){check.name='pilihan[]';check.value=row.butiran_id;check.setAttribute('form','travel-bulk');}check.dataset.rowSelect='';check.checked=!!row.selected;check.setAttribute('aria-label','Pilih '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
     check.addEventListener('input',event=>event.stopPropagation());check.addEventListener('change',event=>{row.selected=check.checked;event.stopPropagation();});cells[0].append(check);
    }else cells[0].textContent='—';
    cells[1].textContent=row.butiran_id?'#'+row.butiran_id:'Baharu';if(row.program_grade!=null){const grade=document.createElement('div');grade.className='small';grade.textContent='Gred '+row.program_grade;cells[1].append(grade);}if(row.origin_url){const a=document.createElement('a');a.href=row.origin_url;a.textContent=row.origin_label;cells[1].append(document.createElement('br'),a);}
@@ -136,6 +149,10 @@
       for(const c of inputColumns)if(c.resetOn?.includes(name))row[c.key]=null;
       if(name===selector||name===childSelector)inputColumns.filter(c=>c.mixed).forEach(c=>row[c.key]=null);
       const invalidated=new Set([name]);for(const c of inputColumns){if(c.dependsOn&&invalidated.has(c.dependsOn)){row[c.key]=null;invalidated.add(c.key);}if(!active(row,c))row[c.key]=null;}
+      if(form.dataset.travelOnly==='yes' && row.program_choice && name==='kategori1'){
+       const nights=(Date.parse(row.tarikh_tamat)-Date.parse(row.tarikh_mula))/86400000;
+       row.bil_hari=Number.isInteger(nights)&&nights>=0&&['Penginapan','Makanan dan Minuman'].includes(row.kategori1)?String(nights+(row.kategori1==='Penginapan'?0:1)):null;
+      }
       const key=row.key;render();body.querySelector('tr[data-key="'+key+'"] [data-field="'+name+'"]')?.focus();dirty();
      }else output(row,tr);
     });
