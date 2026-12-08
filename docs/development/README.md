@@ -57,7 +57,7 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 082](batch-082-proposal-filters.md) adds Cadangan Item review search and status filtering, preserving existing authorisation and decision rules. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47959609103) passed PostgreSQL, build and the existing Chromium suite at `e0404c569b6c6f8100d2382857d301d3955d8140`. [PR #216](https://github.com/muhdmuizz/sistem-abm/pull/216) merged at `05d41b79a23a2973d139d9b4485b150a7a9a90bc` and development was synchronised. Specific visual-state review, UAT promotion and owner acceptance remain pending; UAT stays pinned for active testing.
 
-[Batch 083](batch-083-payroll-verification.md) records a local payroll verification slice at `de09c4c2c1ce885e6f4dc9d330e2c3b4aac73604`: PHP unit tests passed 7 tests / 24 assertions, payroll JavaScript checks and exact-money presentation checks passed. Broader payroll persistence, OS variants, programme integration and owner acceptance remain open; merge metadata is pending.
+[Batch 083](batch-083-payroll-verification.md) records a local payroll verification slice at `de09c4c2c1ce885e6f4dc9d330e2c3b4aac73604`: PHP unit tests passed 7 tests / 24 assertions, payroll JavaScript checks and exact-money presentation checks passed. [PR #218](https://github.com/muhdmuizz/sistem-abm/pull/218) merged at `03b8ee38463512603ea3cdeb0616171bbf8a7e3a`; development was synchronised. Broader payroll persistence, OS variants, programme integration and owner acceptance remain open.
 
 ## Official results for all configured OS — merged
 
