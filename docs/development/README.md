@@ -59,7 +59,7 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 083](batch-083-payroll-verification.md) records a local payroll verification slice at `de09c4c2c1ce885e6f4dc9d330e2c3b4aac73604`: PHP unit tests passed 7 tests / 24 assertions, payroll JavaScript checks and exact-money presentation checks passed. [PR #218](https://github.com/muhdmuizz/sistem-abm/pull/218) merged at `03b8ee38463512603ea3cdeb0616171bbf8a7e3a`; development was synchronised. Broader payroll persistence, OS variants, programme integration and owner acceptance remain open.
 
-[Batch 084](batch-084-integration-verification.md) records selected local PostgreSQL payroll activation, programme and overtime submission/review integration tests at `036e788c7041432f220cda7a3451f325593da8dc`: 118 tests / 1,216 assertions passed against `sistem_abm_testing`. This does not establish complete per-OS or manual UAT acceptance. Merge metadata pending.
+[Batch 084](batch-084-integration-verification.md) records selected local PostgreSQL payroll activation, programme and overtime submission/review integration tests at `036e788c7041432f220cda7a3451f325593da8dc`: 118 tests / 1,216 assertions passed against `sistem_abm_testing`. [PR #220](https://github.com/muhdmuizz/sistem-abm/pull/220) merged at `ed1c8fc89fed9a74eae505f8b7b7f7f45f4fa4da`; development was synchronised. This does not establish complete per-OS or manual UAT acceptance.
 
 ## Official results for all configured OS — merged
 
