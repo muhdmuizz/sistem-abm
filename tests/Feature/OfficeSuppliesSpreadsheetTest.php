@@ -151,6 +151,7 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
 
         $decide = route('item-proposals.decide', $proposal->id);
         $decision = ['status' => 'diluluskan', 'kadar' => '17.25', 'catatan' => 'Kadar disahkan.'];
+        $this->get(route('item-proposals.index', ['status' => 'menunggu']))->assertForbidden();
         $this->postJson($decide, $decision)->assertForbidden();
 
         $reviewer = User::factory()->create();
@@ -160,8 +161,13 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $this->actingAs($reviewer)->withSession(['abm_access_revision' => $reviewer->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
         $this->get(route('item-proposals.index'))->assertOk()->assertSee('Toner Cadangan');
+        $this->get(route('item-proposals.index', ['q' => 'Toner Cadangan', 'status' => 'menunggu']))
+            ->assertOk()->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
+        $this->get(route('item-proposals.index', ['q' => 'NO_MATCH_082']))->assertOk()->assertSee('Tiada cadangan sepadan');
         $this->assertArrayNotHasKey($key, (new \App\Services\DefinisiAlatPejabat)->references()[$input['kategori']]);
         $this->post($decide, $decision)->assertRedirect(route('item-proposals.index'));
+        $this->get(route('item-proposals.index', ['status' => 'diluluskan']))->assertOk()
+            ->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
         $this->postJson($decide, $decision)->assertConflict();
         $this->get($this->gridUrl($bid, $estimate))->assertOk()->assertViewHas('records', fn ($rows) =>
             $rows->first()['preview'] === '34.5')
