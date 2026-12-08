@@ -163,6 +163,7 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $this->get(route('item-proposals.index'))->assertOk()->assertSee('Toner Cadangan');
         $this->get(route('item-proposals.index', ['q' => 'Toner Cadangan', 'status' => 'menunggu']))
             ->assertOk()->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
+        $this->get(route('item-proposals.index', ['q' => 'OS27000']))->assertOk()->assertSee('Toner Cadangan');
         $this->get(route('item-proposals.index', ['q' => 'NO_MATCH_082']))->assertOk()->assertSee('Tiada cadangan sepadan');
         $this->assertArrayNotHasKey($key, (new \App\Services\DefinisiAlatPejabat)->references()[$input['kategori']]);
         $this->post($decide, $decision)->assertRedirect(route('item-proposals.index'));
