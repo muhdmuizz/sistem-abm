@@ -65,7 +65,7 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 On 8 December 2026 the previously verified Batch 074 locked PHP updates were installed in development, Laravel `13.44.1` was confirmed and the development login returned HTTP 200 after starting its separate server. `composer audit --locked` reported no advisories and `npm audit --audit-level=high` reported zero vulnerabilities at that time. UAT remained untouched. See [Batch 074](batch-074-dependency-security.md); these checks do not establish full security or release acceptance.
 
-[Batch 086](batch-086-security-verification.md) records selected local identity, session, user administration, access-matrix and guarded-bootstrap tests at `57d90a0d6f60d2128da9f64a84db14bc02700262`: 82 tests / 818 assertions passed against `sistem_abm_testing` with the locked PHP updates installed. Actual provider, deployment, operational security and owner acceptance remain open; merge metadata pending.
+[Batch 086](batch-086-security-verification.md) records selected local identity, session, user administration, access-matrix and guarded-bootstrap tests at `57d90a0d6f60d2128da9f64a84db14bc02700262`: 82 tests / 818 assertions passed against `sistem_abm_testing` with the locked PHP updates installed. [PR #225](https://github.com/muhdmuizz/sistem-abm/pull/225) merged at `486d232203d86db9161e7caf390412d074e5566b`; development was synchronised. Actual provider, deployment, operational security and owner acceptance remain open.
 
 ## Official results for all configured OS — merged
 
