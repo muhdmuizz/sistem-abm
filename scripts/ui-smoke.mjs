@@ -131,12 +131,15 @@ const otherGroup = permissionGroups.nth(1);
 await otherGroup.locator('summary').click();
 await otherGroup.locator('[data-parent-setting="yes"] .permission-allowed').uncheck();
 await permissionGroup.locator('textarea[name=reason]').fill('QA draft only');
-page.removeAllListeners('dialog');
-let discardedPrompt = '';
-page.on('dialog', dialog => { discardedPrompt = dialog.message(); dialog.dismiss(); });
 await permissionGroup.locator('button[type=submit]').click();
-if (!discardedPrompt.includes('perubahan lain')) throw Error('Other unsaved activity changes were not protected');
+if (!(await page.locator('#action-confirmation-message').innerText()).includes('perubahan lain')) throw Error('Other unsaved activity changes were not protected');
+await page.locator('#action-confirmation [data-confirm-cancel]').click();
 if (await permissionGroup.locator('button[type=submit]').isDisabled()) throw Error('Cancelled save left button disabled');
+await permissionGroup.locator('button[type=submit]').click();
+await page.locator('#action-confirmation [data-confirm-accept]').click();
+await page.waitForFunction(() => document.querySelector('#action-confirmation')?.open && document.querySelector('#action-confirmation-message')?.textContent.includes('Simpan tetapan'));
+await page.locator('#action-confirmation [data-confirm-cancel]').click();
+if (await permissionGroup.locator('button[type=submit]').isDisabled()) throw Error('Cancelled action confirmation left button disabled');
 await otherGroup.locator('summary').click();
 await page.evaluate(() => scrollTo(0, 0));
 await page.screenshot({ path: 'storage/app/ui-qa/permissions-desktop.png', fullPage: true });
@@ -144,6 +147,19 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.evaluate(() => scrollTo(0, 0));
 if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Mobile permission editor overflow');
 await page.screenshot({ path: 'storage/app/ui-qa/permissions-mobile.png', fullPage: true });
+await permissionGroup.locator('form').evaluate(form => {
+    form.addEventListener('submit', event => {
+        if (form.dataset.confirmed === 'yes') {
+            event.preventDefault();
+            window.confirmedPermissionSubmissions = (window.confirmedPermissionSubmissions || 0) + 1;
+        }
+    });
+});
+await permissionGroup.locator('button[type=submit]').click();
+await page.locator('#action-confirmation [data-confirm-accept]').click();
+await page.waitForFunction(() => document.querySelector('#action-confirmation')?.open && document.querySelector('#action-confirmation-message')?.textContent.includes('Simpan tetapan'));
+await page.locator('#action-confirmation [data-confirm-accept]').click();
+await page.waitForFunction(() => window.confirmedPermissionSubmissions === 1);
 page.removeAllListeners('dialog');
 page.on('dialog', dialog => dialog.accept());
 await page.goto('http://127.0.0.1:4173/permissions-ptj.html');

@@ -86,28 +86,36 @@
     });
     const confirmation = document.getElementById('action-confirmation');
     let pendingConfirmation = null;
+    const showNextConfirmation = () => {
+        confirmation.querySelector('#action-confirmation-message').textContent = pendingConfirmation.messages.shift();
+        confirmation.returnValue = 'cancel';
+        confirmation.showModal();
+    };
     confirmation?.querySelector('[data-confirm-cancel]')?.addEventListener('click', () => confirmation.close('cancel'));
     confirmation?.querySelector('[data-confirm-accept]')?.addEventListener('click', () => confirmation.close('accept'));
     confirmation?.addEventListener('close', () => {
         const pending = pendingConfirmation;
+        if (!pending) return;
+        if (confirmation.returnValue !== 'accept') { pendingConfirmation = null; return; }
+        if (pending.messages.length) { showNextConfirmation(); return; }
         pendingConfirmation = null;
-        if (!pending || confirmation.returnValue !== 'accept') return;
         pending.form.dataset.confirmed = 'yes';
         pending.form.requestSubmit(pending.submitter || undefined);
         delete pending.form.dataset.confirmed;
     });
     document.querySelectorAll('form').forEach(form => form.addEventListener('submit', event => {
-        if (form.dataset.confirm && form.dataset.confirmed !== 'yes') {
-            if ([...dirtyForms].some(other => other !== form) && !window.confirm('Terdapat perubahan lain yang belum disimpan. Teruskan tanpa menyimpan perubahan lain?')) { event.preventDefault(); return; }
-            event.preventDefault();
-            if (!confirmation || pendingConfirmation) return;
-            pendingConfirmation = {form, submitter: event.submitter};
-            confirmation.querySelector('#action-confirmation-message').textContent = form.dataset.confirm;
-            confirmation.returnValue = 'cancel';
-            confirmation.showModal();
-            return;
+        if (form.dataset.confirmed !== 'yes') {
+            const messages = [];
+            if ([...dirtyForms].some(other => other !== form)) messages.push('Terdapat perubahan lain yang belum disimpan. Teruskan tanpa menyimpan perubahan lain?');
+            if (form.dataset.confirm) messages.push(form.dataset.confirm);
+            if (messages.length) {
+                event.preventDefault();
+                if (!confirmation || pendingConfirmation) return;
+                pendingConfirmation = {form, submitter: event.submitter, messages};
+                showNextConfirmation();
+                return;
+            }
         }
-        if (!form.dataset.confirm && [...dirtyForms].some(other => other !== form) && !window.confirm('Terdapat perubahan lain yang belum disimpan. Teruskan tanpa menyimpan perubahan lain?')) { event.preventDefault(); return; }
         if (form.dataset.submitting === 'yes') { event.preventDefault(); return; }
         form.dataset.submitting = 'yes';
         dirtyForms.clear();
