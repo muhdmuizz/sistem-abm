@@ -69,7 +69,7 @@ On 8 December 2026 the previously verified Batch 074 locked PHP updates were ins
 
 Restore prerequisite check, 8 December 2026: PostgreSQL `pg_dump` and `pg_restore` are available locally. A read-only query through the development connection reported that its role is neither a superuser nor allowed to create databases. No restore or backup was performed by this check. A dedicated isolated restore target must be provisioned by an authorised PostgreSQL administrator before an actual restore rehearsal; UAT and development databases must not be used as restore targets. Backup encryption, isolated restore verification and production recovery decisions remain open under AD-012.
 
-[Batch 087](batch-087-unsaved-confirmation.md) is in progress to move the existing cross-form unsaved-change warning into the shared confirmation dialog, retaining cancellation and subsequent action confirmation. Specialised financial-editor and browser-controlled navigation warnings remain separate. Verification and owner acceptance remain pending.
+[Batch 087](batch-087-unsaved-confirmation.md) moves the existing cross-form unsaved-change warning into the shared confirmation dialog, retaining cancellation and subsequent action confirmation. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47974153558) passed PostgreSQL, build and Chromium at `fd8f22a0ce5dfdfd4c18a9ef9beabca1740c6252`, including cancellation and single-submission checks. Specialised financial-editor and browser-controlled navigation warnings remain separate. Merge, wider visual review and owner acceptance remain pending.
 
 ## Official results for all configured OS — merged
 
