@@ -1,0 +1,5 @@
+# Batch 082 — Cadangan Item review filters
+
+Baseline `14d4f943b7cf4e95e493c6a10f39dae629a647dd`. Following the owner's request to refine Superadmin pages and the Batch 079 review, add search and status filters to the existing Cadangan Item review list, using its existing item, category, OS, PTJ and status data. Preserve the Superadmin authorisation, pending-first ordering, decisions, audit, financial rules and pagination. AD-013 and JDS/JES 1.2.0 apply. No schema or reference changes; reporting and Excel remain paused.
+
+[CI 47959609103](https://github.com/muhdmuizz/sistem-abm/actions/runs/47959609103) passed PostgreSQL tests, production build and the existing Chromium suite at `e0404c569b6c6f8100d2382857d301d3955d8140`. Added feature assertions cover Superadmin filtering, OS-prefixed search, no results and non-admin rejection. Local PHP syntax and `git diff --check` passed. The existing browser suite does not establish visual review of the new filters; populated, filtered-empty, error and mobile states remain to be inspected. Merge and owner acceptance remain pending; UAT stays pinned for active testing.
