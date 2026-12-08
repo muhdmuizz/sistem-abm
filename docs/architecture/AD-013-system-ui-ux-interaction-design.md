@@ -110,6 +110,18 @@ User-directed clarification of the existing Clean Enterprise and anti-AI-slop st
 
 Preserve the previously approved hybrid responsive table strategy. These layout standards do not introduce or change any functional fields, filters, permissions, actions or business workflows.
 
+### Proposed panel width and wrapping rule — awaiting owner approval
+
+On 8 December 2026 the owner requested that the following proposal be recorded for later consideration. It is **not yet an approved design rule or an instruction to implement**; the approved Section 03 standards above remain in force.
+
+- Use the available content width for workspaces with tables, financial grids or multiple columns that need room for comparison and entry.
+- Give focused tasks, such as activation, confirmation and ordinary single-column forms, a consistent left-aligned maximum panel width. A **720–800 px** maximum is a proposed starting range to validate against real layouts, not an approved fixed dimension. On narrow screens, panels use the available width within the normal page gutters.
+- Arrange short contextual facts in columns when space permits and stack them on narrow screens; preserve consistent, comfortable shared panel padding.
+- Avoid a lone word on the last line where practical by improving wording or the text container. Preserve natural wrapping across viewport sizes, languages and browser zoom; do not depend on forced line breaks. The suggested shorter activation sentence is illustrative, not approved replacement copy.
+- Review representative desktop, mobile and zoom states for alignment, readable spacing, wrapping, clipped controls and horizontal overflow. Detailed financial grids retain the approved responsive table strategy.
+
+If the owner approves the proposal later, apply it through shared styles and bounded page reviews while retaining the financial-grid exception. Record implementation and acceptance evidence in the existing development register.
+
 ## Section 04 — Buttons & Action Controls (Approved; complete)
 
 1. **Action hierarchy:** One clearly dominant primary action per context; visually quieter secondary and tertiary actions.

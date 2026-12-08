@@ -71,6 +71,8 @@ Restore prerequisite check, 8 December 2026: PostgreSQL `pg_dump` and `pg_restor
 
 [Batch 087](batch-087-unsaved-confirmation.md) moves the existing cross-form unsaved-change warning into the shared confirmation dialog, retaining cancellation and subsequent action confirmation. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47974153558) passed PostgreSQL, build and Chromium at `fd8f22a0ce5dfdfd4c18a9ef9beabca1740c6252`, including cancellation and single-submission checks. [PR #228](https://github.com/muhdmuizz/sistem-abm/pull/228) merged at `05f79a51abb70484e59d182c1674334e841a9f7b`; development was synchronised. Specialised financial-editor and browser-controlled navigation warnings remain separate. UAT promotion, wider visual review and owner acceptance remain pending.
 
+The owner requested that a [proposed panel-width and text-wrapping rule](../architecture/AD-013-system-ui-ux-interaction-design.md#proposed-panel-width-and-wrapping-rule--awaiting-owner-approval) be recorded for later consideration. It is not approved for implementation; existing AD-013 rules remain authoritative.
+
 ## Official results for all configured OS — merged
 
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
