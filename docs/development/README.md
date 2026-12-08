@@ -55,7 +55,7 @@ The owner subsequently reported having UAT access. Record this as owner-reported
 
 [Batch 081](batch-081-login-footer.md) centres and compacts the login footer while retaining readable text and approved wording. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47786453789) passed PostgreSQL, build and Chromium at `6a4f84e982391b55276bc3a092da9f70e1f4fc5f`; desktop and 390 px development login were visually inspected. [PR #214](https://github.com/muhdmuizz/sistem-abm/pull/214) merged at `a8fe8215926ebc8b1b7fabb8b638e38ac4302324`; development and UAT were synchronised and the UAT stylesheet returned HTTP 200. Owner acceptance remains pending.
 
-[Batch 082](batch-082-proposal-filters.md) is in progress for Cadangan Item review search and status filtering, preserving existing authorisation and decision rules. Verification and owner acceptance remain pending.
+[Batch 082](batch-082-proposal-filters.md) adds Cadangan Item review search and status filtering, preserving existing authorisation and decision rules. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47959609103) passed PostgreSQL, build and the existing Chromium suite at `e0404c569b6c6f8100d2382857d301d3955d8140`. Specific visual-state review, merge and owner acceptance remain pending; UAT stays pinned for active testing.
 
 ## Official results for all configured OS — merged
 
