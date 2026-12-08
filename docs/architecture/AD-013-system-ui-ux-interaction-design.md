@@ -122,6 +122,19 @@ On 8 December 2026 the owner requested that the following proposal be recorded f
 
 If the owner approves the proposal later, apply it through shared styles and bounded page reviews while retaining the financial-grid exception. Record implementation and acceptance evidence in the existing development register.
 
+### Owner UAT notes — 8 December 2026
+
+The owner noted inconsistent panel widths and requested the previously discussed consistent panel treatment and avoidance of lone final-line words site-wide. The proposal above remains the review reference; the exact width and responsive behaviour are not yet finalised. Use natural wrapping and retain the financial-grid exception.
+
+Additional owner notes for refinement:
+
+- **Kembali:** distinguish return actions from blue acceptance actions and use an appropriate icon consistently. The exact shared presentation remains to be resolved within the existing semantic and accessibility rules.
+- **Belum Lengkap:** the current display is too long when it lists every incomplete row or OS. Propose a concise, actionable summary with access to detail; preserve the approved completion states and do not hide blocking issues or invent completion rules.
+- **Program/ Aktiviti and Anggaran (OS):** provide direct navigation in both directions; contextual hyperlinks may suffice. Preserve the authorised scope and existing financial hierarchy under AD-007.
+- **Native prompts:** standardise application-controlled confirmation prompts site-wide using the existing in-system pattern, retaining cancellation, data-loss protection and action-specific safeguards. Browser-controlled navigation warnings may not be restyled by the application.
+
+These notes capture the owner's requested direction, not a completed implementation or a change to financial rules. Verify applicable desktop/mobile, keyboard, error and empty states and record acceptance separately.
+
 ## Section 04 — Buttons & Action Controls (Approved; complete)
 
 1. **Action hierarchy:** One clearly dominant primary action per context; visually quieter secondary and tertiary actions.
