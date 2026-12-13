@@ -124,6 +124,13 @@ class BacaanMeterSpreadsheetTest extends TestCase
         return ['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'rekod'=>$rows,'padam'=>$deleted];
     }
     private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'kategori1'=>'Berwarna','tarikh_mula'=>'2028-01-01','tarikh_tamat'=>'2028-12-31','tarikh_mula_kontrak'=>'2026-02-01','tarikh_tamat_kontrak'=>'2030-01-31','bil_unit'=>'12000','lokasi'=>'Bilik Cetak','kadar'=>'0.03','bil_bulan'=>'12'],$extra);}
+    private function legacyMeter(Anggaran $estimate, $place, array $extra = []): \App\Models\ButiranAnggaran
+    {
+        return \App\Models\ButiranAnggaran::forceCreate([
+            'anggaran_id'=>$estimate->id, 'ptj_id'=>$estimate->ptj_id, 'tempat_bertugas_id'=>$place->id,
+            'semakan'=>1, 'data_sumber'=>(new \App\Services\DefinisiBacaanMeter(2028))->source($this->row($place,$extra)),
+        ]);
+    }
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);
@@ -145,7 +152,9 @@ class BacaanMeterSpreadsheetTest extends TestCase
     public function test_monthly_copies_rates_and_independent_months_save_reopen_edit_exactly(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$definition=new \App\Services\DefinisiBacaanMeter(2028);
-        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place),$this->row($place,['kategori1'=>'Hitam dan Putih','kadar'=>'0.012345','bil_unit'=>'12345.6','bil_bulan'=>'7'])]))->assertOk();
+        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place)]))->assertUnprocessable();
+        $this->legacyMeter($estimate,$place);
+        $this->legacyMeter($estimate,$place,['kategori1'=>'Hitam dan Putih','kadar'=>'0.012345','bil_unit'=>'12345.6','bil_bulan'=>'7']);
         $sources=$estimate->butiran()->orderBy('id')->get();$first=$sources[0];
         $this->assertSame('4320',$definition->preview($first->data_sumber));$this->assertSame('1066.845024',$definition->preview($sources[1]->data_sumber));
         $projection=$definition->project($first->data_sumber);$this->assertSame('1 tahun, 0 bulan, 0 hari',$projection['tempoh']);$this->assertSame('4 tahun, 0 bulan, 0 hari',$projection['tempoh_kontrak']);
@@ -212,7 +221,7 @@ class BacaanMeterSpreadsheetTest extends TestCase
         $keys=['kategori1','tarikh_mula','tarikh_tamat','tarikh_mula_kontrak','tarikh_tamat_kontrak','bil_unit','lokasi','kadar','bil_bulan'];
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,array_fill_keys($keys,null))]))->assertOk();$this->assertDatabaseCount('butiran_anggaran',0);
         foreach(['kategori1','bil_unit','kadar','bil_bulan'] as $missing)$this->assertNull($definition->preview($definition->source($this->row($place,[$missing=>null]))));
-        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['kadar'=>null,'bil_bulan'=>null,'tarikh_tamat'=>null,'tarikh_tamat_kontrak'=>null])]))->assertOk();
+        $this->legacyMeter($estimate,$place,['kadar'=>null,'bil_bulan'=>null,'tarikh_tamat'=>null,'tarikh_tamat_kontrak'=>null]);
         $source=$estimate->butiran()->sole()->data_sumber;$this->assertNull($source->kadar);$this->assertNull($source->bil_bulan);
         $projection=$definition->project($source);$this->assertNull($projection['tempoh']);$this->assertNull($projection['tempoh_kontrak']);
         $this->gridCapture('meter-partial',$this->get($url)->assertOk());
@@ -221,8 +230,10 @@ class BacaanMeterSpreadsheetTest extends TestCase
 
     public function test_live_revision_fasa_role_and_cross_ptj_guards_and_audited_removal(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$data=$this->payload($bid,$estimate,[$this->row($place)]);
-        $this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();$source=$estimate->butiran()->sole();
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);
+        $source=$this->legacyMeter($estimate,$place);
+        $data=$this->payload($bid,$estimate,[$this->row($place,['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan,'bil_bulan'=>'11'])]);
+        $this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();$source->refresh();
         $this->phase->forceFill(['dibuka'=>false])->save();$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place)]))->assertForbidden();$this->phase->forceFill(['dibuka'=>true])->save();
         $other=\App\Models\TempatBertugas::create(['ptj_id'=>$this->other->id,'nama'=>'Sektor Perancangan','jenis'=>'sektor']);
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($other)]))->assertForbidden();
