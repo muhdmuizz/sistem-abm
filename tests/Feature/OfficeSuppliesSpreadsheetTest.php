@@ -131,7 +131,13 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $url = route('estimates.item-proposals.store', [$bid->id, $estimate->id]);
         $input = ['kategori' => 'Dakwat/ Toner Mesin Pencetak', 'nama' => 'Toner Cadangan',
             'kadar' => '15.00', 'justifikasi' => 'Bekalan tambahan diperlukan.'];
-        $this->get($url)->assertOk()->assertSee('Cadangan Item Baharu');
+        $this->gridCapture('cadangan-item-form', $this->get($url)->assertOk()->assertSeeInOrder([
+            'Cadangan Item Baharu',
+            'Item yang menunggu semakan boleh digunakan',
+            'Nama Item',
+            'Kadar/ Harga Seunit Dicadangkan (RM)',
+            'Justifikasi Cadangan Item Baharu',
+        ]));
         $this->postJson($url, array_replace($input, ['nama' => ' canon   (black) ']))->assertUnprocessable();
         $this->post($url, $input)->assertRedirect($this->gridUrl($bid, $estimate));
         $this->postJson($url, $input)->assertUnprocessable();

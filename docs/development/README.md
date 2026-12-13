@@ -14,6 +14,8 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
+[Batch 093](batch-093-cadangan-form.md) refines the shared Cadangan Item Baharu submission form for UAT-007A-03 through UAT-007A-07. Verification pending.
+
 [Batch 089](batch-089-neutral-panels.md) applies the owner-approved navigation and panel treatment throughout the shared interface. [PR 235](https://github.com/muhdmuizz/sistem-abm/pull/235) merged at 185225b6995ea453c7842163bdaabfa0a31f35f4 and local Development was synchronised. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49050495430) passed PostgreSQL, build and Chromium checks at 3a8d44c0fe93ca67b3d24c2889c9b20966cdd5be. UAT promotion and acceptance pending.
 
 [Batch 088 — programme-linked OS21000 claims](batch-088-programme-travel.md) merged through [PR 233](https://github.com/muhdmuizz/sistem-abm/pull/233). The [PostgreSQL, build and Chromium checks](https://github.com/muhdmuizz/sistem-abm/actions/runs/48012096499) passed. UAT promotion, actual-device inspection and owner acceptance are pending.
