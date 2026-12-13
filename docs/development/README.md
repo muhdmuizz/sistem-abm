@@ -14,6 +14,8 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
+[Batch 094](batch-094-cadangan-examples.md) adds contextual Cadangan Item Baharu examples for UAT-007A-01 and UAT-007A-02. Verification pending.
+
 [Batch 093](batch-093-cadangan-form.md) refines the shared Cadangan Item Baharu submission form for UAT-007A-03 through UAT-007A-07. Merged through [PR 242](https://github.com/muhdmuizz/sistem-abm/pull/242) at 1f19dbd9f5e43e6cc4ea8c82762e9c4672f06c78. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49110171675) passed on the application commit. Development was synchronised and port 8000 returned HTTP 200. UAT acceptance remains pending.
 
 [Batch 089](batch-089-neutral-panels.md) applies the owner-approved navigation and panel treatment throughout the shared interface. [PR 235](https://github.com/muhdmuizz/sistem-abm/pull/235) merged at 185225b6995ea453c7842163bdaabfa0a31f35f4 and local Development was synchronised. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49050495430) passed PostgreSQL, build and Chromium checks at 3a8d44c0fe93ca67b3d24c2889c9b20966cdd5be. UAT promotion and acceptance pending.

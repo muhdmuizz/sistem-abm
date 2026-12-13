@@ -118,11 +118,20 @@ class EditorAnggaranController extends Controller
         [$record, $entry, $os, $definition] = $this->context($request, $bid, $estimate);
         $access = $editor->access($request->user(), $record, $entry);
         abort_unless($access['editable'], 403);
-        $categories = array_keys($items->categories($definition));
+        $categories = $items->categories($definition);
         abort_if($categories === [], 404);
+        $examples = [];
+        foreach ($categories as $category => $references) {
+            // The catalogue also contains proposals. Guidance uses only the base references.
+            $references = array_filter($references, fn ($key) => !str_starts_with((string) $key, 'cadangan:'), ARRAY_FILTER_USE_KEY);
+            $examples[$category] = [
+                'names' => implode(', ', array_slice(array_keys($references), 0, 2)),
+                'units' => implode(', ', array_unique(array_column($references, 'unit'))),
+            ];
+        }
 
         return view('abm.estimates.cadangan', [
-            'bid' => $record, 'estimate' => $entry, 'os' => $os, 'categories' => $categories,
+            'bid' => $record, 'estimate' => $entry, 'os' => $os, 'examples' => $examples,
             'needsReason' => $access['needsReason'],
             'proposals' => \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $estimate)
                 ->where('pemohon_id', $request->user()->id)->latest('id')->paginate(15),

@@ -171,6 +171,18 @@ class RawMaterialsSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('anggaran',1);
     }
 
+    public function test_proposal_examples_use_the_selected_category_reference(): void
+    {
+        [$bid, $estimate] = $this->gridContext();
+        $response = $this->get(route('estimates.item-proposals.store', [$bid->id, $estimate->id]))
+            ->assertOk();
+        $examples = $response->viewData('examples');
+        $this->assertSame('Alat Ganti Kipas, Bateri', $examples['Alat Ganti Elektrik']['names']);
+        $this->assertSame('Unit', $examples['Alat Ganti Elektrik']['units']);
+        $this->assertSame('Liter, Botol', $examples['Alat Ganti Kenderaan']['units']);
+        $this->gridCapture('cadangan-item-unit', $response);
+    }
+
     public function test_invalid_cross_branch_derived_inactive_and_money_injections_are_atomic(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$bulk=$this->bulkEstimate($bid);$url=$this->gridUrl($bid,$estimate);

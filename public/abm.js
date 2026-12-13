@@ -1,4 +1,21 @@
 (() => {
+    const proposalForm = document.querySelector('[data-proposal-examples]');
+    if (proposalForm) {
+        const category = proposalForm.elements.namedItem('kategori');
+        function showProposalExamples() {
+            const selected = category.selectedOptions[0];
+            for (const [id, key] of [['cadangan-nama-example', 'exampleNames'], ['cadangan-unit-example', 'exampleUnits']]) {
+                const hint = proposalForm.querySelector('#' + id);
+                if (!hint) continue;
+                const examples = selected?.dataset[key];
+                hint.textContent = examples ? 'Contoh daripada rujukan: ' + examples : '';
+                hint.hidden = !examples;
+            }
+        }
+        category.addEventListener('change', showProposalExamples);
+        showProposalExamples();
+    }
+
     const toggle = document.getElementById('sidebar-toggle');
     const apply = (collapsed) => {
         document.body.classList.toggle('sidebar-collapsed', collapsed);
