@@ -16,8 +16,8 @@
     @if($bids->isNotEmpty())
         <div class="review-summary-table" role="region" aria-labelledby="review-list-heading" tabindex="0">
             <table role="table">
-                <thead role="rowgroup"><tr role="row">
-                    <th role="columnheader" scope="col">@if($reviewable)<input type="checkbox" data-select-all="[data-review-row-select]" aria-label="Pilih semua rekod pada jadual ini" disabled> @endif PTJ</th>
+                <thead role="rowgroup" @class(['review-queue-selectable' => $reviewable !== []])><tr role="row">
+                    <th role="columnheader" scope="col">@if($reviewable)<label class="review-queue-select-all"><input type="checkbox" data-select-all="[data-review-row-select]" aria-label="Pilih semua rekod pada jadual ini" disabled><span>Pilih semua</span></label>@endif <span class="review-queue-ptj-heading">PTJ</span></th>
                     <th role="columnheader" scope="col" class="numeric">Jumlah Bidaan (RM)</th>
                     <th role="columnheader" scope="col">Status Ulasan/ Kuiri</th>
                     <th role="columnheader" scope="col">Status Bidaan</th>
