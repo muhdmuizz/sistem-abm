@@ -884,12 +884,12 @@ for(const width of [1440,390]){await page.setViewportSize({width,height:900});aw
 await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 }
 
-// Seven utility choices, fixed twelve-month projection and accounting-style money.
+// Seven utility choices, conditional months and accounting-style money.
 for(const fixture of ['utilities-empty','utilities-populated','utilities-partial','utilities-readonly']){
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Utility outer overflow');
-  if(await page.locator('[data-field=bil_bulan],[data-field=bil_unit],[data-field=kekerapan]').count())throw Error('Utility fixed/inactive input exposed');
+  if(await page.locator('[data-field=bil_unit],[data-field=kekerapan]').count())throw Error('Utility inactive input exposed');
   if(fixture==='utilities-readonly'&&await page.getByRole('button',{name:'Simpan Draf',exact:true}).count())throw Error('Utility readonly save');
   for(const edge of ['left','right']){await page.locator('.anggaran-grid-scroll').evaluate((el,edge)=>el.scrollLeft=edge==='left'?0:el.scrollWidth,edge);await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'-'+edge+'.png',fullPage:true});}
  }
