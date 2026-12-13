@@ -2,10 +2,11 @@
 @section('title','OS'.$os->kod_objek.' — '.$os->butiran_perbelanjaan)
 @section('cycle-context','Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
+@php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('anggaran-grid.js') }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <section class="notice" aria-label="Ringkasan butiran tersimpan">
@@ -46,7 +47,7 @@
 <button type="submit" class="button primary">Gunakan kategori</button>
 </form>
 @endif
-<form data-anggaran-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] : [])) }}"
+<form data-anggaran-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] + $origin : [])) }}"
  data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-travel-only="{{ $os->kod_objek === '21000' && in_array($os->butiran_perbelanjaan,\App\Services\DefinisiPerjalanan::LABELS,true) ? 'yes' : 'no' }}" data-headcount-driven="{{ in_array($os->kod_objek,['14000','21000'],true) ? 'yes' : 'no' }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}"
  data-columns="{{ json_encode($columns) }}" data-reference-selector="{{ $referenceSelector }}" data-reference-child-selector="{{ $referenceChildSelector }}"
  data-editable="{{ $editable ? 'yes' : 'no' }}" data-bid-revision="{{ $bid->semakan }}" data-estimate-revision="{{ $estimate->semakan }}">
@@ -54,7 +55,7 @@
 <div class="notice error" role="alert" tabindex="-1" data-grid-error hidden></div>
 @if($editable)
 @if($os->kod_objek === '21000' && in_array($os->butiran_perbelanjaan,\App\Services\DefinisiPerjalanan::LABELS,true) && !$program)
-<div class="grid-toolbar"><a class="button" href="{{ route('programs.create',[$bid->id,'jenis'=>str_replace(['Perjalanan Sara Hidup (',')'],'',$os->butiran_perbelanjaan)]) }}"><x-abm-icon name="plus"/>Tambah Aktiviti</a></div>
+<div class="grid-toolbar"><a class="button" href="{{ route('programs.create',[$bid->id,'asal_anggaran'=>$estimate->id,'jenis'=>str_replace(['Perjalanan Sara Hidup (',')'],'',$os->butiran_perbelanjaan)]) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a></div>
 @elseif($program && in_array($os->kod_objek,['14000','21000'],true))<p class="notice">Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti. Ubah bilangan di Program/ Aktiviti.</p>@else<div class="grid-toolbar"><label>Tambah baris<input type="number" min="1" step="1" value="5" data-grid-add-count></label><button type="button" class="button" data-grid-add><x-abm-icon name="plus"/>Tambah Baris</button><button type="button" class="button" data-grid-copy>Salin Baris Dipilih</button><button type="button" class="button danger" data-grid-remove>Padam Baris Dipilih</button><button type="button" class="button" data-grid-undo hidden>Batal Padam</button>@if($canPropose ?? false)<a class="button" href="{{ route('estimates.item-proposals', [$bid->id, $estimate->id]) }}">Cadangan Item Baharu</a>@endif</div>@endif
 @endif
 <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Jadual Butiran Anggaran boleh ditatal mendatar">

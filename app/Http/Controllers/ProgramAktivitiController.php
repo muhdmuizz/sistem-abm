@@ -84,6 +84,7 @@ class ProgramAktivitiController extends Controller
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $summary = app(\App\Services\KelengkapanProgram::class)->ringkasan($request->user(),$record,$entry,$osChoices,$estimates);
         return view('abm.programs.form', ['bid' => $record, 'program' => $entry,
+            'origin' => app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record),
             'objectives' => TerasStrategik::orderBy('nombor')->with(['strategi' => fn ($q) => $q->orderBy('nombor'),
                 'strategi.prakarsa' => fn ($q) => $q->orderBy('nombor')])->get(),
             'osChoices' => $osChoices, 'estimates' => $estimates, 'summary' => $summary,
@@ -95,7 +96,7 @@ class ProgramAktivitiController extends Controller
         $record = $this->context($request, $bid);
         // Resolve the scoped URL identity before processing user-supplied metadata.
         $entry = $program === null ? null : app(RuangProgramAktiviti::class)->query($request->user(), $record)->whereKey($program)->firstOrFail();
-        $input = $request->except(['_token','_method','os_checklist']);
+        $input = $request->except(['_token','_method','os_checklist','asal_anggaran']);
         if ($request->has('os_checklist')) { $input['os_terpilih'] ??= []; $input['perkhidmatan_terpilih'] ??= []; }
         $fixed = $this->fixedWorkplace($request, $this->access($request, $record), $entry?->tempat_bertugas_id);
         if ($fixed !== null) {
@@ -118,6 +119,7 @@ class ProgramAktivitiController extends Controller
             if ($exception->getStatusCode() !== 409) { throw $exception; }
             return back()->withInput()->withErrors(['save' => 'Bidaan atau Program/ Aktiviti telah berubah. Salin perubahan anda sebelum memuat semula halaman.']);
         }
-        return redirect()->route('programs.edit', [$bid, $saved->id])->with('status', 'Draf Program/ Aktiviti disimpan.');
+        $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record);
+        return redirect()->route('programs.edit', [$bid, $saved->id] + $origin)->with('status', 'Draf Program/ Aktiviti disimpan.');
     }
 }

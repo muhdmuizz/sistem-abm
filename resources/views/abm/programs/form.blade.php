@@ -12,12 +12,12 @@ $workplace = $scalar(old('tempat_bertugas_id',$program?->tempat_bertugas_id ?? (
 $selectedComponents = old('maklumat.komponen',$program?->komponen->pluck('komponen')->all() ?? []);
 $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
 @endphp
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('programs.index',$bid->id) }}">Kembali ke Senarai</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</a></div>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert" tabindex="-1" data-program-errors data-messages="{{ json_encode($errors->getMessages()) }}"><h2>Draf belum disimpan</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('programs.create',$bid->id) }}">Muat semula halaman</a><p>Salin perubahan anda sebelum memuat semula.</p></div>@endif
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tidak tersedia untuk skop atau status semasa.</p>@else<p class="small">Objektif diperlukan untuk menyimpan draf. Maklumat lain boleh dilengkapkan kemudian.</p>@endif
 <nav class="program-section-nav" aria-label="Bahagian Program/ Aktiviti"><a href="#program-objectives">A. Objektif</a><a href="#program-details">B. Maklumat</a><a href="#program-implementation">C. Pelaksanaan</a><a href="#program-headcounts">D. Bilangan</a><a href="#program-budget">E. Butiran Anggaran</a></nav>
-<form method="post" action="{{ $program ? route('programs.update',[$bid->id,$program->id]) : route('programs.store',$bid->id) }}" class="program-form" data-program-form data-track-unsaved>
+<form method="post" action="{{ $program ? route('programs.update',[$bid->id,$program->id] + $origin) : route('programs.store',[$bid->id] + $origin) }}" class="program-form" data-program-form data-track-unsaved>
 @csrf @if($program) @method('PUT') @endif
 <input type="hidden" name="semakan_bidaan" value="{{ $scalar(old('semakan_bidaan',$bid->semakan)) }}">
 @if($program)<input type="hidden" name="semakan_program" value="{{ $scalar(old('semakan_program',$program->semakan)) }}">@endif
@@ -72,7 +72,7 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 @if($summary['os'][$choice->id]['issue'])<div class="small">{{ $summary['os'][$choice->id]['issue'] }}</div>@endif
 @else — @endif</td><td class="grid-numeric">@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td>
 @if($program && in_array($choice->id, $savedOs, true))
-@if($estimate?->diaktifkan)<a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id]) }}">Buka</a>
+@if($estimate?->diaktifkan)<a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}">Buka</a>
 @else<a class="button" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
 @else — @endif
 </td></tr>

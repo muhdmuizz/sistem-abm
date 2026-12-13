@@ -1488,7 +1488,9 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await field('kadar').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/travel-validation-'+width+'.png',fullPage:true});}
  await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));await field('kadar').focus();if(await field('kadar').inputValue()!=='4320.12345')throw Error('Travel stale response loses fare');await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
  if(await page.locator('[data-grid-add], [data-grid-copy], [data-grid-remove]').count())throw Error('Travel direct row management remains available');
- const entry=page.getByRole('link',{name:'Tambah Aktiviti',exact:true});if(!/\/program\/tambah\?jenis=Umum$/.test(await entry.getAttribute('href')||''))throw Error('Travel programme entry link');
+ const entry=page.getByRole('link',{name:'Program/ Aktiviti',exact:true});
+ const destination=new URL(await entry.getAttribute('href'),page.url());
+ if(!destination.pathname.endsWith('/program/tambah') || destination.searchParams.get('jenis')!=='Umum' || !destination.searchParams.has('asal_anggaran'))throw Error('Travel programme entry lost context');
 }
 
 {

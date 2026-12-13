@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
 <div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('bids.show',$bid->id) }}">Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
-<div class="bid-section-heading"><p>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Tambah Program/ Aktiviti</a>@endif</div>
+<div class="bid-section-heading"><p>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
 @if($programs->isEmpty())
 <section class="empty-state"><h2>Tiada Program/ Aktiviti dalam skop anda.</h2><p>Program/ Aktiviti yang disimpan akan dipaparkan di sini.</p></section>
