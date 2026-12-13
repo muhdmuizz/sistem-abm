@@ -78,7 +78,7 @@ class EditorAnggaranController extends Controller
             $access['editable']=$access['editable']&&$pairVisible&&$pairActive;
         }
         $programChoices = !$standalone && \App\Services\PilihanOsProgram::supports($os)
-            ? app(\App\Services\RuangProgramAktiviti::class)->query($request->user(),$record)->whereJsonContains('os_terpilih',$os->id)->get(['id','nama','tempat_bertugas_id','tarikh_mula','tarikh_tamat'])->map(fn($p)=>['id'=>$p->id,'nama'=>$p->nama,'place'=>$p->tempat_bertugas_id,'tujuan'=>\App\Services\JanaButiranProgram::purpose($p,$definition),'tarikh_mula'=>$p->tarikh_mula?->toDateString(),'tarikh_tamat'=>$p->tarikh_tamat?->toDateString(),'meal_count'=>(string)\Brick\Math\BigInteger::of($p->jumlah('jemputan'))->plus($p->jumlah('peserta'))])->values()
+            ? app(\App\Services\RuangProgramAktiviti::class)->query($request->user(),$record)->whereJsonContains('os_terpilih',$os->id)->get(['id','nama','tempat_bertugas_id','tarikh_mula','tarikh_tamat'])->map(fn($p)=>['id'=>$p->id,'nama'=>$p->nama,'place'=>$p->tempat_bertugas_id,'tujuan'=>\App\Services\JanaButiranProgram::purpose($p,$definition),'tarikh_mula'=>$p->tarikh_mula?->toDateString(),'tarikh_tamat'=>$p->tarikh_tamat?->toDateString(),'meal_count'=>\App\Services\JanaButiranProgram::mealCount($p)])->values()
             : collect();
         $visible=$sources->map(function($source) use($definition,$access,$photocopier,$meter,$pairVisible,$record,$programChoices,$standalone) {
             $meta=[];

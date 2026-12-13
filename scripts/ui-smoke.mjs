@@ -1030,6 +1030,23 @@ await first.locator('[data-field=kategori1]').evaluate(el=>el.dispatchEvent(new 
 await first.locator('[data-field=kategori1]').evaluate(el=>{const data=new DataTransfer();data.setData('text/plain','Penginapan\t180\t2\t2\nMakan Minum\t35\t20\t3');el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:data}));});
 if(await group.locator('tbody tr').nth(0).locator('[data-component-amount]').textContent()!=='720.00'||await group.locator('tbody tr').nth(1).locator('[data-component-amount]').textContent()!=='2,100.00')throw Error('Pakej component paste');
 }
+for(const width of [1440,390]){
+ await page.setViewportSize({width,height:900});
+ await page.goto('http://127.0.0.1:4173/pakej-programme-meals.html');
+ const group=page.locator('.pakej-activity').first();
+ const meal=group.locator('tbody tr').filter({has:page.locator('[data-programme-meal-quantity]')});
+ if(await meal.locator('[data-programme-meal-quantity]').textContent()!=='35'
+    || await meal.locator('[data-field=bil_unit]').count()
+    || await meal.locator('[data-component-amount]').textContent()!=='1,312.50'
+    || await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Programme Pakej inherited meal quantity');
+ const mealIndex=await meal.evaluate(row=>row.sectionRowIndex);
+ const component=group.locator('tbody tr').nth(mealIndex);
+ await component.locator('[data-field=kategori1]').selectOption('Sewaan Dewan');
+ if(await component.locator('[data-field=bil_unit]').inputValue()!=='')throw Error('Pakej meal quantity reused outside meals');
+ await component.locator('[data-field=kategori1]').selectOption('Makan Minum');
+ if(await component.locator('[data-programme-meal-quantity]').textContent()!=='35')throw Error('Pakej meal headcount not restored');
+ await page.screenshot({path:'storage/app/ui-qa/pakej-programme-meals-'+width+'.png',fullPage:true});
+}
 for(const fixture of ['umum-empty','umum-populated','umum-partial','umum-readonly','umum-grouped-empty','umum-grouped-populated','umum-grouped-partial','umum-grouped-readonly']){
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');await page.waitForSelector(fixture==='umum-partial'||fixture==='umum-readonly'?'[data-anggaran-grid]':'[data-pakej-grid]');if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Umum page overflow');
  if(fixture.endsWith('readonly')&&await page.locator('[data-add-activity]').count())throw Error('Grouped Umum readonly editor');

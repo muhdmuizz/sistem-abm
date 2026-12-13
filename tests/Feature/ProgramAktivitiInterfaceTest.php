@@ -272,6 +272,49 @@ SQL);
         $this->assertSame('690',$after['total']);
     }
 
+    public function test_pakej_meals_use_combined_programme_headcount_and_keep_charged_days_and_rate(): void
+    {
+        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $metadata = $this->programMetadata(['komponen'=>['Penginapan', 'Makan Minum']]);
+        $program = $this->programSave($metadata, null, ['os_terpilih'=>[$os->id]]);
+        $estimate = $this->bid->anggaran()->where('rujukan_os_id', $os->id)->sole();
+        $group = $estimate->butiran()->sole();
+        $definition = new \App\Services\DefinisiPakejBerkumpulan(2028);
+        $row = $definition->project($group->data_sumber);
+        $mealId = collect($row['komponen'])->firstWhere('kategori1', 'Makan Minum')['id'];
+        $this->assertSame('30', collect($row['komponen'])->firstWhere('id', $mealId)['bil_unit']);
+
+        unset($row['tempoh']);
+        foreach ($row['komponen'] as &$component) {
+            $values = $component['id'] === $mealId
+                ? ['bil_unit'=>'999', 'kadar'=>'12.50', 'bil_hari'=>'3']
+                : ['bil_unit'=>'2', 'kadar'=>'100.00', 'bil_hari'=>'1'];
+            $component = array_replace($component, $values);
+        }
+        unset($component);
+        $route = [$this->bid->id, $estimate->id, 'program'=>$program->id];
+        $this->postJson(route('estimates.editor-save', $route), [
+            'semakan_bidaan'=>$this->bid->fresh()->semakan, 'semakan_anggaran'=>$estimate->semakan,
+            'rekod'=>[$row + ['tempat_bertugas_id'=>$this->place->id, 'butiran_id'=>$group->id, 'semakan_butiran'=>$group->semakan]], 'padam'=>[],
+        ])->assertOk();
+        $this->assertSame('1325', $definition->preview($group->fresh()->data_sumber));
+
+        $metadata['peserta'][0]['bilangan'] = 8;
+        $metadata['jemputan'][0]['bilangan'] = 3;
+        $this->programSave($metadata, $program, ['os_terpilih'=>[$os->id]]);
+        $group->refresh();
+        $meal = collect($group->data_sumber->komponen)->firstWhere('id', $mealId);
+        $room = collect($group->data_sumber->komponen)->firstWhere('kategori1', 'Penginapan');
+        $this->assertSame('35', $meal->bil_unit);
+        $this->assertSame('3', $meal->bil_hari);
+        $this->assertSame('12.50', $meal->kadar);
+        $this->assertSame('2', $room->bil_unit);
+        $this->assertSame('1512.5', $definition->preview($group->data_sumber));
+        $response = $this->get(route('estimates.editor', $route))->assertOk()->assertSee('Kuantiti Makan Minum diisi');
+        $this->assertSame('35', $response->viewData('programChoices')->first()['meal_count']);
+        $this->capture('pakej-programme-meals', $response);
+    }
+
     public function test_removed_child_lists_are_full_replacements_and_same_names_stay_independent(): void
     {
         $program=$this->programSave($this->programMetadata(['kaedah'=>'Pakej','komponen'=>['Penginapan']]));
