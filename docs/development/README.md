@@ -14,6 +14,8 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
+[Batch 099](batch-099-utility-months.md) implements the confirmed OS23000 month rule for Bukan Pukal. Verification pending.
+
 [Batch 094](batch-094-cadangan-examples.md) adds contextual Cadangan Item Baharu examples for UAT-007A-01 and UAT-007A-02. [PR 244](https://github.com/muhdmuizz/sistem-abm/pull/244) merged at 57ce3165a2f88a1289943050bf2f7411c5840369. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49114421698) passed on the application commit. Local Development was synchronised. UAT promotion and acceptance are pending.
 
 [Batch 093](batch-093-cadangan-form.md) refines the shared Cadangan Item Baharu submission form for UAT-007A-03 through UAT-007A-07. Merged through [PR 242](https://github.com/muhdmuizz/sistem-abm/pull/242) at 1f19dbd9f5e43e6cc4ea8c82762e9c4672f06c78. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49110171675) passed on the application commit. Development was synchronised and port 8000 returned HTTP 200. UAT acceptance remains pending.

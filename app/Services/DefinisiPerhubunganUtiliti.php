@@ -26,14 +26,17 @@ class DefinisiPerhubunganUtiliti extends DefinisiAnggaran
             ['key'=>'kategori1','label'=>'Kategori1','type'=>'select','options'=>'references','width'=>160],
             ['key'=>'kategori2','label'=>'Kategori2 — Utiliti','type'=>'select','dependsOn'=>'kategori1','width'=>220],
             ['key'=>'kadar','label'=>'Kadar Bulanan (RM)','type'=>'decimal','money'=>true,'width'=>180],
-            ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'output','value'=>'12','numeric'=>true,'width'=>130],
+            ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'decimal','width'=>150,
+                'activeWhen'=>['field'=>'kategori1','values'=>['Pukal','Bukan Pukal']],
+                'fixedWhen'=>['field'=>'kategori1','value'=>'Pukal'],'fixedValue'=>'12',
+                'integerRange'=>[1,12],'resetOn'=>['kategori1']],
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','money'=>true,'numeric'=>true,
                 'formula'=>['operation'=>'multiply','inputs'=>['kadar','bil_bulan']],'width'=>200],
         ];
     }
 
     public function childSelector(): string { return 'kategori2'; }
-    public function inputHelp(): string { return 'Pilih kategori dan utiliti. Kadar ialah anggaran bulanan yang diisi sendiri; Bilangan Bulan kekal 12.'; }
+    public function inputHelp(): string { return 'Isi kadar bulanan bagi utiliti yang dipilih. Untuk Bukan Pukal, masukkan bilangan bulan penuh antara 1 hingga 12. Pukal menggunakan 12 bulan.'; }
 
     public function references(): array
     {
@@ -56,7 +59,7 @@ class DefinisiPerhubunganUtiliti extends DefinisiAnggaran
         foreach($rows as &$row){if(is_array($row)&&array_key_exists('kadar',$row))$row['kadar']=SumberWang::normalise($row['kadar']);}unset($row);
         $references=$this->references();
         return Validator::make(['rekod'=>$rows],[
-            'rekod'=>'present|array','rekod.*'=>'required|array:butiran_id,semakan_butiran,tempat_bertugas_id,kategori1,kategori2,kadar',
+            'rekod'=>'present|array','rekod.*'=>'required|array:butiran_id,semakan_butiran,tempat_bertugas_id,kategori1,kategori2,kadar,bil_bulan',
             'rekod.*.butiran_id'=>'sometimes|required|integer|min:1|distinct','rekod.*.semakan_butiran'=>'sometimes|required|integer|min:0',
             'rekod.*.tempat_bertugas_id'=>'required|integer|min:1',
             'rekod.*.kategori1'=>['nullable','string',Rule::in(array_keys($references))],
@@ -65,28 +68,54 @@ class DefinisiPerhubunganUtiliti extends DefinisiAnggaran
                 if(!is_string($value)||!is_string($parent)||!isset($references[$parent][$value]))$fail('Pilih utiliti di bawah kategori yang sah.');
             }],
             'rekod.*.kadar'=>['nullable','string','max:128','regex:/^-?\d+(?:\.\d+)?$/D'],
-        ],['in'=>'Pilih kategori yang sah.','regex'=>'Gunakan kadar bulanan dalam nombor perpuluhan biasa yang sah.','array'=>'Struktur baris tidak sah.'])->validate()['rekod'];
+            'rekod.*.bil_bulan'=>['nullable','integer','between:1,12',function($attribute,$value,$fail) use($rows){
+                $index=(int)explode('.',$attribute)[1];
+                if(($rows[$index]['kategori1'] ?? null)!=='Bukan Pukal') $fail('Bilangan Bulan hanya boleh diisi untuk Bukan Pukal.');
+            }],
+        ],['in'=>'Pilih kategori yang sah.','regex'=>'Gunakan kadar bulanan dalam nombor perpuluhan biasa yang sah.','array'=>'Struktur baris tidak sah.',
+            'rekod.*.bil_bulan.integer'=>'Masukkan Bilangan Bulan sebagai nombor bulat antara 1 hingga 12.',
+            'rekod.*.bil_bulan.between'=>'Masukkan Bilangan Bulan antara 1 hingga 12.'])->validate()['rekod'];
     }
 
     public function source(array $row): stdClass
     {
-        return (object)['definition'=>self::VERSION,'kategori1'=>$row['kategori1'] ?? null,'kategori2'=>$row['kategori2'] ?? null,'kadar'=>$row['kadar'] ?? null];
+        $source = (object)['definition'=>self::VERSION,'kategori1'=>$row['kategori1'] ?? null,'kategori2'=>$row['kategori2'] ?? null,'kadar'=>$row['kadar'] ?? null];
+        if ($source->kategori1 === 'Bukan Pukal') {
+            $source->bil_bulan = isset($row['bil_bulan']) ? (string) (int) $row['bil_bulan'] : null;
+        }
+        return $source;
     }
 
     public function readable(mixed $source): bool
     {
         $keys=['definition','kategori1','kategori2','kadar'];
-        if(!$source instanceof stdClass||($source->definition ?? null)!==self::VERSION||array_diff($keys,array_keys(get_object_vars($source)))||array_diff(array_keys(get_object_vars($source)),$keys))return false;
+        if(!$source instanceof stdClass||($source->definition ?? null)!==self::VERSION||array_diff($keys,array_keys(get_object_vars($source)))||array_diff(array_keys(get_object_vars($source)),[...$keys,'bil_bulan']))return false;
         if(SumberWang::normalise($source->kadar)!==$source->kadar)return false;
         $row=get_object_vars($source);unset($row['definition']);$row['tempat_bertugas_id']=1;
         try{$this->validate([$row]);}catch(\Illuminate\Validation\ValidationException){return false;}
         return true;
     }
 
+    private function months(stdClass $source): ?string
+    {
+        // Older records used an implicit 12 months. A new incomplete Bukan Pukal draft stores null explicitly.
+        if ($source->kategori1 === 'Bukan Pukal') {
+            return property_exists($source, 'bil_bulan') ? $source->bil_bulan : '12';
+        }
+        return $source->kategori1 === 'Pukal' ? '12' : null;
+    }
+
+    public function project(stdClass $source): array
+    {
+        return array_replace(parent::project($source), ['bil_bulan'=>$this->months($source)]);
+    }
+
     public function preview(stdClass $source): ?string
     {
         if(!isset($this->references()[$source->kategori1 ?? ''][$source->kategori2 ?? ''])||($source->kadar ?? null)===null||$source->kadar==='')return null;
-        $text=(string)BigDecimal::of($source->kadar)->multipliedBy('12');
+        $months = $this->months($source);
+        if ($months === null) return null;
+        $text=(string)BigDecimal::of($source->kadar)->multipliedBy($months);
         return str_contains($text,'.')?rtrim(rtrim($text,'0'),'.'):$text;
     }
 }

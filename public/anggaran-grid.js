@@ -35,7 +35,13 @@
  const reference=row=>{const group=references[row[selector]];let ref=childSelector?group?.[plain(row[childSelector])]:group;for(const c of columns.filter(c=>c.referenceLeaf))ref=ref?.[plain(row[c.key])];if(!ref?.ratesByGrade&&!ref?.ratesByJob)return ref;const grades=columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[];return {...ref,...(grades.includes(row.gred)?(ref.ratesByJob?.[row.jawatan]?.[row.gred]||ref.ratesByGrade?.[row.gred]||{}):{})};};
  const choiceReference=(row,column)=>column.dependsOn?(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references)?.[plain(row[column.key])]:null;
  const active=(row,column)=>(!column.activeWhen||(Array.isArray(column.activeWhen.values)?column.activeWhen.values.includes(row[column.activeWhen.field]):row[column.activeWhen.field]===column.activeWhen.value))&&(!column.inactiveWhen||row[column.inactiveWhen.field]!==column.inactiveWhen.value)&&(!column.activeWhenReference||!!reference(row)?.[column.activeWhenReference]);
- const fixed=(row,column)=>column.mixed&&reference(row)?.mode==='FIXED_REFERENCE';
+ const fixedValue=(row,column)=>{
+  if(column.fixedWhen && row[column.fixedWhen.field]===column.fixedWhen.value)return column.fixedValue;
+  const ref=column.mixed?reference(row):null;
+  return ref?.mode==='FIXED_REFERENCE'?ref.kadar:null;
+ };
+ const fixed=(row,column)=>!!column.fixedWhen&&row[column.fixedWhen.field]===column.fixedWhen.value
+    || column.mixed&&reference(row)?.mode==='FIXED_REFERENCE';
  const exactHelp=(cell,value)=>{cell.querySelector('.money-exact')?.remove();if(!money.precise(plain(value)))return;const detail=document.createElement('details');detail.className='money-exact';const summary=document.createElement('summary');summary.textContent='Nilai tepat';const text=document.createElement('span');text.textContent=value;detail.append(summary,text);cell.append(detail);};
  const notice=(cell,row,name)=>{const message=row.notices?.[name];if(typeof message!=='string')return;const p=document.createElement('p');p.className='small grid-cell-notice';p.textContent=message;cell.append(p);};
  const dirty=()=>{if(status)status.textContent='Perubahan belum disimpan.';form.dispatchEvent(new Event('input',{bubbles:true}));};
@@ -78,8 +84,14 @@
  }
  function output(row,tr){
   const ref=reference(row),values={...row};
-  for(const column of inputColumns)if(fixed(row,column))values[column.key]=ref.kadar;
-  for(const column of inputColumns)if(!active(row,column))values[column.key]=null;
+  for(const column of inputColumns)if(fixed(row,column))values[column.key]=fixedValue(row,column);
+  for(const column of inputColumns){
+   if(!active(row,column))values[column.key]=null;
+   if(column.integerRange){
+    const value=plain(values[column.key]),[min,max]=column.integerRange;
+    if(!/^\d+$/.test(value)||Number(value)<min||Number(value)>max)values[column.key]=null;
+   }
+  }
   for(const column of inputColumns.filter(c=>c.hintReference||c.labelReference)){
    const cell=tr.children[columns.indexOf(column)+2],field=cell.querySelector('[data-field]');
    if(field&&column.labelReference)field.setAttribute('aria-label',(ref?.[column.labelReference]||column.label)+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
@@ -138,13 +150,13 @@
      const pick=document.createElement('select');pick.setAttribute('aria-label','Pilih Program/ Aktiviti');option(pick,'','Tujuan biasa / pilih Program');programs.forEach(p=>option(pick,p.id,p.nama||('Program #'+p.id)));pick.addEventListener('change',()=>{if(pick.value){applyProgram(row,pick.value);render();dirty();}});cell.append(pick);
     }
     if(!active(row,column)){cell.textContent='Tidak berkenaan';return;}
-    if(!editable||!row.editable||(row.readonly_fields?.includes(name)&&!(column.options==='programmePurpose'&&!row.butiran_id&&!scopedProgram))){const value=fixed(row,column)?reference(row).kadar:row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceReference(row,column)?.label??plain(value);if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
+    if(!editable||!row.editable||(row.readonly_fields?.includes(name)&&!(column.options==='programmePurpose'&&!row.butiran_id&&!scopedProgram))){const value=fixedValue(row,column)??row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceReference(row,column)?.label??plain(value);if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
     const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=name;input.id='grid-'+row.key+'-'+name;
     input.setAttribute('aria-label',column.label+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
     if(column.type==='decimal'||column.type==='text'||column.type==='date'){
-     input.type=column.type==='date'?'date':'text';if(column.type==='date'){input.min=column.min;input.max=column.max;}if(column.type==='decimal')input.inputMode='decimal';
+     input.type=column.type==='date'?'date':'text';if(column.type==='date'){input.min=column.min;input.max=column.max;}if(column.type==='decimal')input.inputMode=column.integerRange?'numeric':'decimal';
      input.maxLength=column.maxLength??(column.money?180:128);
-     const value=fixed(row,column)?reference(row).kadar:row[name];input.value=column.money?money.format(value)==='—'?'':money.format(value):plain(value);
+     const value=fixedValue(row,column)??row[name];input.value=column.money?money.format(value)==='—'?'':money.format(value):plain(value);
      if(column.money){exactHelp(cell,value);input.addEventListener('focus',()=>{if(!input.readOnly)input.value=column.options==='programmePurpose'&&row.program_choice?'program:'+row.program_choice:plain(row[name]);});input.addEventListener('blur',()=>{if(!input.readOnly){input.value=plain(row[name])===''?'':money.format(row[name]);exactHelp(cell,row[name]);}});}
      if(fixed(row,column)){input.readOnly=true;input.dataset.fixedRate='';}
     }
@@ -171,7 +183,7 @@
       const key=row.key;render();body.querySelector('tr[data-key="'+key+'"] [data-field="'+name+'"]')?.focus();dirty();
      }else output(row,tr);
     });
-    cell.append(input);notice(cell,row,name);if(column.money)exactHelp(cell,fixed(row,column)?reference(row).kadar:row[name]);
+    cell.append(input);notice(cell,row,name);if(column.money)exactHelp(cell,fixedValue(row,column)??row[name]);
    });
    columns.forEach((column,index)=>{if(column.type!=='output')return;const el=document.createElement('output');el.dataset.output=column.key;cells[index+2].append(el);});
    output(row,tr);fragment.append(tr);
