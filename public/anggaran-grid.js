@@ -19,7 +19,10 @@
  },true);
  const rows=JSON.parse(form.dataset.records); let next=0,submitting=false;
  rows.forEach(r=>r.key=++next);
- const columns=JSON.parse(form.dataset.columns),inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
+ const allColumns=JSON.parse(form.dataset.columns);
+ const columns=allColumns.filter(c=>!c.hidden);
+ const savedColumns=allColumns.filter(c=>c.type!=='output');
+ const inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
  function applyProgram(row,id){
   const p=programs.find(p=>String(p.id)===String(id));if(!p)return;
   row.program_choice=p.id;row.tempat_bertugas_id=p.place;row.tempat_bertugas=places.find(x=>String(x.id)===String(p.place))?.nama;
@@ -186,7 +189,7 @@
  });
  form.querySelector('[data-grid-copy]')?.addEventListener('click',()=>{
   const selected=rows.filter(r=>r.selected&&!r.deleted&&r.editable&&!lockedRow(r));
-  for(const r of selected){const copy=add();fieldNames.forEach(f=>copy[f]=r[f]);if(r.program_choice&&!headcountDriven)applyProgram(copy,r.program_choice);r.selected=false;}
+  for(const r of selected){const copy=add();savedColumns.forEach(({key})=>copy[key]=r[key]);if(r.program_choice&&!headcountDriven)applyProgram(copy,r.program_choice);r.selected=false;}
   if(selected.length){render();dirty();}
  });
  form.querySelector('[data-grid-remove]')?.addEventListener('click',()=>{
@@ -213,7 +216,7 @@
   event.preventDefault();if(submitting)return;clearErrors();
   const retained=rows.filter(r=>!r.deleted&&r.editable&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
   const deleted=rows.filter(r=>r.deleted),payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
-   rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(fieldNames.map(key=>[key,(!active(r,columns.find(c=>c.key===key))||fixed(r,columns.find(c=>c.key===key)))||plain(r[key])===''?null:String(r[key])]))})),
+   rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,(!active(r,column)||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
    padam:deleted.map(r=>({butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran,...r.linked_meter?{sahkan_meter:true,semakan_meter:r.linked_meter.revision}:{}}))};
   const buttons=form.querySelectorAll('button[type=submit]');
   function restore(){delete form.dataset.submitting;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});submitting=false;}

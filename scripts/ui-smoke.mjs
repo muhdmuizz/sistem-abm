@@ -1282,6 +1282,7 @@ for(const fixture of ['pengangkutan-empty','pengangkutan-populated','pengangkuta
  }
 }
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/pengangkutan-populated.html');
+if ((await page.locator('.anggaran-grid thead th').allTextContents()).map(text=>text.trim()).join('|').includes('|Kategori|Tujuan|') === false) throw Error('OS22000 category and purpose order');
 {
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']');
  if(await row().locator('[data-output=preview]').textContent()!=='350.00'||await field('kadar').getAttribute('readonly')===null)throw Error('OS22000 fixed lookup');
@@ -1332,6 +1333,8 @@ await page.setViewportSize({width:1440,height:900});await page.goto('http://127.
  await field('bil_bulan').fill('12');await field('kategori2').selectOption('Diesel');if(await field('kategori3').inputValue()!=='')throw Error('Pukal dependent choice not cleared');await field('kategori3').selectOption('Bas');if(await row().locator('[data-output=kadar]').textContent()!=='5.00')throw Error('Pukal planning diesel rate');
 }
 await page.goto('http://127.0.0.1:4173/raw-populated.html');
+if (await page.getByRole('columnheader', {name:'Asas Kadar', exact:true}).count()
+    || await page.locator('[data-field=tujuan]').count()) throw Error('OS26000 hidden columns rendered');
 {
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']');
  if(await row().locator('[data-output=preview]').textContent()!=='30.00'||await field('kekerapan').count()||await field('bil_bulan').count()||await field('kadar').count())throw Error('Bukan Pukal two-factor boundary');
@@ -1340,7 +1343,7 @@ await page.goto('http://127.0.0.1:4173/raw-populated.html');
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await row().locator('[data-output=preview]').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await row().locator('[data-output=preview]').locator('..').locator('details').evaluate(el=>el.open=true);await page.screenshot({path:'storage/app/ui-qa/raw-exact-'+width+'.png',fullPage:true});}
  let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.bil_unit':['Semak kuantiti bekalan.']}})});});
  await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak kuantiti'));
- if(payload.rekod[0].bil_unit!=='288.00823'||payload.rekod[0].kekerapan!==null||payload.rekod[0].bil_bulan!==null||'kadar' in payload.rekod[0]||'unit' in payload.rekod[0]||'preview' in payload.rekod[0])throw Error('Raw source payload separation');
+ if(payload.rekod[0].tujuan!=='Bekalan Bengkel'||payload.rekod[0].bil_unit!=='288.00823'||payload.rekod[0].kekerapan!==null||payload.rekod[0].bil_bulan!==null||'kadar' in payload.rekod[0]||'unit' in payload.rekod[0]||'preview' in payload.rekod[0])throw Error('Raw source payload separation');
  if(await field('bil_unit').getAttribute('aria-invalid')!=='true')throw Error('Raw quantity cell error missing');
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await field('bil_unit').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/raw-validation-'+width+'.png',fullPage:true});}
  await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));if(await field('bil_unit').inputValue()!=='288.00823')throw Error('Raw stale response loses exact quantity');await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
@@ -1439,6 +1442,7 @@ for(const fixture of ['benefits-empty','benefits-populated','benefits-partial','
  }
 }
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/benefits-populated.html');
+if (!(await page.locator('.anggaran-grid thead th').allTextContents()).map(text=>text.trim()).join('|').includes('|Jenis Kemudahan|Tujuan Yuran|')) throw Error('OS15000 facility and fee purpose order');
 {
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']');
  const originalJob=await field('jawatan').inputValue();

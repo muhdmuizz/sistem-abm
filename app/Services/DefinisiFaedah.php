@@ -32,7 +32,7 @@ class DefinisiFaedah extends DefinisiAnggaran
             ['key'=>'nama','label'=>'Nama','type'=>'text','maxLength'=>255,'width'=>230],
             ['key'=>'jawatan','label'=>'Jawatan','type'=>'select','options'=>'values','values'=>array_keys($jobs),'strictValues'=>true,'width'=>280],
             ['key'=>'gred','label'=>'Gred','type'=>'select','dependsOn'=>'jawatan','valuesByParent'=>$jobs,'width'=>120],
-            ['key'=>'tujuan','label'=>'Tujuan Yuran','type'=>'text','maxLength'=>1000,'activeWhen'=>['field'=>'kategori1','value'=>self::FEES],'width'=>270],
+            ['key'=>'tujuan','label'=>'Tujuan Yuran','type'=>'text','maxLength'=>1000,'activeWhen'=>['field'=>'kategori1','value'=>self::FEES],'width'=>270,'displayAfter'=>'kategori1'],
             ['key'=>'kategori2','label'=>'Kategori2 — Wilayah Asal/ Kelayakan','type'=>'select','dependsOn'=>'kategori1','activeWhen'=>['field'=>'kategori1','values'=>[self::TRAVEL,self::HPA]],'width'=>270],
             ['key'=>'kategori3','label'=>'Kategori3 — Wilayah','type'=>'select','dependsOn'=>'kategori2','referenceParents'=>['kategori1','kategori2'],'referenceLeaf'=>true,'activeWhen'=>['field'=>'kategori1','value'=>self::TRAVEL],'width'=>190],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'decimal','money'=>true,'mixed'=>true,'activeWhenReference'=>'matched','resetOn'=>['kategori1','kategori2','kategori3','jawatan','gred'],'width'=>170],

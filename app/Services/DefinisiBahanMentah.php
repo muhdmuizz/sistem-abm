@@ -24,14 +24,14 @@ class DefinisiBahanMentah extends DefinisiAnggaran
         $bulk=['field'=>'kategori1','value'=>'Pukal'];
         return [
             ['key'=>'tempat_bertugas_id','context'=>true,'label'=>'Tempat Bertugas','type'=>'select','options'=>'places','width'=>230],
-            ['key'=>'tujuan','label'=>'Nama Program/ Aktiviti/ Tujuan','type'=>'text','maxLength'=>1000,'width'=>280],
+            ['key'=>'tujuan','label'=>'Nama Program/ Aktiviti/ Tujuan','type'=>'text','maxLength'=>1000,'width'=>280,'hidden'=>true],
             ['key'=>'kategori1','label'=>'Kategori1 — Kategori','type'=>'select','options'=>'references','width'=>180],
             ['key'=>'kategori2','label'=>'Kategori2 — Subkategori','type'=>'select','dependsOn'=>'kategori1','width'=>240],
             ['key'=>'kategori3','label'=>'Kategori3 — Jenis Bekalan','type'=>'select','dependsOn'=>'kategori2','referenceParents'=>['kategori1','kategori2'],'referenceLeaf'=>true,'width'=>300],
             ['key'=>'unit','label'=>'Unit','type'=>'output','reference'=>'unit','width'=>110],
             ['key'=>'bil_unit','label'=>'Bil. Unit','type'=>'decimal','labelReference'=>'quantity_label','hintReference'=>'quantity_label','width'=>150],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'output','reference'=>'kadar','money'=>true,'numeric'=>true,'width'=>150],
-            ['key'=>'basis','label'=>'Asas Kadar','type'=>'output','reference'=>'basis','width'=>250],
+            ['key'=>'basis','label'=>'Asas Kadar','type'=>'output','reference'=>'basis','width'=>250,'hidden'=>true],
             ['key'=>'kekerapan','label'=>'Kekerapan','type'=>'decimal','activeWhen'=>$bulk,'width'=>130],
             ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'decimal','activeWhen'=>$bulk,'width'=>140],
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','numeric'=>true,'money'=>true,'formula'=>['operation'=>'multiply','requiresReference'=>true,'inputs'=>['bil_unit','kadar'],'inputsReference'=>'factors'],'width'=>230],
