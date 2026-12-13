@@ -1625,9 +1625,14 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Senarai Bidaan scroll region lacks visible keyboard focus');
   }
   await queue.press('Tab');
-  if (!await page.getByRole('checkbox', {name:/Pilih JPNT/}).evaluate(el => el === document.activeElement)) {
+  const selectAll = queue.locator('[data-select-all]');
+  if (!await selectAll.evaluate(el => el === document.activeElement)) {
    throw Error('Keyboard navigation did not enter the review table');
   }
+  await selectAll.press('Space');
+  if (!await queue.getByRole('checkbox', {name:/Pilih JPNT/}).isChecked()) throw Error('Review master did not select eligible records');
+  await selectAll.press('Space');
+  if (await queue.getByRole('checkbox', {name:/Pilih JPNT/}).isChecked()) throw Error('Review master did not clear selection');
   const rowAction = queue.getByRole('link', {name:'Buka Semakan'}).first();
   if (!await rowAction.evaluate(el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent.includes('JPNT'))) {
    throw Error('Buka Semakan lacks its row context');
