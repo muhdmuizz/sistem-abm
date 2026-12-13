@@ -161,9 +161,6 @@ class EditorAnggaranController extends Controller
         try { $editor->save($estimate,$request->except(['_token','_method','program']),$program?->id); }
         catch (ValidationException $exception) {
             $columns = array_column($definition->displayColumns(), null, 'key');
-            if (method_exists($definition, 'componentColumns')) {
-                $columns += array_column($definition->componentColumns(), null, 'key');
-            }
             $errors = $exception->errors();
             $failed = $exception->validator->failed();
             Log::notice('abm.grid.validation_failed', ['fields'=>array_keys($errors), 'rules'=>array_map('array_keys', $failed)]);
@@ -175,7 +172,9 @@ class EditorAnggaranController extends Controller
                     $component = $match[2] === '' ? '' : ', komponen Bil. '.((int) $match[2] + 1);
                     $location = " bagi rekod Bil. {$row}{$component}.";
                     $messages = array_map(function ($message) use ($failed, $key, $column, $label, $location) {
-                        if (!str_contains($message, $key) && !str_starts_with($message, 'validation.')) return $message;
+                        if (!str_contains($message, $key)
+                            && !str_contains($message, str_replace('_', ' ', $key))
+                            && !str_starts_with($message, 'validation.')) return $message;
                         $action = isset($failed[$key]['Required'])
                             ? (($column['type'] ?? null) === 'select' ? 'Sila pilih ' : 'Sila isi ')
                             : 'Sila semak ';
