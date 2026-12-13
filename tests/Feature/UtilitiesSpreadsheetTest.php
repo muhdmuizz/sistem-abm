@@ -130,7 +130,7 @@ class UtilitiesSpreadsheetTest extends TestCase
         [$bid,$estimate]=$this->gridContext();$response=$this->get($this->gridUrl($bid,$estimate))->assertOk();
         $columns=collect($response->viewData('columns'))->keyBy('key');
         $this->assertSame(['tempat_bertugas_id','kategori1','kategori2','kadar','bil_bulan','preview'],$columns->keys()->all());
-        $this->assertSame('12',$columns['bil_bulan']['value']);$this->assertSame('output',$columns['bil_bulan']['type']);
+        $this->assertSame('12',$columns['bil_bulan']['fixedValue']);$this->assertSame('decimal',$columns['bil_bulan']['type']);
         $references=$response->viewData('references');$this->assertCount(4,$references['Pukal']);$this->assertCount(3,$references['Bukan Pukal']);
         $this->assertSame(['Pos/ Mesin Franking','Bil Telefon','Lain-lain'],array_keys($references['Bukan Pukal']));
         $this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);$this->gridCapture('utilities-empty',$response);
@@ -139,14 +139,37 @@ class UtilitiesSpreadsheetTest extends TestCase
     public function test_all_seven_monthly_paths_save_reopen_edit_exactly_without_official_outputs(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$definition=app(\App\Services\DefinisiPerhubunganUtiliti::class);$rows=[];
-        foreach($definition->references() as $parent=>$children)foreach($children as $child=>$unused)$rows[]=$this->row($place,['kategori1'=>$parent,'kategori2'=>$child,'kadar'=>'1,234.567']);
+        foreach($definition->references() as $parent=>$children)foreach($children as $child=>$unused)$rows[]=$this->row($place,['kategori1'=>$parent,'kategori2'=>$child,'kadar'=>'1,234.567','bil_bulan'=>$parent==='Bukan Pukal'?'3':null]);
         $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertOk();$sources=$estimate->butiran()->orderBy('id')->get();$this->assertCount(7,$sources);
-        foreach($sources as $source){$this->assertSame('1234.567',$source->data_sumber->kadar);$this->assertSame('14814.804',$definition->preview($source->data_sumber));}
+        foreach($sources as $source){$this->assertSame('1234.567',$source->data_sumber->kadar);$this->assertSame($source->data_sumber->kategori1==='Pukal'?'14814.804':'3703.701',$definition->preview($source->data_sumber));}
         $first=$sources->first();$row=$this->row($place,['butiran_id'=>$first->id,'semakan_butiran'=>$first->semakan]);
         $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$this->assertSame('4320',$definition->preview($first->fresh()->data_sumber));
         $this->gridCapture('utilities-populated',$this->get($url)->assertOk());
         $row['semakan_butiran']=$first->fresh()->semakan;$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();
         $this->assertDatabaseCount('rekod_audit',8);$this->assertDatabaseCount('hasil_pengiraan',0);
+    }
+
+    public function test_manual_months_validate_and_preserve_legacy_annual_amounts(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();
+        $url=$this->gridUrl($bid,$estimate);
+        $row=$this->row($place,['kategori1'=>'Bukan Pukal','kategori2'=>'Bil Telefon']);
+        $definition=app(\App\Services\DefinisiPerhubunganUtiliti::class);
+        foreach (['0','13','2.5'] as $months) {
+            $this->postJson($url,$this->payload($bid,$estimate,[$row+['bil_bulan'=>$months]]))->assertUnprocessable();
+        }
+        $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();
+        $item=$estimate->butiran()->sole();
+        $this->assertNull($definition->preview($item->data_sumber));
+        $legacy=clone $item->data_sumber;
+        unset($legacy->bil_bulan);
+        $this->assertTrue($definition->readable($legacy));
+        $this->assertSame('4320',$definition->preview($legacy));
+        $this->assertSame('12',$definition->project($legacy)['bil_bulan']);
+        $row+=['bil_bulan'=>'6','butiran_id'=>$item->id,'semakan_butiran'=>$item->semakan];
+        $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();
+        $this->get($url)->assertOk()->assertViewHas('records',fn($rows)=>$rows->first()['bil_bulan']==='6'
+            && $rows->first()['preview']==='2160');
     }
 
     public function test_context_mapping_is_required_and_legacy_alias_stays_unconfigured(): void

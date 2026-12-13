@@ -901,17 +901,19 @@ const first=page.locator('[data-grid-body] tr').first();
 await first.locator('[data-field=kategori1]').selectOption('Pukal');
 if(await first.locator('[data-field=kategori2] option').count()!==5)throw Error('Utility Pukal choices');
 await first.locator('[data-field=kategori2]').selectOption('Air');await first.locator('[data-field=kadar]').fill('1,234.567');
-if(await first.locator('[data-output=preview]').textContent()!=='14,814.80'||await first.locator('[data-output=bil_bulan]').textContent()!=='12')throw Error('Utility exact preview/fixed months');
+const months=first.locator('[data-field=bil_bulan]');
+if(await first.locator('[data-output=preview]').textContent()!=='14,814.80'||await months.inputValue()!=='12'||!await months.evaluate(el=>el.readOnly))throw Error('Utility exact preview/fixed months');
 await first.locator('[data-field=kategori1]').selectOption('Bukan Pukal');
 if(await first.locator('[data-field=kategori2]').inputValue()!==''||await first.locator('[data-field=kategori2] option').count()!==4)throw Error('Utility dependent reset');
 await first.locator('[data-field=kategori2]').selectOption('Bil Telefon');await first.locator('[data-field=kadar]').fill('360');
-await first.locator('[data-field=kategori1]').focus();await first.locator('[data-field=kategori1]').evaluate(el=>{const transfer=new DataTransfer();transfer.setData('text/plain','Bukan Pukal\tBil Telefon\t360');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true}));});
-if(await first.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Utility paste monthly formula');
+if(await months.inputValue()!==''||await first.locator('[data-output=preview]').textContent()!=='—')throw Error('Utility manual months inherited a value');
+await first.locator('[data-field=kategori1]').focus();await first.locator('[data-field=kategori1]').evaluate(el=>{const transfer=new DataTransfer();transfer.setData('text/plain','Bukan Pukal\tBil Telefon\t360\t6');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true,cancelable:true}));});
+if(await first.locator('[data-output=preview]').textContent()!=='2,160.00')throw Error('Utility paste monthly formula');
 await first.locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();if(await page.locator('[data-grid-body] tr').count()!==2)throw Error('Utility duplicate');
 let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.kadar':['Semak Kadar Bulanan.']}})});});
 await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForSelector('[aria-invalid=true]');
-if(payload.rekod.some(row=>'bil_bulan'in row||'preview'in row||'bil_unit'in row||'kekerapan'in row))throw Error('Utility derived payload');
-if(payload.rekod[0].kategori2!=='Bil Telefon'||payload.rekod[0].kadar!=='360')throw Error('Utility source lost');
+if(payload.rekod.some(row=>'preview'in row||'bil_unit'in row||'kekerapan'in row))throw Error('Utility derived payload');
+if(payload.rekod[0].kategori2!=='Bil Telefon'||payload.rekod[0].kadar!=='360'||payload.rekod[0].bil_bulan!=='6')throw Error('Utility source lost');
 for(const width of [1440,390]){await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));await page.locator('.anggaran-grid-scroll').evaluate(el=>el.scrollLeft=el.scrollWidth);await page.screenshot({path:'storage/app/ui-qa/utilities-validation-'+width+'.png',fullPage:true});}
 await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 }
