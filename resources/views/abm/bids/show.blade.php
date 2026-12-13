@@ -63,9 +63,23 @@
                 <ul class="bid-readiness-list">
                     @foreach($blockedRows as $row)
                         <li>
-                            <strong>{{ $row['label'] }}</strong>
+                            @if(isset($row['estimate_id']))
+                                <a href="{{ route('estimates.show', [$bid->id,$row['estimate_id']]) }}">{{ $row['label'] }}</a>
+                            @else
+                                <strong>{{ $row['label'] }}</strong>
+                            @endif
                             <span>{{ $row['issue'] }}</span>
                         </li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
+        @if($readyRows->isNotEmpty())
+            <details class="bid-readiness-details">
+                <summary>Lihat OS lengkap ({{ $readyRows->count() }})</summary>
+                <ul class="bid-readiness-list">
+                    @foreach($readyRows as $row)
+                        <li><a href="{{ route('estimates.show', [$bid->id,$row['estimate_id']]) }}">{{ $row['label'] }}</a></li>
                     @endforeach
                 </ul>
             </details>

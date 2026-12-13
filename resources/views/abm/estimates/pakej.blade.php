@@ -2,23 +2,24 @@
 @section('title','OS'.$os->kod_objek.' — '.$os->butiran_perbelanjaan)
 @section('cycle-context','Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
+@php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('pakej-grid.js') }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <section class="notice" aria-label="Ringkasan butiran tersimpan"><p><strong>{{ $completeness['status'] }}</strong> · Jumlah butiran lengkap <x-abm-money :amount="$completeness['total']" /></p>
 @if($completeness['incomplete'])<p>{{ $completeness['incomplete'] }} butiran memerlukan semakan.</p><ul>@foreach($completeness['issues'] as $id=>$issue)<li>Butiran #{{ $id }} · {{ $issue }}</li>@endforeach</ul>@endif
 </section>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tertakluk pada peranan, kebenaran OS, status Bidaan dan Fasa semasa.</p>@endif
-<form data-pakej-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] : [])) }}"
+<form data-pakej-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] + $origin : [])) }}"
  data-columns="{{ json_encode($columns) }}" data-reference-selector="{{ $referenceSelector }}" data-reference-child-selector="{{ $referenceChildSelector }}" data-group-label="{{ $groupLabel }}" data-total-label="{{ $groupLabel==='Umum' ? 'Jumlah Aktiviti' : 'Jumlah Pakej' }} — Pratonton" data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}" data-year="{{ $bid->kitaran->tahun }}"
  data-editable="{{ $editable ? 'yes' : 'no' }}" data-bid-revision="{{ $bid->semakan }}" data-estimate-revision="{{ $estimate->semakan }}">
 @csrf
 <div class="notice error" role="alert" tabindex="-1" data-pakej-error hidden></div>
-@if($editable)<div class="grid-toolbar">@if($groupLabel==='Pakej')<a class="button" data-create-programme href="{{ route('programs.create',[$bid->id,'pakej'=>1]) }}"><x-abm-icon name="plus"/>Tambah Aktiviti</a>@else<button type="button" class="button" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button>@endif<button type="button" class="button" data-undo-activity hidden>Batal Padam</button></div>@endif
+@if($editable)<div class="grid-toolbar">@if($groupLabel==='Pakej')<a class="button" data-create-programme href="{{ route('programs.create',[$bid->id,'asal_anggaran'=>$estimate->id,'pakej'=>1]) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@else<a class="button" data-create-programme href="{{ route('programs.create',[$bid->id,'asal_anggaran'=>$estimate->id]) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a><button type="button" class="button" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button>@endif<button type="button" class="button" data-undo-activity hidden>Batal Padam</button></div>@endif
 <div data-activities></div>
 <p class="empty-state" data-pakej-empty>Tiada aktiviti {{ $groupLabel }}.@if($editable) Tambah aktiviti untuk mula menyediakan draf.@endif</p>
 <noscript><p class="notice error">Aktifkan JavaScript untuk menyediakan Pakej.</p></noscript>

@@ -192,6 +192,6 @@ class EditorAnggaranController extends Controller
             return response()->json(['message'=>'Draf tidak disimpan. Perubahan anda dikekalkan; cuba lagi.'],503);
         }
         session()->flash('status','Draf Butiran Anggaran disimpan.');
-        return response()->json(['url'=>route('estimates.editor',[$bid,$estimate] + ($program ? ['program'=>$program->id] : []))]);
+        return response()->json(['url'=>route('estimates.editor',[$bid,$estimate] + ($program ? ['program'=>$program->id] + app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record) : []))]);
     }
 }

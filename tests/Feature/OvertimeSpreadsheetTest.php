@@ -207,7 +207,9 @@ class OvertimeSpreadsheetTest extends TestCase
             $this->row($place, ['butiran_id' => $source->id, 'semakan_butiran' => $source->semakan, 'jam' => '4']),
         ]))->assertOk();
         $this->get($bidPage)->assertOk()->assertSee('Hantar Semula Bidaan')
-            ->assertDontSee('Lihat OS lengkap')->assertDontSee('submission-justification');
+            ->assertSee('Lihat OS lengkap')
+            ->assertSee(route('estimates.show', [$bid->id, $estimate->id]))
+            ->assertDontSee('submission-justification');
         $this->assertSame(2, $service->hantar($bid->id, $bid->fresh()->semakan, 0));
 
         $this->phase->forceFill(['dibuka' => false])->save();

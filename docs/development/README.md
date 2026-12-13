@@ -87,6 +87,8 @@ The owner's 8 December UAT notes on panel consistency, site-wide wrapping, Kemba
 
 ## Completed implementation and evidence
 
+[Batch 092](batch-092-uat-navigation.md) implements the shared wizard and contextual UAT navigation. [PR 240](https://github.com/muhdmuizz/sistem-abm/pull/240) passed [PostgreSQL, build and Chromium](https://github.com/muhdmuizz/sistem-abm/actions/runs/49096081696) at d4ef28a1b84a46b039564b3a686790b3f6dc50d7. Owner acceptance pending.
+
 | Batch / correction | Delivered scope | Merged PR / application checkpoint | Verification at that checkpoint | Local status |
 | --- | --- | --- | --- | --- |
 | [001](batch-001-foundation.md) | PTJ, Aktiviti Kewangan and Kitaran models/migrations; integrity tests | [#1](https://github.com/muhdmuizz/sistem-abm/pull/1) / `893c0d0`; subsequent test-isolation commit `4388220` | Successful local validation reported in the supplied handover; foundational cases also pass in later CI. No initial dedicated CI count is claimed. | Completed per supplied handover |
