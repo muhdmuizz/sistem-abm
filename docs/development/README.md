@@ -955,7 +955,7 @@ The shared UI refresh starts with the application shell and Semakan Bidaan queue
 
 [PR #175](https://github.com/muhdmuizz/sistem-abm/pull/175) merged into `dev` at `1b8ee2121208f32b81aade62a8ea5cb7078fdc18`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47628063920) passed on the tested application head. Windows sync and manual acceptance remain pending. No migration.
 
-[Batch 064](batch-064-review-spacing-and-version.md) addresses the reported role-card and conversation spacing, and shows the selected submission date. [PR 238](https://github.com/muhdmuizz/sistem-abm/pull/238) passed [PostgreSQL, build and Chromium](https://github.com/muhdmuizz/sistem-abm/actions/runs/49095952852) at 4c9b5288ca50ecf02f9fc3a19c6378977e839d33. Owner acceptance pending.
+[Batch 064](batch-064-review-spacing-and-version.md) addresses the reported role-card and conversation spacing, and shows the selected submission date. Verification pending.
 
 [PR #177](https://github.com/muhdmuizz/sistem-abm/pull/177) merged into `dev` at `156743331f2127a32e461c0b6da7c1b122928317`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47629901968) passed PostgreSQL, production build and desktop/mobile Chromium. Windows sync and visual acceptance pending. No migration.
 
@@ -989,4 +989,4 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 
 [PR #193](https://github.com/muhdmuizz/sistem-abm/pull/193) merged into `dev` at `2624b44251fa19d3572348fcaa310f11deb3a541`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47674711981) passed. The owner reported Windows sync to `faaa005`; local acceptance remains pending. No migration.
 
-[Batch 090](batch-090-global-uat-ui.md) implements the global UI findings from [UAT issue 237](https://github.com/muhdmuizz/sistem-abm/issues/237). Verification pending.
+[Batch 090](batch-090-global-uat-ui.md) implements the global UI findings from [UAT issue 237](https://github.com/muhdmuizz/sistem-abm/issues/237). [PR 238](https://github.com/muhdmuizz/sistem-abm/pull/238) passed [PostgreSQL, build and Chromium](https://github.com/muhdmuizz/sistem-abm/actions/runs/49095952852) at 4c9b5288ca50ecf02f9fc3a19c6378977e839d33. Owner acceptance pending.
