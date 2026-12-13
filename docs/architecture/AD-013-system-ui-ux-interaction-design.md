@@ -30,7 +30,7 @@ The following records the **12 approved design sections** and their consolidated
 1. **Visual direction: Clean Enterprise.** Light, restrained, readable, professional, information-dense; functional content takes priority over decoration.
 2. **Navigation: Persistent, collapsible desktop sidebar; mobile navigation drawer.** Respect existing authorised module structure and roles; no unapproved module renaming.
 3. **Desktop sidebar preference persists across page navigation.** Collapsed/expanded state is a user interface preference, not a role, permission or workflow state. Restore it on subsequent navigation; mobile navigation remains a drawer.
-4. **Mandatory anti-AI-slop design principle.** Each UI element must earn its place by improving comprehension, task execution, feedback or accessibility. A generic dashboard aesthetic is not a design requirement.
+4. **Mandatory anti-AI-slop design principle.** Each UI element must earn its place by improving comprehension, task execution, feedback or accessibility. A generic dashboard aesthetic is not a design requirement. Owner direction, 13 December 2026: omit decorative edge stripes and inset accent shadows site-wide. Use a uniform 1px neutral border and 6px corners on cards and panels. Identify current navigation with a soft blue surface, darker text and icon, and semibold weight. Use a lighter tint on hover. Preserve focus outlines, meaningful status colours, conversation connectors and drag targets.
 
 ## Mandatory anti-slop design rules
 
@@ -67,7 +67,7 @@ The following records the **12 approved design sections** and their consolidated
 1. **Typography:** Inter; weights 400 (regular), 500 (medium), 600 (semibold). Avoid excessive bold.
 2. **Colour:** neutral grey and white surfaces, muted blue primary accent; semantic green, amber and red only for meaningful states and actions.
 3. **Spacing and density:** compact but comfortable, based on a 4 px scale; 8–16 px for most component spacing.
-4. **Borders and corners:** subtle 1 px borders, approximately 6–8 px corner radius; avoid decorative outlines and excessive rounding.
+4. **Borders and corners:** subtle 1 px borders, 6 px corner radius for cards and panels; avoid decorative outlines and excessive rounding.
 5. **Shadows and elevation:** minimal; prefer borders. Reserve shadows for floating menus, dialogs and overlays.
 6. **Icons:** Lucide, consistently 16–20 px; use for meaningful actions/information, not decoration.
 
@@ -312,7 +312,7 @@ Both **Ketua Aktiviti** and **Penyelia Aktiviti** may initiate and reply to thre
 
 Connect consecutive conversation messages with a visible line. Present close/reopen audit events as unconnected entries in chronological order. Message headers distinguish author, role, timestamp and submission version.
 
-**Authored notes across Sistem ABM.** Render stored human-written review messages, replies, reasons and justifications using the shared authored-note component. Keep the type label visible, place recorded author, role, Malaysian timestamp and version context below it where available, and render the person's words in a separate text block. Use a lightly tinted surface, an accent border and shared spacing tokens. Keep system statuses and audit events visually distinct, even when they show who performed an action. On mobile, allow attribution to wrap without clipping. Preserve line breaks and escape authored text. Omit unavailable historical attribution and preserve the existing record scope.
+**Authored notes across Sistem ABM.** Render stored human-written review messages, replies, reasons and justifications using the shared authored-note component. Keep the type label visible, place recorded author, role, Malaysian timestamp and version context below it where available, and render the person's words in a separate text block. Use a lightly tinted surface, a uniform 1px neutral border and shared spacing tokens. Keep system statuses and audit events visually distinct, even when they show who performed an action. On mobile, allow attribution to wrap without clipping. Preserve line breaks and escape authored text. Omit unavailable historical attribution and preserve the existing record scope.
 
 Keep the UI compact: a discussion timeline, clear anchored-record context, reply composer and reviewer-controlled close/reopen. Use Laravel/PostgreSQL, indexed lookups and pagination rather than live sockets or extra infrastructure, based on approximately **300 Bidaan per cycle**. These are approved experience and lightweight architecture constraints, not implemented screens.
 
