@@ -128,7 +128,7 @@
   try{
    const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));
    if(response.ok&&data.url){window.location.assign(data.url);return;}
-   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk semula.':response.status===409?'Bidaan, OS atau aktiviti telah berubah. Salin perubahan anda sebelum memuat semula.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan dikekalkan.':Object.values(data.errors||{}).flat().join(' ')||data.message||'Draf tidak disimpan. Cuba lagi.';
+   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk semula.':response.status===409?'Bidaan, OS atau aktiviti telah berubah. Salin perubahan anda sebelum memuat semula.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan dikekalkan.':Object.values(data.errors||{}).flat().join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Cuba lagi.';
    for(const [key,messages] of Object.entries(data.errors||{})){
     const match=key.match(/(?:kelompok\.)?rekod\.(\d+)\.(?:(?:komponen)\.(\d+)\.)?(\w+)$/);if(!match)continue;const g=retained[Number(match[1])];if(!g)continue;
     const section=container.querySelector('[data-activity="'+g.key+'"]');if(!section)continue;section.open=true;g.open=true;

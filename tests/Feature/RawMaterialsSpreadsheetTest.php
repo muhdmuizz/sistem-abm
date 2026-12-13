@@ -178,6 +178,19 @@ class RawMaterialsSpreadsheetTest extends TestCase
 $this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
     }
 
+    public function test_missing_workplace_uses_the_visible_label_and_record_number(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $row = $this->row($place, ['tempat_bertugas_id'=>null]);
+
+        $response = $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('rekod.0.tempat_bertugas_id');
+        $this->assertSame('Sila pilih Tempat Bertugas bagi rekod Bil. 1.',
+            $response->json('errors')['rekod.0.tempat_bertugas_id'][0]);
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+    }
+
     public function test_permissions_stale_phase_workplace_and_source_revision_guards(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$bulk=$this->bulkEstimate($bid);$url=$this->gridUrl($bid,$estimate);$data=$this->payload($bid,$estimate,[$this->row($place)]);$this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();

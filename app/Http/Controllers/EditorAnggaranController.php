@@ -13,6 +13,7 @@ use App\Services\RuangBidaPeruntukan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class EditorAnggaranController extends Controller
 {
@@ -155,9 +156,37 @@ class EditorAnggaranController extends Controller
 
     public function save(Request $request,int $bid,int $estimate,EditorAnggaran $editor)
     {
-        [$record,$entry,$os] = $this->context($request,$bid,$estimate);
+        [$record,$entry,$os,$definition] = $this->context($request,$bid,$estimate);
         $program = $this->programme($request,$record,$entry,$os);
         try { $editor->save($estimate,$request->except(['_token','_method','program']),$program?->id); }
+        catch (ValidationException $exception) {
+            $columns = array_column($definition->displayColumns(), null, 'key');
+            $errors = $exception->errors();
+            $failed = $exception->validator->failed();
+            Log::notice('abm.grid.validation_failed', ['fields'=>array_keys($errors), 'rules'=>array_map('array_keys', $failed)]);
+            foreach ($errors as $key => &$messages) {
+                if (preg_match('/(?:^|\.)rekod\.(\d+)(?:\.komponen\.(\d+))?\.(\w+)$/D', $key, $match)) {
+                    $column = $columns[$match[3]] ?? null;
+                    $label = $column['label'] ?? 'butiran';
+                    $row = (int) $match[1] + 1;
+                    $component = $match[2] === '' ? '' : ', komponen Bil. '.((int) $match[2] + 1);
+                    $location = " bagi rekod Bil. {$row}{$component}.";
+                    $messages = array_map(function ($message) use ($failed, $key, $column, $label, $location) {
+                        if (!str_contains($message, $key)
+                            && !str_contains($message, str_replace('_', ' ', $key))
+                            && !str_starts_with($message, 'validation.')) return $message;
+                        $action = isset($failed[$key]['Required'])
+                            ? (($column['type'] ?? null) === 'select' ? 'Sila pilih ' : 'Sila isi ')
+                            : 'Sila semak ';
+                        return $action.$label.$location;
+                    }, $messages);
+                } elseif (isset($failed[$key])) {
+                    $messages = ['Semak maklumat draf dan cuba simpan semula.'];
+                }
+            }
+            unset($messages);
+            return response()->json(['message'=>'Semak butiran yang ditandakan.', 'errors'=>$errors], 422);
+        }
         catch(QueryException $exception) {
             Log::notice('abm.grid.save_failed',['exception_type'=>get_class($exception)]);
             return response()->json(['message'=>'Draf tidak disimpan. Perubahan anda dikekalkan; cuba lagi.'],503);
