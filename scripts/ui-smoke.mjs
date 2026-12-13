@@ -11,25 +11,35 @@ for (const width of [1440, 390]) {
     await form.getByLabel('Justifikasi Cadangan Item Baharu', {exact:true}).waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Cadangan Item Baharu form overflows');
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-form-'+width+'.png',fullPage:true});
-    await page.goto('http://127.0.0.1:4173/cadangan-item-unit.html');
+    await page.goto('http://127.0.0.1:4173/cadangan-item-history.html');
     const category = page.locator('[data-proposal-examples] [name=kategori]');
     const name = page.getByLabel('Nama Item', {exact:true});
-    const unit = page.getByLabel('Unit', {exact:true});
-    const unitExample = page.locator('#cadangan-unit-example');
-    if (await unitExample.isVisible()) throw Error('Unit examples require a category');
+    const price = page.getByLabel('Kadar/ Harga Seunit Dicadangkan (RM)', {exact:true});
+    const nameExample = page.locator('#cadangan-nama-example');
+    if (await nameExample.isVisible() || await page.locator('[data-proposal-examples] [name=unit]').count()) {
+        throw Error('Proposal must start with no examples or editable Unit');
+    }
     await category.selectOption('Alat Ganti Elektrik');
-    if ((await unitExample.innerText()) !== 'Contoh daripada rujukan: Unit' || await name.inputValue() || await unit.inputValue()) {
+    if (!(await nameExample.innerText()).includes('Alat Ganti Kipas') || await name.inputValue() || await price.inputValue()) {
         throw Error('Proposal examples did not respect empty input');
     }
     await name.fill('Item ujian');
-    await unit.fill('Kotak');
+    await price.fill('15.00');
     await category.selectOption('Alat Ganti Kenderaan');
-    if ((await unitExample.innerText()) !== 'Contoh daripada rujukan: Liter, Botol'
-        || !(await page.locator('#cadangan-nama-example').innerText()).includes('AdBlue')
-        || (await name.inputValue()) !== 'Item ujian' || (await unit.inputValue()) !== 'Kotak') {
+    if (!(await nameExample.innerText()).includes('AdBlue')
+        || (await name.inputValue()) !== 'Item ujian' || (await price.inputValue()) !== '15.00') {
         throw Error('Switching proposal examples lost context or typed values');
     }
-    await page.screenshot({path:'storage/app/ui-qa/cadangan-item-unit-'+width+'.png',fullPage:true});
+    const nameBox = await name.boundingBox(), priceBox = await price.boundingBox();
+    if (width === 1440 ? Math.abs(nameBox.y - priceBox.y) > 2 : priceBox.y <= nameBox.y) {
+        throw Error('Proposal fields did not use the expected responsive columns');
+    }
+    const history = page.getByRole('region', {name:'Cadangan Saya'});
+    if (await history.getByRole('columnheader').count() !== 5 || !await history.getByText('Menunggu Semakan').isVisible()
+        || await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+        throw Error('Cadangan Saya table lost columns, status or mobile containment');
+    }
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-item-history-'+width+'.png',fullPage:true});
 }
 await page.setViewportSize({width: 1440, height: 1000});
 await page.goto('http://127.0.0.1:4173/ptj.html');

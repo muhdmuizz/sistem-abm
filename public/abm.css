@@ -696,13 +696,18 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-context.intro { max-width: none; overflow-wrap: anywhere; }
 .proposal-workspace { max-width: 46rem; }
 .proposal-fields,
-.proposal-pricing { display: grid; gap: var(--space-5); }
-.proposal-pricing-with-unit { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.proposal-item-price { display: grid; gap: var(--space-5); }
+.proposal-item-price { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .proposal-fields > div,
-.proposal-pricing > div { min-width: 0; }
+.proposal-item-price > div { min-width: 0; }
 .proposal-fields label { margin: 0 0 var(--space-2); font-weight: 600; }
 .proposal-fields :is(input, select, textarea) { margin: 0; }
 .proposal-fields .proposal-hint { margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
+.proposal-history.data-table { margin-top: var(--space-3); overflow-x: auto; }
+.proposal-history table { min-width: 38rem; }
+.proposal-history :is(th, td) { overflow-wrap: anywhere; }
+.proposal-history :is(time, .status-pill) { white-space: nowrap; }
+.proposal-history details { margin-top: var(--space-2); font-weight: 400; }
 @media (max-width: 600px) {
-    .proposal-pricing-with-unit { grid-template-columns: minmax(0, 1fr); }
+    .proposal-item-price { grid-template-columns: minmax(0, 1fr); }
 }
