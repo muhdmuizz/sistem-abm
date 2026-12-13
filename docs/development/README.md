@@ -1004,3 +1004,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 096](batch-096-cadangan-saya.md) implements the owner-directed two-column proposal form, default Unit and five-column Cadangan Saya table. [PR 248](https://github.com/muhdmuizz/sistem-abm/pull/248) merged at 8b642619019a75a4aad5fc0dfd61c4f4b012ca29. PostgreSQL, build and Chromium passed in [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49119604780). Development was synchronised and served the updated stylesheet. UAT promotion and owner acceptance remain pending.
 
 [Batch 097](batch-097-proposal-review.md) moves Semakan Cadangan Item to a table and separate decision page. [PR 250](https://github.com/muhdmuizz/sistem-abm/pull/250) merged at 922372107c7ed732baa64c36217a2457b64f851f. PostgreSQL, build and Chromium passed in [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49126266050). Local Development is synced. UAT promotion and acceptance are pending.
+
+[Batch 098](batch-098-os-editor-columns.md) implements the confirmed non-financial OS26000, OS15000 and OS22000 editor column refinements. Verification pending.

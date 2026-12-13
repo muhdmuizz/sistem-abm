@@ -20,15 +20,15 @@ class DefinisiPengangkutan extends DefinisiAnggaran
 
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='22000'&&$os->butiran_perbelanjaan===self::LABEL&&!$os->dikecualikan;}
     public function childSelector(): string {return 'kategori2';}
-    public function inputHelp(): string {return 'Kategori1 menentukan laluan. Pertukaran/ Penempatan menggunakan Lokasi Pertukaran, status keluarga dan gred. Pengangkutan Barang memerlukan Tujuan dan Kadar sahaja. Jumlah = Kadar × 1; tiada kuantiti atau jarak. Kadar yang tiada padanan gred tidak diandaikan.';}
+    public function inputHelp(): string {return 'Pertukaran/ Penempatan menggunakan Lokasi Pertukaran, status keluarga dan gred. Pengangkutan Barang memerlukan Tujuan dan Kadar sahaja. Jumlah = Kadar × 1; tiada kuantiti atau jarak. Kadar yang tiada padanan gred tidak diandaikan.';}
 
     public function columns(): array
     {
         $jobs=app(RujukanJawatan::class)->grades();$transfer=['field'=>'kategori1','value'=>self::TRANSFER];
         return [
             ['key'=>'tempat_bertugas_id','context'=>true,'label'=>'Tempat Bertugas','type'=>'select','options'=>'places','width'=>230],
-            ['key'=>'kategori1','label'=>'Kategori1 — Laluan','type'=>'select','options'=>'references','width'=>250],
-            ['key'=>'tujuan','label'=>'Tujuan','type'=>'text','maxLength'=>1000,'activeWhen'=>['field'=>'kategori1','value'=>self::GOODS],'width'=>270],
+            ['key'=>'kategori1','label'=>'Kategori','type'=>'select','options'=>'references','width'=>250],
+            ['key'=>'tujuan','label'=>'Tujuan','type'=>'text','maxLength'=>1000,'activeWhen'=>['field'=>'kategori1','value'=>self::GOODS],'width'=>270,'displayAfter'=>'kategori1'],
             ['key'=>'nama','label'=>'Nama','type'=>'text','maxLength'=>255,'activeWhen'=>$transfer,'width'=>220],
             ['key'=>'jawatan','label'=>'Jawatan','type'=>'select','options'=>'values','values'=>array_keys($jobs),'strictValues'=>true,'activeWhen'=>$transfer,'width'=>280],
             ['key'=>'gred','label'=>'Gred','type'=>'select','dependsOn'=>'jawatan','valuesByParent'=>$jobs,'activeWhen'=>$transfer,'width'=>120],

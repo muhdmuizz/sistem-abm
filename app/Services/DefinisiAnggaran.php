@@ -37,9 +37,12 @@ class DefinisiAnggaran
         $columns = $this->columns();
         $rank = array_flip(self::DISPLAY_ORDER);
         $beforeAmount = $rank['preview'] - 0.5;
+        $position = static fn (array $column) => isset($column['displayAfter'], $rank[$column['displayAfter']])
+            ? $rank[$column['displayAfter']] + 0.5
+            : ($rank[$column['key']] ?? $beforeAmount);
 
         usort($columns, static fn (array $left, array $right): int =>
-            ($rank[$left['key']] ?? $beforeAmount) <=> ($rank[$right['key']] ?? $beforeAmount));
+            $position($left) <=> $position($right));
 
         return array_map(static function (array $column): array {
             $label = preg_replace('/^Kategori\s*[123](?:\s+—\s+|$)/u', '', $column['label']);
