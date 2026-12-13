@@ -87,7 +87,7 @@
        }else{update();dirty();}
       });cell.prepend(input);
      }else{const value=fixed(c,column)?ref.kadar:c[key];const span=document.createElement('span');span.textContent=column.money?money.format(value):plain(value)||'—';cell.append(span);if(column.money)exact(cell,value);}
-     if(column.hintReference){const hint=document.createElement('p');hint.className='small';hint.textContent=plain(ref?.[column.hintReference]);hint.id='group-hint-'+g.key+'-'+c.id+'-'+key;if(key==='kadar')hint.dataset.basis='';if(key==='bil_hari')hint.dataset.chargeLabel='';cell.append(hint);cell.querySelector('[data-field]')?.setAttribute('aria-describedby',hint.id);}
+     if(column.hintReference){const hint=document.createElement('p');hint.className='small';hint.textContent=plain(ref?.[column.hintReference]);hint.id='group-hint-'+g.key+'-'+c.id+'-'+key;hint.dataset.referenceHint='';if(key==='kadar')hint.dataset.basis='';if(key==='bil_hari')hint.dataset.chargeLabel='';cell.append(hint);cell.querySelector('[data-field]')?.setAttribute('aria-describedby',hint.id);}
     }
     function update(){const ref=reference(c);for(const column of componentColumns.filter(col=>col.type==='output')){const el=tr.querySelector('[data-output="'+column.key+'"]');const value=column.key==='preview'?amount(c):column.value??ref?.[column.reference];if(column.money)output(el,value);else el.textContent=value??'—';}summary(g,section);}
     tbody.append(tr);update();

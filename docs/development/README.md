@@ -141,6 +141,8 @@ The owner's 8 December UAT notes on panel consistency, site-wide wrapping, Kemba
 
 Tests/assertions above are full-suite totals at each tested revision, not the number added by a batch. Merged PR metadata and the successful CI log summaries were rechecked during this reconciliation. Batches 001–002 local evidence comes from the user-supplied 13 November handover; subsequent local confirmations come from this conversation. Neither is presented as direct cloud access to Windows.
 
+[Batch 101](batch-101-umum-grade-note.md) presents the derived speaker and facilitator band beneath Gred. Verification pending.
+
 ## Current reference inventory
 
 | Reference | Current count / state |
