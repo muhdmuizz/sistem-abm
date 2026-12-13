@@ -183,9 +183,11 @@ $this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rek
         [$bid, $estimate, $place] = $this->gridContext();
         $row = $this->row($place, ['tempat_bertugas_id'=>null]);
 
-        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))
+        $response = $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.rekod.0.tempat_bertugas_id.0', 'Sila pilih Tempat Bertugas bagi rekod Bil. 1.');
+            ->assertJsonValidationErrors('rekod.0.tempat_bertugas_id');
+        $this->assertSame('Sila pilih Tempat Bertugas bagi rekod Bil. 1.',
+            $response->json('errors')['rekod.0.tempat_bertugas_id'][0]);
         $this->assertDatabaseCount('butiran_anggaran', 0);
     }
 
