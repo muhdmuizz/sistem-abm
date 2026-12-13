@@ -61,6 +61,18 @@
   const days=(limit-shift(anchor,months))/86400000;return years+' tahun, '+months+' bulan, '+days+' hari';
  }
  function option(select,value,label){const o=document.createElement('option');o.value=plain(value);o.textContent=label;select.append(o);}
+ function lookupMessage(row, ref) {
+  if (!references || typeof references !== 'object') return 'Rujukan gagal dimuatkan. Muat semula halaman.';
+  const required = columns.filter(column => column.key === selector || column.key === childSelector || column.referenceLeaf);
+  const missing = required.some(column => {
+   if (!active(row, column) || plain(row[column.key]).trim()) return false;
+   return column.key !== childSelector || !Object.hasOwn(references[row[selector]] || {}, '');
+  });
+  if (missing || ((ref?.ratesByGrade || ref?.ratesByJob) && (!row.jawatan || !row.gred))) {
+   return 'Lengkapkan pilihan rujukan dalam rekod ini.';
+  }
+  return 'Tiada kadar rujukan bagi gabungan ini.';
+ }
  function output(row,tr){
   const ref=reference(row),values={...row};
   for(const column of inputColumns)if(fixed(row,column))values[column.key]=ref.kadar;
@@ -68,7 +80,7 @@
   for(const column of inputColumns.filter(c=>c.hintReference||c.labelReference)){
    const cell=tr.children[columns.indexOf(column)+2],field=cell.querySelector('[data-field]');
    if(field&&column.labelReference)field.setAttribute('aria-label',(ref?.[column.labelReference]||column.label)+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
-   let hint=cell.querySelector('[data-reference-hint]');const text=plain(ref?.[column.hintReference]);
+   let hint=cell.querySelector('[data-reference-hint]');const text=ref?.mode==='NO_MATCH' && column.hintReference==='basis' ? lookupMessage(row,ref) : plain(ref?.[column.hintReference]);
    const hintId='grid-hint-'+row.key+'-'+column.key;
    if(!text){hint?.remove();if(field){const ids=(field.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&id!==hintId);if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');}continue;}
    if(!hint){hint=document.createElement('p');hint.className='small';hint.dataset.referenceHint='';hint.id=hintId;cell.append(hint);}hint.textContent=text;
@@ -92,7 +104,7 @@
    values[column.key]=value??'';
    const el=tr.querySelector('[data-output="'+column.key+'"]');el.dataset.exact=plain(value);el.textContent=column.money?money.format(value):value??'—';if(column.money)exactHelp(el.parentElement,value);
    if(ref?.provisional&&column.money&&['kadar','preview'].includes(column.key)&&value!==null&&value!==undefined&&value!=='—')el.textContent+=' (Sementara)';
-   if(column.reference==='kadar'&&childSelector&&!column.mixed){el.parentElement.querySelector('.rate-missing')?.remove();if(!columnReference&&row[selector]&&row[childSelector]){const note=document.createElement('p');note.className='small rate-missing';note.textContent='Tiada kadar rujukan bagi gabungan ini.';el.parentElement.append(note);}}
+   if(column.reference==='kadar'&&childSelector&&!column.mixed){el.parentElement.querySelector('.rate-missing')?.remove();if(columnReference?.kadar==null && active(row,column)){const note=document.createElement('p');note.className='small rate-missing';note.textContent=lookupMessage(row,columnReference);el.parentElement.append(note);}}
   }
  }
  function render(){
@@ -213,7 +225,7 @@
    const data=await response.json().catch(()=>({}));
    if(response.ok&&data.url){window.location.assign(data.url);return;}
    const messages=response.status===409?['Bidaan, OS atau Butiran telah berubah. Salin perubahan anda sebelum memuat semula.']:Object.values(data.errors||{}).flat();
-   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk dan memuat semula halaman.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan anda dikekalkan.':messages.join(' ')||data.message||'Draf tidak disimpan. Semak akses dan cuba lagi.';
+   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk dan memuat semula halaman.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan anda dikekalkan.':messages.join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Semak akses dan cuba lagi.';
    for(const [key,values] of Object.entries(data.errors||{})){
     const match=key.match(/(?:kelompok\.)?rekod\.(\d+)\.(\w+)/);if(!match)continue;const row=retained[Number(match[1])];if(!row)continue;
     const field=body.querySelector('tr[data-key="'+row.key+'"] [data-field="'+match[2]+'"]');if(!field)continue;

@@ -988,3 +988,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 071](batch-071-utama-workspace.md) redesigns Utama around scoped work, returned Bidaan and relevant module links. Implementation is complete and CI passed; local acceptance remains pending.
 
 [PR #193](https://github.com/muhdmuizz/sistem-abm/pull/193) merged into `dev` at `2624b44251fa19d3572348fcaa310f11deb3a541`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47674711981) passed. The owner reported Windows sync to `faaa005`; local acceptance remains pending. No migration.
+
+[Batch 091](batch-091-uat-validation.md) implements shared UAT validation and reference lookup feedback. Verification pending.
