@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-**Updated:** 8 December 2026 (Asia/Kuala_Lumpur).
+**Updated:** 13 December 2026 (Asia/Kuala_Lumpur).
 **Repository / development branch:** `muhdmuizz/sistem-abm` / `dev`.  
 **Latest application-code checkpoint:** `9611ef86a2db03f7e1b7a936476326842cf0115e` ([Batch 088](batch-088-programme-travel.md)). UAT remains at `a8fe821` for active testing. The verified locked PHP dependencies are installed in both local environments.
 **Historical Batch 050 test and assertion counts:** 587 tests / 7,512 assertions, PHP 8.4.28 / PostgreSQL 18.7, isolated `sistem_abm_testing`.
@@ -13,6 +13,8 @@ This is the implementation/execution register. [The architecture README](../arch
 The local-state summary above is historical through Batch 050; later entries supersede its sync statements where supported. The owner reported Batch 071 synced to `faaa005`; this confirms synchronisation, not local UI or workflow acceptance, earlier migration checks or release readiness. Preserve the individual acceptance evidence below.
 
 ## Continuous development and implementation queue
+
+[Batch 089](batch-089-neutral-panels.md) applies the owner-approved navigation and panel treatment throughout the shared interface. Verification and promotion pending.
 
 [Batch 088 — programme-linked OS21000 claims](batch-088-programme-travel.md) merged through [PR 233](https://github.com/muhdmuizz/sistem-abm/pull/233). The [PostgreSQL, build and Chromium checks](https://github.com/muhdmuizz/sistem-abm/actions/runs/48012096499) passed. UAT promotion, actual-device inspection and owner acceptance are pending.
 

@@ -35,6 +35,15 @@ await page.reload();
 if (!(await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed')))) throw Error('Collapsed sidebar must be restored before deferred script');
 await page.unroute('**/abm.js');
 await page.goto('http://127.0.0.1:4173/home.html');
+const selectedNav = page.locator('.sidebar .nav-link.selected').first();
+if (await selectedNav.evaluate(el => getComputedStyle(el).boxShadow !== 'none' || getComputedStyle(el).fontWeight !== '600')) {
+    throw Error('Current navigation must use semibold text without an inset stripe');
+}
+const panels = page.locator('.home-panel');
+if (!await panels.count() || await panels.evaluateAll(items => items.some(el => {
+    const style = getComputedStyle(el);
+    return style.borderWidth !== '1px' || style.borderRadius !== '6px' || style.borderColor !== style.borderTopColor;
+}))) throw Error('Home panels must use a uniform neutral border');
 const confirmForm = page.locator('form[data-confirm]').first();
 await page.locator('.home-session > summary').click();
 const confirmSubmit = confirmForm.locator('button[type=submit]');
@@ -1743,7 +1752,7 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   const note = page.getByRole('article', {name:'Justifikasi Penghantaran Semula'});
   await note.getByText('Pindaan disemak dan amaun masih tepat.', {exact:true}).waitFor();
   await note.locator('time[datetime]').waitFor();
-  if (await note.evaluate(el => getComputedStyle(el).borderInlineStartWidth) !== '3px') {
+  if (await note.evaluate(el => getComputedStyle(el).borderInlineStartWidth) !== '1px') {
    throw Error('Resubmission justification lacks the shared authored note treatment');
   }
   await page.screenshot({path:'storage/app/ui-qa/review-resubmission-note-'+width+'.png',fullPage:true});
