@@ -924,7 +924,8 @@ for(const fixture of ['pakej-empty','pakej-populated','pakej-partial','pakej-rea
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/pakej-grouped-empty.html');
 await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();if(!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled())throw Error('Empty Pakej save left busy button');
 const programmeLink=page.locator('[data-create-programme]');
-if(!/\/program\/tambah\?pakej=1$/.test(await programmeLink.getAttribute('href')||''))throw Error('Pakej programme entry link');
+const programmeDestination=new URL(await programmeLink.getAttribute('href'),page.url());
+if(!programmeDestination.pathname.endsWith('/program/tambah') || programmeDestination.searchParams.get('pakej')!=='1' || !programmeDestination.searchParams.has('asal_anggaran'))throw Error('Pakej programme entry lost context');
 await page.goto('http://127.0.0.1:4173/pakej-grouped-populated.html');const group=page.locator('.pakej-activity').first();
 if(await group.locator('[data-calendar-days]').textContent()!=='3')throw Error('Pakej calendar duration');
 if(await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Grouped Pakej subtotal');
