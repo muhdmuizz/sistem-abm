@@ -90,6 +90,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber(['bid', 'estimate'])->middleware('throttle:30,1')->name('estimates.item-proposals.store');
     Route::get('/pentadbiran/cadangan-item', [\App\Http\Controllers\SemakanCadanganItemController::class, 'index'])
         ->name('item-proposals.index');
+    Route::get('/pentadbiran/cadangan-item/{proposal}', [\App\Http\Controllers\SemakanCadanganItemController::class, 'show'])
+        ->whereNumber('proposal')->name('item-proposals.show');
     Route::post('/pentadbiran/cadangan-item/{proposal}', [\App\Http\Controllers\SemakanCadanganItemController::class, 'decide'])
         ->whereNumber('proposal')->middleware('throttle:30,1')->name('item-proposals.decide');
 

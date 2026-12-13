@@ -94,6 +94,12 @@ class UrusCadanganItem
                 'status' => ['required', Rule::in(['diluluskan', 'ditolak'])],
                 'kadar' => ['nullable', 'string', 'regex:'.self::RATE_RULE],
                 'catatan' => 'required|string|max:2000',
+            ], [
+                'status.required' => 'Pilih Luluskan atau Tolak.',
+                'status.in' => 'Pilih Luluskan atau Tolak.',
+                'kadar.regex' => 'Masukkan kadar dalam RM dengan maksimum dua tempat perpuluhan.',
+                'catatan.required' => 'Masukkan Catatan Keputusan.',
+                'catatan.max' => 'Hadkan Catatan Keputusan kepada 2,000 aksara.',
             ])->validate();
 
             // Serialise publication with draft validation and the category duplicate check.

@@ -201,7 +201,11 @@
         if (form.dataset.submitting === 'yes') { event.preventDefault(); return; }
         form.dataset.submitting = 'yes';
         dirtyForms.clear();
-        form.querySelectorAll('button[type=submit]').forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
+        form.querySelectorAll('button[type=submit]').forEach(button => {
+            // A named submitter must stay enabled until the browser serialises its value.
+            if (button !== event.submitter || !button.name) button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+        });
     }));
     window.addEventListener('pageshow', () => {
         document.querySelectorAll('form').forEach(form => {

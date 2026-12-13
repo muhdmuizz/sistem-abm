@@ -156,8 +156,10 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
                 && $summary['total'] === '0' && $summary['incomplete'] === 2);
 
         $decide = route('item-proposals.decide', $proposal->id);
+        $review = route('item-proposals.show', $proposal->id);
         $decision = ['status' => 'diluluskan', 'kadar' => '17.25', 'catatan' => 'Kadar disahkan.'];
         $this->get(route('item-proposals.index', ['status' => 'menunggu']))->assertForbidden();
+        $this->get($review)->assertForbidden();
         $this->postJson($decide, $decision)->assertForbidden();
 
         $reviewer = User::factory()->create();
@@ -166,13 +168,17 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $reviewer->penugasanPeranan()->create(['peranan' => Peranan::Superadmin]);
         $this->actingAs($reviewer)->withSession(['abm_access_revision' => $reviewer->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
-        $this->get(route('item-proposals.index'))->assertOk()->assertSee('Toner Cadangan');
+        $this->gridCapture('cadangan-review-list', $this->get(route('item-proposals.index'))->assertOk()
+            ->assertSee('Toner Cadangan')->assertSee('Semak')->assertDontSee('Luluskan'));
+        $this->gridCapture('cadangan-review-detail', $this->get($review)->assertOk()
+            ->assertSee('Bekalan tambahan diperlukan.')->assertSee('Luluskan')->assertSee('Tolak'));
         $this->get(route('item-proposals.index', ['q' => 'Toner Cadangan', 'status' => 'menunggu']))
             ->assertOk()->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
         $this->get(route('item-proposals.index', ['q' => 'OS27000']))->assertOk()->assertSee('Toner Cadangan');
         $this->get(route('item-proposals.index', ['q' => 'NO_MATCH_082']))->assertOk()->assertSee('Tiada cadangan sepadan');
         $this->assertArrayNotHasKey($key, (new \App\Services\DefinisiAlatPejabat)->references()[$input['kategori']]);
-        $this->post($decide, $decision)->assertRedirect(route('item-proposals.index'));
+        $this->post($decide, $decision)->assertRedirect($review);
+        $this->get($review)->assertOk()->assertSee('Kadar disahkan.')->assertDontSee('Luluskan');
         $this->get(route('item-proposals.index', ['status' => 'diluluskan']))->assertOk()
             ->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
         $this->postJson($decide, $decision)->assertConflict();
@@ -181,7 +187,7 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
             ->assertViewHas('completeness', fn ($summary) => $summary['status'] === 'Belum Lengkap'
                 && $summary['total'] === '34.5' && $summary['incomplete'] === 1);
         $this->post(route('item-proposals.decide', $rejected->id), ['status' => 'ditolak',
-            'catatan' => 'Gunakan item sedia ada.'])->assertRedirect(route('item-proposals.index'));
+            'catatan' => 'Gunakan item sedia ada.'])->assertRedirect(route('item-proposals.show', $rejected->id));
         $this->actingAs($this->operator)->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
