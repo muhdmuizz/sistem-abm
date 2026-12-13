@@ -17,7 +17,7 @@
         <div class="review-summary-table" role="region" aria-labelledby="review-list-heading" tabindex="0">
             <table role="table">
                 <thead role="rowgroup"><tr role="row">
-                    <th role="columnheader" scope="col">PTJ</th>
+                    <th role="columnheader" scope="col">@if($reviewable)<input type="checkbox" data-select-all="[data-review-row-select]" aria-label="Pilih semua rekod pada jadual ini" disabled> @endif PTJ</th>
                     <th role="columnheader" scope="col" class="numeric">Jumlah Bidaan (RM)</th>
                     <th role="columnheader" scope="col">Status Ulasan/ Kuiri</th>
                     <th role="columnheader" scope="col">Status Bidaan</th>
@@ -33,7 +33,7 @@
                             <th role="rowheader" scope="row">
                                 <div class="review-list-ptj">
                                     @if(in_array($bid->id, $reviewable, true))
-                                        <input form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}"
+                                        <input data-review-row-select form="review-bulk" type="checkbox" name="pilihan[]" value="{{ $bid->id }}:{{ $versions[$bid->id] }}:{{ $bid->semakan }}"
                                             aria-label="Pilih {{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}">
                                     @endif
                                     <span id="review-bid-context-{{ $bid->id }}">{{ $bid->ptj->nama }}

@@ -635,6 +635,21 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 /* Make navigation hover visible without obscuring the selected indicator. */
 :is(.sidebar,#mobile-navigation) .nav-link:not(.selected):hover{background:#e7eff8;color:#234f78}
 :is(.sidebar,#mobile-navigation) .nav-link.selected:hover{background:#cfdff0}
+
+.sidebar-tooltip {
+    position: fixed;
+    z-index: 100;
+    max-width: min(16rem, calc(100vw - 6rem));
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--brand-ink);
+    color: white;
+    font-size: .875rem;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px #1f334414;
+    pointer-events: none;
+}
 .home-return-list, .home-links { padding: 0; margin: 0; list-style: none; }
 .home-return-list > li {
     display: grid;
