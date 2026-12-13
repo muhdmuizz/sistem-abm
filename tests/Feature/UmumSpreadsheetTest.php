@@ -120,6 +120,18 @@ class UmumSpreadsheetTest extends TestCase
         return ['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'rekod'=>$rows,'padam'=>$deleted];
     }
     private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'kategori1'=>'Keraian, Hospitaliti, Honorarium dll.','kategori2'=>'Makan Minum (Mesyuarat)','nama'=>null,'jawatan'=>null,'gred'=>null,'tujuan'=>'Bengkel Pengurusan','tarikh_mula'=>'2028-02-28','tarikh_tamat'=>'2028-03-01','bil_unit'=>'2','kadar'=>null],$extra);}
+    private function historicalSource(Anggaran $estimate, $place, array $row): \App\Models\ButiranAnggaran
+    {
+        $definition = new \App\Services\DefinisiUmumBerkumpulan(2028);
+
+        return $estimate->butiran()->forceCreate([
+            'ptj_id' => $estimate->ptj_id,
+            'tempat_bertugas_id' => $place->id,
+            'semakan' => 1,
+            'data_sumber' => $definition->source($definition->validate([$row])[0]),
+        ]);
+    }
+
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);
@@ -135,15 +147,62 @@ class UmumSpreadsheetTest extends TestCase
         $this->assertSame(131,$count);$this->assertCount(82,$unique);$this->assertNull($definition->classification('DG99'));$this->assertSame('Kumpulan Pengurusan Tertinggi',$definition->classification('VU7'));
         $this->gridCapture('umum-empty',$response);$this->assertDatabaseCount('butiran_anggaran',0);
     }
-    public function test_all_services_save_exact_sources_reopen_and_never_store_derived_fields(): void
+    public function test_all_historical_services_keep_exact_sources_and_previews(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$d=new \App\Services\DefinisiUmum(2028);$rows=[];
         foreach($d->references() as $parent=>$services)foreach($services as $service=>$ref){$row=$this->row($place,['kategori1'=>$parent,'kategori2'=>$service,'kadar'=>$ref['mode']==='USER_INPUT_KADAR'?'1,234.567':null]);if($ref['personnel'])$row=array_replace($row,['nama'=>'AHMAD','jawatan'=>'JURUTERA','gred'=>'J14']);$rows[]=$row;}
-        $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertOk();$sources=$estimate->butiran()->orderBy('id')->get();$this->assertCount(14,$sources);
+        foreach ($rows as $row) $this->historicalSource($estimate,$place,$row);$sources=$estimate->butiran()->orderBy('id')->get();$this->assertCount(14,$sources);
         foreach($sources as $source){$this->assertTrue($d->readable($source->data_sumber));$this->assertNotNull($d->preview($source->data_sumber));foreach(['unit','payment_grade','preview','kategori3'] as $field)$this->assertObjectNotHasProperty($field,$source->data_sumber);}
         $this->gridCapture('umum-populated',$this->get($url)->assertOk());$first=$sources->first();$row=$this->personnelRow($place,['butiran_id'=>$first->id,'semakan_butiran'=>$first->semakan,'bil_unit'=>'3']);
         $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$this->assertSame('600',$d->preview($first->fresh()->data_sumber));$this->assertSame($first->id,$first->fresh()->id);$row['semakan_butiran']=$first->fresh()->semakan;$audit=RekodAudit::count();$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$this->assertSame($audit,RekodAudit::count());$this->assertDatabaseCount('hasil_pengiraan',0);
     }
+    public function test_only_six_services_can_be_added_as_standalone_rows_with_purpose(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $url = $this->gridUrl($bid, $estimate).'?bebas=1';
+        $response = $this->get($url)->assertOk()->assertViewIs('abm.estimates.editor')->assertSee('Tujuan/ Perincian');
+        $this->gridCapture('umum-standalone-empty', $response);
+        $standalone = ['Lain-lain', 'Percetakan', 'Percetakan (Banner)', 'Percetakan (Sijil)', 'Dobi', 'Bayaran Yuran'];
+        $this->assertEqualsCanonicalizing($standalone, array_merge(...array_map('array_keys', array_values($response->viewData('references')))));
+        $this->assertEmpty($response->viewData('programChoices'));
+        $this->assertTrue(collect($response->viewData('columns'))->keyBy('key')['tarikh_mula']['hidden']);
+
+        $definition = new \App\Services\DefinisiUmum(2028);
+        $rows = [];
+        foreach ($definition->references() as $category => $services) {
+            foreach ($services as $service => $ref) {
+                $row = $this->row($place, [
+                    'kategori1' => $category, 'kategori2' => $service,
+                    'tarikh_mula' => null, 'tarikh_tamat' => null,
+                    'kadar' => $ref['mode'] === 'USER_INPUT_KADAR' ? '12.50' : null,
+                ]);
+                if ($ref['personnel']) {
+                    $row = array_replace($row, ['nama'=>'AHMAD','jawatan'=>'JURUTERA','gred'=>'J14']);
+                }
+                if (!in_array($service, $standalone, true)) {
+                    $this->postJson($url, $this->payload($bid, $estimate, [$row]))->assertUnprocessable();
+                    continue;
+                }
+                $missingPurpose = array_replace($row, ['tujuan' => '  ']);
+                $this->postJson($url, $this->payload($bid, $estimate, [$missingPurpose]))
+                    ->assertUnprocessable()->assertJsonValidationErrors('kelompok.rekod.0.tujuan');
+                $rows[] = $row;
+            }
+        }
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+        $this->postJson($url, $this->payload($bid, $estimate, $rows))->assertOk()->assertJsonPath('url', $url);
+        $this->assertDatabaseCount('butiran_anggaran', 6);
+        $this->assertCount(0, $this->get($this->gridUrl($bid, $estimate))->assertOk()->viewData('records'));
+        $records = $this->get($url)->assertOk()->viewData('records');
+        $this->assertEqualsCanonicalizing($standalone, $records->pluck('kategori2')->all());
+        foreach ($estimate->butiran as $source) {
+            $this->assertSame($definition::VERSION, $source->data_sumber->definition);
+            $this->assertNull($source->program_aktiviti_id);
+            $this->assertNull($source->data_sumber->tarikh_tamat);
+            $this->assertNotNull($definition->preview($source->data_sumber));
+        }
+    }
+
     public function test_classification_boundaries_and_conditional_fields_previews_and_vu7(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$d=new \App\Services\DefinisiUmum(2028);
@@ -163,9 +222,9 @@ class UmumSpreadsheetTest extends TestCase
     }
     public function test_partial_drafts_and_live_role_phase_revision_and_removal_guards(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$row=$this->personnelRow($place,['gred'=>null]);$data=$this->payload($bid,$estimate,[$row]);$this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();$source=$estimate->butiran()->sole();$this->assertNull((new \App\Services\DefinisiUmum(2028))->preview($source->data_sumber));$this->gridCapture('umum-partial',$this->get($url)->assertOk());
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$row=$this->personnelRow($place,['kategori1'=>'Bayaran Yuran Bengkel/ Kursus/ Taklimat/ Seminar','kategori2'=>'Bayaran Yuran','gred'=>null]);$data=$this->payload($bid,$estimate,[$row]);$this->postJson($url,$data)->assertOk();$this->postJson($url,$data)->assertConflict();$source=$estimate->butiran()->sole();$this->assertNull((new \App\Services\DefinisiUmum(2028))->preview($source->data_sumber));$this->gridCapture('umum-partial',$this->get($url.'?bebas=1')->assertOk());
         $this->phase->forceFill(['dibuka'=>false])->save();$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertForbidden();$this->phase->forceFill(['dibuka'=>true])->save();
-        $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PemantauBidaan);$this->gridCapture('umum-readonly',$this->get($url)->assertOk());$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertForbidden();
+        $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PemantauBidaan);$this->gridCapture('umum-readonly',$this->get($url.'?bebas=1')->assertOk());$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertForbidden();
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PenyediaAnggaran);$this->postJson($url,$this->payload($bid,$estimate,[],[['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan]]))->assertOk();$this->assertSame('source.draft_deleted',RekodAudit::orderByDesc('id')->first()->tindakan);
     }
     public function test_five_exact_activity_mappings_and_other_variants_stay_separate(): void
@@ -185,7 +244,7 @@ class UmumSpreadsheetTest extends TestCase
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$d=new \App\Services\DefinisiUmumBerkumpulan(2028);
         $row=$this->umumActivity($place,[$this->umumComponent($this->personnelRow($place,['bil_unit'=>'3'])),$this->umumComponent($this->row($place,['bil_unit'=>'20'])),$this->umumComponent($this->row($place,['kategori2'=>'Dobi','kadar'=>'1,234.567']))]);
-        $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$source=$estimate->butiran()->sole();$this->assertSame('os29000.umum.v2',$source->data_sumber->definition);$this->assertSame('3229.134',$d->preview($source->data_sumber));$this->assertTrue($d->readable($source->data_sumber));$this->assertCount(3,$source->data_sumber->komponen);$this->assertObjectNotHasProperty('nama',$source->data_sumber);
+        $source=$this->historicalSource($estimate,$place,$row);$this->assertSame('os29000.umum.v2',$source->data_sumber->definition);$this->assertSame('3229.134',$d->preview($source->data_sumber));$this->assertTrue($d->readable($source->data_sumber));$this->assertCount(3,$source->data_sumber->komponen);$this->assertObjectNotHasProperty('nama',$source->data_sumber);
         $results = $d->hasilRasmi($source->data_sumber, '3229.134');
         $this->assertCount(3, $results);
         $this->assertSame(array_column($row['komponen'], 'id'), array_column(array_column($results, 'data_output'), 'komponen_id'));
@@ -208,14 +267,14 @@ class UmumSpreadsheetTest extends TestCase
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$d=new \App\Services\DefinisiUmumBerkumpulan(2028);$this->gridCapture('umum-grouped-empty',$this->get($url)->assertOk());
         $blank=$this->umumActivity($place,[],['tujuan'=>null,'tarikh_mula'=>null,'tarikh_tamat'=>null]);$this->postJson($url,$this->payload($bid,$estimate,[$blank]))->assertOk();$this->assertDatabaseCount('butiran_anggaran',0);
-        $row=$this->umumActivity($place,[$this->umumComponent($this->personnelRow($place,['gred'=>null])),$this->umumComponent($this->row($place))]);$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$source=$estimate->butiran()->sole();$this->assertNull($d->preview($source->data_sumber));$this->gridCapture('umum-grouped-partial',$this->get($url)->assertOk());
+        $row=$this->umumActivity($place,[$this->umumComponent($this->personnelRow($place,['gred'=>null])),$this->umumComponent($this->row($place))]);$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertUnprocessable();$source=$this->historicalSource($estimate,$place,$row);$this->assertNull($d->preview($source->data_sumber));$this->gridCapture('umum-grouped-partial',$this->get($url)->assertOk());
         $malformed=clone $source->data_sumber;$malformed->komponen=(object)[];$this->assertFalse($d->readable($malformed));
         $row['komponen']=[];$row+=['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan];$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$this->assertCount(0,$source->fresh()->data_sumber->komponen);$this->assertNull($d->preview($source->fresh()->data_sumber));
     }
     public function test_umum_v1_rows_reopen_separately_and_grouped_updates_keep_guards_and_audit(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$this->postJson($url,$this->payload($bid,$estimate,[$this->row($place),$this->row($place)]))->assertOk();$records=$this->get($url)->assertOk()->viewData('records');$this->assertCount(2,$records);foreach($records as $record)$this->assertCount(1,$record['komponen']);
-        $source=$estimate->butiran()->orderBy('id')->first();$row=$this->umumActivity($place,[$this->umumComponent($this->personnelRow($place,['bil_unit'=>'3'])),$this->umumComponent($this->row($place,['bil_unit'=>'20']))],['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan]);$payload=$this->payload($bid,$estimate,[$row]);$this->postJson($url,$payload)->assertOk();$this->assertSame($source->id,$source->fresh()->id);$this->postJson($url,$payload)->assertConflict();
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$this->historicalSource($estimate,$place,$this->row($place));$this->historicalSource($estimate,$place,$this->row($place));$records=$this->get($url)->assertOk()->viewData('records');$this->assertCount(2,$records);foreach($records as $record)$this->assertCount(1,$record['komponen']);
+        $source=$estimate->butiran()->orderBy('id')->first();$component=$records[0]['komponen'][0];$component['bil_unit']='20';$row=$this->umumActivity($place,[$component],['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan]);$payload=$this->payload($bid,$estimate,[$row]);$this->postJson($url,$payload)->assertOk();$this->assertSame($source->id,$source->fresh()->id);$this->postJson($url,$payload)->assertConflict();
         $this->phase->forceFill(['dibuka'=>false])->save();$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertForbidden();$this->phase->forceFill(['dibuka'=>true])->save();
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PemantauBidaan);$this->gridCapture('umum-grouped-readonly',$this->get($url)->assertOk());$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertForbidden();
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PenyediaAnggaran);$this->postJson($url,$this->payload($bid,$estimate,[],[['butiran_id'=>$source->id,'semakan_butiran'=>$source->fresh()->semakan]]))->assertOk();$this->assertDatabaseCount('butiran_anggaran',1);$this->assertSame('source.draft_deleted',RekodAudit::orderByDesc('id')->first()->tindakan);
@@ -223,7 +282,7 @@ class UmumSpreadsheetTest extends TestCase
     public function test_grouped_umum_pagination_keeps_components_together_and_rejects_cross_ptj_owner(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$rows=[];for($i=0;$i<26;$i++)$rows[]=$this->umumActivity($place,[$this->umumComponent($this->personnelRow($place)),$this->umumComponent($this->row($place))],['tujuan'=>'Aktiviti '.($i+1)]);
-        $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertOk();$response=$this->get($url)->assertOk();$this->assertCount(25,$response->viewData('records'));foreach($response->viewData('records') as $record)$this->assertCount(2,$record['komponen']);$response=$this->get($url.'?page=2')->assertOk();$this->assertCount(1,$response->viewData('records'));$this->assertCount(2,$response->viewData('records')[0]['komponen']);
+        foreach ($rows as $row) $this->historicalSource($estimate,$place,$row);$response=$this->get($url)->assertOk();$this->assertCount(25,$response->viewData('records'));foreach($response->viewData('records') as $record)$this->assertCount(2,$record['komponen']);$response=$this->get($url.'?page=2')->assertOk();$this->assertCount(1,$response->viewData('records'));$this->assertCount(2,$response->viewData('records')[0]['komponen']);
         $otherPlace=\App\Models\TempatBertugas::create(['ptj_id'=>$this->other->id,'nama'=>'Sektor Perancangan','jenis'=>'sektor']);$this->postJson($url,$this->payload($bid,$estimate,[$this->umumActivity($otherPlace,[$this->umumComponent($this->row($otherPlace))])]))->assertForbidden();$this->assertDatabaseCount('butiran_anggaran',26);
     }
 

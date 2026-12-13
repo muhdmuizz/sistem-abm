@@ -56,6 +56,8 @@
    table.style.minWidth=(80+componentColumns.reduce((sum,c)=>sum+c.width,0))+'px';
    componentColumns.forEach(column=>{const th=document.createElement('th');th.textContent=column.key==='kategori1'&&!childSelector?'Komponen':column.label;if(column.numeric||column.type==='decimal')th.className='grid-numeric';header.append(th);});
    const tbody=componentBox.querySelector('tbody');
+   const legacyUmum=kindLabel==='Umum'&&!g.program_choice;
+   const canCopyComponent=c=>kindLabel!=='Umum'||c.kategori2!=='Dobi';
    g.komponen.forEach((c,index)=>{
     const tr=document.createElement('tr');tr.dataset.component=c.id;
     for(let i=0;i<componentColumns.length+1;i++)tr.append(document.createElement('td'));
@@ -66,11 +68,11 @@
      if(column.numeric||column.type==='decimal')cell.className='grid-numeric';
      if(column.type==='output'){const el=document.createElement('output');el.dataset.output=key;if(key==='preview')el.dataset.componentAmount='';cell.append(el);continue;}
      if(!active(c,column)){cell.textContent='Tidak berkenaan';continue;}
-     if(canEdit&&!(g.program_choice&&key==='bil_unit'&&String(c.kategori2||'').startsWith('Makan Minum ('))){
+     if(canEdit&&!(legacyUmum&&(key===selector||key===childSelector))&&!(g.program_choice&&key==='bil_unit'&&String(c.kategori2||'').startsWith('Makan Minum ('))){
       const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=key;input.setAttribute('aria-label',(ref?.[column.labelReference]||column.label)+' komponen '+(index+1)+' '+identity(g));
       if(column.type==='select'){
        const choices=column.valuesByParent?(column.valuesByParent[c[column.dependsOn]]||[]):column.dependsOn?Object.keys(references[c[column.dependsOn]]||{}).filter(v=>v!==''):column.options==='values'?column.values:Object.keys(references);
-       for(const value of ['',...choices]){const option=document.createElement('option');option.value=value;option.textContent=value||'Pilih '+column.label;input.append(option);}
+       for(const value of ['',...choices]){if(kindLabel==='Umum'&&g.program_choice&&key===childSelector&&value==='Dobi'&&c[key]!=='Dobi')continue;const option=document.createElement('option');option.value=value;option.textContent=value||'Pilih '+column.label;input.append(option);}
        input.disabled=!!column.dependsOn&&!choices.length;
        if(plain(c[key])&&!Array.from(input.options).some(o=>o.value===plain(c[key]))){const option=document.createElement('option');option.value=c[key];option.textContent=c[key];input.append(option);}
       }else{input.type='text';if(column.type==='decimal')input.inputMode='decimal';input.maxLength=column.maxLength??(column.money?180:128);}
@@ -95,12 +97,14 @@
    if(!g.komponen.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=componentColumns.length+1;td.textContent='Tiada komponen.';td.className='empty-state';tr.append(td);tbody.append(tr);}
    if(canEdit){
     const actions=document.createElement('div');actions.className='pakej-actions';
-    actions.append(button('Tambah Komponen',()=>{g.komponen.push(blank());g.open=true;render();container.querySelector('[data-activity="'+g.key+'"] tbody tr:last-child select')?.focus();}),button('Salin Komponen Dipilih',()=>{const copies=g.komponen.filter(c=>c.selected).map(c=>({...c,id:crypto.randomUUID(),selected:false}));g.komponen.forEach(c=>c.selected=false);g.komponen.push(...copies);render();if(copies.length)dirty();}),button('Padam Komponen Dipilih',()=>{g.removed.push(...g.komponen.map((c,i)=>({c,i})).filter(({c})=>c.selected));g.komponen=g.komponen.filter(c=>!c.selected);render();dirty();},true));
-    // Adding a component is a draft change even before any of its cells is filled.
-    actions.firstChild.addEventListener('click',dirty);
+    if(!legacyUmum){
+     actions.append(button('Tambah Komponen',()=>{g.komponen.push(blank());g.open=true;render();container.querySelector('[data-activity="'+g.key+'"] tbody tr:last-child select')?.focus();dirty();}));
+     if(g.komponen.every(canCopyComponent))actions.append(button('Salin Komponen Dipilih',()=>{const copies=g.komponen.filter(c=>c.selected).map(c=>({...c,id:crypto.randomUUID(),selected:false}));g.komponen.forEach(c=>c.selected=false);g.komponen.push(...copies);render();if(copies.length)dirty();}));
+    }
+    actions.append(button('Padam Komponen Dipilih',()=>{g.removed.push(...g.komponen.map((c,i)=>({c,i})).filter(({c})=>c.selected));g.komponen=g.komponen.filter(c=>!c.selected);render();dirty();},true));
     if(g.removed.length)actions.append(button('Batal Padam Komponen',()=>{for(const {c,i} of [...g.removed].reverse()){c.selected=false;g.komponen.splice(i,0,c);}g.removed=[];render();dirty();}));componentBox.append(actions);
     const help=document.createElement('p');help.className='small pakej-component-help';help.textContent='Tampal lajur input: '+inputColumns.map(c=>c.label).join(', ')+'.'+(!childSelector?' Tarikh tidak menetapkan malam atau hari bercaj.':'');componentBox.append(help);
-    tbody.addEventListener('paste',event=>{
+    if(!legacyUmum)tbody.addEventListener('paste',event=>{
      const input=event.target.closest('[data-field]'),text=event.clipboardData?.getData('text/plain');if(!input||!text||!/[\t\n]/.test(text))return;
      const data=text.trimEnd().split(/\r?\n/).map(line=>line.split('\t')),start=fields.indexOf(input.dataset.field),first=g.komponen.findIndex(c=>c.id===input.closest('tr').dataset.component);
      event.preventDefault();if(data.some(line=>line.length+start>fields.length)){error.hidden=false;error.textContent='Tampal lajur input komponen sahaja.';return;}
@@ -108,7 +112,10 @@
     });
    }
    const footer=document.createElement('div');footer.className='pakej-actions';
-   if(canEdit){footer.append(button('Salin Aktiviti',()=>{const copy={...g,key:++next,komponen:g.komponen.map(c=>({...c,id:crypto.randomUUID(),selected:false})),removed:[],open:true};delete copy.butiran_id;delete copy.semakan_butiran;delete copy.program_slot;groups.push(copy);render();dirty();}),button('Padam Aktiviti',()=>{g.deleted=true;render();dirty();},true));}
+   if(canEdit){
+    if(!legacyUmum&&g.komponen.every(canCopyComponent))footer.append(button('Salin Aktiviti',()=>{const copy={...g,key:++next,komponen:g.komponen.map(c=>({...c,id:crypto.randomUUID(),selected:false})),removed:[],open:true};delete copy.butiran_id;delete copy.semakan_butiran;delete copy.program_slot;groups.push(copy);render();dirty();}));
+    footer.append(button('Padam Aktiviti',()=>{g.deleted=true;render();dirty();},true));
+   }
    const total=document.createElement('div');total.className='pakej-total';const label=document.createElement('span');label.textContent=totalLabel+' ';const value=document.createElement('output');value.dataset.subtotal='';value.setAttribute('aria-live','polite');total.append(label,value);footer.append(total);componentBox.append(footer);content.append(componentBox);summary(g,section);container.append(section);
   }
   form.querySelector('[data-pakej-empty]').hidden=groups.some(g=>!g.deleted);const undo=form.querySelector('[data-undo-activity]');if(undo)undo.hidden=!groups.some(g=>g.deleted);

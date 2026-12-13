@@ -15,7 +15,7 @@ class PilihanOsProgram
     public static function services(): array
     {
         $definition = new DefinisiUmum((int) now()->year);
-        return array_map('array_keys', $definition->references());
+        return array_map(fn (array $services) => array_keys(array_diff_key($services, ['Dobi' => true])), $definition->references());
     }
 
     public const LABELS = [

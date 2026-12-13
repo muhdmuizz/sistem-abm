@@ -12,6 +12,12 @@ use stdClass;
 class DefinisiUmum extends DefinisiPakej
 {
     public const VERSION='os29000.umum.v1';
+    public const STANDALONE_SERVICES = ['Lain-lain', 'Percetakan', 'Percetakan (Banner)', 'Percetakan (Sijil)', 'Dobi', 'Bayaran Yuran'];
+
+    public function standaloneReferences(): array
+    {
+        return array_filter(array_map(fn (array $services) => array_intersect_key($services, array_flip(self::STANDALONE_SERVICES)), $this->references()));
+    }
     private const FIELDS=['tujuan','tarikh_mula','tarikh_tamat','kategori1','kategori2','nama','jawatan','gred','bil_unit','kadar'];
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='29000'&&!$os->dikecualikan&&$os->butiran_perbelanjaan==='Perkhidmatan Iktisas dan Perkhidmatan Lain Yang Dibeli dan Hospitaliti';}
     public function childSelector(): string {return 'kategori2';}

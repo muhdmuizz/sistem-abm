@@ -15,6 +15,51 @@ class DefinisiUmumBerkumpulan extends DefinisiUmum
     private const COMPONENT = ['kategori1','kategori2','nama','jawatan','gred','bil_unit','kadar'];
     private const SINGLE_ID = '00000000-0000-4000-8000-000000000001';
 
+    public static function validateContext(stdClass $source, bool $linked, ?stdClass $previous): void
+    {
+        $components = self::servicesByComponent($source);
+        $original = $previous ? self::servicesByComponent($previous) : [];
+        if ($linked) {
+            foreach ($components as $id => $service) {
+                if ($service === 'Dobi' && ($original[$id] ?? null) !== 'Dobi') {
+                    throw ValidationException::withMessages(['rekod.data_sumber' => 'Sediakan Dobi di Butiran Bebas Anggaran.']);
+                }
+            }
+            return;
+        }
+
+        if ($source->definition === self::GROUP_VERSION) {
+            if (!$previous || array_diff_assoc($components, $original)) {
+                throw ValidationException::withMessages(['rekod.data_sumber' => 'Sediakan baris di Butiran Bebas atau pilih Program/ Aktiviti.']);
+            }
+            return;
+        }
+
+        $service = $source->kategori2;
+        if ($service !== null && !in_array($service, self::STANDALONE_SERVICES, true)) {
+            if (($original[self::SINGLE_ID] ?? null) !== $service) {
+                throw ValidationException::withMessages(['rekod.data_sumber' => 'Perkhidmatan ini perlu disediakan melalui Program/ Aktiviti.']);
+            }
+            return;
+        }
+
+        if (trim($source->tujuan ?? '') === '' && !($previous && $source == $previous)) {
+            throw ValidationException::withMessages(['rekod.tujuan' => 'Isi Tujuan/ Perincian bagi setiap butiran bebas.']);
+        }
+    }
+
+    private static function servicesByComponent(stdClass $source): array
+    {
+        return ($source->definition ?? null) === self::GROUP_VERSION
+            ? array_column($source->komponen, 'kategori2', 'id')
+            : [self::SINGLE_ID => $source->kategori2 ?? null];
+    }
+
+    public function projectStandalone(stdClass $source): array
+    {
+        return parent::project($source);
+    }
+
     public function validate(array $rows): array
     {
         $result=[];
