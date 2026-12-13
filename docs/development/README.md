@@ -85,6 +85,8 @@ The owner's 8 December UAT notes on panel consistency, site-wide wrapping, Kemba
 
 ## Completed implementation and evidence
 
+[Batch 092](batch-092-uat-navigation.md) implements the shared wizard and contextual UAT navigation. [PR 240](https://github.com/muhdmuizz/sistem-abm/pull/240) passed [PostgreSQL, build and Chromium](https://github.com/muhdmuizz/sistem-abm/actions/runs/49096081696) at d4ef28a1b84a46b039564b3a686790b3f6dc50d7. Owner acceptance pending.
+
 | Batch / correction | Delivered scope | Merged PR / application checkpoint | Verification at that checkpoint | Local status |
 | --- | --- | --- | --- | --- |
 | [001](batch-001-foundation.md) | PTJ, Aktiviti Kewangan and Kitaran models/migrations; integrity tests | [#1](https://github.com/muhdmuizz/sistem-abm/pull/1) / `893c0d0`; subsequent test-isolation commit `4388220` | Successful local validation reported in the supplied handover; foundational cases also pass in later CI. No initial dedicated CI count is claimed. | Completed per supplied handover |
@@ -988,5 +990,3 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 071](batch-071-utama-workspace.md) redesigns Utama around scoped work, returned Bidaan and relevant module links. Implementation is complete and CI passed; local acceptance remains pending.
 
 [PR #193](https://github.com/muhdmuizz/sistem-abm/pull/193) merged into `dev` at `2624b44251fa19d3572348fcaa310f11deb3a541`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47674711981) passed. The owner reported Windows sync to `faaa005`; local acceptance remains pending. No migration.
-
-[Batch 092](batch-092-uat-navigation.md) implements the shared wizard and contextual UAT navigation. Verification pending.
