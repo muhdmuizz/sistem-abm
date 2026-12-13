@@ -81,6 +81,8 @@ The owner's 8 December UAT notes on panel consistency, site-wide wrapping, Kemba
 
 ## Official results for all configured OS — merged
 
+[Batch 091](batch-091-uat-validation.md) implements shared UAT validation and reference lookup feedback. [PR 239](https://github.com/muhdmuizz/sistem-abm/pull/239) passed [PostgreSQL, build and Chromium](https://github.com/muhdmuizz/sistem-abm/actions/runs/49095760713) at 57edfef08f4760d79e3a83596b88826f424c7c8e. Owner acceptance pending.
+
 [PR #141](https://github.com/muhdmuizz/sistem-abm/pull/141) targets `dev`. The [official OS readiness checkpoint](official-os-readiness.md) covers revision-linked results and editor completeness. PR #141 includes PR #140 and merged into `dev` at `c87c089`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47491121483) passed at `1d26848` with 602 PostgreSQL tests, 7,709 assertions, the production build and Chromium. Windows sync and compiled-view cache clear confirmed by the owner at `563bfea`. Local workflow acceptance is pending.
 
 ## Completed implementation and evidence
@@ -988,5 +990,3 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 071](batch-071-utama-workspace.md) redesigns Utama around scoped work, returned Bidaan and relevant module links. Implementation is complete and CI passed; local acceptance remains pending.
 
 [PR #193](https://github.com/muhdmuizz/sistem-abm/pull/193) merged into `dev` at `2624b44251fa19d3572348fcaa310f11deb3a541`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47674711981) passed. The owner reported Windows sync to `faaa005`; local acceptance remains pending. No migration.
-
-[Batch 091](batch-091-uat-validation.md) implements shared UAT validation and reference lookup feedback. Verification pending.
