@@ -48,7 +48,7 @@
    }
    const calendar=document.createElement('p');calendar.className='small pakej-date-duration';calendar.innerHTML='Tempoh Kalendar: <output data-calendar-days></output> hari';sharedBox.append(calendar);content.append(sharedBox);
    const componentBox=document.createElement('div');componentBox.className='pakej-components';
-   componentBox.innerHTML='<div class="anggaran-grid-scroll" tabindex="0" role="region"><table class="anggaran-grid"><caption class="sr-only"></caption><colgroup></colgroup><thead><tr><th>Pilih</th></tr></thead><tbody></tbody></table></div>';
+   componentBox.innerHTML='<div class="anggaran-grid-scroll" tabindex="0" role="region"><table class="anggaran-grid"><caption class="sr-only"></caption><colgroup></colgroup><thead><tr><th scope="col"><input type="checkbox" data-select-all="[data-component-select]" aria-label="Pilih semua komponen" disabled></th></tr></thead><tbody></tbody></table></div>';
    componentBox.querySelector('[role=region]').setAttribute('aria-label','Komponen '+kindLabel+' boleh ditatal mendatar');
    componentBox.querySelector('caption').textContent='Komponen aktiviti '+kindLabel;
    const table=componentBox.querySelector('table'),colgroup=table.querySelector('colgroup'),header=table.querySelector('thead tr');

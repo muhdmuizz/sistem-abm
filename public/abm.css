@@ -430,6 +430,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     font-variant-numeric: tabular-nums;
 }
 .review-queue .review-summary-table { background: var(--surface, #fff); }
+.review-queue-select-all { display: inline-flex; align-items: center; gap: var(--space-2); }
 .review-queue .review-summary-table:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -464,6 +465,25 @@ input[type=number],output{font-variant-numeric:tabular-nums}
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+    .review-queue thead.review-queue-selectable {
+        display: block;
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+    .review-queue-selectable tr,
+    .review-queue-selectable th:first-child { display: block; }
+    .review-queue-selectable th:not(:first-child),
+    .review-queue-selectable .review-queue-ptj-heading {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
     .review-queue tbody tr {
         display: grid;
@@ -635,6 +655,21 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 /* Make navigation hover visible without obscuring the selected indicator. */
 :is(.sidebar,#mobile-navigation) .nav-link:not(.selected):hover{background:#e7eff8;color:#234f78}
 :is(.sidebar,#mobile-navigation) .nav-link.selected:hover{background:#cfdff0}
+
+.sidebar-tooltip {
+    position: fixed;
+    z-index: 100;
+    max-width: min(16rem, calc(100vw - 6rem));
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--brand-ink);
+    color: white;
+    font-size: .875rem;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px #1f334414;
+    pointer-events: none;
+}
 .home-return-list, .home-links { padding: 0; margin: 0; list-style: none; }
 .home-return-list > li {
     display: grid;

@@ -59,7 +59,7 @@ $services = old('os_checklist') ? old('perkhidmatan_terpilih',[]) : ($program?->
 $services = is_array($services) ? $services : [];
 $checkedOs = array_filter(old('os_checklist') ? (array) old('os_terpilih', []) : $defaultOs, 'is_scalar');
 @endphp
-<div class="data-table"><table><thead><tr><th>Pilih</th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
+<div class="data-table"><table><thead><tr><th scope="col"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
 @foreach($osChoices as $choice)
 @php
 $estimate = $estimates->get($choice->id);
@@ -67,7 +67,7 @@ $isPackage = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan ===
 $isIktisas = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan === \App\Services\PilihanOsProgram::IKTISAS;
 $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true);
 @endphp
-<tr><td><input type="checkbox" name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>@if(isset($summary['os'][$choice->id]))<strong>{{ $summary['os'][$choice->id]['status'] }}</strong>
+<tr><td><input type="checkbox" data-program-os-select name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>@if(isset($summary['os'][$choice->id]))<strong>{{ $summary['os'][$choice->id]['status'] }}</strong>
 @if($summary['os'][$choice->id]['incomplete'])<div class="small">{{ $summary['os'][$choice->id]['incomplete'] }} butiran perlu semakan</div>@endif
 @if($summary['os'][$choice->id]['issue'])<div class="small">{{ $summary['os'][$choice->id]['issue'] }}</div>@endif
 @else — @endif</td><td class="grid-numeric">@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td>

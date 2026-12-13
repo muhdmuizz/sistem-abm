@@ -75,6 +75,75 @@
         }
     });
     refreshSelectors();
+
+    const selectionHeader = '[data-select-all]';
+    const selectableRows = master => [...master.closest('table').querySelectorAll(master.dataset.selectAll)]
+        .filter(row => !row.matches(':disabled') && row.closest('table') === master.closest('table'));
+    function syncSelection(master) {
+        const rows = selectableRows(master);
+        const selected = rows.filter(row => row.checked).length;
+        master.disabled = rows.length === 0;
+        master.checked = rows.length > 0 && selected === rows.length;
+        master.indeterminate = selected > 0 && selected < rows.length;
+    }
+    function syncSelections(root = document) {
+        root.querySelectorAll(selectionHeader).forEach(syncSelection);
+    }
+    document.addEventListener('change', event => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.type !== 'checkbox') return;
+        const table = input.closest('table');
+        if (!table) return;
+        if (input.matches(selectionHeader)) {
+            const checked = input.checked;
+            for (const row of selectableRows(input)) {
+                if (row.checked === checked) continue;
+                row.checked = checked;
+                row.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+        }
+        syncSelections(table);
+    }, true);
+    syncSelections();
+    new MutationObserver(records => {
+        for (const record of records) {
+            const table = record.target.closest?.('table');
+            if (table) syncSelections(table);
+            for (const node of record.addedNodes) {
+                if (node.matches?.(selectionHeader)) syncSelection(node);
+                if (node.querySelector) syncSelections(node);
+            }
+        }
+    }).observe(document.body, {childList: true, subtree: true});
+
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar) {
+        const tooltip = document.createElement('span');
+        tooltip.className = 'sidebar-tooltip';
+        tooltip.hidden = true;
+        tooltip.setAttribute('aria-hidden', 'true');
+        document.body.append(tooltip);
+        const hideTooltip = () => { tooltip.hidden = true; };
+        const showTooltip = link => {
+            if (!document.body.classList.contains('sidebar-collapsed') || !link.getClientRects().length) return;
+            const bounds = link.getBoundingClientRect();
+            tooltip.textContent = link.getAttribute('aria-label');
+            tooltip.style.left = bounds.right + 8 + 'px';
+            tooltip.hidden = false;
+            const height = tooltip.offsetHeight;
+            tooltip.style.top = Math.max(8, Math.min(bounds.top + (bounds.height - height) / 2, innerHeight - height - 8)) + 'px';
+        };
+        for (const link of sidebar.querySelectorAll('.nav-link')) {
+            link.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') showTooltip(link); });
+            link.addEventListener('pointerleave', hideTooltip);
+            link.addEventListener('focus', () => { if (link.matches(':focus-visible')) showTooltip(link); });
+            link.addEventListener('blur', hideTooltip);
+        }
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') hideTooltip(); });
+        document.addEventListener('scroll', hideTooltip, true);
+        window.addEventListener('resize', hideTooltip);
+        document.getElementById('sidebar-toggle')?.addEventListener('click', hideTooltip);
+    }
     const dirtyForms = new Set();
     document.querySelectorAll('[data-track-unsaved]').forEach(form => {
         form.addEventListener('input', () => { dirtyForms.add(form); });
