@@ -11,6 +11,25 @@ for (const width of [1440, 390]) {
     await form.getByLabel('Justifikasi Cadangan Item Baharu', {exact:true}).waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Cadangan Item Baharu form overflows');
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-form-'+width+'.png',fullPage:true});
+    await page.goto('http://127.0.0.1:4173/cadangan-item-unit.html');
+    const category = page.locator('[data-proposal-examples] [name=kategori]');
+    const name = page.getByLabel('Nama Item', {exact:true});
+    const unit = page.getByLabel('Unit', {exact:true});
+    const unitExample = page.locator('#cadangan-unit-example');
+    if (await unitExample.isVisible()) throw Error('Unit examples require a category');
+    await category.selectOption('Alat Ganti Elektrik');
+    if ((await unitExample.innerText()) !== 'Contoh daripada rujukan: Unit' || await name.inputValue() || await unit.inputValue()) {
+        throw Error('Proposal examples did not respect empty input');
+    }
+    await name.fill('Item ujian');
+    await unit.fill('Kotak');
+    await category.selectOption('Alat Ganti Kenderaan');
+    if ((await unitExample.innerText()) !== 'Contoh daripada rujukan: Liter, Botol'
+        || !(await page.locator('#cadangan-nama-example').innerText()).includes('AdBlue')
+        || (await name.inputValue()) !== 'Item ujian' || (await unit.inputValue()) !== 'Kotak') {
+        throw Error('Switching proposal examples lost context or typed values');
+    }
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-item-unit-'+width+'.png',fullPage:true});
 }
 await page.setViewportSize({width: 1440, height: 1000});
 await page.goto('http://127.0.0.1:4173/ptj.html');
