@@ -47,15 +47,14 @@ class DrafButiranAnggaran
             ])->validate()['rekod'];
 
             $workplaceId = (int) $data['tempat_bertugas_id'];
+            $os = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
             $programId = isset($data['program_aktiviti_id']) ? (int)$data['program_aktiviti_id'] : $source?->program_aktiviti_id;
             if ($source) { abort_unless($source->program_aktiviti_id === $programId,409); }
             if (!$source && $programId === null) {
-                $travelOs = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
-                abort_if($travelOs->kod_objek === '21000' && in_array($travelOs->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true),422,'Tambah Aktiviti melalui Program/ Aktiviti.');
+                abort_if($os->kod_objek === '21000' && in_array($os->butiran_perbelanjaan,DefinisiPerjalanan::LABELS,true),422,'Tambah Aktiviti melalui Program/ Aktiviti.');
             }
             if ($programId !== null) {
                 $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
-                $os = $this->guard->catalogue($bid,$estimate->rujukan_os_id);
                 abort_if(!$source && $generatedSlot === null && in_array($os->kod_objek,['14000','21000'],true),422,'Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.');
                 abort_unless((PilihanOsProgram::supports($os) || ($source && $os->kod_objek === '25000')) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true) && $program->tempat_bertugas_id === $workplaceId,422);
             }
@@ -68,6 +67,7 @@ class DrafButiranAnggaran
                     $source->tempat_bertugas_id);
             }
             $this->currentSource($bid, $estimate, $source, $data);
+            $this->validateUmumContext($os, $data['data_sumber'], $programId !== null, $source?->data_sumber);
             // Explicit parent and concrete workplace; IDs in opaque data cannot affect ownership.
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             app(PautanFotostat::class)->beforeSave($bid,$estimate,$source,$data['data_sumber'],$workplaceId,$data['reason'] ?? null);
@@ -194,6 +194,7 @@ class DrafButiranAnggaran
                 throw ValidationException::withMessages(['rekod.data_sumber' => 'Data sumber draf tidak sah untuk disalin.']);
             }
             $encoded = $this->sourceJson($payload);
+            $this->validateUmumContext($copyOs, $payload, $source->program_aktiviti_id !== null);
             $before = ['exists' => false, 'disalin_daripada' => $source->id, 'semakan_sumber_asal' => $source->semakan,
                 'tempat_bertugas_id' => $workplaceId, 'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan];
             $copy = null;
@@ -222,6 +223,14 @@ class DrafButiranAnggaran
 
 
     /** Authorised removal of a source-only draft. Calculated records require the later deletion/recalculation workflow. */
+    private function validateUmumContext(\App\Models\RujukanOs $os, stdClass $payload, bool $linked, ?stdClass $previous = null): void
+    {
+        if ($os->kod_objek === '29000' && $os->butiran_perbelanjaan === PilihanOsProgram::IKTISAS
+            && in_array($payload->definition ?? null, [DefinisiUmum::VERSION, DefinisiUmumBerkumpulan::GROUP_VERSION], true)) {
+            DefinisiUmumBerkumpulan::validateContext($payload, $linked, $previous);
+        }
+    }
+
     public function padam(int $estimateId, int $sourceId, array $input, bool $reconcileProgramme = false): void
     {
         DB::transaction(function () use ($estimateId,$sourceId,$input,$reconcileProgramme) {

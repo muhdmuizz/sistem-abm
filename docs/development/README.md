@@ -14,7 +14,7 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
-Next bounded implementation is UAT-009-02 in Issue #237, reconciling standalone and programme-linked OS29000 Umum services and the legacy draft path. Batch 098–101 owner verification can run independently. The prior promotion remains the UAT baseline until the owner requests an update.
+[Batch 102](batch-102-os29000-standalone.md) implements UAT-009-02 in Issue #237 and is in technical verification. Batch 098–101 owner verification can run independently. The prior promotion remains the UAT baseline until the owner requests an update.
 
 The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal rules, OS21000 classification mappings, and OS24000 rental rate units and partial periods remain subject to their open decisions. Preserve the documented financial boundaries and the pause on Excel and reporting.
 

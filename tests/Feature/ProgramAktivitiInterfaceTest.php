@@ -230,6 +230,10 @@ SQL);
         $iktisas = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::IKTISAS)->sole();
         $data = $this->programInput($this->programMetadata(['komponen'=>['Penginapan']]),null,[
             'os_checklist'=>'1','os_terpilih'=>[$package->id,$iktisas->id],'perkhidmatan_terpilih'=>['Percetakan (Banner)','Makan Minum (Program)']]);
+        $bad = $data;
+        $bad['perkhidmatan_terpilih'][] = 'Dobi';
+        $this->post($this->url('store'),$bad)->assertSessionHasErrors('rekod.perkhidmatan_terpilih.2');
+        $this->assertDatabaseCount('program_aktiviti', 0);
         $this->post($this->url('store'),$data)->assertRedirect();
         $program = ProgramAktiviti::sole();
         $this->assertSame('Pakej',$program->kaedah);
@@ -250,6 +254,12 @@ SQL);
         $row['tempat_bertugas_id']=$program->tempat_bertugas_id;
         $row['butiran_id']=$group->id;
         $row['semakan_butiran']=$group->semakan;
+        $bad = $row;
+        $bad['komponen'][] = ['id'=>(string) \Illuminate\Support\Str::uuid(), 'kategori1'=>'Keraian, Hospitaliti, Honorarium dll.', 'kategori2'=>'Dobi'];
+        $this->postJson(route('estimates.editor-save', [$this->bid->id, $estimate->id, 'program'=>$program->id]), [
+            'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
+            'rekod'=>[$bad],'padam'=>[],
+        ])->assertUnprocessable()->assertJsonValidationErrors('kelompok.rekod.0.data_sumber');
         foreach($row['komponen'] as &$component) if($component['kategori2']==='Percetakan (Banner)') $component['bil_unit']='1';
         unset($component);
         app(\App\Services\EditorAnggaran::class)->save($estimate->id,[

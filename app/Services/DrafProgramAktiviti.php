@@ -42,7 +42,7 @@ class DrafProgramAktiviti
                 $hidden = array_diff($program->os_terpilih ?? [], $choices->pluck('id')->all());
                 $hiddenLabels = \App\Models\RujukanOs::whereIn('id',$hidden)->pluck('butiran_perbelanjaan')->all();
                 if (in_array(PilihanOsProgram::PAKEJ,$hiddenLabels,true)) { $input['maklumat']['komponen'] = $program->komponen()->pluck('komponen')->all(); }
-                if (in_array(PilihanOsProgram::IKTISAS,$hiddenLabels,true)) { $input['perkhidmatan_terpilih'] = $program->perkhidmatan_terpilih ?? []; }
+                if (in_array(PilihanOsProgram::IKTISAS,$hiddenLabels,true)) { unset($input['perkhidmatan_terpilih']); }
                 if ($program->kaedah === 'Pakej' && !$choices->contains('butiran_perbelanjaan',PilihanOsProgram::PAKEJ) && !in_array(PilihanOsProgram::PAKEJ,$hiddenLabels,true)) {
                     throw ValidationException::withMessages(['rekod.os_terpilih'=>'Pilihan Pakej sedia ada tidak tersedia dalam skop ini.']);
                 }
