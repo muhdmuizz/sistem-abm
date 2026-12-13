@@ -12,6 +12,12 @@
  let next=0,submitting=false;
  groups.forEach((g,i)=>{g.key=++next;g.open=i===0;g.removed=[];});
  const plain=v=>v===null||v===undefined?'':String(v),identity=g=>g.butiran_id?'#'+g.butiran_id:'Baharu '+g.key;
+ const isMeal=c=>kindLabel==='Pakej'?c.kategori1==='Makan Minum':String(c.kategori2||'').startsWith('Makan Minum (');
+ function setField(g,c,key,value){
+  const inherited=kindLabel==='Pakej'&&g.program_choice&&key==='kategori1'&&isMeal(c);
+  c[key]=value;
+  if(inherited&&!isMeal(c))c.bil_unit=null;
+ }
  const blank=()=>({id:crypto.randomUUID(),...Object.fromEntries(fields.map(key=>[key,null]))});
  function dirty(){if(status)status.textContent='Perubahan belum disimpan.';form.dispatchEvent(new Event('input',{bubbles:true}));}
  function decimalParts(value){if(!/^-?\d+(\.\d+)?$/.test(plain(value)))return null;const [whole,fraction='']=value.split('.');return [BigInt(whole+fraction),fraction.length];}
@@ -29,7 +35,7 @@
   container.replaceChildren();
   for(const g of groups.filter(g=>!g.deleted)){
    const selectedProgram=programs.find(p=>String(p.id)===String(g.program_choice));
-   if(selectedProgram)for(const c of g.komponen||[])if(String(c.kategori2||'').startsWith('Makan Minum ('))c.bil_unit=selectedProgram.meal_count;
+   if(selectedProgram)for(const c of g.komponen||[])if(isMeal(c))c.bil_unit=selectedProgram.meal_count;
    const section=document.createElement('details');section.className='pakej-activity';section.dataset.activity=g.key;section.open=!!g.open;
    section.innerHTML='<summary><span class="pakej-title"><span data-title></span><span class="small pakej-meta" data-meta></span></span><span class="pakej-total" data-summary-total></span></summary><div data-content></div>';
    section.addEventListener('toggle',()=>g.open=section.open);const content=section.querySelector('[data-content]');
@@ -68,7 +74,8 @@
      if(column.numeric||column.type==='decimal')cell.className='grid-numeric';
      if(column.type==='output'){const el=document.createElement('output');el.dataset.output=key;if(key==='preview')el.dataset.componentAmount='';cell.append(el);continue;}
      if(!active(c,column)){cell.textContent='Tidak berkenaan';continue;}
-     if(canEdit&&!(legacyUmum&&(key===selector||key===childSelector))&&!(g.program_choice&&key==='bil_unit'&&String(c.kategori2||'').startsWith('Makan Minum ('))){
+     const inheritedMeal=g.program_choice&&key==='bil_unit'&&isMeal(c);
+     if(canEdit&&!(legacyUmum&&(key===selector||key===childSelector))&&!inheritedMeal){
       const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=key;input.setAttribute('aria-label',(ref?.[column.labelReference]||column.label)+' komponen '+(index+1)+' '+identity(g));
       if(column.type==='select'){
        const choices=column.valuesByParent?(column.valuesByParent[c[column.dependsOn]]||[]):column.dependsOn?Object.keys(references[c[column.dependsOn]]||{}).filter(v=>v!==''):column.options==='values'?column.values:Object.keys(references);
@@ -80,7 +87,7 @@
       if(fixed(c,column)){input.readOnly=true;input.dataset.fixedRate='';}
       if(column.money){input.addEventListener('focus',()=>{if(!input.readOnly)input.value=plain(c[key]);});input.addEventListener('blur',()=>{if(!input.readOnly){input.value=plain(c[key])===''?'':money.format(c[key]);exact(cell,c[key]);}});exact(cell,value);}
       input.addEventListener(column.type==='select'?'change':'input',()=>{
-       if(!input.isConnected||input.readOnly)return;c[key]=column.money?(money.normalise(input.value)??input.value):input.value;
+       if(!input.isConnected||input.readOnly)return;setField(g,c,key,column.money?(money.normalise(input.value)??input.value):input.value);
        if(column.type==='select'){
         for(const dependent of inputColumns)if(dependent.dependsOn===key)c[dependent.key]=null;
         if(key===selector||key===childSelector)inputColumns.filter(col=>col.mixed).forEach(col=>c[col.key]=null);
@@ -88,7 +95,7 @@
         container.querySelector('[data-activity="'+g.key+'"] [data-component="'+c.id+'"] [data-field="'+key+'"]')?.focus();
        }else{update();dirty();}
       });cell.prepend(input);
-     }else{const value=fixed(c,column)?ref.kadar:c[key];const span=document.createElement('span');span.textContent=column.money?money.format(value):plain(value)||'—';cell.append(span);if(column.money)exact(cell,value);}
+     }else{const value=fixed(c,column)?ref.kadar:c[key];const span=document.createElement('span');span.textContent=column.money?money.format(value):plain(value)||'—';if(inheritedMeal)span.dataset.programmeMealQuantity='';cell.append(span);if(column.money)exact(cell,value);}
      if(column.hintReference){const hint=document.createElement('p');hint.className='small';hint.textContent=plain(ref?.[column.hintReference]);hint.id='group-hint-'+g.key+'-'+c.id+'-'+key;hint.dataset.referenceHint='';if(key==='kadar')hint.dataset.basis='';if(key==='bil_hari')hint.dataset.chargeLabel='';cell.append(hint);cell.querySelector('[data-field]')?.setAttribute('aria-describedby',hint.id);}
     }
     function update(){const ref=reference(c);for(const column of componentColumns.filter(col=>col.type==='output')){const el=tr.querySelector('[data-output="'+column.key+'"]');const value=column.key==='preview'?amount(c):column.value??ref?.[column.reference];if(column.money)output(el,value);else el.textContent=value??'—';}summary(g,section);}
@@ -108,7 +115,7 @@
      const input=event.target.closest('[data-field]'),text=event.clipboardData?.getData('text/plain');if(!input||!text||!/[\t\n]/.test(text))return;
      const data=text.trimEnd().split(/\r?\n/).map(line=>line.split('\t')),start=fields.indexOf(input.dataset.field),first=g.komponen.findIndex(c=>c.id===input.closest('tr').dataset.component);
      event.preventDefault();if(data.some(line=>line.length+start>fields.length)){error.hidden=false;error.textContent='Tampal lajur input komponen sahaja.';return;}
-     data.forEach((line,i)=>{const c=g.komponen[first+i]||blank();if(!g.komponen[first+i])g.komponen.push(c);line.forEach((value,j)=>{const name=fields[start+j];c[name]=name==='kadar'?(money.normalise(value)??value):value;});inputColumns.filter(col=>fixed(c,col)||!active(c,col)).forEach(col=>c[col.key]=null);});render();dirty();
+     data.forEach((line,i)=>{const c=g.komponen[first+i]||blank();if(!g.komponen[first+i])g.komponen.push(c);line.forEach((value,j)=>{const name=fields[start+j];setField(g,c,name,name==='kadar'?(money.normalise(value)??value):value);});inputColumns.filter(col=>fixed(c,col)||!active(c,col)).forEach(col=>c[col.key]=null);});render();dirty();
     });
    }
    const footer=document.createElement('div');footer.className='pakej-actions';

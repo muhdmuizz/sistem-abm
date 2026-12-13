@@ -5,12 +5,18 @@ namespace App\Services;
 use App\Models\Bidaan;
 use App\Models\ProgramAktiviti;
 use App\Models\ButiranAnggaran;
+use Brick\Math\BigInteger;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Programme draft generation; existing financial adapters and audited draft service remain authoritative. */
 class JanaButiranProgram
 {
+    public static function mealCount(ProgramAktiviti $program): string
+    {
+        return (string) BigInteger::of($program->jumlah('jemputan'))->plus($program->jumlah('peserta'));
+    }
+
     public static function purpose(ProgramAktiviti $program, DefinisiAnggaran $definition): ?string
     {
         if ($definition instanceof DefinisiLebihMasa) {
@@ -49,10 +55,18 @@ class JanaButiranProgram
                 throw ValidationException::withMessages(['rekod'=>'Jawatan dan Gred mesti sepadan dengan Gred Seksyen D.']);
             }
         }
-        if ($definition instanceof DefinisiUmumBerkumpulan) {
-            $total = (string) \Brick\Math\BigInteger::of($program->jumlah('jemputan'))->plus($program->jumlah('peserta'));
-            foreach ($row['komponen'] ?? [] as $i => $component) {
-                if (is_array($component) && is_string($component['kategori2'] ?? null) && str_starts_with($component['kategori2'], 'Makan Minum (')) $row['komponen'][$i]['bil_unit'] = $total;
+        $pakej = $definition instanceof DefinisiPakejBerkumpulan;
+        if ($pakej || $definition instanceof DefinisiUmumBerkumpulan) {
+            $total = null;
+            if ($pakej && ($row['kategori1'] ?? null) === 'Makan Minum') {
+                $row['bil_unit'] = $total = self::mealCount($program);
+            }
+            $components = $row['komponen'] ?? [];
+            foreach (is_array($components) ? $components : [] as $i => $component) {
+                $category = $component[$pakej ? 'kategori1' : 'kategori2'] ?? null;
+                if ($pakej ? $category === 'Makan Minum' : is_string($category) && str_starts_with($category, 'Makan Minum (')) {
+                    $row['komponen'][$i]['bil_unit'] = $total ??= self::mealCount($program);
+                }
             }
         }
         return $row;
