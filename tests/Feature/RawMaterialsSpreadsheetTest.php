@@ -171,16 +171,26 @@ class RawMaterialsSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('anggaran',1);
     }
 
-    public function test_proposal_examples_use_the_selected_category_reference(): void
+    public function test_proposal_uses_default_unit_and_shows_category_examples_and_history(): void
     {
         [$bid, $estimate] = $this->gridContext();
-        $response = $this->get(route('estimates.item-proposals.store', [$bid->id, $estimate->id]))
-            ->assertOk();
-        $examples = $response->viewData('examples');
-        $this->assertSame('Alat Ganti Kipas, Bateri', $examples['Alat Ganti Elektrik']['names']);
-        $this->assertSame('Unit', $examples['Alat Ganti Elektrik']['units']);
-        $this->assertSame('Liter, Botol', $examples['Alat Ganti Kenderaan']['units']);
-        $this->gridCapture('cadangan-item-unit', $response);
+        $url = route('estimates.item-proposals.store', [$bid->id, $estimate->id]);
+        $input = ['kategori'=>'Alat Ganti Elektrik', 'nama'=>'Penutup Suis Cadangan',
+            'kadar'=>'12.50', 'justifikasi'=>'Keperluan penyelenggaraan.'];
+        $this->post($url, $input)->assertRedirect($this->gridUrl($bid, $estimate));
+        $item = \App\Models\CadanganItemAnggaran::sole();
+        $this->assertSame('Unit', $item->unit);
+        $this->assertSame('menunggu', $item->status);
+        $definition = app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($this->os, $bid);
+        $reference = $definition->references()['Bukan Pukal']['Alat Ganti Elektrik']['cadangan:'.$item->id];
+        $this->assertTrue($reference['provisional']);
+        $this->assertSame('Unit', $reference['unit']);
+        $response = $this->get($url)->assertOk()->assertSeeInOrder([
+            'Cadangan Saya', 'Subkategori', 'Item', 'Harga Seunit Dicadangkan (RM)',
+            'Tarikh Cadangan', 'Status', 'Penutup Suis Cadangan', '12.50', 'Menunggu Semakan',
+        ]);
+        $this->assertSame('Alat Ganti Kipas, Bateri', $response->viewData('examples')['Alat Ganti Elektrik']);
+        $this->gridCapture('cadangan-item-history', $response);
     }
 
     public function test_invalid_cross_branch_derived_inactive_and_money_injections_are_atomic(): void

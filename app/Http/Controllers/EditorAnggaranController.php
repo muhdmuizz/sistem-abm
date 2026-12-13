@@ -124,10 +124,7 @@ class EditorAnggaranController extends Controller
         foreach ($categories as $category => $references) {
             // The catalogue also contains proposals. Guidance uses only the base references.
             $references = array_filter($references, fn ($key) => !str_starts_with((string) $key, 'cadangan:'), ARRAY_FILTER_USE_KEY);
-            $examples[$category] = [
-                'names' => implode(', ', array_slice(array_keys($references), 0, 2)),
-                'units' => implode(', ', array_unique(array_column($references, 'unit'))),
-            ];
+            $examples[$category] = implode(', ', array_slice(array_keys($references), 0, 2));
         }
 
         return view('abm.estimates.cadangan', [
@@ -141,7 +138,7 @@ class EditorAnggaranController extends Controller
     public function simpanCadangan(Request $request, int $bid, int $estimate, \App\Services\UrusCadanganItem $items)
     {
         $this->context($request, $bid, $estimate);
-        $items->create($bid, $estimate, $request->only(['kategori', 'nama', 'unit', 'kadar', 'justifikasi', 'reason']));
+        $items->create($bid, $estimate, $request->only(['kategori', 'nama', 'kadar', 'justifikasi', 'reason']));
 
         return redirect()->route('estimates.editor', [$bid, $estimate])
             ->with('status', 'Cadangan dihantar. Item sementara boleh dipilih dalam draf.');

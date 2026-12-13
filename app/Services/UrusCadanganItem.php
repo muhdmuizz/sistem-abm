@@ -50,7 +50,6 @@ class UrusCadanganItem
             $data = validator($input, [
                 'kategori' => ['required', 'string', Rule::in(array_keys($categories))],
                 'nama' => 'required|string|max:255',
-                'unit' => $definition instanceof DefinisiBahanMentah ? 'required|string|max:40' : 'prohibited',
                 'kadar' => ['required', 'string', 'regex:'.self::RATE_RULE],
                 'justifikasi' => 'required|string|max:2000',
                 'reason' => 'nullable|string|max:1000',
@@ -72,7 +71,7 @@ class UrusCadanganItem
             $attributes = [
                 'anggaran_id' => $estimate->id, 'pemohon_id' => $actor->id, 'ptj_id' => $bid->ptj_id,
                 'kod_os' => $os->kod_objek, 'kategori' => $data['kategori'], 'nama' => trim($data['nama']),
-                'nama_normal' => $normal, 'unit' => $data['unit'] ?? 'Unit', 'kadar_cadangan' => $data['kadar'],
+                'nama_normal' => $normal, 'unit' => 'Unit', 'kadar_cadangan' => $data['kadar'],
                 'justifikasi' => $data['justifikasi'], 'status' => 'menunggu',
             ];
 

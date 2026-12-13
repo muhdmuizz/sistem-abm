@@ -19,24 +19,17 @@
             <select id="cadangan-kategori" name="kategori" required>
                 <option value="">{{ $os->kod_objek === '26000' ? 'Pilih subkategori' : 'Pilih kategori' }}</option>
                 @foreach($examples as $category => $example)
-                    <option value="{{ $category }}" data-example-names="{{ $example['names'] }}"
-                        data-example-units="{{ $example['units'] }}" @selected(old('kategori') === $category)>{{ $category }}</option>
+                    <option value="{{ $category }}" data-example-names="{{ $example }}"
+                        @selected(old('kategori') === $category)>{{ $category }}</option>
                 @endforeach
             </select>
         </div>
-        <div>
-            <label for="cadangan-nama">Nama Item</label>
-            <input id="cadangan-nama" name="nama" maxlength="255" required value="{{ old('nama') }}" aria-describedby="cadangan-nama-example">
-            <p class="proposal-hint small" id="cadangan-nama-example" hidden></p>
-        </div>
-        <div @class(['proposal-pricing', 'proposal-pricing-with-unit' => $os->kod_objek === '26000'])>
-            @if($os->kod_objek === '26000')
+        <div class="proposal-item-price">
             <div>
-                <label for="cadangan-unit">Unit</label>
-                <input id="cadangan-unit" name="unit" maxlength="40" required value="{{ old('unit') }}" aria-describedby="cadangan-unit-example">
-                <p class="proposal-hint small" id="cadangan-unit-example" hidden></p>
+                <label for="cadangan-nama">Nama Item</label>
+                <input id="cadangan-nama" name="nama" maxlength="255" required value="{{ old('nama') }}" aria-describedby="cadangan-nama-example">
+                <p class="proposal-hint small" id="cadangan-nama-example" hidden></p>
             </div>
-            @endif
             <div>
                 <label for="cadangan-kadar">Kadar/ Harga Seunit Dicadangkan (RM)</label>
                 <input id="cadangan-kadar" name="kadar" inputmode="decimal" maxlength="19" required value="{{ old('kadar') }}">
@@ -55,22 +48,53 @@
     </div>
     <div class="form-actions"><button class="button primary" type="submit">Hantar Cadangan</button></div>
 </form>
-@if($proposals->total())
+</div>
     <section class="panel" aria-labelledby="cadangan-saya">
         <h2 id="cadangan-saya">Cadangan Saya</h2>
-        @foreach($proposals as $item)
-            <article>
-                <h3>{{ $item->nama }}</h3>
-                <p>{{ \App\Models\CadanganItemAnggaran::STATUS[$item->status] }} · {{ $item->kategori }}</p>
-                @if($item->kadar_diluluskan !== null)<p>Kadar Diluluskan <x-abm-money :amount="$item->kadar_diluluskan" /></p>@endif
-                @if(filled($item->catatan_keputusan))
-                    <x-abm-authored-note label="Catatan Keputusan" :message="$item->catatan_keputusan"
-                        :author="$item->penyemak?->name" :timestamp="$item->diputuskan_pada" />
-                @endif
-            </article>
-        @endforeach
-        {{ $proposals->links() }}
+        @if($proposals->isEmpty())
+            <p class="small">Tiada cadangan item untuk dipaparkan.</p>
+        @else
+            <div class="data-table proposal-history" role="region" aria-labelledby="cadangan-saya" tabindex="0">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Subkategori</th>
+                            <th scope="col">Item</th>
+                            <th scope="col" class="numeric">Harga Seunit Dicadangkan (RM)</th>
+                            <th scope="col">Tarikh Cadangan</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($proposals as $item)
+                            <tr>
+                                <td>{{ $item->kategori }}</td>
+                                <th scope="row">
+                                    {{ $item->nama }}
+                                    @if($item->kadar_diluluskan !== null || filled($item->catatan_keputusan))
+                                        <details class="small">
+                                            <summary>Butiran keputusan</summary>
+                                            @if($item->kadar_diluluskan !== null)
+                                                <p>Kadar Diluluskan <x-abm-money :amount="$item->kadar_diluluskan" /></p>
+                                            @endif
+                                            @if(filled($item->catatan_keputusan))
+                                                <x-abm-authored-note label="Catatan Keputusan" :message="$item->catatan_keputusan"
+                                                    :author="$item->penyemak?->name" :timestamp="$item->diputuskan_pada" />
+                                            @endif
+                                        </details>
+                                    @endif
+                                </th>
+                                <td class="numeric"><x-abm-money :amount="$item->kadar_cadangan" /></td>
+                                <td><time datetime="{{ $item->created_at->toIso8601String() }}">{{ $item->created_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }}</time></td>
+                                <td>
+                                    <span @class(['status-pill', 'positive' => $item->status === 'diluluskan'])>{{ \App\Models\CadanganItemAnggaran::STATUS[$item->status] }}</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            {{ $proposals->links() }}
+        @endif
     </section>
-@endif
-</div>
 @endsection
