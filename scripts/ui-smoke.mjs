@@ -3,6 +3,16 @@ import './gaji-calculation.test.mjs';
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('http://127.0.0.1:4173/cadangan-item-form.html');
+    const form = page.locator('form[aria-describedby="cadangan-use"]');
+    await form.getByLabel('Kadar/ Harga Seunit Dicadangkan (RM)', {exact:true}).waitFor();
+    await form.getByLabel('Justifikasi Cadangan Item Baharu', {exact:true}).waitFor();
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Cadangan Item Baharu form overflows');
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-item-form-'+width+'.png',fullPage:true});
+}
+await page.setViewportSize({width: 1440, height: 1000});
 await page.goto('http://127.0.0.1:4173/ptj.html');
 for (const width of [1440, 390]) {
     await page.setViewportSize({width, height: 900});

@@ -2,13 +2,15 @@
 @section('title', 'Cadangan Item Baharu')
 @section('content')
 <div class="page-heading">
-    <div><h1>Cadangan Item Baharu</h1><p class="intro">OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }} · {{ $bid->ptj->nama }}</p></div>
-    <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}">Kembali ke Jadual</a>
+    <h1>Cadangan Item Baharu</h1>
+    <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Jadual</a>
 </div>
+<p class="intro">OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }} · {{ $bid->ptj->nama }}</p>
+<p class="notice" id="cadangan-use">Item yang menunggu semakan boleh digunakan oleh anda dalam Draf Anggaran. Gantikan atau keluarkan item yang ditolak sebelum penghantaran.</p>
 @if($errors->any())
     <ul class="notice error" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
 @endif
-<form class="panel" method="post" action="{{ route('estimates.item-proposals.store', [$bid->id, $estimate->id]) }}">
+<form class="panel" method="post" action="{{ route('estimates.item-proposals.store', [$bid->id, $estimate->id]) }}" aria-describedby="cadangan-use" data-track-unsaved>
     @csrf
     <div class="form-grid">
         <label>{{ $os->kod_objek === '26000' ? 'Subkategori Bukan Pukal' : 'Kategori' }}
@@ -22,12 +24,11 @@
         @if($os->kod_objek === '26000')
             <label>Unit<input name="unit" maxlength="40" required value="{{ old('unit') }}"></label>
         @endif
-        <label>Kadar Cadangan (RM)<input name="kadar" inputmode="decimal" maxlength="19" required value="{{ old('kadar') }}"></label>
-        <label>Justifikasi<textarea name="justifikasi" maxlength="2000" required>{{ old('justifikasi') }}</textarea></label>
-        @if($needsReason)<label>Alasan Pintasan Superadmin<textarea name="reason" maxlength="1000" required>{{ old('reason') }}</textarea></label>@endif
+        <label>Kadar/ Harga Seunit Dicadangkan (RM)<input name="kadar" inputmode="decimal" maxlength="19" required value="{{ old('kadar') }}"></label>
     </div>
-    <p class="small">Item yang menunggu semakan boleh digunakan oleh anda dalam Draf Anggaran. Gantikan atau keluarkan item yang ditolak sebelum penghantaran.</p>
-    <button class="button primary" type="submit">Hantar Cadangan</button>
+    <label>Justifikasi Cadangan Item Baharu<textarea name="justifikasi" maxlength="2000" rows="4" required>{{ old('justifikasi') }}</textarea></label>
+    @if($needsReason)<label>Alasan Pintasan Superadmin<textarea name="reason" maxlength="1000" required>{{ old('reason') }}</textarea></label>@endif
+    <div class="form-actions"><button class="button primary" type="submit">Hantar Cadangan</button></div>
 </form>
 @if($proposals->total())
     <section class="panel" aria-labelledby="cadangan-saya">
