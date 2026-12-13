@@ -131,6 +131,13 @@ class FotostatLinkTest extends TestCase
 
     private function httpFailure(int $status,callable $fn): void {try{$fn();$this->fail('Expected HTTP failure');}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$this->assertSame($status,$e->getStatusCode());}}
     private function meterEstimate(Bidaan $bid): Anggaran {return $bid->anggaran()->where('rujukan_os_id',$this->meter->id)->sole();}
+    private function legacyMeter(Anggaran $estimate, $place, array $extra): \App\Models\ButiranAnggaran
+    {
+        return \App\Models\ButiranAnggaran::forceCreate([
+            'anggaran_id'=>$estimate->id, 'ptj_id'=>$estimate->ptj_id, 'tempat_bertugas_id'=>$place->id,
+            'semakan'=>1, 'data_sumber'=>(new \App\Services\DefinisiBacaanMeter(2028))->source($this->row($place,$extra)),
+        ]);
+    }
     public function test_activation_is_atomic_pair_only_and_meter_permissions_are_not_bypassed(): void {
         $bid=$this->workspaceBid();$service=app(\App\Services\PengaktifanKewangan::class);
         $this->httpFailure(409,fn()=>$service->aktifkanOs($bid->id,$this->meter->id,$bid->semakan));$this->assertDatabaseCount('anggaran',0);
@@ -158,7 +165,8 @@ class FotostatLinkTest extends TestCase
         $this->assertSame('12000',$m->data_sumber->bil_unit);$this->assertSame('0.03',$m->data_sumber->kadar);$this->assertSame('12',$m->data_sumber->bil_bulan);
         $response=$this->get($this->gridUrl($bid,$meter))->assertOk();$this->assertContains('kategori1',$response->viewData('records')[0]['readonly_fields']);$this->assertContains('nama',$response->viewData('records')[0]['readonly_fields']);$this->assertFalse($response->viewData('records')[0]['selectable']);
         $this->gridCapture('fotostat-linked-meter',$response);$this->gridCapture('fotostat-populated',$this->get($url)->assertOk());$this->assertDatabaseCount('butiran_anggaran',2);$this->assertDatabaseCount('hasil_pengiraan',0);
-        $this->gridCapture('fotostat-links-empty',$this->get(route('fotostat.links',$bid->id))->assertOk());
+        $this->gridCapture('fotostat-links-empty',$this->get(route('fotostat.links',$bid->id))->assertOk()
+            ->assertSee('Buka Bacaan Meter')->assertSee($this->gridUrl($bid,$meter)));
         $this->gridCapture('fotostat-deactivate',$this->get(route('fotostat.deactivate-form',$bid->id))->assertOk());
     }
     public function test_linked_shared_field_overrides_and_direct_copy_delete_are_rejected(): void {
@@ -194,7 +202,7 @@ class FotostatLinkTest extends TestCase
     }
     public function test_explicit_link_replaces_only_blank_generated_meter_and_preserves_selected_financial_values(): void {
         [$bid,$estimate,$place]=$this->gridContext();$this->postJson($this->gridUrl($bid,$estimate),$this->payload($bid,$estimate,[$this->row($place)]))->assertOk();$r=$estimate->butiran()->sole();$old=$this->meterEstimate($bid)->butiran()->sole();$meter=$old->anggaran;
-        $this->postJson($this->gridUrl($bid,$meter),$this->payload($bid,$meter,[$this->row($place,['kategori1'=>'Hitam dan Putih','lokasi'=>'Bilik Lama','bil_unit'=>'1000','kadar'=>'0.02','bil_bulan'=>'6'])]))->assertOk();
+        $this->legacyMeter($meter,$place,['kategori1'=>'Hitam dan Putih','lokasi'=>'Bilik Lama','bil_unit'=>'1000','kadar'=>'0.02','bil_bulan'=>'6']);
         $m=$meter->butiran()->where('id','<>',$old->id)->sole();$this->assertDatabaseCount('pautan_fotostat',1);
         $review=$this->get(route('fotostat.links',['bid'=>$bid->id,'sewaan_id'=>$r->id,'meter_id'=>$m->id]))->assertOk()->assertSee('Bilik Lama')->assertSee('Bilik Cetak');$this->gridCapture('fotostat-link-review',$review);
         $data=['sewaan_id'=>$r->id,'meter_id'=>$m->id,'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_sewaan'=>$r->semakan,'semakan_meter'=>$m->semakan,'sahkan'=>'1'];
@@ -220,7 +228,8 @@ class FotostatLinkTest extends TestCase
     public function test_populated_linked_meter_cannot_be_replaced_and_cross_ptj_writes_fail(): void {
         [$bid,$estimate,$place]=$this->gridContext();$this->postJson($this->gridUrl($bid,$estimate),$this->payload($bid,$estimate,[$this->row($place)]))->assertOk();
         $r=$estimate->butiran()->sole();$meter=$this->meterEstimate($bid);$m=$meter->butiran()->sole();
-        $this->postJson($this->gridUrl($bid,$meter),$this->payload($bid,$meter,[$this->row($place,['butiran_id'=>$m->id,'semakan_butiran'=>$m->semakan,'bil_unit'=>'0','kadar'=>'0','bil_bulan'=>'0']),$this->row($place,['bil_unit'=>'1000','kadar'=>'0.03'])]))->assertOk();
+        $this->postJson($this->gridUrl($bid,$meter),$this->payload($bid,$meter,[$this->row($place,['butiran_id'=>$m->id,'semakan_butiran'=>$m->semakan,'bil_unit'=>'0','kadar'=>'0','bil_bulan'=>'0'])]))->assertOk();
+        $this->legacyMeter($meter,$place,['bil_unit'=>'1000','kadar'=>'0.03']);
         $other=$meter->butiran()->where('id','<>',$m->id)->sole();$oldLink=DB::table('pautan_fotostat')->where('sewaan_id',$r->id)->sole();
         $this->postJson(route('fotostat.attach',$bid->id),['sewaan_id'=>$r->id,'meter_id'=>$other->id,'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_sewaan'=>$r->semakan,'semakan_meter'=>$other->semakan,'sahkan'=>'1'])->assertConflict();
         $this->assertSame($oldLink->meter_id,DB::table('pautan_fotostat')->where('sewaan_id',$r->id)->value('meter_id'));$this->assertDatabaseCount('butiran_anggaran',3);

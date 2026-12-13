@@ -1072,7 +1072,8 @@ for(const fixture of ['meter-empty','meter-populated','meter-partial','meter-rea
  }
 }
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/meter-empty.html');
-await page.locator('[data-grid-add-count]').fill('1');await page.locator('[data-grid-add]').click();
+if(await page.locator('[data-grid-add], [data-grid-copy]').count())throw Error('Meter permits direct row generation');
+await page.goto('http://127.0.0.1:4173/meter-populated.html');
 {
  const row=page.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field="'+key+'"]');
  await field('tempat_bertugas_id').selectOption({index:1});await field('kategori1').selectOption('Berwarna');
@@ -1098,11 +1099,7 @@ await page.locator('[data-grid-add-count]').fill('1');await page.locator('[data-
  await field('kadar').focus();await field('kadar').fill('0.012345');await field('bil_unit').fill('12345.6');await field('bil_bulan').fill('7');
  if(await row.locator('[data-output=preview]').getAttribute('data-exact')!=='1066.845024'||await row.locator('[data-output=preview]').textContent()!=='1,066.85')throw Error('Meter exact precision');
  await field('kadar').focus();if(await field('kadar').inputValue()!=='0.012345')throw Error('Meter exact edit value lost');await field('lokasi').fill('Bilik Cetak');
- await row.locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();
- if(await page.locator('[data-grid-body] tr').count()!==2)throw Error('Meter copy failed');
- const second=page.locator('[data-grid-body] tr').nth(1);await second.locator('[data-field=bil_bulan]').fill('5');
- if(await field('bil_bulan').inputValue()!=='7')throw Error('Meter copied row not independent');
- await second.locator('[data-row-select]').check();await page.locator('[data-grid-remove]').click();
+ if(await page.locator('[data-grid-add], [data-grid-copy]').count())throw Error('Legacy meter editing permits direct row generation');
  let payload;
  await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.kadar':['Semak kadar sesalinan.']}})});});
  await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak kadar'));

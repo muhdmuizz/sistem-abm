@@ -35,6 +35,7 @@ class PautanFotostat
  public function beforeSave(Bidaan $bid,Anggaran $estimate,?ButiranAnggaran $source,stdClass $data,int $place,?string $reason): void {
   $os=$estimate->rujukanOs;if(!$this->rental($os)&&!$this->meter($os))return;
   $this->active($bid);$this->authority($bid,$reason,$place);
+  abort_if($this->meter($os)&&!$source&&!$this->internal,422,'Tambah Butiran melalui Sewaan Fotostat.');
   if($source&&$source->tempat_bertugas_id!==$place)$this->authority($bid,$reason,$source->tempat_bertugas_id);
   $def=$this->rental($os)?new DefinisiSewaanFotostat($bid->kitaran->tahun):new DefinisiBacaanMeter($bid->kitaran->tahun);
   abort_unless($def->readable($data),422,'Data Fotostat tidak sah.');
@@ -75,7 +76,7 @@ class PautanFotostat
  public function beforeCopy(Bidaan $bid,Anggaran $estimate,ButiranAnggaran $source,?string $reason): void {
   $os=$estimate->rujukanOs;if(!$this->rental($os)&&!$this->meter($os))return;
   $this->active($bid);$this->authority($bid,$reason,$source->tempat_bertugas_id);
-  abort_if($this->meter($os)&&DB::table('pautan_fotostat')->where('meter_id',$source->id)->exists(),409,'Salin butiran melalui Sewaan Fotostat.');
+  abort_if($this->meter($os),409,'Salin butiran melalui Sewaan Fotostat.');
  }
  public function beforeDelete(Bidaan $bid,Anggaran $estimate,ButiranAnggaran $source,array $input): void {
   $os=$estimate->rujukanOs;if(!$this->rental($os)&&!$this->meter($os))return;
