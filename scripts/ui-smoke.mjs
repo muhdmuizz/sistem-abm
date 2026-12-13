@@ -42,6 +42,36 @@ for (const width of [1440, 390]) {
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-history-'+width+'.png',fullPage:true});
 }
 await page.setViewportSize({width: 1440, height: 1000});
+for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height:900});
+    await page.goto('http://127.0.0.1:4173/cadangan-review-list.html');
+    const review = page.getByRole('link', {name:'Semak Toner Cadangan', exact:true});
+    await review.waitFor();
+    if (await page.getByRole('button', {name:'Luluskan', exact:true}).count()
+        || await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+        throw Error('Proposal list exposes decisions or overflows the page');
+    }
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-review-list-'+width+'.png',fullPage:true});
+    await page.route('**/pentadbiran/cadangan-item/*', route =>
+        route.fulfill({path:'storage/app/ui-qa/cadangan-review-detail.html', contentType:'text/html'}));
+    await review.click();
+    await page.getByText('Bekalan tambahan diperlukan.', {exact:true}).waitFor();
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Proposal detail overflows');
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-review-detail-'+width+'.png',fullPage:true});
+    await page.unroute('**/pentadbiran/cadangan-item/*');
+}
+for (const [label, status] of [['Luluskan', 'diluluskan'], ['Tolak', 'ditolak']]) {
+    await page.goto('http://127.0.0.1:4173/cadangan-review-detail.html');
+    await page.getByLabel('Catatan Keputusan', {exact:true}).fill('Catatan keputusan ujian');
+    await page.route('**/pentadbiran/cadangan-item/*', route => route.fulfill({body:'Keputusan diterima'}));
+    const [request] = await Promise.all([
+        page.waitForRequest(request => request.method() === 'POST' && request.url().includes('/pentadbiran/cadangan-item/')),
+        page.getByRole('button', {name:label, exact:true}).click(),
+    ]);
+    if (new URLSearchParams(request.postData()).get('status') !== status) throw Error('Proposal decision omitted its status');
+    await page.unroute('**/pentadbiran/cadangan-item/*');
+}
+await page.setViewportSize({width: 1440, height: 1000});
 await page.goto('http://127.0.0.1:4173/ptj.html');
 for (const width of [1440, 390]) {
     await page.setViewportSize({width, height: 900});

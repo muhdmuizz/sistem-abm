@@ -708,6 +708,13 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-history :is(th, td) { overflow-wrap: anywhere; }
 .proposal-history :is(time, .status-pill) { white-space: nowrap; }
 .proposal-history details { margin-top: var(--space-2); font-weight: 400; }
+.proposal-review-list table { min-width: 52rem; }
+.proposal-review-filters { display: grid; gap: var(--space-3); align-items: end; }
+.proposal-review-filters .form-actions { margin-top: 0; }
+.proposal-review-facts dd { margin-inline-start: 0; overflow-wrap: anywhere; }
+@media (min-width: 800px) {
+    .proposal-review-filters { grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) auto; }
+}
 @media (max-width: 600px) {
     .proposal-item-price { grid-template-columns: minmax(0, 1fr); }
 }
