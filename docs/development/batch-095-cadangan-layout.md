@@ -1,0 +1,5 @@
+# Batch 095 — Cadangan Item Baharu layout
+
+Baseline 8dce834f18838b898259c03cb78cc7b3b1c79f7a. Owner feedback prompted a visual correction to the shared proposal form. Applied JDS 1.2.0 Component Standards and UX Patterns and AD-013 Sections 03 and 05. The OS/PTJ context can use the available page width. The form uses a narrower reading width, with category and item before pricing and justification. Unit and price pair when space permits. Reference examples sit beneath their fields.
+
+Two targeted PostgreSQL feature tests passed with 51 assertions on isolated sistem_abm_testing. Reviewed synthetic OS26000 proposal screenshots in local Chrome at desktop and 390 px. No horizontal overflow at 390 px. Physical-device and owner acceptance pending. No schema change.

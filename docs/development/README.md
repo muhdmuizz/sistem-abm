@@ -998,3 +998,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [PR #193](https://github.com/muhdmuizz/sistem-abm/pull/193) merged into `dev` at `2624b44251fa19d3572348fcaa310f11deb3a541`. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/47674711981) passed. The owner reported Windows sync to `faaa005`; local acceptance remains pending. No migration.
 
 [Batch 090](batch-090-global-uat-ui.md) implements the global UI findings from [UAT issue 237](https://github.com/muhdmuizz/sistem-abm/issues/237). [PR 238](https://github.com/muhdmuizz/sistem-abm/pull/238) passed [PostgreSQL, build and Chromium](https://github.com/muhdmuizz/sistem-abm/actions/runs/49095952852) at 4c9b5288ca50ecf02f9fc3a19c6378977e839d33. Owner acceptance pending.
+
+[Batch 095](batch-095-cadangan-layout.md) revises the Cadangan Item Baharu layout after owner feedback. Local targeted tests and desktop/narrow visual review passed. CI and owner acceptance pending.
