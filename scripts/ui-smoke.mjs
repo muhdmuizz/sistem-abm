@@ -75,6 +75,9 @@ for (const width of [1440, 390]) {
         || await filters.getByRole('searchbox').count() || await filters.getByRole('button', {name:'Tapis'}).isVisible()) {
         throw Error('Proposal review controls do not use the five live dropdowns');
     }
+    const filterRows = await filters.locator('select').evaluateAll(selects =>
+        new Set(selects.map(select => Math.round(select.getBoundingClientRect().top))).size);
+    if (filterRows !== (width === 1440 ? 1 : 5)) throw Error('Proposal filters do not fit their responsive layout');
     if (headers.join('|') !== 'Bil.|OS|Subkategori|Nama Item|Harga Seunit|PTJ Pencadang|Tarikh Cadangan|Status|Tindakan'
         || !await page.getByRole('cell', {name:'JPNT Penyedia Anggaran'}).first().isVisible()) throw Error('Review listing lost the approved columns or real proposer');
     if (await page.getByRole('button', {name:'Luluskan', exact:true}).count()
