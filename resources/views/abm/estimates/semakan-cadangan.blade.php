@@ -46,7 +46,7 @@
                     @php($action = $item->status === 'menunggu' ? 'Semak' : 'Lihat')
                     <tr>
                         <td class="numeric" data-label="Bil.">{{ $proposals->firstItem() + $loop->index }}</td>
-                        <td data-label="OS">OS{{ $item->kod_os }}</td>
+                        <td class="proposal-os-code" data-label="OS">OS{{ $item->kod_os }}</td>
                         <td data-label="Subkategori">{{ $item->kategori }}</td>
                         <th scope="row" data-label="Nama Item">{{ $item->nama }}</th>
                         <td class="numeric" data-label="Harga Seunit"><span><x-abm-money :amount="$item->kadar_cadangan" /></span></td>

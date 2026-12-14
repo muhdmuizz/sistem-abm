@@ -9,7 +9,7 @@
     </nav>
 @endif
 
-<section class="panel proposal-context" aria-labelledby="proposal-context">
+<section class="form-section proposal-context" aria-labelledby="proposal-context">
     <h2 id="proposal-context">Maklumat Anggaran</h2>
     <dl class="proposal-facts proposal-origin">
         <div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>

@@ -1,5 +1,6 @@
 @extends('abm.layout')
 @section('title', 'Cadangan Saya')
+@section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 @include('abm.estimates.cadangan-context', ['title' => 'Cadangan Saya', 'tracking' => true])
 @if($proposals->isEmpty())

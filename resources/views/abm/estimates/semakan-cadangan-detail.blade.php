@@ -1,13 +1,13 @@
 @extends('abm.layout')
 @section('title', 'Butiran Semakan Cadangan Item')
 @section('content')
-<div class="page-heading">
+<div class="page-heading proposal-heading">
     <h1>Butiran Semakan Cadangan Item</h1>
     <a class="button" href="{{ route('item-proposals.index', $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke Senarai</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <div class="proposal-decision-layout">
-    <section class="panel" aria-labelledby="proposal-facts">
+    <section class="form-section" aria-labelledby="proposal-facts">
         <h2 id="proposal-facts">Maklumat Cadangan</h2>
         <dl class="proposal-facts">
             <div class="proposal-wide"><dt>OS</dt><dd>OS{{ $item->kod_os }}@if($item->anggaran?->rujukanOs) — {{ $item->anggaran->rujukanOs->butiran_perbelanjaan }}@endif</dd></div>
@@ -25,7 +25,7 @@
     </section>
 
     @if($item->status === 'menunggu')
-        <form class="panel" method="post" action="{{ route('item-proposals.decide', [$item->id] + $filters) }}" data-track-unsaved aria-labelledby="proposal-decision">
+        <form class="form-section" method="post" action="{{ route('item-proposals.decide', [$item->id] + $filters) }}" data-track-unsaved aria-labelledby="proposal-decision">
             @csrf
             <h2 id="proposal-decision">Keputusan</h2>
             @error('status')<p class="notice error" role="alert">{{ $message }}</p>@enderror
@@ -49,7 +49,7 @@
             </div>
         </form>
     @else
-        <section class="panel" aria-labelledby="proposal-decision">
+        <section class="form-section" aria-labelledby="proposal-decision">
             <h2 id="proposal-decision">Keputusan</h2>
             <dl class="proposal-facts">
                 <div><dt>Status</dt><dd><x-abm-proposal-status :status="$item->status" /></dd></div>

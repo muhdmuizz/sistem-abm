@@ -700,8 +700,9 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-nav a:hover,
 .proposal-nav a[aria-current="page"] { background: #e6eef8; color: #1c4672; }
 .proposal-nav a[aria-current="page"] { font-weight: 600; }
+.proposal-heading h1 { text-wrap: balance; }
 .proposal-compose { max-width: 62rem; }
-.proposal-compose > .panel + .panel { margin-block-start: var(--space-4); }
+.proposal-compose > .form-section + .form-section { margin-block-start: var(--space-4); }
 .proposal-category { max-width: 32rem; }
 .proposal-fields,
 .proposal-item-price { display: grid; gap: var(--space-5); }
@@ -716,12 +717,14 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-facts dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
 .proposal-wide { grid-column: 1 / -1; }
 .proposal-decision-layout { display: grid; gap: var(--space-4); align-items: start; }
+.proposal-decision-layout > .form-section { margin: 0; }
 .proposal-decision-layout .abm-authored-note { margin-block: var(--space-4) 0; }
 .proposal-override { background: #fff9ec; }
 .proposal-status-rejected { color: #8f3732; background: #faeceb; }
 .proposal-list :is(th, td) { overflow-wrap: anywhere; }
+.proposal-list th[scope="row"] { background: inherit; color: inherit; font-size: inherit; font-weight: 600; }
 .proposal-list .numeric { text-align: right; font-variant-numeric: tabular-nums; }
-.proposal-list time { white-space: nowrap; }
+.proposal-list :is(time, .proposal-os-code, .button) { white-space: nowrap; overflow-wrap: normal; }
 .proposal-remarks { margin-top: var(--space-2); }
 .proposal-remarks summary { font-size: 12px; cursor: pointer; }
 .proposal-remarks .abm-authored-note { margin-block: var(--space-2) 0; }
@@ -735,10 +738,11 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .proposal-review-filters { grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) auto; }
 }
 @media (max-width: 767px) {
+    .proposal-origin > div:last-child { grid-column: 1 / -1; }
     .proposal-list tbody th[scope="row"] { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 8px 0; border: 0; background: transparent; }
     .proposal-list tbody th[scope="row"]::before { content: attr(data-label); font-size: 11px; color: var(--muted); font-weight: 400; }
     .proposal-list .numeric { text-align: start; }
-    .proposal-list .status-pill { justify-self: start; }
+    .proposal-list :is(.status-pill, .button) { justify-self: start; }
 }
 @media (max-width: 600px) {
     .proposal-item-price { grid-template-columns: minmax(0, 1fr); }

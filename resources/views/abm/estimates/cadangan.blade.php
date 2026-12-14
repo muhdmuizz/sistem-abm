@@ -1,16 +1,17 @@
 @extends('abm.layout')
 @section('title', 'Cadangan Item Baharu')
+@section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 @include('abm.estimates.cadangan-context', ['title' => 'Cadangan Item Baharu', 'tracking' => false])
 
-<p class="notice" id="cadangan-use">Item yang menunggu semakan boleh digunakan oleh anda dalam Draf Anggaran. Gantikan atau keluarkan item yang ditolak sebelum penghantaran.</p>
+<p class="notice proposal-compose" id="cadangan-use">Item yang menunggu semakan boleh digunakan oleh anda dalam Draf Anggaran. Gantikan atau keluarkan item yang ditolak sebelum penghantaran.</p>
 @if($errors->any())
     <ul class="notice error" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
 @endif
 
 <form class="proposal-compose" method="post" action="{{ route('estimates.item-proposals.store', [$bid->id, $estimate->id]) }}" aria-describedby="cadangan-use" data-track-unsaved data-proposal-examples>
     @csrf
-    <section class="panel" aria-labelledby="proposal-item">
+    <section class="form-section" aria-labelledby="proposal-item">
         <h2 id="proposal-item">Maklumat Item</h2>
         <div class="proposal-fields">
             <div class="proposal-category">
@@ -47,7 +48,7 @@
         </div>
     </section>
     @if($needsReason)
-        <section class="panel proposal-override" aria-labelledby="proposal-override">
+        <section class="form-section proposal-override" aria-labelledby="proposal-override">
             <h2 id="proposal-override">Pintasan Superadmin</h2>
             <label for="cadangan-reason">Alasan Pintasan Superadmin</label>
             <textarea id="cadangan-reason" name="reason" maxlength="1000" rows="3" required
