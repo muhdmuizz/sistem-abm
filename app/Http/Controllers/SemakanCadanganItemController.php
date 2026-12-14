@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CadanganItemAnggaran;
+use App\Models\Ptj;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\UrusCadanganItem;
 use Illuminate\Http\Request;
@@ -10,27 +11,36 @@ use Illuminate\Support\Arr;
 
 class SemakanCadanganItemController extends Controller
 {
+    private const FILTERS = ['os', 'kategori', 'subkategori', 'ptj', 'status'];
+
     public function index(Request $request, RuangBidaPeruntukan $workspace)
     {
         abort_unless($workspace->admin($request->user()), 403);
 
-        $search = $request->query('q');
-        $search = is_string($search) ? mb_substr(trim($search), 0, 255) : '';
-        $status = $request->query('status');
-        $status = is_string($status) && array_key_exists($status, CadanganItemAnggaran::STATUS) ? $status : '';
-        $osSearch = preg_match('/^OS\s*(\d{1,5})$/i', $search, $matches) ? $matches[1] : $search;
+        $filters = $this->filters($request);
+        $base = CadanganItemAnggaran::where('status', '<>', 'ditarik_balik');
+        $classifications = (clone $base)->select('kod_os', 'kategori')->distinct()->get();
+        $options = [
+            'os' => $classifications->pluck('kod_os')->unique()->sort()->mapWithKeys(fn ($os) => [$os => 'OS'.$os]),
+            'kategori' => $classifications->map->kategoriCadangan()->unique()->sort()->mapWithKeys(fn ($label) => [$label => $label]),
+            'subkategori' => $classifications->map->subkategoriCadangan()->filter()->unique()->sort()->mapWithKeys(fn ($label) => [$label => $label]),
+            'ptj' => Ptj::whereIn('id', (clone $base)->select('ptj_id'))->orderBy('nama')->pluck('nama', 'id'),
+            'status' => Arr::except(CadanganItemAnggaran::STATUS, 'ditarik_balik'),
+        ];
 
         return view('abm.estimates.semakan-cadangan', [
-            'proposals' => CadanganItemAnggaran::with(['ptj', 'pemohon'])
-                ->when($search !== '', fn ($query) => $query->where(fn ($row) => $row
-                    ->where('nama', 'ilike', '%'.$search.'%')->orWhere('kategori', 'ilike', '%'.$search.'%')
-                    ->orWhere('kod_os', 'ilike', '%'.$osSearch.'%')
-                    ->orWhereHas('ptj', fn ($ptj) => $ptj->where('nama', 'ilike', '%'.$search.'%')->orWhere('kod_ptj', 'ilike', '%'.$search.'%'))))
-                ->when($status !== '', fn ($query) => $query->where('status', $status))
+            'proposals' => $base->with(['ptj', 'pemohon'])
+                ->when(isset($filters['os']), fn ($query) => $query->where('kod_os', $filters['os']))
+                ->when(isset($filters['kategori']), fn ($query) => $filters['kategori'] === CadanganItemAnggaran::RAW_MATERIAL_CATEGORY
+                    ? $query->where('kod_os', '26000')
+                    : $query->where('kod_os', '<>', '26000')->where('kategori', $filters['kategori']))
+                ->when(isset($filters['subkategori']), fn ($query) => $query->where('kod_os', '26000')->where('kategori', $filters['subkategori']))
+                ->when(isset($filters['ptj']), fn ($query) => $query->where('ptj_id', (int) $filters['ptj']))
+                ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
                 ->orderByRaw("CASE WHEN status = 'menunggu' THEN 0 ELSE 1 END")
-                ->latest('id')->paginate(20)->withQueryString(),
-            'search' => $search,
-            'status' => $status,
+                ->latest('id')->paginate(20)->appends($filters),
+            'filters' => $filters,
+            'options' => $options,
         ]);
     }
 
@@ -39,8 +49,9 @@ class SemakanCadanganItemController extends Controller
         abort_unless($workspace->admin($request->user()), 403);
 
         return view('abm.estimates.semakan-cadangan-detail', [
-            'item' => CadanganItemAnggaran::with(['pemohon', 'ptj', 'penyemak', 'anggaran.rujukanOs'])->findOrFail($proposal),
-            'filters' => Arr::only($request->query(), ['q', 'status', 'page']),
+            'item' => CadanganItemAnggaran::with(['pemohon', 'ptj', 'penyemak', 'anggaran.rujukanOs'])
+                ->where('status', '<>', 'ditarik_balik')->findOrFail($proposal),
+            'filters' => $this->filters($request, includePage: true),
         ]);
     }
 
@@ -49,7 +60,15 @@ class SemakanCadanganItemController extends Controller
         $payload = $request->isJson() ? $request->json()->all() : $request->request->all();
         $items->decide($proposal, Arr::only($payload, ['status', 'kadar', 'catatan']));
 
-        return redirect()->route('item-proposals.show', [$proposal] + Arr::only($request->query(), ['q', 'status', 'page']))
+        return redirect()->route('item-proposals.show', [$proposal] + $this->filters($request, includePage: true))
             ->with('status', 'Keputusan cadangan disimpan.');
+    }
+
+    private function filters(Request $request, bool $includePage = false): array
+    {
+        $fields = $includePage ? [...self::FILTERS, 'page'] : self::FILTERS;
+
+        return array_filter(Arr::only($request->query(), $fields), fn ($value) => is_string($value)
+            && trim($value) !== '' && mb_strlen($value) <= 255);
     }
 }

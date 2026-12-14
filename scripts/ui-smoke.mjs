@@ -41,11 +41,16 @@ for (const width of [1440, 390]) {
     }
     await page.goto('http://127.0.0.1:4173/cadangan-item-history.html');
     const history = page.getByRole('region', {name:'Senarai Cadangan Saya'});
-    if (await history.getByRole('columnheader').count() !== 6 || !await history.getByText('Menunggu Semakan').isVisible()
+    if (await history.getByRole('columnheader').count() !== 7 || !await history.getByText('Menunggu Semakan').isVisible()
+        || !await history.getByRole('button', {name:'Padam Penutup Suis Cadangan'}).isVisible()
         || await page.locator('[data-proposal-examples]').count()
         || await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
         throw Error('Cadangan Saya table lost columns, status or mobile containment');
     }
+    await history.getByRole('button', {name:'Padam Penutup Suis Cadangan'}).click();
+    const confirmation = page.getByRole('dialog');
+    await confirmation.getByText(/Padam cadangan ini/).waitFor();
+    await confirmation.getByRole('button', {name:'Batal'}).click();
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-history-'+width+'.png',fullPage:true});
     await page.goto('http://127.0.0.1:4173/cadangan-item-invalid.html');
     if (await page.locator('#cadangan-kadar[aria-invalid=true]').count()!==1) throw Error('Proposal form does not identify the invalid rate');
@@ -65,6 +70,11 @@ for (const width of [1440, 390]) {
     const review = page.getByRole('link', {name:'Semak Toner Cadangan', exact:true});
     await review.waitFor();
     const headers = await page.locator('.proposal-list thead th').allTextContents();
+    const filters = page.locator('form[data-live-filter="proposal-results"]');
+    if ((await filters.locator('label').allTextContents()).join('|') !== 'OS|Kategori|Subkategori|PTJ Pencadang|Status'
+        || await filters.getByRole('searchbox').count() || await filters.getByRole('button', {name:'Tapis'}).isVisible()) {
+        throw Error('Proposal review controls do not use the five live dropdowns');
+    }
     if (headers.join('|') !== 'Bil.|OS|Subkategori|Nama Item|Harga Seunit|PTJ Pencadang|Tarikh Cadangan|Status|Tindakan'
         || !await page.getByRole('cell', {name:'JPNT Penyedia Anggaran'}).first().isVisible()) throw Error('Review listing lost the approved columns or real proposer');
     if (await page.getByRole('button', {name:'Luluskan', exact:true}).count()
@@ -72,6 +82,12 @@ for (const width of [1440, 390]) {
         throw Error('Proposal list exposes decisions or overflows the page');
     }
     await page.screenshot({path:'storage/app/ui-qa/cadangan-review-list-'+width+'.png',fullPage:true});
+    const isReviewFilter = url => url.pathname === '/pentadbiran/cadangan-item' && url.searchParams.get('os') === '27000';
+    await page.route(isReviewFilter, route =>
+        route.fulfill({path:'storage/app/ui-qa/cadangan-review-list.html', contentType:'text/html'}));
+    await filters.getByLabel('OS', {exact:true}).selectOption('27000');
+    await page.waitForURL(isReviewFilter);
+    await page.unroute(isReviewFilter);
     await page.route('**/pentadbiran/cadangan-item/*', route =>
         route.fulfill({path:'storage/app/ui-qa/cadangan-review-detail.html', contentType:'text/html'}));
     await review.click();

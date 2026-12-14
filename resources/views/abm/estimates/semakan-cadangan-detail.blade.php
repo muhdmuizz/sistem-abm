@@ -11,7 +11,10 @@
         <h2 id="proposal-facts">Maklumat Cadangan</h2>
         <dl class="proposal-facts">
             <div class="proposal-wide"><dt>OS</dt><dd>OS{{ $item->kod_os }}@if($item->anggaran?->rujukanOs) — {{ $item->anggaran->rujukanOs->butiran_perbelanjaan }}@endif</dd></div>
-            <div><dt>Subkategori</dt><dd>{{ $item->kategori }}</dd></div>
+            <div><dt>Kategori</dt><dd>{{ $item->kategoriCadangan() }}</dd></div>
+            @if($item->subkategoriCadangan() !== null)
+                <div><dt>Subkategori</dt><dd>{{ $item->subkategoriCadangan() }}</dd></div>
+            @endif
             <div><dt>Nama Item</dt><dd>{{ $item->nama }}</dd></div>
             <div><dt>Unit</dt><dd>{{ $item->unit }}</dd></div>
             <div><dt>Harga Seunit Dicadangkan</dt><dd><x-abm-money :amount="$item->kadar_cadangan" /></dd></div>

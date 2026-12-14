@@ -3,6 +3,8 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 @include('abm.estimates.cadangan-context', ['title' => 'Cadangan Saya', 'tracking' => true])
+@if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
+@if(session('proposal-error'))<p class="notice error" role="alert">{{ session('proposal-error') }}</p>@endif
 @if($proposals->isEmpty())
     <p class="empty-state">Tiada cadangan anda bagi Anggaran ini.</p>
 @else
@@ -16,6 +18,7 @@
                     <th scope="col" class="numeric">Harga Seunit Diluluskan (RM)</th>
                     <th scope="col">Tarikh Cadangan</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Tindakan</th>
                 </tr>
             </thead>
             <tbody>
@@ -36,6 +39,18 @@
                                 </details>
                             @endif
                         </div></td>
+                        <td data-label="Tindakan">
+                            @if($item->status === 'menunggu' && $item->penyemak_id === null && $item->diputuskan_pada === null)
+                                <form method="post" action="{{ route('estimates.item-proposals.withdraw', [$bid->id, $estimate->id, $item->id]) }}"
+                                    data-confirm="Padam cadangan ini? Jika item sudah digunakan dalam draf, gantikan atau keluarkannya sebelum penghantaran.">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="button danger" type="submit" aria-label="Padam {{ $item->nama }}"><x-abm-icon name="trash"/>Padam</button>
+                                </form>
+                            @else
+                                —
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </tbody>

@@ -76,7 +76,7 @@ class DefinisiBahanMentah extends DefinisiAnggaran
             'rekod.*.bil_unit'=>$decimal,'rekod.*.kekerapan'=>$decimal,'rekod.*.bil_bulan'=>$decimal,
         ]);
         $v->after(function($v)use($rows,$refs,$historical){foreach($rows as $i=>$r){if(!is_array($r))continue;$branch=$refs;$missing=false;
-            foreach(['kategori1','kategori2','kategori3'] as $key){$value=$r[$key]??null;if($value===null||$value===''){$missing=true;continue;}if(!is_string($value)){$missing=true;continue;}if($missing||!array_key_exists($value,$branch)){$v->errors()->add("rekod.$i.$key",'Pilihan tidak sepadan dengan rujukan OS26000 yang dibenarkan.');$missing=true;continue;}$branch=$branch[$value];if (!$historical && ($branch['rejected'] ?? false)) $v->errors()->add("rekod.$i.$key", 'Gantikan item yang ditolak.');}
+            foreach(['kategori1','kategori2','kategori3'] as $key){$value=$r[$key]??null;if($value===null||$value===''){$missing=true;continue;}if(!is_string($value)){$missing=true;continue;}if($missing||!array_key_exists($value,$branch)){$v->errors()->add("rekod.$i.$key",'Pilihan tidak sepadan dengan rujukan OS26000 yang dibenarkan.');$missing=true;continue;}$branch=$branch[$value];if (!$historical && ($branch['rejected'] ?? false)) $v->errors()->add("rekod.$i.$key", 'Gantikan item yang ditolak atau ditarik balik.');}
             foreach(['kekerapan','bil_bulan'] as $key)if(($r['kategori1']??null)!=='Pukal'&&($r[$key]??null)!==null&&$r[$key]!=='')$v->errors()->add("rekod.$i.$key",'Medan hanya terpakai bagi Pukal.');
         }});return $v->validate()['rekod'];
     }

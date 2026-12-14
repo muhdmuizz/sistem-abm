@@ -19,14 +19,14 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
 
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='27000'&&$os->butiran_perbelanjaan==='Bekalan Alat Pejabat'&&!$os->dikecualikan;}
     public function childSelector(): string {return 'kategori2';}
-    public function inputHelp(): string {return 'Pilih Kategori dan Bekalan. Kadar diisi daripada rujukan; Anggaran Setahun = Bil. Unit × Kadar.';}
+    public function inputHelp(): string {return 'Pilih Kategori dan Jenis Bekalan. Kadar diisi daripada rujukan; Anggaran Setahun = Bil. Unit × Kadar.';}
     public function columns(): array
     {
         return [
             ['key'=>'tempat_bertugas_id','context'=>true,'label'=>'Tempat Bertugas','type'=>'select','options'=>'places','width'=>230],
             ['key'=>'tujuan','context'=>true,'label'=>'Tujuan','type'=>'select','options'=>'programmePurpose','width'=>330],
             ['key'=>'kategori1','label'=>'Kategori1 — Kategori','type'=>'select','options'=>'references','width'=>270],
-            ['key'=>'kategori2','label'=>'Kategori2 — Bekalan','type'=>'select','dependsOn'=>'kategori1','width'=>350],
+            ['key'=>'kategori2','label'=>'Kategori2 — Jenis Bekalan','type'=>'select','dependsOn'=>'kategori1','width'=>350],
             ['key'=>'bil_unit','label'=>'Bil. Unit','type'=>'decimal','width'=>150],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'output','reference'=>'kadar','money'=>true,'numeric'=>true,'width'=>150],
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','money'=>true,'numeric'=>true,'formula'=>['operation'=>'multiply','requiresReference'=>true,'inputs'=>['bil_unit','kadar']],'width'=>230],
@@ -58,9 +58,9 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
             'rekod.*.bil_unit'=>['nullable','string','max:128','regex:/^-?\d+(?:\.\d+)?$/D'],
         ]);
         $v->after(function($v)use($rows,$refs,$historical){foreach($rows as $i=>$r){if(!is_array($r))continue;$a=$r['kategori1']??null;$b=$r['kategori2']??null;
-            if(is_string($b)&&$b!==''&&(!is_string($a)||!isset($refs[$a][$b])))$v->errors()->add("rekod.$i.kategori2",'Bekalan tidak sepadan dengan Kategori yang dipilih.');
+            if(is_string($b)&&$b!==''&&(!is_string($a)||!isset($refs[$a][$b])))$v->errors()->add("rekod.$i.kategori2",'Jenis Bekalan tidak sepadan dengan Kategori yang dipilih.');
             if (!$historical && is_string($a) && is_string($b) && ($refs[$a][$b]['rejected'] ?? false)) {
-                $v->errors()->add("rekod.$i.kategori2", 'Gantikan item yang ditolak.');
+                $v->errors()->add("rekod.$i.kategori2", 'Gantikan item yang ditolak atau ditarik balik.');
             }
         }});return $v->validate()['rekod'];
     }

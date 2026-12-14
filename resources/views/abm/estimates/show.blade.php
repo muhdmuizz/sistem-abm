@@ -13,6 +13,7 @@
 <div class="estimate-sequence">@if($previous)<a class="button" href="{{ $previous['url'] }}" rel="prev">Sebelumnya<span class="sr-only"> OS{{ $previous['os']->kod_objek }} {{ $previous['os']->butiran_perbelanjaan }}</span></a>@endif @if($next)<a class="button" href="{{ $next['url'] }}" rel="next">Seterusnya<span class="sr-only"> OS{{ $next['os']->kod_objek }} {{ $next['os']->butiran_perbelanjaan }}</span></a>@endif</div>
 </nav>
 @if($editorAvailable)<p class="notice">Sediakan Butiran Anggaran melalui jadual draf.</p><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$estimate->id]) }}">Buka Jadual Butiran<x-abm-icon name="chevron"/></a>@else<p class="notice">Penyediaan butiran OS ini belum dibuka.</p>@endif
+@if($canTrackProposals)<a class="button" href="{{ route('estimates.item-proposals.mine', [$bid->id, $estimate->id]) }}">Cadangan Saya</a>@endif
 @if(! $open)<p class="small">Tiada Fasa dibuka dalam tempoh. Rekod tersimpan boleh dilihat mengikut skop akses anda.</p>@endif
 @if(! $bid->diaktifkan)<p class="small">Bidaan belum aktif.</p>@endif
 <div class="bid-section-heading"><h2>Senarai Butiran Anggaran</h2><p class="small">{{ $sources->total() }} rekod dalam skop anda</p></div>

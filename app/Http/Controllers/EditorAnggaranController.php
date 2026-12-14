@@ -132,7 +132,7 @@ class EditorAnggaranController extends Controller
         $grouped = $definition instanceof \App\Services\DefinisiPakejBerkumpulan || ($umum && !$standalone);
         $proposalAvailable = !$program && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [];
         return view($grouped ? 'abm.estimates.pakej' : 'abm.estimates.editor',['programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$umum ? 'Umum' : 'Pakej','standaloneUmum'=>$standalone,'bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
-            'travelPeopleCount'=>$travelPeopleCount, 'canPropose'=>$proposalAvailable && $access['editable'], 'canTrackProposals'=>$proposalAvailable, 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
+            'travelPeopleCount'=>$travelPeopleCount, 'canPropose'=>$proposalAvailable && $access['editable'], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
     }
 
     public function cadangan(Request $request, int $bid, int $estimate, EditorAnggaran $editor, \App\Services\UrusCadanganItem $items)
@@ -148,7 +148,7 @@ class EditorAnggaranController extends Controller
         if ($tracking) {
             return view('abm.estimates.cadangan-saya', $context + [
                 'proposals' => \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $entry->id)
-                    ->where('pemohon_id', $request->user()->id)->latest('id')->paginate(15),
+                    ->where('pemohon_id', $request->user()->id)->where('status', '<>', 'ditarik_balik')->latest('id')->paginate(15),
             ]);
         }
 
@@ -170,8 +170,19 @@ class EditorAnggaranController extends Controller
         $this->context($request, $bid, $estimate);
         $items->create($bid, $estimate, $request->only(['kategori', 'nama', 'kadar', 'justifikasi', 'reason']));
 
-        return redirect()->route('estimates.editor', [$bid, $estimate])
+        return redirect()->route('estimates.item-proposals', [$bid, $estimate])
             ->with('status', 'Cadangan dihantar. Item sementara boleh dipilih dalam draf.');
+    }
+
+    public function padamCadangan(Request $request, int $bid, int $estimate, int $proposal, \App\Services\UrusCadanganItem $items)
+    {
+        $this->context($request, $bid, $estimate);
+        $withdrawn = $items->withdraw($bid, $estimate, $proposal);
+
+        return redirect()->route('estimates.item-proposals.mine', [$bid, $estimate])
+            ->with($withdrawn ? 'status' : 'proposal-error', $withdrawn
+                ? 'Cadangan dipadam daripada senarai. Jika item ini digunakan dalam draf, sila gantikan atau keluarkannya.'
+                : 'Cadangan tidak boleh dipadam kerana telah disemak atau ditarik balik.');
     }
 
     public function kategoriProgram(Request $request, int $bid, int $estimate, \App\Services\KategoriPerjalananProgram $service)
