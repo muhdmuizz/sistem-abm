@@ -6,4 +6,6 @@ The shared filter behaviour applies dropdown changes immediately and search text
 
 Local isolated PostgreSQL checks passed 3 tests / 54 assertions for programme and reference queries and 1 test / 13 assertions for workplace scope. Synthetic Chrome verified in-place dropdown updates and a single request after consecutive search edits. Earlier CI runs identified browser checks that still expected a manual Bidaan or submission-version action. Those checks now exercise automatic navigation.
 
-[PR #264](https://github.com/muhdmuizz/sistem-abm/pull/264) [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49203797009) passed 613 tests / 8,074 assertions, the asset build and Chromium at `4158b1a54fd4dc8134392624fa71dff4ecb8d7fa`. Merge, UAT promotion and owner acceptance are pending.
+[CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49203797009) passed 613 tests / 8,074 assertions, the asset build and Chromium at `4158b1a54fd4dc8134392624fa71dff4ecb8d7fa`. [PR #264](https://github.com/muhdmuizz/sistem-abm/pull/264) merged at `3495bdc3cae30b8a8c49433f8661c0b2a0ade1b6`.
+
+On 14 December 2026, Development and UAT were synchronised to the application merge. The two login endpoints returned HTTP 200, the assets matched Batch 106 and the application database identities were checked separately. No migration or seed ran. Owner workflow and release acceptance remain pending.
