@@ -2,7 +2,7 @@
 @section('title', 'Semakan Cadangan Item')
 @section('content')
 <div class="page-heading"><h1 id="proposal-review-title">Semakan Cadangan Item</h1></div>
-<form method="get" class="search-form proposal-review-filters" aria-label="Tapis cadangan item" data-live-filter="proposal-results">
+<form method="get" action="{{ route('item-proposals.index') }}" class="search-form proposal-review-filters" aria-label="Tapis cadangan item" data-live-filter="proposal-results">
     @foreach(['os' => 'OS', 'kategori' => 'Kategori', 'subkategori' => 'Subkategori', 'ptj' => 'PTJ Pencadang', 'status' => 'Status'] as $name => $label)
         <div>
             <label for="proposal-filter-{{ $name }}">{{ $label }}</label>
