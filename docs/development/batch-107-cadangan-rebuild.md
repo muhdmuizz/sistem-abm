@@ -12,4 +12,6 @@ Implementation and technical verification are complete in an isolated developmen
 
 [PR #266](https://github.com/muhdmuizz/sistem-abm/pull/266) was verified at application commit `4e200d03dc1bb9753eae2c0fbb8cbb70e806b916`. [GitHub Actions](https://github.com/muhdmuizz/sistem-abm/actions/runs/49210471984) passed 613 tests and 8,130 assertions, the asset build and Chromium. [Desktop and mobile screenshots](https://github.com/muhdmuizz/sistem-abm/actions/runs/49210471984/artifacts/16716612923) are attached to the run.
 
-Merged into `dev` at `36f0ed75c32c2065e32ba32da792ce07325fee2a`. Both live local checkouts remain on Batch 106 at `d57ed6b0cc80a15e30c7fe490f7c15f841e834e1`. Local promotion, owner UAT and release acceptance are pending.
+Merged into `dev` at `36f0ed75c32c2065e32ba32da792ce07325fee2a`. On 14 December 2026 (Asia/Kuala_Lumpur), both live local checkouts were promoted to application-equivalent `abd42ac128f436a3f4a5e39399316e8597365116`. Development remained on `sistem_abm` and UAT on `sistem_abm_uat`. Read-only checks found the proposal count unchanged before and after on both environments. No migrations, seeds, resets or restarts were performed.
+
+Both local login pages returned HTTP 200, the unauthenticated review route redirected to login, each served stylesheet matched its checkout and the new Cadangan Saya route was registered. Authenticated owner UAT and release acceptance are pending.
