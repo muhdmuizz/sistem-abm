@@ -8,4 +8,8 @@ Approval continues to publish one shared reference identity across authorised PT
 
 Unit remains the existing default `Unit`. Alternate or editable units require a decision on category references, validation and calculations. No new unit semantics are implied by contextual examples.
 
-Implementation is in an isolated development checkout. Full verification, merge and owner acceptance are pending. The active UAT checkpoint remains unchanged.
+Implementation and technical verification are complete in an isolated development checkout. The focused PostgreSQL lifecycle tests passed (2 tests, 122 assertions), as did the asset build, PHP lint and targeted Pint. Playwright inspected creation, tracking, review list and proposal details with synthetic data at 1440 px and 390 px. It also verified the separate Luluskan and Tolak POST actions when the list status filter was present.
+
+[PR #266](https://github.com/muhdmuizz/sistem-abm/pull/266) was verified at application commit `4e200d03dc1bb9753eae2c0fbb8cbb70e806b916`. [GitHub Actions](https://github.com/muhdmuizz/sistem-abm/actions/runs/49210471984) passed 613 tests and 8,130 assertions, the asset build and Chromium. [Desktop and mobile screenshots](https://github.com/muhdmuizz/sistem-abm/actions/runs/49210471984/artifacts/16716612923) are attached to the run.
+
+Merge, owner UAT and release acceptance are pending. The active UAT checkpoint remains unchanged.
