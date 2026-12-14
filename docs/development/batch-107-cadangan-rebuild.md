@@ -12,4 +12,4 @@ Implementation and technical verification are complete in an isolated developmen
 
 [PR #266](https://github.com/muhdmuizz/sistem-abm/pull/266) was verified at application commit `4e200d03dc1bb9753eae2c0fbb8cbb70e806b916`. [GitHub Actions](https://github.com/muhdmuizz/sistem-abm/actions/runs/49210471984) passed 613 tests and 8,130 assertions, the asset build and Chromium. [Desktop and mobile screenshots](https://github.com/muhdmuizz/sistem-abm/actions/runs/49210471984/artifacts/16716612923) are attached to the run.
 
-Merge, owner UAT and release acceptance are pending. The active UAT checkpoint remains unchanged.
+Merged into `dev` at `36f0ed75c32c2065e32ba32da792ce07325fee2a`. Both live local checkouts remain on Batch 106 at `d57ed6b0cc80a15e30c7fe490f7c15f841e834e1`. Local promotion, owner UAT and release acceptance are pending.
