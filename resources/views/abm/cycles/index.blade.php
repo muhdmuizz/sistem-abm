@@ -4,8 +4,9 @@
 @section('content')
 <div class="page-heading"><div><p class="eyebrow">Pentadbiran</p><h1>Kitaran ABM</h1><p class="intro">Urus tahun Kitaran, Fasa dan skop pembukaan.</p></div><a class="button primary" href="{{ route('cycles.create') }}"><x-abm-icon name="plus"/>Tambah Kitaran</a></div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
-<form method="get" class="search-form"><label for="cycle-year-search">Tahun Kitaran</label><div class="inline-controls"><input id="cycle-year-search" name="tahun" type="number" min="1" max="9999" value="{{ $year }}"><button class="button" type="submit">Cari</button><a class="button subtle" href="{{ route('cycles.index') }}">Set Semula</a></div></form>
-<p class="small">{{ $cycles->total() }} Kitaran</p>
+<form method="get" class="search-form" data-live-filter="cycle-results"><label for="cycle-year-search">Tahun Kitaran</label><div class="inline-controls"><input id="cycle-year-search" name="tahun" type="number" min="1" max="9999" value="{{ $year }}"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('cycles.index') }}">Set Semula</a></div></form>
+<div id="cycle-results" data-live-filter-results>
+<p class="small" data-live-filter-count>{{ $cycles->total() }} Kitaran</p>
 <div class="cycle-table"><table><thead><tr><th>Tahun Kitaran</th><th class="count-heading">Bilangan Fasa</th></tr></thead><tbody>
 @forelse($cycles as $cycle)<tr><td colspan="2"><details class="cycle-record" @if($year) open @endif><summary><x-abm-icon name="chevron"/><strong>{{ $cycle->tahun }}</strong><span>{{ $cycle->fasa_count }} Fasa</span></summary>
 <div class="cycle-content"><div class="phase-list">
@@ -23,4 +24,5 @@
 @empty<tr><td colspan="2" class="table-empty">Tiada Kitaran ditemui.</td></tr>@endforelse
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $cycles->currentPage() }} daripada {{ $cycles->lastPage() }}</span><div>@if($cycles->previousPageUrl())<a href="{{ $cycles->previousPageUrl() }}">Sebelumnya</a>@endif @if($cycles->nextPageUrl())<a href="{{ $cycles->nextPageUrl() }}">Seterusnya</a>@endif</div></div>
+</div>
 @endsection

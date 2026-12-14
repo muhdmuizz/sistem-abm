@@ -3,12 +3,11 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
-<script src="{{ asset('programs.js') }}" defer></script>
 <div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('bids.show',$bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
-<form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-programme-filters data-current-ptj="{{ $bid->ptj_id }}">
+<form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-live-filter="programme-results">
     <label>PTJ
-        <select name="ptj">
+        <select name="ptj" data-live-filter-context>
             @foreach($ptjs as $ptj)<option value="{{ $ptj->id }}" @selected($ptj->id === $bid->ptj_id)>{{ $ptj->nama }}</option>@endforeach
         </select>
     </label>
@@ -31,13 +30,12 @@
         </select>
     </label>
     <div class="programme-filter-actions">
-        <button class="button primary" type="submit" data-manual-filter>Tapis</button>
+        <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
         <a class="button" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
     </div>
 </form>
-<p class="sr-only" role="status" data-programme-filter-status></p>
-<div data-programme-filter-results>
-<div class="bid-section-heading"><p data-programme-result-count>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
+<div id="programme-results" data-live-filter-results>
+<div class="bid-section-heading"><p data-live-filter-count>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
 @if($programs->isEmpty())
 @if($filters)

@@ -2,7 +2,7 @@
 @section('title', 'Semakan Cadangan Item')
 @section('content')
 <div class="page-heading"><h1 id="proposal-review-title">Semakan Cadangan Item</h1></div>
-<form method="get" class="search-form proposal-review-filters" aria-label="Tapis cadangan item">
+<form method="get" class="search-form proposal-review-filters" aria-label="Tapis cadangan item" data-live-filter="proposal-results">
     <div>
         <label for="proposal-search">Cari item, kategori, OS atau PTJ</label>
         <input id="proposal-search" type="search" name="q" value="{{ $search }}" maxlength="255">
@@ -17,14 +17,15 @@
         </select>
     </div>
     <div class="form-actions">
-        <button class="button primary" type="submit">Tapis</button>
+        <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
         <a class="button" href="{{ route('item-proposals.index') }}">Set Semula</a>
     </div>
 </form>
+<div id="proposal-results" data-live-filter-results>
 @if($proposals->isEmpty())
     <p class="empty-state">{{ $search !== '' || $status !== '' ? 'Tiada cadangan sepadan. Cuba penapis lain atau set semula.' : 'Tiada cadangan item.' }}</p>
 @else
-    <p class="small">{{ $proposals->total() }} cadangan</p>
+    <p class="small" data-live-filter-count>{{ $proposals->total() }} cadangan</p>
     <div class="data-table proposal-history proposal-review-list" role="region" aria-labelledby="proposal-review-title" tabindex="0">
         <table>
             <thead>
@@ -55,4 +56,5 @@
     </div>
     {{ $proposals->links() }}
 @endif
+</div>
 @endsection

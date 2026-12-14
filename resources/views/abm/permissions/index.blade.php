@@ -7,8 +7,9 @@
 @foreach($categories as $key => $label)<a class="button" href="{{ route('permissions.edit', ['kategori', $key]) }}">{{ $label }}<x-abm-icon name="chevron"/></a>@endforeach
 </div></section>
 <section class="section"><h2>Tetapan Individu PTJ</h2>
-<form class="search-form" method="get"><label for="permission-search">Cari nama atau kod PTJ</label><div class="inline-controls"><input id="permission-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit">Cari</button><a class="button subtle" href="{{ route('permissions.index') }}">Set Semula</a></div></form>
-<p class="small">{{ $ptjs->total() }} PTJ</p>
+<form class="search-form" method="get" data-live-filter="permission-results"><label for="permission-search">Cari nama atau kod PTJ</label><div class="inline-controls"><input id="permission-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('permissions.index') }}">Set Semula</a></div></form>
+<div id="permission-results" data-live-filter-results>
+<p class="small" data-live-filter-count>{{ $ptjs->total() }} PTJ</p>
 <div class="data-table"><table><thead><tr><th>PTJ</th><th>Kategori</th><th>Tetapan</th><th>Tindakan</th></tr></thead><tbody>
 @forelse($ptjs as $ptj)<tr><td data-label="PTJ"><div>{{ $ptj->nama }}<br><span class="small">{{ $ptj->kod_ptj }}</span></div></td><td data-label="Kategori">{{ $ptj->kategori }}</td>
 <td data-label="Tetapan"><details class="scope-details"><summary>{{ ($overrides[$ptj->id] ?? collect())->count() }} tetapan khusus</summary><p class="small">Setiap tetapan tanpa nilai khusus mengikut lalai {{ $ptj->kategori }}. Aktiviti dan setiap OS mewarisi secara berasingan.</p></details></td>
@@ -16,5 +17,6 @@
 @empty<tr><td colspan="4">Tiada PTJ ditemui.</td></tr>@endforelse
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $ptjs->currentPage() }} daripada {{ $ptjs->lastPage() }}</span><div>@if($ptjs->previousPageUrl())<a href="{{ $ptjs->previousPageUrl() }}">Sebelumnya</a>@endif @if($ptjs->nextPageUrl())<a href="{{ $ptjs->nextPageUrl() }}">Seterusnya</a>@endif</div></div>
+</div>
 </section>
 @endsection

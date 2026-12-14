@@ -185,7 +185,9 @@
         pending.form.requestSubmit(pending.submitter || undefined);
         delete pending.form.dataset.confirmed;
     });
+    const liveFilters = new WeakMap();
     document.querySelectorAll('form').forEach(form => form.addEventListener('submit', event => {
+        if (liveFilters.get(form)?.()) return;
         if (form.dataset.confirmed !== 'yes') {
             const messages = [];
             if ([...dirtyForms].some(other => other !== form)) messages.push('Terdapat perubahan lain yang belum disimpan. Teruskan tanpa menyimpan perubahan lain?');
@@ -288,5 +290,72 @@
         const warning = document.getElementById('session-warning');
         setTimeout(() => { if (warning && !warning.open) warning.showModal(); }, Math.max(0, deadline - Date.now() - 300000));
         setTimeout(() => { window.location.assign('/login'); }, Math.max(0, deadline - Date.now()));
+    }
+    for (const form of document.querySelectorAll('form[data-live-filter]')) {
+        const resultsId = form.dataset.liveFilter;
+        let results = resultsId ? document.getElementById(resultsId) : null;
+        const manual = form.querySelector('[data-live-filter-submit]');
+        const context = form.querySelector('[data-live-filter-context]');
+        const initialContext = context?.value;
+        if (!manual || (resultsId && !results)) continue;
+        const updatesResults = () => results && (!context || context.value === initialContext);
+        liveFilters.set(form, updatesResults);
+
+        const status = document.createElement('p');
+        status.className = 'sr-only';
+        status.setAttribute('role', 'status');
+        form.after(status);
+        let timer;
+        let pending;
+        const submit = () => {
+            clearTimeout(timer);
+            if (form.checkValidity()) form.requestSubmit();
+        };
+        const search = event => {
+            if (event.isComposing || !event.target.matches('input[type=search], input[type=number], input[type=text]')) return;
+            pending?.abort();
+            results?.removeAttribute('aria-busy');
+            status.textContent = '';
+            clearTimeout(timer);
+            timer = setTimeout(submit, 300);
+        };
+        form.addEventListener('input', search);
+        form.addEventListener('compositionend', search);
+        form.addEventListener('change', event => {
+            if (event.target.matches('select, input[type=checkbox], input[type=radio]')) submit();
+        });
+        form.addEventListener('submit', async event => {
+            clearTimeout(timer);
+            pending?.abort();
+            if (event.defaultPrevented || !updatesResults()) return;
+
+            event.preventDefault();
+            const request = pending = new AbortController();
+            const url = new URL(form.action);
+            url.search = '';
+            for (const [key, value] of new FormData(form)) {
+                if (value !== '' && key !== context?.name) url.searchParams.append(key, value);
+            }
+            results.setAttribute('aria-busy', 'true');
+            status.textContent = 'Mengemas kini senarai…';
+
+            try {
+                const response = await fetch(url, { signal: request.signal });
+                if (!response.ok || response.redirected) throw new Error('Filter results unavailable');
+                const html = await response.text();
+                if (request.signal.aborted) return;
+                const page = new DOMParser().parseFromString(html, 'text/html');
+                const replacement = page.getElementById(resultsId);
+                if (!replacement) throw new Error('Filter results missing');
+
+                results.replaceWith(replacement);
+                results = replacement;
+                status.textContent = results.querySelector('[data-live-filter-count]')?.textContent.trim() || 'Senarai dikemas kini.';
+                history.replaceState(history.state, '', url);
+            } catch {
+                if (!request.signal.aborted) window.location.assign(url);
+            }
+        });
+        manual.hidden = true;
     }
 })();

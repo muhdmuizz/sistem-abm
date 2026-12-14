@@ -1,7 +1,7 @@
-# Batch 106 — Immediate programme list filtering
+# Batch 106 — Immediate filtering across Sistem ABM
 
-Baseline `4c0dbd313dde95fb994559ba2260174a3ef551f7`. The owner requested that the Program/ Aktiviti list respond directly to dropdown changes. AD-013, JDS 1.2.0 and JES 1.2.0 apply.
+Baseline `4c0dbd313dde95fb994559ba2260174a3ef551f7`. The owner requested immediate filtering and extended that requirement to all filters. AD-013, JDS 1.2.0 and JES 1.2.0 apply.
 
-Sektor, Jenis and Kategori update the result count, table and pagination through the existing server-side filters. The dropdown retains focus and the URL retains the filters. PTJ selection opens the corresponding authorised Bidaan immediately so its workplace options and links reflect that PTJ. Set Semula remains available. Tapis is available if JavaScript cannot run. No schema, permissions or financial changes.
+The shared filter behaviour applies dropdown changes immediately and search text after a brief pause. Programme, proposal, reference, user, access, cycle and review-detail results refresh in place through existing scoped GET endpoints. Switching PTJ, the Bidaan context, submission version or payroll workplace loads the matching context and retains normal navigation safeguards. Existing client-side filters already update immediately. Set Semula and the no-JavaScript submit fallback remain available. Destination links and confirmation actions retain explicit user action. No schema, permissions or financial changes.
 
 Implementation is on the feature branch. Technical verification, merge, UAT promotion and owner acceptance are pending.

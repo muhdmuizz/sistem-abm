@@ -83,6 +83,23 @@ for (const width of [1440, 390]) {
     }
 }
 await page.setViewportSize({width:1440,height:1000});
+await page.goto('http://127.0.0.1:4173/references-filtered.html');
+{
+    const search = page.getByRole('searchbox',{name:'Cari PTJ'});
+    const isReferenceFilter = url => url.pathname==='/references-filtered.html' && url.searchParams.has('q');
+    const queries = [];
+    await page.route(isReferenceFilter, route => {
+        queries.push(new URL(route.request().url()).searchParams.get('q'));
+        return route.fulfill({path:'storage/app/ui-qa/references-no-results.html',contentType:'text/html'});
+    });
+    await search.focus();
+    await search.fill('sem');
+    await search.fill('semakan terkini');
+    await page.getByText('Tiada rekod sepadan. Cuba carian lain atau set semula.',{exact:true}).waitFor();
+    if (queries.join('|')!=='semakan terkini' || !await search.evaluate(el=>el===document.activeElement) ||
+        new URL(page.url()).searchParams.get('q')!=='semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
+    await page.unroute(isReferenceFilter);
+}
 await page.goto('http://127.0.0.1:4173/ptj.html');
 if (await page.locator('.sidebar .nav-link').count() !== await page.locator('.sidebar .nav-link > svg').count()) throw Error('Sidebar navigation icon missing');
 const hoverNav = page.locator('.sidebar .nav-link:not(.selected)').first();
@@ -406,7 +423,7 @@ for (const name of ['program-package','program-empty','program-create','program-
 await page.setViewportSize({width:1440,height:1000});
 await page.goto('http://127.0.0.1:4173/program-list-budget.html');
 {
-    const filter = page.locator('[data-programme-filters]');
+    const filter = page.locator('[data-live-filter="programme-results"]');
     const type = filter.locator('[name=jenis]');
     const endpoint = new URL(await filter.getAttribute('action')).pathname;
     const isFilterRequest = url => url.pathname === endpoint && url.searchParams.has('jenis');
@@ -425,7 +442,7 @@ await page.goto('http://127.0.0.1:4173/program-list-budget.html');
         throw Error('Instant programme filter lost focus or URL');
     }
     await type.selectOption('Umum');
-    await page.locator('[data-programme-filter-results] .program-list').waitFor();
+    await page.locator('#programme-results .program-list').waitFor();
     if (await page.evaluate(() => performance.timeOrigin)!==started || !await filter.getByRole('link',{name:'Set Semula'}).isVisible()) {
         throw Error('Programme filter reloaded the page or hid reset');
     }
@@ -1708,13 +1725,13 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await review.setViewportSize({width, height:900});
   await review.goto('http://127.0.0.1:4173/submitted-overtime-review.html');
   const filter = review.getByRole('search', {name:'Tapis Butiran Anggaran'});
-  const [searchBox, sortBox, applyBox] = await Promise.all([
+  const [searchBox, sortBox, resetBox] = await Promise.all([
    filter.getByRole('searchbox').boundingBox(),
    filter.getByRole('combobox').boundingBox(),
-   filter.getByRole('button', {name:'Tapis', exact:true}).boundingBox(),
+   filter.getByRole('link', {name:'Set Semula', exact:true}).boundingBox(),
   ]);
-  if (!searchBox || !sortBox || !applyBox || Math.abs(applyBox.height - sortBox.height) > 1
-      || (width === 1440 && Math.abs(applyBox.y + applyBox.height - searchBox.y - searchBox.height) > 1)) {
+  if (!searchBox || !sortBox || !resetBox || await filter.getByRole('button', {name:'Tapis', exact:true}).count()
+      || (width === 1440 && Math.abs(sortBox.y + sortBox.height - searchBox.y - searchBox.height) > 1)) {
    throw Error('Review filter controls have inconsistent height or alignment');
   }
   const table = review.locator('#butiran-anggaran table');

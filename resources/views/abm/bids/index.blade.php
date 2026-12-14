@@ -10,10 +10,10 @@
 @elseif($ptjs->isEmpty())
 <section class="empty-state"><h2>Tiada PTJ dalam skop anda.</h2><p>Hubungi pentadbir untuk menyemak penugasan peranan.</p></section>
 @else
-<form method="get" action="{{ route('bids.index') }}" class="workspace-context" aria-label="Pilihan Bidaan">
+<form method="get" action="{{ route('bids.index') }}" class="workspace-context" aria-label="Pilihan Bidaan" data-live-filter>
 <div><label for="bid-cycle">Kitaran ABM <span class="required">*</span></label><select id="bid-cycle" name="kitaran_id" required><option value="">Pilih Kitaran</option>@foreach($cycles as $option)<option value="{{ $option->id }}" @selected($cycle?->id === $option->id)>{{ $option->tahun }}</option>@endforeach</select></div>
 <div><label for="bid-ptj">PTJ <span class="required">*</span></label><div data-ptj-combobox><select id="bid-ptj" name="ptj_id" required><option value="">Pilih PTJ</option>@foreach($ptjs as $option)<option value="{{ $option->id }}" @selected($ptj?->id === $option->id)>{{ $option->nama }}</option>@endforeach</select></div></div>
-<div class="context-actions"><button class="button primary" type="submit"><x-abm-icon name="search"/>Papar Bidaan</button><a class="button subtle" href="{{ route('bids.index') }}">Set Semula</a></div>
+<div class="context-actions"><button class="button primary" type="submit" data-live-filter-submit><x-abm-icon name="search"/>Papar Bidaan</button><a class="button subtle" href="{{ route('bids.index') }}">Set Semula</a></div>
 </form>
 @if(! $cycle || ! $ptj)
 <section class="empty-state"><h2>Pilih Kitaran ABM dan PTJ.</h2><p>Aktiviti Kewangan yang dibenarkan akan dipaparkan di sini.</p></section>
