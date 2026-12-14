@@ -702,6 +702,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-nav a[aria-current="page"] { font-weight: 600; }
 .proposal-heading h1 { text-wrap: balance; }
 .proposal-compose { max-width: 62rem; }
+.proposal-compose.notice { text-wrap: pretty; }
 .proposal-compose > .form-section + .form-section { margin-block-start: var(--space-4); }
 .proposal-category { max-width: 32rem; }
 .proposal-fields,
@@ -722,7 +723,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-override { background: #fff9ec; }
 .proposal-status-rejected { color: #8f3732; background: #faeceb; }
 .proposal-list :is(th, td) { overflow-wrap: anywhere; }
-.proposal-list th[scope="row"] { background: inherit; color: inherit; font-size: inherit; font-weight: 600; }
+.proposal-list th[scope="row"] { background: inherit; color: inherit; font-size: inherit; font-weight: 600; vertical-align: top; border-bottom: 1px solid var(--line); }
+.proposal-list tr:last-child th[scope="row"] { border-bottom: 0; }
 .proposal-list .numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .proposal-list :is(time, .proposal-os-code, .button) { white-space: nowrap; overflow-wrap: normal; }
 .proposal-remarks { margin-top: var(--space-2); }
