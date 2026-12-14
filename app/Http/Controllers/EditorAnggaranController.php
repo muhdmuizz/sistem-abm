@@ -35,7 +35,7 @@ class EditorAnggaranController extends Controller
     private function programme(Request $request, Bidaan $bid, $estimate, $os): ?\App\Models\ProgramAktiviti
     {
         if (! $request->query->has('program')) { return null; }
-        $id = $request->validate(['program' => 'required|integer|min:1'])['program'];
+        $id = \Illuminate\Support\Facades\Validator::make($request->query(), ['program' => 'required|integer|min:1'])->validate()['program'];
         $program = app(\App\Services\RuangProgramAktiviti::class)->query($request->user(), $bid)->whereKey($id)->firstOrFail();
         abort_unless(\App\Services\PilihanOsProgram::supports($os) && in_array($estimate->rujukan_os_id, $program->os_terpilih ?? [], true), 404);
         return $program;
@@ -186,7 +186,8 @@ class EditorAnggaranController extends Controller
         [$record,$entry,$os,$definition] = $this->context($request,$bid,$estimate);
         $program = $this->programme($request,$record,$entry,$os);
         $standalone = !$program && $definition instanceof DefinisiUmumBerkumpulan && $request->boolean('bebas');
-        try { $editor->save($estimate,$request->except(['_token','_method','program','bebas']),$program?->id); }
+        $payload = $request->isJson() ? $request->json()->all() : $request->request->all();
+        try { $editor->save($estimate,\Illuminate\Support\Arr::except($payload, ['_token','_method']),$program?->id); }
         catch (ValidationException $exception) {
             $columns = array_column($definition->displayColumns(), null, 'key');
             $errors = $exception->errors();
