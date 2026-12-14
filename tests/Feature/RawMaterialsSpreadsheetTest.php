@@ -177,6 +177,9 @@ class RawMaterialsSpreadsheetTest extends TestCase
         $url = route('estimates.item-proposals.store', [$bid->id, $estimate->id]);
         $input = ['kategori'=>'Alat Ganti Elektrik', 'nama'=>'Penutup Suis Cadangan',
             'kadar'=>'12.50', 'justifikasi'=>'Keperluan penyelenggaraan.'];
+        $this->from($url)->post($url, array_replace($input, ['kadar'=>'12.505']))->assertSessionHasErrors('kadar');
+        $this->gridCapture('cadangan-item-invalid', $this->get($url)->assertOk()
+            ->assertSee('Masukkan harga dalam RM dengan maksimum dua tempat perpuluhan.'));
         $this->post($url, $input)->assertRedirect($this->gridUrl($bid, $estimate));
         $item = \App\Models\CadanganItemAnggaran::sole();
         $this->assertSame('Unit', $item->unit);
@@ -185,11 +188,13 @@ class RawMaterialsSpreadsheetTest extends TestCase
         $reference = $definition->references()['Bukan Pukal']['Alat Ganti Elektrik']['cadangan:'.$item->id];
         $this->assertTrue($reference['provisional']);
         $this->assertSame('Unit', $reference['unit']);
-        $response = $this->get($url)->assertOk()->assertSeeInOrder([
-            'Cadangan Saya', 'Subkategori', 'Item', 'Harga Seunit Dicadangkan (RM)',
+        $form = $this->get($url)->assertOk()->assertSee('Maklumat Anggaran')->assertSee('Maklumat Item');
+        $this->assertSame('Alat Ganti Kipas, Bateri', $form->viewData('examples')['Alat Ganti Elektrik']);
+        $this->gridCapture('cadangan-item-raw-form', $form);
+        $response = $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))->assertOk()->assertSeeInOrder([
+            'Cadangan Saya', 'Subkategori', 'Nama Item', 'Harga Seunit Dicadangkan (RM)', 'Harga Seunit Diluluskan (RM)',
             'Tarikh Cadangan', 'Status', 'Penutup Suis Cadangan', '12.50', 'Menunggu Semakan',
         ]);
-        $this->assertSame('Alat Ganti Kipas, Bateri', $response->viewData('examples')['Alat Ganti Elektrik']);
         $this->gridCapture('cadangan-item-history', $response);
     }
 

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Audit\PeristiwaAudit;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
-use App\Models\Anggaran;
 use App\Models\Bidaan;
 use App\Models\CadanganItemAnggaran;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +52,16 @@ class UrusCadanganItem
                 'kadar' => ['required', 'string', 'regex:'.self::RATE_RULE],
                 'justifikasi' => 'required|string|max:2000',
                 'reason' => 'nullable|string|max:1000',
+            ], [
+                'kategori.required' => 'Pilih kategori item.',
+                'kategori.in' => 'Pilih kategori item yang tersedia.',
+                'nama.required' => 'Masukkan Nama Item.',
+                'nama.max' => 'Hadkan Nama Item kepada 255 aksara.',
+                'kadar.required' => 'Masukkan Harga Seunit Dicadangkan.',
+                'kadar.regex' => 'Masukkan harga dalam RM dengan maksimum dua tempat perpuluhan.',
+                'justifikasi.required' => 'Masukkan Justifikasi Cadangan Item Baharu.',
+                'justifikasi.max' => 'Hadkan justifikasi kepada 2,000 aksara.',
+                'reason.max' => 'Hadkan Alasan Pintasan Superadmin kepada 1,000 aksara.',
             ])->validate();
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id, $data['reason'] ?? null);
@@ -78,6 +87,7 @@ class UrusCadanganItem
             $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use ($attributes, $bid, $authority) {
                 $item = new CadanganItemAnggaran;
                 $item->forceFill($attributes)->save();
+
                 return new PeristiwaAudit('item.proposed', CadanganItemAnggaran::class, (string) $item->id,
                     selepas: $attributes + ['pintasan' => $authority['override']], alasan: $authority['reason'] ?: $item->justifikasi,
                     ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id, kitaranId: $bid->kitaran_id);
@@ -115,6 +125,7 @@ class UrusCadanganItem
 
             $this->audit->jalankan(Peranan::Superadmin, function () use ($item, $changes) {
                 $item->forceFill($changes + ['diputuskan_pada' => now()])->save();
+
                 return new PeristiwaAudit('item.reviewed', CadanganItemAnggaran::class, (string) $item->id,
                     sebelum: ['status' => 'menunggu'], selepas: $changes, alasan: $changes['catatan_keputusan'],
                     ptjId: $item->ptj_id);

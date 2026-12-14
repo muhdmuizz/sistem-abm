@@ -9,9 +9,11 @@ for (const width of [1440, 390]) {
     const form = page.locator('form[aria-describedby="cadangan-use"]');
     await form.getByLabel('Kadar/ Harga Seunit Dicadangkan (RM)', {exact:true}).waitFor();
     await form.getByLabel('Justifikasi Cadangan Item Baharu', {exact:true}).waitFor();
+    await page.getByRole('heading', {name:'Maklumat Anggaran',exact:true}).waitFor();
+    await page.getByRole('heading', {name:'Maklumat Item',exact:true}).waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Cadangan Item Baharu form overflows');
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-form-'+width+'.png',fullPage:true});
-    await page.goto('http://127.0.0.1:4173/cadangan-item-history.html');
+    await page.goto('http://127.0.0.1:4173/cadangan-item-raw-form.html');
     const category = page.locator('[data-proposal-examples] [name=kategori]');
     const name = page.getByLabel('Nama Item', {exact:true});
     const price = page.getByLabel('Kadar/ Harga Seunit Dicadangkan (RM)', {exact:true});
@@ -34,12 +36,27 @@ for (const width of [1440, 390]) {
     if (width === 1440 ? Math.abs(nameBox.y - priceBox.y) > 2 : priceBox.y <= nameBox.y) {
         throw Error('Proposal fields did not use the expected responsive columns');
     }
-    const history = page.getByRole('region', {name:'Cadangan Saya'});
-    if (await history.getByRole('columnheader').count() !== 5 || !await history.getByText('Menunggu Semakan').isVisible()
+    if (!await page.evaluate(() => !dispatchEvent(new Event('beforeunload',{cancelable:true})))) {
+        throw Error('Proposal edits are not protected before leaving');
+    }
+    await page.goto('http://127.0.0.1:4173/cadangan-item-history.html');
+    const history = page.getByRole('region', {name:'Senarai Cadangan Saya'});
+    if (await history.getByRole('columnheader').count() !== 6 || !await history.getByText('Menunggu Semakan').isVisible()
+        || await page.locator('[data-proposal-examples]').count()
         || await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
         throw Error('Cadangan Saya table lost columns, status or mobile containment');
     }
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-history-'+width+'.png',fullPage:true});
+    await page.goto('http://127.0.0.1:4173/cadangan-item-invalid.html');
+    if (await page.locator('#cadangan-kadar[aria-invalid=true]').count()!==1) throw Error('Proposal form does not identify the invalid rate');
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-item-invalid-'+width+'.png',fullPage:true});
+    await page.goto('http://127.0.0.1:4173/cadangan-history-decisions.html');
+    const approved = page.getByRole('row').filter({hasText:'Toner Cadangan'});
+    await approved.locator('summary').click();
+    if (!await approved.getByText('RM 17.25').isVisible() || !await approved.getByText('Kadar disahkan.', {exact:true}).isVisible()) {
+        throw Error('Proposal tracking does not show the approved rate and remarks');
+    }
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-history-decisions-'+width+'.png',fullPage:true});
 }
 await page.setViewportSize({width: 1440, height: 1000});
 for (const width of [1440, 390]) {
@@ -47,6 +64,9 @@ for (const width of [1440, 390]) {
     await page.goto('http://127.0.0.1:4173/cadangan-review-list.html');
     const review = page.getByRole('link', {name:'Semak Toner Cadangan', exact:true});
     await review.waitFor();
+    const headers = await page.locator('.proposal-list thead th').allTextContents();
+    if (headers.join('|') !== 'Bil.|OS|Subkategori|Nama Item|Harga Seunit|PTJ Pencadang|Tarikh Cadangan|Status|Tindakan'
+        || !await page.getByRole('cell', {name:'JPNT Penyedia Anggaran'}).first().isVisible()) throw Error('Review listing lost the approved columns or real proposer');
     if (await page.getByRole('button', {name:'Luluskan', exact:true}).count()
         || await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
         throw Error('Proposal list exposes decisions or overflows the page');
@@ -55,10 +75,14 @@ for (const width of [1440, 390]) {
     await page.route('**/pentadbiran/cadangan-item/*', route =>
         route.fulfill({path:'storage/app/ui-qa/cadangan-review-detail.html', contentType:'text/html'}));
     await review.click();
-    await page.getByText('Bekalan tambahan diperlukan.', {exact:true}).waitFor();
+    await page.getByRole('region',{name:'Maklumat Cadangan'}).getByRole('article',{name:'Justifikasi Cadangan'}).getByText('Bekalan tambahan diperlukan.', {exact:true}).waitFor();
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Proposal detail overflows');
     await page.screenshot({path:'storage/app/ui-qa/cadangan-review-detail-'+width+'.png',fullPage:true});
     await page.unroute('**/pentadbiran/cadangan-item/*');
+    await page.goto('http://127.0.0.1:4173/cadangan-review-complete.html');
+    if (await page.getByRole('button', {name:'Luluskan',exact:true}).count()
+        || !await page.getByRole('article', {name:'Catatan Keputusan'}).isVisible()) throw Error('Completed proposal is not read-only');
+    await page.screenshot({path:'storage/app/ui-qa/cadangan-review-complete-'+width+'.png',fullPage:true});
 }
 for (const [label, status] of [['Luluskan', 'diluluskan'], ['Tolak', 'ditolak']]) {
     await page.goto('http://127.0.0.1:4173/cadangan-review-detail.html');
@@ -68,7 +92,8 @@ for (const [label, status] of [['Luluskan', 'diluluskan'], ['Tolak', 'ditolak']]
         page.waitForRequest(request => request.method() === 'POST' && request.url().includes('/pentadbiran/cadangan-item/')),
         page.getByRole('button', {name:label, exact:true}).click(),
     ]);
-    if (new URLSearchParams(request.postData()).get('status') !== status) throw Error('Proposal decision omitted its status');
+    if (new URLSearchParams(request.postData()).get('status') !== status
+        || new URL(request.url()).searchParams.get('status') !== 'menunggu') throw Error('Proposal decision was not separated from the status filter');
     await page.unroute('**/pentadbiran/cadangan-item/*');
 }
 await page.setViewportSize({width: 1440, height: 1000});

@@ -130,17 +130,28 @@ class EditorAnggaranController extends Controller
                 ($column['activeWhenReference'] ?? null) !== 'programmeDates'));
         }
         $grouped = $definition instanceof \App\Services\DefinisiPakejBerkumpulan || ($umum && !$standalone);
+        $proposalAvailable = !$program && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [];
         return view($grouped ? 'abm.estimates.pakej' : 'abm.estimates.editor',['programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$umum ? 'Umum' : 'Pakej','standaloneUmum'=>$standalone,'bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
-            'travelPeopleCount'=>$travelPeopleCount, 'canPropose'=>!$program && $access['editable'] && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
+            'travelPeopleCount'=>$travelPeopleCount, 'canPropose'=>$proposalAvailable && $access['editable'], 'canTrackProposals'=>$proposalAvailable, 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
     }
 
     public function cadangan(Request $request, int $bid, int $estimate, EditorAnggaran $editor, \App\Services\UrusCadanganItem $items)
     {
         [$record, $entry, $os, $definition] = $this->context($request, $bid, $estimate);
         $access = $editor->access($request->user(), $record, $entry);
-        abort_unless($access['editable'], 403);
+        $tracking = $request->routeIs('estimates.item-proposals.mine');
+        abort_unless($tracking || $access['editable'], 403);
         $categories = $items->categories($definition);
         abort_if($categories === [], 404);
+
+        $context = ['bid' => $record, 'estimate' => $entry, 'os' => $os, 'canCreate' => $access['editable']];
+        if ($tracking) {
+            return view('abm.estimates.cadangan-saya', $context + [
+                'proposals' => \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $entry->id)
+                    ->where('pemohon_id', $request->user()->id)->latest('id')->paginate(15),
+            ]);
+        }
+
         $examples = [];
         foreach ($categories as $category => $references) {
             // The catalogue also contains proposals. Guidance uses only the base references.
@@ -148,11 +159,9 @@ class EditorAnggaranController extends Controller
             $examples[$category] = implode(', ', array_slice(array_keys($references), 0, 2));
         }
 
-        return view('abm.estimates.cadangan', [
-            'bid' => $record, 'estimate' => $entry, 'os' => $os, 'examples' => $examples,
+        return view('abm.estimates.cadangan', $context + [
+            'examples' => $examples,
             'needsReason' => $access['needsReason'],
-            'proposals' => \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $estimate)
-                ->where('pemohon_id', $request->user()->id)->latest('id')->paginate(15),
         ]);
     }
 

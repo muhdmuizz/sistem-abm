@@ -6,6 +6,7 @@ use App\Models\CadanganItemAnggaran;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\UrusCadanganItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class SemakanCadanganItemController extends Controller
 {
@@ -20,7 +21,7 @@ class SemakanCadanganItemController extends Controller
         $osSearch = preg_match('/^OS\s*(\d{1,5})$/i', $search, $matches) ? $matches[1] : $search;
 
         return view('abm.estimates.semakan-cadangan', [
-            'proposals' => CadanganItemAnggaran::with('ptj')
+            'proposals' => CadanganItemAnggaran::with(['ptj', 'pemohon'])
                 ->when($search !== '', fn ($query) => $query->where(fn ($row) => $row
                     ->where('nama', 'ilike', '%'.$search.'%')->orWhere('kategori', 'ilike', '%'.$search.'%')
                     ->orWhere('kod_os', 'ilike', '%'.$osSearch.'%')
@@ -38,17 +39,17 @@ class SemakanCadanganItemController extends Controller
         abort_unless($workspace->admin($request->user()), 403);
 
         return view('abm.estimates.semakan-cadangan-detail', [
-            'item' => CadanganItemAnggaran::with(['pemohon', 'ptj', 'penyemak'])->findOrFail($proposal),
-            'filters' => $request->only(['q', 'status', 'page']),
+            'item' => CadanganItemAnggaran::with(['pemohon', 'ptj', 'penyemak', 'anggaran.rujukanOs'])->findOrFail($proposal),
+            'filters' => Arr::only($request->query(), ['q', 'status', 'page']),
         ]);
     }
 
     public function decide(Request $request, int $proposal, UrusCadanganItem $items)
     {
-        $items->decide($proposal, $request->only(['status', 'kadar', 'catatan']));
+        $payload = $request->isJson() ? $request->json()->all() : $request->request->all();
+        $items->decide($proposal, Arr::only($payload, ['status', 'kadar', 'catatan']));
 
-        return redirect()->route('item-proposals.show', [$proposal] + $request->only(['q', 'page']) + [
-            'status' => $request->query('status'),
-        ])->with('status', 'Keputusan cadangan disimpan.');
+        return redirect()->route('item-proposals.show', [$proposal] + Arr::only($request->query(), ['q', 'status', 'page']))
+            ->with('status', 'Keputusan cadangan disimpan.');
     }
 }

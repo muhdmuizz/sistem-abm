@@ -1,0 +1,20 @@
+<div class="page-heading">
+    <h1>{{ $title }}</h1>
+    <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Jadual</a>
+</div>
+@if($canCreate)
+    <nav class="proposal-nav" aria-label="Ruang cadangan item">
+        <a href="{{ route('estimates.item-proposals', [$bid->id, $estimate->id]) }}" @if(!$tracking) aria-current="page" @endif>Cadangan Item Baharu</a>
+        <a href="{{ route('estimates.item-proposals.mine', [$bid->id, $estimate->id]) }}" @if($tracking) aria-current="page" @endif>Cadangan Saya</a>
+    </nav>
+@endif
+
+<section class="form-section proposal-context" aria-labelledby="proposal-context">
+    <h2 id="proposal-context">Maklumat Anggaran</h2>
+    <dl class="proposal-facts proposal-origin">
+        <div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>
+        <div><dt>Aktiviti Kewangan</dt><dd>{{ $bid->aktivitiKewangan->nama }}</dd></div>
+        <div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>
+        <div><dt>OS</dt><dd>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</dd></div>
+    </dl>
+</section>

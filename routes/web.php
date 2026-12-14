@@ -86,6 +86,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->middleware('throttle:30,1')->name('permissions.save');
     Route::get('/bida-peruntukan/{bid}/anggaran/{estimate}/cadangan-item', [\App\Http\Controllers\EditorAnggaranController::class, 'cadangan'])
         ->whereNumber(['bid', 'estimate'])->name('estimates.item-proposals');
+    Route::get('/bida-peruntukan/{bid}/anggaran/{estimate}/cadangan-item/saya', [\App\Http\Controllers\EditorAnggaranController::class, 'cadangan'])
+        ->whereNumber(['bid', 'estimate'])->name('estimates.item-proposals.mine');
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/cadangan-item', [\App\Http\Controllers\EditorAnggaranController::class, 'simpanCadangan'])
         ->whereNumber(['bid', 'estimate'])->middleware('throttle:30,1')->name('estimates.item-proposals.store');
     Route::get('/pentadbiran/cadangan-item', [\App\Http\Controllers\SemakanCadanganItemController::class, 'index'])

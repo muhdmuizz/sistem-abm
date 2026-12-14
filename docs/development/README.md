@@ -14,7 +14,7 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
-[Batches 102](batch-102-os29000-standalone.md), [103](batch-103-pakej-meal-count.md), [104](batch-104-programme-uat.md), [105](batch-105-programme-list.md) and [106](batch-106-programme-live-filters.md) are merged and available in UAT. [Batch 106 CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49203797009) passed 613 tests / 8,074 assertions, the asset build and Chromium. The shared immediate filters are ready for owner retesting. Manual and release acceptance remain pending.
+[Batches 102](batch-102-os29000-standalone.md), [103](batch-103-pakej-meal-count.md), [104](batch-104-programme-uat.md), [105](batch-105-programme-list.md) and [106](batch-106-programme-live-filters.md) are merged and available in UAT. [Batch 106 CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49203797009) passed 613 tests / 8,074 assertions, the asset build and Chromium. The shared immediate filters are ready for owner retesting. [Batch 107](batch-107-cadangan-rebuild.md) rebuilds Cadangan Item Baharu and Semakan Cadangan Item in an isolated worktree. Active UAT remains on Batch 106. Manual and release acceptance remain pending.
 
 The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal rules, OS21000 classification mappings, and OS24000 rental rate units and partial periods remain subject to their open decisions. Preserve the documented financial boundaries and the pause on Excel and reporting.
 
