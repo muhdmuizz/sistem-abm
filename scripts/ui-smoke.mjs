@@ -1765,12 +1765,9 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/review-thread-panel.html');
   const version = page.getByLabel('Versi penghantaran');
-  const view = page.getByRole('button', {name:'Lihat', exact:true});
-  const [versionBox, viewBox] = await Promise.all([version.boundingBox(), view.boundingBox()]);
-  if (!versionBox || !viewBox || Math.abs(versionBox.y - viewBox.y) > 1
-      || Math.abs(versionBox.height - viewBox.height) > 1
-      || viewBox.height !== (width === 390 ? 44 : 40)) {
-   throw Error('Version selector and Lihat button are not aligned at standard control height');
+  const versionBox = await version.boundingBox();
+  if (!versionBox || versionBox.height < 40 || await page.getByRole('button', {name:'Lihat', exact:true}).count()) {
+   throw Error('Version selector requires an extra action or has an undersized control');
   }
   await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Ulasan/ Kuiri',exact:true}).waitFor();
   const panel = page.locator('.review-thread-panel');
@@ -1791,6 +1788,12 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Closing Ulasan/ Kuiri omitted the tindakan form value');
   }
   await page.unroute(actionUrl);
+  const alternateVersion = await version.locator('option').evaluateAll(options=>options.find(option=>!option.selected).value);
+  const versionPath = await version.evaluate(select=>new URL(select.form.action).pathname);
+  const versionRequest = url=>url.pathname===versionPath && url.searchParams.get('versi')===alternateVersion;
+  await page.route(versionRequest, route=>route.fulfill({path:'storage/app/ui-qa/review-thread-panel.html',contentType:'text/html'}));
+  await Promise.all([page.waitForURL(versionRequest), version.selectOption(alternateVersion)]);
+  await page.unroute(versionRequest);
  }
  await page.close();
 }
