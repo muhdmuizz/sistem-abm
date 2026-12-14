@@ -18,6 +18,8 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal rules, OS21000 classification mappings, and OS24000 rental rate units and partial periods remain subject to their open decisions. Preserve the documented financial boundaries and the pause on Excel and reporting.
 
+[Batch 108](batch-108-proposal-uat.md) addresses owner feedback on the proposal toolbar, submission feedback, requester withdrawal, review filters and OS26000/OS27000 classification labels. Implementation and verification are tracked separately from UAT promotion and acceptance.
+
 [Batch 099](batch-099-utility-months.md) implements the confirmed OS23000 month rule for Bukan Pukal. [PR 253](https://github.com/muhdmuizz/sistem-abm/pull/253) merged at be689cf9494585af7be06c65a9339ec70d1af84d. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49128688130) passed PostgreSQL, build and Chromium on the application commit. Owner acceptance pending.
 
 [Batch 094](batch-094-cadangan-examples.md) adds contextual Cadangan Item Baharu examples for UAT-007A-01 and UAT-007A-02. [PR 244](https://github.com/muhdmuizz/sistem-abm/pull/244) merged at 57ce3165a2f88a1289943050bf2f7411c5840369. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49114421698) passed on the application commit. Local Development was synchronised. UAT promotion and acceptance are pending.

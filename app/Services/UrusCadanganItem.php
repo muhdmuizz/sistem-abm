@@ -6,6 +6,7 @@ use App\Audit\PeristiwaAudit;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
+use App\Models\ButiranAnggaran;
 use App\Models\CadanganItemAnggaran;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,7 @@ class UrusCadanganItem
     public function categories(DefinisiAnggaran $definition): array
     {
         return match (true) {
-            $definition instanceof DefinisiBahanMentah => $definition->references()['Bukan Pukal'] ?? [],
+            $definition instanceof DefinisiBahanMentah => $definition->references()[CadanganItemAnggaran::RAW_MATERIAL_CATEGORY] ?? [],
             $definition instanceof DefinisiAlatPejabat => $definition->references(),
             default => [],
         };
@@ -95,6 +96,59 @@ class UrusCadanganItem
         });
     }
 
+    public function usedInEstimates(iterable $proposals): array
+    {
+        $pendingByOs = collect($proposals)->where('status', 'menunggu')->groupBy('kod_os');
+        $used = [];
+        foreach ([
+            '26000' => ['kategori3', DefinisiBahanMentah::VERSION],
+            '27000' => ['kategori2', DefinisiAlatPejabat::VERSION],
+        ] as $os => [$field, $definition]) {
+            $pending = $pendingByOs->get($os);
+            if ($pending === null) {
+                continue;
+            }
+
+            $keys = ButiranAnggaran::where('data_sumber->definition', $definition)
+                ->whereIn('data_sumber->'.$field, $pending->map(fn ($item) => 'cadangan:'.$item->id))
+                ->selectRaw("data_sumber->>'{$field}' AS item_key")->distinct()->pluck('item_key');
+            foreach ($keys as $key) {
+                $used[(int) substr($key, strlen('cadangan:'))] = true;
+            }
+        }
+
+        return $used;
+    }
+
+    public function withdraw(int $bidId, int $estimateId, int $id): ?string
+    {
+        return DB::transaction(function () use ($bidId, $estimateId, $id) {
+            $actor = $this->guard->actor();
+            $bid = Bidaan::findOrFail($bidId);
+            $this->guard->prepareLocks($bid->kitaran_id);
+            $estimate = $bid->anggaran()->whereKey($estimateId)->firstOrFail();
+            $item = CadanganItemAnggaran::where('anggaran_id', $estimate->id)
+                ->where('pemohon_id', $actor->id)->whereKey($id)->lockForUpdate()->firstOrFail();
+
+            if ($item->status !== 'menunggu' || $item->penyemak_id !== null || $item->diputuskan_pada !== null) {
+                return 'Cadangan tidak boleh dipadam kerana telah disemak atau ditarik balik.';
+            }
+            if (isset($this->usedInEstimates([$item])[$item->id])) {
+                return 'Cadangan tidak boleh dipadam kerana sedang digunakan dalam Anggaran.';
+            }
+
+            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use ($item, $bid) {
+                $item->forceFill(['status' => 'ditarik_balik'])->save();
+
+                return new PeristiwaAudit('item.withdrawn', CadanganItemAnggaran::class, (string) $item->id,
+                    sebelum: ['status' => 'menunggu'], selepas: ['status' => 'ditarik_balik'],
+                    ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id, kitaranId: $bid->kitaran_id);
+            });
+
+            return null;
+        });
+    }
+
     public function decide(int $id, array $input): void
     {
         DB::transaction(function () use ($id, $input) {
@@ -115,7 +169,7 @@ class UrusCadanganItem
             // Serialise publication with draft validation and the category duplicate check.
             DB::select('select pg_advisory_xact_lock(41620101, 8010)');
             $item = CadanganItemAnggaran::whereKey($id)->lockForUpdate()->firstOrFail();
-            abort_unless($item->status === 'menunggu', 409, 'Cadangan ini telah disemak.');
+            abort_unless($item->status === 'menunggu', 409, 'Cadangan ini telah disemak atau ditarik balik.');
             $changes = [
                 'status' => $data['status'],
                 'kadar_diluluskan' => $data['status'] === 'diluluskan' ? ($data['kadar'] ?? $item->kadar_cadangan) : null,

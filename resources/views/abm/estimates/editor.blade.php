@@ -29,9 +29,6 @@
     @endif
 </section>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tertakluk pada peranan, kebenaran OS, status Bidaan dan Fasa semasa.</p>@endif
-@if(!$editable && ($canTrackProposals ?? false))
-    <div class="grid-toolbar"><a class="button" href="{{ route('estimates.item-proposals.mine', [$bid->id, $estimate->id]) }}">Cadangan Saya</a></div>
-@endif
 @if($photocopier ?? false)
 <p class="notice">Butiran sewaan ini dipautkan kepada Bacaan Meter. Butiran bersama dikemas kini melalui sewaan; nilai kewangan meter diisi berasingan.</p>
 @if($editable)<div class="grid-toolbar"><a class="button" href="{{ route('fotostat.links',$bid->id) }}">Pautan Bacaan Meter</a><a class="button caution" href="{{ route('fotostat.deactivate-form',$bid->id) }}">Nyahaktifkan Pasangan</a></div>@endif
@@ -67,8 +64,7 @@
 <div class="grid-toolbar"><a class="button" href="{{ route('programs.create',[$bid->id,'asal_anggaran'=>$estimate->id,'jenis'=>str_replace(['Perjalanan Sara Hidup (',')'],'',$os->butiran_perbelanjaan)]) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a></div>
 @elseif($program && in_array($os->kod_objek,['14000','21000'],true))<p class="notice">Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti. Ubah bilangan di Program/ Aktiviti.</p>@else<div class="grid-toolbar">@unless($dependentMeter ?? false)<label>Tambah baris<input type="number" min="1" step="1" value="5" data-grid-add-count></label><button type="button" class="button" data-grid-add><x-abm-icon name="plus"/>Tambah Baris</button><button type="button" class="button" data-grid-copy>Salin Baris Dipilih</button>@endunless<button type="button" class="button danger" data-grid-remove>Padam Baris Dipilih</button><button type="button" class="button" data-grid-undo hidden>Batal Padam</button>
 @if($canPropose ?? false)
-    <a class="button" href="{{ route('estimates.item-proposals', [$bid->id, $estimate->id]) }}">Cadangan Item Baharu</a>
-    <a class="button" href="{{ route('estimates.item-proposals.mine', [$bid->id, $estimate->id]) }}">Cadangan Saya</a>
+    <a class="button grid-proposal-action" href="{{ route('estimates.item-proposals', [$bid->id, $estimate->id]) }}">Cadangan Item Baharu</a>
 @endif
 </div>@endif
 @endif

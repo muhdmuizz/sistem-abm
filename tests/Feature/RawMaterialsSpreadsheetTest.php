@@ -173,14 +173,14 @@ class RawMaterialsSpreadsheetTest extends TestCase
 
     public function test_proposal_uses_default_unit_and_shows_category_examples_and_history(): void
     {
-        [$bid, $estimate] = $this->gridContext();
+        [$bid, $estimate, $place] = $this->gridContext();
         $url = route('estimates.item-proposals.store', [$bid->id, $estimate->id]);
         $input = ['kategori'=>'Alat Ganti Elektrik', 'nama'=>'Penutup Suis Cadangan',
             'kadar'=>'12.50', 'justifikasi'=>'Keperluan penyelenggaraan.'];
         $this->from($url)->post($url, array_replace($input, ['kadar'=>'12.505']))->assertSessionHasErrors('kadar');
         $this->gridCapture('cadangan-item-invalid', $this->get($url)->assertOk()
             ->assertSee('Masukkan harga dalam RM dengan maksimum dua tempat perpuluhan.'));
-        $this->post($url, $input)->assertRedirect($this->gridUrl($bid, $estimate));
+        $this->post($url, $input)->assertRedirect($url);
         $item = \App\Models\CadanganItemAnggaran::sole();
         $this->assertSame('Unit', $item->unit);
         $this->assertSame('menunggu', $item->status);
@@ -193,9 +193,28 @@ class RawMaterialsSpreadsheetTest extends TestCase
         $this->gridCapture('cadangan-item-raw-form', $form);
         $response = $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))->assertOk()->assertSeeInOrder([
             'Cadangan Saya', 'Subkategori', 'Nama Item', 'Harga Seunit Dicadangkan (RM)', 'Harga Seunit Diluluskan (RM)',
-            'Tarikh Cadangan', 'Status', 'Penutup Suis Cadangan', '12.50', 'Menunggu Semakan',
+            'Tarikh Cadangan', 'Status', 'Tindakan', 'Penutup Suis Cadangan', '12.50', 'Menunggu Semakan', 'Padam Penutup Suis Cadangan',
         ]);
         $this->gridCapture('cadangan-item-history', $response);
+        $saved = $this->row($place, ['kategori2' => 'Alat Ganti Elektrik', 'kategori3' => 'cadangan:'.$item->id]);
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$saved]))->assertOk();
+        $this->delete(route('estimates.item-proposals.withdraw', [$bid->id, $estimate->id, $item->id]))
+            ->assertSessionHas('proposal-error', 'Cadangan tidak boleh dipadam kerana sedang digunakan dalam Anggaran.');
+        $this->assertSame('menunggu', $item->fresh()->status);
+        $this->gridCapture('cadangan-item-history-in-use', $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))
+            ->assertOk()->assertSee('Digunakan dalam Anggaran')->assertDontSee('Padam '.$input['nama']));
+
+        $reviewer = \App\Models\User::factory()->create(['is_active' => true, 'ptj_id' => $bid->ptj_id,
+            'google_subject' => 'raw-proposal-reviewer']);
+        $reviewer->penugasanPeranan()->create(['peranan' => \App\Enums\Peranan::Superadmin]);
+        $this->actingAs($reviewer)->withSession(['abm_access_revision' => $reviewer->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $this->get(route('item-proposals.index', [
+            'os' => '26000', 'kategori' => 'Bukan Pukal', 'subkategori' => 'Alat Ganti Elektrik',
+            'ptj' => $bid->ptj_id, 'status' => 'menunggu',
+        ]))->assertOk()->assertSee($input['nama']);
+        $this->get(route('item-proposals.index', ['kategori' => 'Alat Ganti Elektrik']))
+            ->assertOk()->assertSee('Tiada cadangan sepadan.');
     }
 
     public function test_invalid_cross_branch_derived_inactive_and_money_injections_are_atomic(): void

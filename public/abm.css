@@ -730,14 +730,18 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-remarks { margin-top: var(--space-2); }
 .proposal-remarks summary { font-size: 12px; cursor: pointer; }
 .proposal-remarks .abm-authored-note { margin-block: var(--space-2) 0; }
-.proposal-review-filters { display: grid; gap: var(--space-3); align-items: end; }
+.proposal-review-filters { display: grid; gap: var(--space-3); align-items: end; max-width: none; }
 .proposal-review-filters .form-actions { margin-top: 0; }
+.grid-proposal-action { margin-inline-start: auto; }
 @media (min-width: 1024px) {
     .proposal-origin { grid-template-columns: minmax(0, .7fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
     .proposal-decision-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
 @media (min-width: 800px) {
-    .proposal-review-filters { grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) auto; }
+    .proposal-review-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1220px) {
+    .proposal-review-filters { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
 }
 @media (max-width: 767px) {
     .proposal-origin > div:last-child { grid-column: 1 / -1; }
