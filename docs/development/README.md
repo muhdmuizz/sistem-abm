@@ -22,6 +22,8 @@ The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal
 
 [Batch 109](batch-109-remove-overview-proposal-link.md) removes the extra Cadangan Saya link from the Anggaran overview at the owner’s request. It is merged, technically verified and available in Development and UAT. Owner UAT and release acceptance are pending.
 
+[Batch 110](batch-110-proposal-table-dividers.md) aligns the proposal table dividers in Semakan Cadangan Item and Cadangan Saya.
+
 [Batch 099](batch-099-utility-months.md) implements the confirmed OS23000 month rule for Bukan Pukal. [PR 253](https://github.com/muhdmuizz/sistem-abm/pull/253) merged at be689cf9494585af7be06c65a9339ec70d1af84d. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49128688130) passed PostgreSQL, build and Chromium on the application commit. Owner acceptance pending.
 
 [Batch 094](batch-094-cadangan-examples.md) adds contextual Cadangan Item Baharu examples for UAT-007A-01 and UAT-007A-02. [PR 244](https://github.com/muhdmuizz/sistem-abm/pull/244) merged at 57ce3165a2f88a1289943050bf2f7411c5840369. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49114421698) passed on the application commit. Local Development was synchronised. UAT promotion and acceptance are pending.
