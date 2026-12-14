@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CadanganItemAnggaran extends Model
 {
@@ -27,5 +28,10 @@ class CadanganItemAnggaran extends Model
     public function ptj()
     {
         return $this->belongsTo(Ptj::class);
+    }
+
+    public function anggaran(): BelongsTo
+    {
+        return $this->belongsTo(Anggaran::class);
     }
 }

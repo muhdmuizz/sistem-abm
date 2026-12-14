@@ -154,6 +154,38 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
             $rows->first()['preview'] === '30')
             ->assertViewHas('completeness', fn ($summary) => $summary['status'] === 'Belum Lengkap'
                 && $summary['total'] === '0' && $summary['incomplete'] === 2);
+        $this->postJson(route('bids.submit', $bid->id), [
+            'semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 0,
+        ])->assertUnprocessable()->assertJsonValidationErrors('bidaan');
+        $this->assertDatabaseCount('penghantaran_bidaan', 0);
+        $this->post($url, array_replace($input, ['nama' => 'Toner Kadar Asal']))->assertRedirect();
+        $unchangedRate = \App\Models\CadanganItemAnggaran::where('nama', 'Toner Kadar Asal')->sole();
+
+        foreach ([null, $this->os->id] as $osId) {
+            TetapanAksesPtj::create(['kategori_ptj' => 'PPD', 'aktiviti_kewangan_id' => $this->activity->id,
+                'rujukan_os_id' => $osId, 'dibenarkan' => true]);
+        }
+        $otherBid = Bidaan::forceCreate(['kitaran_id' => $this->cycle->id, 'ptj_id' => $this->other->id,
+            'aktiviti_kewangan_id' => $this->activity->id, 'diaktifkan' => true, 'semakan' => 1])->fresh();
+        $otherEstimate = Anggaran::forceCreate(['bidaan_id' => $otherBid->id, 'ptj_id' => $this->other->id,
+            'rujukan_os_id' => $this->os->id, 'diaktifkan' => true, 'semakan' => 1]);
+        $otherPlace = \App\Models\TempatBertugas::create(['ptj_id' => $this->other->id, 'nama' => 'Pentadbiran', 'jenis' => 'sektor']);
+        $otherOperator = User::factory()->create(['name' => 'Penyedia PTJ B', 'is_active' => true,
+            'ptj_id' => $this->other->id, 'tempat_bertugas_id' => $otherPlace->id, 'google_subject' => 'proposal-other-ptj']);
+        foreach ([Peranan::PenyediaAnggaran, Peranan::PenyediaBidaan] as $role) {
+            $otherOperator->penugasanPeranan()->create(['peranan' => $role, 'ptj_id' => $this->other->id,
+                'aktiviti_kewangan_id' => $this->activity->id]);
+        }
+        $this->actingAs($otherOperator)->withSession(['abm_access_revision' => $otherOperator->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $otherUrl = $this->gridUrl($otherBid, $otherEstimate);
+        $this->get($otherUrl)->assertOk()->assertDontSee('Toner Cadangan');
+        $this->postJson($otherUrl, $this->payload($otherBid, $otherEstimate, [
+            $this->row($otherPlace, ['kategori2' => $key]),
+        ]))->assertUnprocessable();
+        $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))->assertForbidden();
+        $this->actingAs($this->operator)->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
 
         $decide = route('item-proposals.decide', $proposal->id);
         $review = route('item-proposals.show', $proposal->id);
@@ -169,16 +201,24 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $this->actingAs($reviewer)->withSession(['abm_access_revision' => $reviewer->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
         $this->gridCapture('cadangan-review-list', $this->get(route('item-proposals.index'))->assertOk()
+            ->assertSeeInOrder(['Bil.', 'OS</th>', 'Subkategori', 'Nama Item', 'Harga Seunit', 'PTJ Pencadang', 'Tarikh Cadangan', 'Status', 'Tindakan'], false)
+            ->assertSeeInOrder(['JPNT</strong>', 'Penyedia Anggaran'], false)
             ->assertSee('Toner Cadangan')->assertSee('Semak')->assertDontSee('Luluskan'));
-        $this->gridCapture('cadangan-review-detail', $this->get($review)->assertOk()
+        $filters = ['q'=>'Toner Cadangan', 'status'=>'menunggu', 'page'=>1];
+        $this->gridCapture('cadangan-review-detail', $this->get(route('item-proposals.show', [$proposal->id] + $filters))->assertOk()
             ->assertSee('Bekalan tambahan diperlukan.')->assertSee('Luluskan')->assertSee('Tolak'));
         $this->get(route('item-proposals.index', ['q' => 'Toner Cadangan', 'status' => 'menunggu']))
             ->assertOk()->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
         $this->get(route('item-proposals.index', ['q' => 'OS27000']))->assertOk()->assertSee('Toner Cadangan');
         $this->get(route('item-proposals.index', ['q' => 'NO_MATCH_082']))->assertOk()->assertSee('Tiada cadangan sepadan');
         $this->assertArrayNotHasKey($key, (new \App\Services\DefinisiAlatPejabat)->references()[$input['kategori']]);
-        $this->post($decide, $decision)->assertRedirect($review);
-        $this->get($review)->assertOk()->assertSee('Kadar disahkan.')->assertDontSee('Luluskan');
+        $this->postJson($decide.'?status=diluluskan', ['catatan'=>'Tiada tindakan dalam borang.'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status')
+            ->assertJsonPath('errors.status.0', 'Pilih Luluskan atau Tolak.');
+        $this->assertSame('menunggu', $proposal->fresh()->status);
+        $filteredDecision = route('item-proposals.decide', [$proposal->id] + $filters);
+        $this->post($filteredDecision, $decision)->assertRedirect(route('item-proposals.show', [$proposal->id] + $filters));
+        $this->gridCapture('cadangan-review-complete', $this->get($review)->assertOk()->assertSee('Kadar disahkan.')->assertDontSee('Luluskan'));
         $this->get(route('item-proposals.index', ['status' => 'diluluskan']))->assertOk()
             ->assertSee('Toner Cadangan')->assertDontSee('Toner Ditolak');
         $this->postJson($decide, $decision)->assertConflict();
@@ -186,10 +226,42 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
             $rows->first()['preview'] === '34.5')
             ->assertViewHas('completeness', fn ($summary) => $summary['status'] === 'Belum Lengkap'
                 && $summary['total'] === '34.5' && $summary['incomplete'] === 1);
+        $this->assertSame('15.00', $proposal->fresh()->kadar_cadangan);
+        $this->assertSame('17.25', $proposal->fresh()->kadar_diluluskan);
+        $this->assertSame($this->operator->id, $proposal->fresh()->pemohon_id);
+
+        $this->actingAs($otherOperator)->withSession(['abm_access_revision' => $otherOperator->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $this->get($otherUrl)->assertOk()->assertSee('Toner Cadangan');
+        $this->get(route('estimates.item-proposals.mine', [$otherBid->id, $otherEstimate->id]))->assertOk()
+            ->assertDontSee('Toner Cadangan');
+        $this->postJson($otherUrl, $this->payload($otherBid, $otherEstimate, [
+            $this->row($otherPlace, ['kategori2' => $key]),
+        ]))->assertOk();
+        $this->get($otherUrl)->assertOk()->assertSee('RM 34.50');
+        $this->postJson(route('bids.submit', $otherBid->id), ['semakan'=>$otherBid->fresh()->semakan, 'semakan_gaji'=>0])
+            ->assertCreated();
+        $snapshot = DB::table('penghantaran_bidaan')->where('bidaan_id', $otherBid->id)->value('snapshot');
+        $this->assertNotNull($snapshot);
+
+        $this->actingAs($reviewer)->withSession(['abm_access_revision' => $reviewer->fresh()->access_revision,
+            'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $this->post(route('item-proposals.decide', $unchangedRate->id), ['status' => 'diluluskan',
+            'catatan' => 'Kadar asal disahkan.'])->assertRedirect(route('item-proposals.show', $unchangedRate->id));
+        $this->assertSame($unchangedRate->kadar_cadangan, $unchangedRate->fresh()->kadar_diluluskan);
         $this->post(route('item-proposals.decide', $rejected->id), ['status' => 'ditolak',
             'catatan' => 'Gunakan item sedia ada.'])->assertRedirect(route('item-proposals.show', $rejected->id));
+        $this->postJson(route('item-proposals.decide', $rejected->id), ['status' => 'ditolak',
+            'catatan' => 'Keputusan berulang.'])->assertConflict();
+        $this->assertSame($snapshot, DB::table('penghantaran_bidaan')->where('bidaan_id', $otherBid->id)->value('snapshot'));
         $this->actingAs($this->operator)->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $this->assertSame(2, $estimate->butiran()->count());
+        $this->postJson(route('bids.submit', $bid->id), [
+            'semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 0,
+        ])->assertUnprocessable()->assertJsonValidationErrors('bidaan');
+        $this->gridCapture('cadangan-history-decisions', $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))->assertOk()
+            ->assertSee('Kadar disahkan.')->assertSee('Gunakan item sedia ada.')->assertSee('RM 17.25'));
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
             $this->row($place, ['kategori2' => $rejectedKey]),
         ]))->assertUnprocessable();
@@ -197,7 +269,7 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [], [
             ['butiran_id' => $source->id, 'semakan_butiran' => $source->semakan],
         ]))->assertOk();
-        $this->assertDatabaseCount('butiran_anggaran', 1);
+        $this->assertSame(1, $estimate->butiran()->count());
         $this->get($this->gridUrl($bid, $estimate))->assertOk()
             ->assertViewHas('completeness', fn ($summary) => $summary['status'] === 'Lengkap'
                 && $summary['total'] === '34.5' && $summary['incomplete'] === 0)
@@ -211,8 +283,17 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
             '<x-abm-money amount="1955" />'
         ))));
         $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'item.reviewed', 'pelaku_id' => $reviewer->id]);
-        $this->assertDatabaseCount('hasil_pengiraan', 0);
+        $this->assertSame(3, RekodAudit::where('tindakan', 'item.proposed')->where('pelaku_id', $this->operator->id)->count());
+        $this->assertSame(3, RekodAudit::where('tindakan', 'item.reviewed')->where('pelaku_id', $reviewer->id)->count());
+        $this->assertSame(3, \App\Models\CadanganItemAnggaran::count());
+        $this->assertDatabaseCount('hasil_pengiraan', 1);
         $this->assertSame(StatusBidaan::DalamPenyediaan, $bid->fresh()->status);
+        $this->postJson(route('bids.submit', $bid->id), [
+            'semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 0,
+        ])->assertCreated();
+        $this->get($url)->assertForbidden();
+        $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))->assertOk()
+            ->assertSee('Toner Cadangan')->assertDontSee('Hantar Cadangan');
     }
 
     public function test_all_194_items_match_original_normalised_names_and_only_the_two_approved_higher_rates(): void

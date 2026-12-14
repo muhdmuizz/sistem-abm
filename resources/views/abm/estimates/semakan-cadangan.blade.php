@@ -26,14 +26,16 @@
     <p class="empty-state">{{ $search !== '' || $status !== '' ? 'Tiada cadangan sepadan. Cuba penapis lain atau set semula.' : 'Tiada cadangan item.' }}</p>
 @else
     <p class="small" data-live-filter-count>{{ $proposals->total() }} cadangan</p>
-    <div class="data-table proposal-history proposal-review-list" role="region" aria-labelledby="proposal-review-title" tabindex="0">
+    <div class="data-table proposal-list" role="region" aria-labelledby="proposal-review-title" tabindex="0">
         <table>
             <thead>
                 <tr>
-                    <th scope="col">Item</th>
+                    <th scope="col" class="numeric">Bil.</th>
+                    <th scope="col">OS</th>
                     <th scope="col">Subkategori</th>
-                    <th scope="col">OS / PTJ</th>
-                    <th scope="col" class="numeric">Harga Seunit Dicadangkan (RM)</th>
+                    <th scope="col">Nama Item</th>
+                    <th scope="col" class="numeric">Harga Seunit</th>
+                    <th scope="col">PTJ Pencadang</th>
                     <th scope="col">Tarikh Cadangan</th>
                     <th scope="col">Status</th>
                     <th scope="col">Tindakan</th>
@@ -41,14 +43,17 @@
             </thead>
             <tbody>
                 @foreach($proposals as $item)
+                    @php($action = $item->status === 'menunggu' ? 'Semak' : 'Lihat')
                     <tr>
-                        <th scope="row">{{ $item->nama }}</th>
-                        <td>{{ $item->kategori }}</td>
-                        <td>OS{{ $item->kod_os }}<br>{{ $item->ptj->nama }}</td>
-                        <td class="numeric"><x-abm-money :amount="$item->kadar_cadangan" /></td>
-                        <td><time datetime="{{ $item->created_at->toIso8601String() }}">{{ $item->created_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }}</time></td>
-                        <td><span @class(['status-pill', 'positive' => $item->status === 'diluluskan'])>{{ \App\Models\CadanganItemAnggaran::STATUS[$item->status] }}</span></td>
-                        <td><a class="button" aria-label="Semak {{ $item->nama }}" href="{{ route('item-proposals.show', [$item->id, 'q'=>$search, 'status'=>$status, 'page'=>$proposals->currentPage()]) }}">Semak</a></td>
+                        <td class="numeric" data-label="Bil.">{{ $proposals->firstItem() + $loop->index }}</td>
+                        <td data-label="OS">OS{{ $item->kod_os }}</td>
+                        <td data-label="Subkategori">{{ $item->kategori }}</td>
+                        <th scope="row" data-label="Nama Item">{{ $item->nama }}</th>
+                        <td class="numeric" data-label="Harga Seunit"><span><x-abm-money :amount="$item->kadar_cadangan" /></span></td>
+                        <td data-label="PTJ Pencadang"><div><strong>{{ $item->ptj->nama }}</strong><div class="small">{{ $item->pemohon->name }}</div></div></td>
+                        <td data-label="Tarikh Cadangan"><time datetime="{{ $item->created_at->toIso8601String() }}">{{ $item->created_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }}</time></td>
+                        <td data-label="Status"><x-abm-proposal-status :status="$item->status" /></td>
+                        <td data-label="Tindakan"><a class="button" aria-label="{{ $action }} {{ $item->nama }}" href="{{ route('item-proposals.show', [$item->id, 'q'=>$search, 'status'=>$status, 'page'=>$proposals->currentPage()]) }}">{{ $action }}</a></td>
                     </tr>
                 @endforeach
             </tbody>
