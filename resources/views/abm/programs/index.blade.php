@@ -3,15 +3,77 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('bids.show',$bid->id) }}">Kembali ke Bidaan</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('bids.show',$bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
+<form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti">
+    <label>PTJ
+        <select name="ptj">
+            @foreach($ptjs as $ptj)<option value="{{ $ptj->id }}" @selected($ptj->id === $bid->ptj_id)>{{ $ptj->nama }}</option>@endforeach
+        </select>
+    </label>
+    <label>Sektor
+        <select name="sektor">
+            <option value="">Semua sektor</option>
+            @foreach($sectors as $sector)<option value="{{ $sector->id }}" @selected($sector->id === (int) ($filters['sektor'] ?? 0))>{{ $sector->nama }}</option>@endforeach
+        </select>
+    </label>
+    <label>Jenis Program/ Aktiviti
+        <select name="jenis">
+            <option value="">Semua jenis</option>
+            @foreach($types as $type)<option @selected($type === ($filters['jenis'] ?? null))>{{ $type }}</option>@endforeach
+        </select>
+    </label>
+    <label>Kategori Program/ Aktiviti
+        <select name="kategori">
+            <option value="">Semua kategori</option>
+            @foreach($categories as $category)<option @selected($category === ($filters['kategori'] ?? null))>{{ $category }}</option>@endforeach
+        </select>
+    </label>
+    <div class="programme-filter-actions">
+        <button class="button primary" type="submit">Tapis</button>
+        <a class="button" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
+    </div>
+</form>
 <div class="bid-section-heading"><p>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
 @if($programs->isEmpty())
-<section class="empty-state"><h2>Tiada Program/ Aktiviti dalam skop anda.</h2><p>Program/ Aktiviti yang disimpan akan dipaparkan di sini.</p></section>
+@if($filters)
+<section class="empty-state"><h2>Tiada Program/ Aktiviti sepadan dengan penapis.</h2><p>Ubah pilihan atau gunakan Set Semula.</p></section>
 @else
-<div class="data-table program-list"><table><thead><tr><th>Program/ Aktiviti</th><th>Tempat Bertugas</th><th>Tarikh</th><th>Tindakan</th></tr></thead><tbody>
-@foreach($programs as $entry)<tr><td data-label="Program/ Aktiviti"><strong>{{ $entry->nama ?? 'Draf tanpa nama' }}</strong><div class="small">{{ $entry->jenis ?? 'Jenis belum dipilih' }} · {{ $entry->kategori ?? 'Kategori belum dipilih' }}</div></td><td data-label="Tempat Bertugas">{{ $entry->tempatBertugas->nama }}</td><td data-label="Tarikh">{{ $entry->tarikh_mula?->format('d/m/Y') ?? 'Belum ditetapkan' }}@if($entry->tarikh_tamat) – {{ $entry->tarikh_tamat->format('d/m/Y') }}@endif</td><td data-label="Tindakan"><a class="button" href="{{ route('programs.edit',[$bid->id,$entry->id]) }}" title="{{ $editable && $places->contains('id',$entry->tempat_bertugas_id) ? 'Pinda' : 'Lihat' }}" aria-label="{{ $editable && $places->contains('id',$entry->tempat_bertugas_id) ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$editable && $places->contains('id',$entry->tempat_bertugas_id) ? 'pencil' : 'chevron'"/></a></td></tr>@endforeach
+<section class="empty-state"><h2>Tiada Program/ Aktiviti dalam skop anda.</h2><p>Program/ Aktiviti yang disimpan akan dipaparkan di sini.</p></section>
+@endif
+@else
+<div class="data-table program-list"><table>
+<caption class="sr-only">Senarai Program/ Aktiviti. Anggaran kos merangkumi butiran lengkap yang boleh diakses.</caption>
+<thead><tr>
+    <th scope="col">Program/ Aktiviti</th><th scope="col">Sektor</th><th scope="col">Tarikh</th>
+    <th scope="col">OS Terlibat</th><th scope="col" class="grid-numeric">Anggaran Kos (RM)</th><th scope="col">Tindakan</th>
+</tr></thead><tbody>
+@foreach($programs as $entry)
+@php($budget = $budgets[$entry->id])
+@php($canEdit = $editable && $places->contains('id', $entry->tempat_bertugas_id))
+<tr>
+    <td data-label="Program/ Aktiviti"><div><strong>{{ $entry->nama ?? 'Draf tanpa nama' }}</strong><div class="small">{{ $entry->jenis ?? 'Jenis belum dipilih' }} · {{ $entry->kategori ?? 'Kategori belum dipilih' }}</div></div></td>
+    <td data-label="Sektor">{{ $entry->tempatBertugas->nama }}</td>
+    <td data-label="Tarikh"><span>{{ $entry->tarikh_mula?->format('d/m/Y') ?? 'Belum ditetapkan' }}@if($entry->tarikh_tamat) – {{ $entry->tarikh_tamat->format('d/m/Y') }}@endif</span></td>
+    <td data-label="OS Terlibat">
+        @if($budget['os']->isNotEmpty())
+            <ul class="programme-os-pills" role="list">
+                @foreach($budget['os'] as $os)
+                    @php($label = match ($os->butiran_perbelanjaan) {
+                        \App\Services\PilihanOsProgram::IKTISAS => 'Umum',
+                        \App\Services\PilihanOsProgram::PAKEJ => 'Pakej',
+                        default => $os->butiran_perbelanjaan,
+                    })
+                    <li class="status-pill" title="{{ $os->butiran_perbelanjaan }}">OS{{ $os->kod_objek }} · {{ $label }}</li>
+                @endforeach
+            </ul>
+        @else — @endif
+    </td>
+    <td data-label="Anggaran Kos (RM)" class="grid-numeric"><span>@if($budget['total'] !== null)<x-abm-money :amount="$budget['total']" />@else — @endif</span></td>
+    <td data-label="Tindakan"><a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a></td>
+</tr>
+@endforeach
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $programs->currentPage() }} daripada {{ $programs->lastPage() }}</span><div>@if($programs->previousPageUrl())<a href="{{ $programs->previousPageUrl() }}">Sebelumnya</a>@endif @if($programs->nextPageUrl())<a href="{{ $programs->nextPageUrl() }}">Seterusnya</a>@endif</div></div>
 @endif

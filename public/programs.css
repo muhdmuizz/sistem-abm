@@ -13,3 +13,29 @@
 .program-service-group strong{font-size:13px;font-weight:500}
 
 @media(min-width:768px){#program-implementation .program-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.programme-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: var(--space-5) 0;
+}
+.programme-filter-actions, .programme-os-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+.programme-os-pills { list-style: none; margin: 0; padding: 0; }
+.programme-os-pills li { max-width: 100%; overflow-wrap: anywhere; text-wrap: pretty; }
+.program-list td > :is(a, div, span, ul) { min-width: 0; }
+.program-list td:last-child { width: 84px; }
+@media (max-width: 767px) {
+    .programme-filter-actions { grid-column: 1 / -1; }
+    .program-list td:last-child { width: auto; }
+}
+@media (min-width: 1100px) {
+    .programme-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+}
+@media (max-width: 359px) {
+    .programme-filters { grid-template-columns: minmax(0, 1fr); }
+}

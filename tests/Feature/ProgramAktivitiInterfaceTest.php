@@ -279,6 +279,11 @@ SQL);
         $this->assertSame('Belum Lengkap',$after['os'][$package->id]['status']);
         $this->assertSame('Belum Lengkap',$after['status']);
         $this->assertSame('690',$after['total']);
+        $list = $this->get($this->url('index').'?jenis=Umum&kategori=Mesyuarat&sektor='.$this->place->id)->assertOk()
+            ->assertSee('690.00')->assertSee('OS29000 · Umum')->assertSee('OS29000 · Pakej');
+        $this->assertSame('690', $list->viewData('budgets')[$program->id]['total']);
+        $this->assertEqualsCanonicalizing([$package->id, $iktisas->id], $list->viewData('budgets')[$program->id]['os']->pluck('id')->all());
+        $this->capture('program-list-budget', $list);
     }
 
     public function test_pakej_meals_use_combined_programme_headcount_and_keep_charged_days_and_rate(): void
@@ -343,8 +348,11 @@ SQL);
         $other=TempatBertugas::create(['ptj_id'=>$this->ptj->id,'nama'=>'Other restricted workplace','jenis'=>'sektor']);
         $foreign=$this->programSave($this->programMetadata(['nama'=>'SECRET OTHER PROGRAM']),null,['tempat_bertugas_id'=>$other->id]);
         $this->actor->penugasanPeranan()->delete();$this->programAssign($this->place->id);
-        $response=$this->get($this->url('index'))->assertOk()->assertDontSee('SECRET OTHER PROGRAM');
+        $response=$this->get($this->url('index'))->assertOk()->assertDontSee('SECRET OTHER PROGRAM')->assertDontSee('Other restricted workplace');
         $this->assertSame(1,$response->viewData('programs')->total());
+        $empty = $this->get($this->url('index').'?sektor='.$other->id)->assertOk()->assertSee('Tiada Program/ Aktiviti sepadan');
+        $this->assertSame(0, $empty->viewData('programs')->total());
+        $this->capture('program-list-filtered-empty', $empty);
         $this->get($this->url('edit',$foreign))->assertNotFound();
         $this->put($this->url('update',$foreign),$this->programInput($this->programMetadata(),$foreign))->assertNotFound();
         $this->post($this->url('store'),$this->programInput($this->programMetadata(),null,['tempat_bertugas_id'=>$other->id]))->assertForbidden();
@@ -445,15 +453,30 @@ SQL);
     {
         $program=$this->programSave();
         for($i=0;$i<20;$i++) { $copy=$program->replicate(); $copy->save(); }
-        $first=$this->get($this->url('index'))->assertOk()->assertSee('Seterusnya');
+        $first=$this->get($this->url('index').'?jenis=Umum')->assertOk()->assertSee('Seterusnya');
         $this->assertSame(21,$first->viewData('programs')->total());
         $this->assertCount(20,$first->viewData('programs'));
+        $this->assertStringContainsString('jenis=Umum', $first->viewData('programs')->nextPageUrl());
         $this->assertCount(1,$this->get($this->url('index').'?page=2')->assertOk()->viewData('programs'));
         $this->actor->penugasanPeranan()->delete();
         $this->actor->penugasanPeranan()->create(['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->activity->id]);
         $this->get($this->url('index'))->assertForbidden();
         $this->get($this->url('edit',$program))->assertForbidden();
         $this->assertDatabaseCount('rekod_audit',1);
+    }
+
+    public function test_programme_ptj_filter_switches_only_to_an_authorised_bidaan_in_the_same_context(): void
+    {
+        $otherPtj = Ptj::create(['kod_ptj'=>'PROGRAM-OTHER', 'nama'=>'Other Programme PTJ', 'kategori'=>'PPD']);
+        $otherBid = Bidaan::forceCreate([
+            'ptj_id'=>$otherPtj->id, 'aktiviti_kewangan_id'=>$this->activity->id, 'kitaran_id'=>$this->bid->kitaran_id,
+        ]);
+        $url = $this->url('index').'?ptj='.$otherPtj->id.'&jenis=Umum&sektor='.$this->place->id;
+        $this->get($url)->assertNotFound();
+        $this->actor->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
+        $destination = route('programs.index', [$otherBid->id, 'jenis'=>'Umum']);
+        $this->get($url)->assertRedirect($destination);
+        $this->get($destination)->assertOk()->assertSee('Other Programme PTJ');
     }
 
 }

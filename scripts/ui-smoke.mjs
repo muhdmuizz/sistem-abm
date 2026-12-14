@@ -373,7 +373,7 @@ for (const name of ['history-empty','history-populated','history-duplicated','hi
 // Batch 021: real Blade fixtures; HTTP persistence/authorisation is verified by PHPUnit.
 page.removeAllListeners('dialog');
 page.on('dialog', dialog => dialog.accept());
-for (const name of ['program-package','program-empty','program-create','program-list','program-edit','program-validation','program-conflict','program-readonly','program-override','program-professional-invitees']) {
+for (const name of ['program-package','program-empty','program-create','program-list','program-list-budget','program-list-filtered-empty','program-edit','program-validation','program-conflict','program-readonly','program-override','program-professional-invitees']) {
     for (const width of [1440,390]) {
         await page.setViewportSize({width,height:1000});
         await page.goto('http://127.0.0.1:4173/'+name+'.html');
@@ -383,6 +383,14 @@ for (const name of ['program-package','program-empty','program-create','program-
         }
         if (name==='program-readonly' && await page.getByRole('button',{name:'Simpan Draf'}).count()) throw Error('Read-only programme has save action');
         if (name==='program-validation' && !(await page.locator('[aria-invalid=true]').count())) throw Error('Programme field error not associated');
+        if (name==='program-list-budget') {
+            const headings = await page.locator('.program-list th').allTextContents();
+            if (headings.join('|')!=='Program/ Aktiviti|Sektor|Tarikh|OS Terlibat|Anggaran Kos (RM)|Tindakan') throw Error('Programme list headings');
+            if (await page.getByRole('form',{name:'Tapis Program/ Aktiviti'}).locator('select').count()!==4 ||
+                await page.locator('.programme-os-pills .status-pill').count()!==2 ||
+                !(await page.locator('[data-label="Anggaran Kos (RM)"]').textContent()).includes('690.00')) throw Error('Programme filters, pills or exact cost');
+        }
+        if (name==='program-list-filtered-empty' && !(await page.getByText('Tiada Program/ Aktiviti sepadan dengan penapis.', {exact:true}).count())) throw Error('Programme filtered empty state');
         if (name==='program-professional-invitees') {
             if (!(await page.locator('[data-service-headcount=Penceramah]').textContent()).includes('2 orang') ||
                 !(await page.locator('[data-service-headcount=Fasilitator]').textContent()).includes('1 orang')) {

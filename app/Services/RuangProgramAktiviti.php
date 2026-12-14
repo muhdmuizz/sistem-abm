@@ -16,6 +16,12 @@ class RuangProgramAktiviti
 
     public function query(User $actor, Bidaan $bid): Builder
     {
+        return ProgramAktiviti::where('bidaan_id', $bid->id)->where('ptj_id', $bid->ptj_id)
+            ->whereIn('tempat_bertugas_id', $this->workplaces($actor, $bid)->select('id'));
+    }
+
+    public function workplaces(User $actor, Bidaan $bid): Builder
+    {
         abort_unless($this->workspace->canView($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id), 403);
         $wide = false;
         foreach ([Peranan::PenyediaBidaan, Peranan::PemantauBidaan, Peranan::PenyediaAnggaran] as $role) {
@@ -28,7 +34,6 @@ class RuangProgramAktiviti
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $own), 403);
             $workplaces->whereKey($own);
         }
-        return ProgramAktiviti::where('bidaan_id', $bid->id)->where('ptj_id', $bid->ptj_id)
-            ->whereIn('tempat_bertugas_id', $workplaces->select('id'));
+        return $workplaces;
     }
 }
