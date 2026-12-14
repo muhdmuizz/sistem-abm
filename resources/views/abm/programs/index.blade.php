@@ -3,9 +3,10 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
+<script src="{{ asset('programs.js') }}" defer></script>
 <div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('bids.show',$bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
-<form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti">
+<form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-programme-filters data-current-ptj="{{ $bid->ptj_id }}">
     <label>PTJ
         <select name="ptj">
             @foreach($ptjs as $ptj)<option value="{{ $ptj->id }}" @selected($ptj->id === $bid->ptj_id)>{{ $ptj->nama }}</option>@endforeach
@@ -30,11 +31,13 @@
         </select>
     </label>
     <div class="programme-filter-actions">
-        <button class="button primary" type="submit">Tapis</button>
+        <button class="button primary" type="submit" data-manual-filter>Tapis</button>
         <a class="button" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
     </div>
 </form>
-<div class="bid-section-heading"><p>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
+<p class="sr-only" role="status" data-programme-filter-status></p>
+<div data-programme-filter-results>
+<div class="bid-section-heading"><p data-programme-result-count>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
 @if($programs->isEmpty())
 @if($filters)
@@ -77,4 +80,5 @@
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $programs->currentPage() }} daripada {{ $programs->lastPage() }}</span><div>@if($programs->previousPageUrl())<a href="{{ $programs->previousPageUrl() }}">Sebelumnya</a>@endif @if($programs->nextPageUrl())<a href="{{ $programs->nextPageUrl() }}">Seterusnya</a>@endif</div></div>
 @endif
+</div>
 @endsection

@@ -404,6 +404,33 @@ for (const name of ['program-package','program-empty','program-create','program-
     }
 }
 await page.setViewportSize({width:1440,height:1000});
+await page.goto('http://127.0.0.1:4173/program-list-budget.html');
+{
+    const filter = page.locator('[data-programme-filters]');
+    const type = filter.locator('[name=jenis]');
+    const endpoint = new URL(await filter.getAttribute('action')).pathname;
+    const isFilterRequest = url => url.pathname === endpoint && url.searchParams.has('jenis');
+    await page.route(isFilterRequest, route => route.fulfill({
+        contentType:'text/html',
+        path:new URL(route.request().url()).searchParams.get('jenis')==='Sukan'
+            ? 'storage/app/ui-qa/program-list-filtered-empty.html'
+            : 'storage/app/ui-qa/program-list-budget.html',
+    }));
+    const started = await page.evaluate(() => performance.timeOrigin);
+    if (await filter.getByRole('button',{name:'Tapis',exact:true}).count()) throw Error('Manual programme filter shown with JavaScript');
+    await type.focus();
+    await type.selectOption('Sukan');
+    await page.getByText('Tiada Program/ Aktiviti sepadan dengan penapis.',{exact:true}).waitFor();
+    if (!await type.evaluate(select => select === document.activeElement) || new URL(page.url()).searchParams.get('jenis')!=='Sukan') {
+        throw Error('Instant programme filter lost focus or URL');
+    }
+    await type.selectOption('Umum');
+    await page.locator('[data-programme-filter-results] .program-list').waitFor();
+    if (await page.evaluate(() => performance.timeOrigin)!==started || !await filter.getByRole('link',{name:'Set Semula'}).isVisible()) {
+        throw Error('Programme filter reloaded the page or hid reset');
+    }
+    await page.unroute(isFilterRequest);
+}
 await page.goto('http://127.0.0.1:4173/program-edit.html');
 const form = page.locator('[data-program-form]');
 const ts=page.locator('#program-teras'), strategy=page.locator('#program-strategy'), initiative=page.locator('#program-initiative');
