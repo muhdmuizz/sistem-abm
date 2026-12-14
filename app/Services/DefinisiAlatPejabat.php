@@ -60,7 +60,7 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
         $v->after(function($v)use($rows,$refs,$historical){foreach($rows as $i=>$r){if(!is_array($r))continue;$a=$r['kategori1']??null;$b=$r['kategori2']??null;
             if(is_string($b)&&$b!==''&&(!is_string($a)||!isset($refs[$a][$b])))$v->errors()->add("rekod.$i.kategori2",'Jenis Bekalan tidak sepadan dengan Kategori yang dipilih.');
             if (!$historical && is_string($a) && is_string($b) && ($refs[$a][$b]['rejected'] ?? false)) {
-                $v->errors()->add("rekod.$i.kategori2", 'Gantikan item yang ditolak atau ditarik balik.');
+                $v->errors()->add("rekod.$i.kategori2", 'Gantikan item yang ditolak.');
             }
         }});return $v->validate()['rekod'];
     }

@@ -5,7 +5,7 @@
 @include('abm.estimates.cadangan-context', ['title' => 'Cadangan Item Baharu', 'tracking' => false])
 
 @if(session('status'))<p class="notice success proposal-compose" role="status">{{ session('status') }}</p>@endif
-<p class="notice proposal-compose" id="cadangan-use">Item yang menunggu semakan boleh digunakan oleh anda dalam Draf Anggaran. Gantikan atau keluarkan item yang ditolak atau ditarik balik sebelum penghantaran.</p>
+<p class="notice proposal-compose" id="cadangan-use">Item yang menunggu semakan boleh digunakan oleh anda dalam Draf Anggaran. Gantikan atau keluarkan item yang ditolak sebelum penghantaran.</p>
 @if($errors->any())
     <ul class="notice error" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
 @endif

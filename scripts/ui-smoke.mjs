@@ -52,6 +52,11 @@ for (const width of [1440, 390]) {
     await confirmation.getByText(/Padam cadangan ini/).waitFor();
     await confirmation.getByRole('button', {name:'Batal'}).click();
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-history-'+width+'.png',fullPage:true});
+    await page.goto('http://127.0.0.1:4173/cadangan-item-history-in-use.html');
+    const inUse = page.getByRole('row').filter({hasText:'Penutup Suis Cadangan'});
+    if (!await inUse.getByText('Digunakan dalam Anggaran').isVisible() || await inUse.getByRole('button', {name:/Padam/}).count()) {
+        throw Error('A proposal saved in Anggaran still offers withdrawal');
+    }
     await page.goto('http://127.0.0.1:4173/cadangan-item-invalid.html');
     if (await page.locator('#cadangan-kadar[aria-invalid=true]').count()!==1) throw Error('Proposal form does not identify the invalid rate');
     await page.screenshot({path:'storage/app/ui-qa/cadangan-item-invalid-'+width+'.png',fullPage:true});

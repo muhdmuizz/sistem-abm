@@ -40,9 +40,11 @@
                             @endif
                         </div></td>
                         <td data-label="Tindakan">
-                            @if($item->status === 'menunggu' && $item->penyemak_id === null && $item->diputuskan_pada === null)
+                            @if(isset($inUse[$item->id]))
+                                <span class="small">Digunakan dalam Anggaran</span>
+                            @elseif($item->status === 'menunggu' && $item->penyemak_id === null && $item->diputuskan_pada === null)
                                 <form method="post" action="{{ route('estimates.item-proposals.withdraw', [$bid->id, $estimate->id, $item->id]) }}"
-                                    data-confirm="Padam cadangan ini? Jika item sudah digunakan dalam draf, gantikan atau keluarkannya sebelum penghantaran.">
+                                    data-confirm="Padam cadangan ini?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="button danger" type="submit" aria-label="Padam {{ $item->nama }}"><x-abm-icon name="trash"/>Padam</button>

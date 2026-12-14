@@ -6,6 +6,7 @@ use App\Audit\PeristiwaAudit;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
+use App\Models\ButiranAnggaran;
 use App\Models\CadanganItemAnggaran;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -95,7 +96,31 @@ class UrusCadanganItem
         });
     }
 
-    public function withdraw(int $bidId, int $estimateId, int $id): bool
+    public function usedInEstimates(iterable $proposals): array
+    {
+        $pendingByOs = collect($proposals)->where('status', 'menunggu')->groupBy('kod_os');
+        $used = [];
+        foreach ([
+            '26000' => ['kategori3', DefinisiBahanMentah::VERSION],
+            '27000' => ['kategori2', DefinisiAlatPejabat::VERSION],
+        ] as $os => [$field, $definition]) {
+            $pending = $pendingByOs->get($os);
+            if ($pending === null) {
+                continue;
+            }
+
+            $keys = ButiranAnggaran::where('data_sumber->definition', $definition)
+                ->whereIn('data_sumber->'.$field, $pending->map(fn ($item) => 'cadangan:'.$item->id))
+                ->selectRaw("data_sumber->>'{$field}' AS item_key")->distinct()->pluck('item_key');
+            foreach ($keys as $key) {
+                $used[(int) substr($key, strlen('cadangan:'))] = true;
+            }
+        }
+
+        return $used;
+    }
+
+    public function withdraw(int $bidId, int $estimateId, int $id): ?string
     {
         return DB::transaction(function () use ($bidId, $estimateId, $id) {
             $actor = $this->guard->actor();
@@ -106,7 +131,10 @@ class UrusCadanganItem
                 ->where('pemohon_id', $actor->id)->whereKey($id)->lockForUpdate()->firstOrFail();
 
             if ($item->status !== 'menunggu' || $item->penyemak_id !== null || $item->diputuskan_pada !== null) {
-                return false;
+                return 'Cadangan tidak boleh dipadam kerana telah disemak atau ditarik balik.';
+            }
+            if (isset($this->usedInEstimates([$item])[$item->id])) {
+                return 'Cadangan tidak boleh dipadam kerana sedang digunakan dalam Anggaran.';
             }
 
             $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use ($item, $bid) {
@@ -117,7 +145,7 @@ class UrusCadanganItem
                     ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id, kitaranId: $bid->kitaran_id);
             });
 
-            return true;
+            return null;
         });
     }
 

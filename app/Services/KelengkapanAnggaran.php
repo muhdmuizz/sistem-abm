@@ -77,7 +77,7 @@ class KelengkapanAnggaran
         }
 
         if ($reference['rejected'] ?? false) {
-            return [null, 'Gantikan item yang ditolak atau ditarik balik.'];
+            return [null, 'Gantikan item yang ditolak.'];
         }
         if ($reference['provisional'] ?? false) {
             return [null, 'Cadangan item masih menunggu keputusan.'];

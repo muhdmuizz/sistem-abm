@@ -173,7 +173,7 @@ class RawMaterialsSpreadsheetTest extends TestCase
 
     public function test_proposal_uses_default_unit_and_shows_category_examples_and_history(): void
     {
-        [$bid, $estimate] = $this->gridContext();
+        [$bid, $estimate, $place] = $this->gridContext();
         $url = route('estimates.item-proposals.store', [$bid->id, $estimate->id]);
         $input = ['kategori'=>'Alat Ganti Elektrik', 'nama'=>'Penutup Suis Cadangan',
             'kadar'=>'12.50', 'justifikasi'=>'Keperluan penyelenggaraan.'];
@@ -196,6 +196,13 @@ class RawMaterialsSpreadsheetTest extends TestCase
             'Tarikh Cadangan', 'Status', 'Tindakan', 'Penutup Suis Cadangan', '12.50', 'Menunggu Semakan', 'Padam Penutup Suis Cadangan',
         ]);
         $this->gridCapture('cadangan-item-history', $response);
+        $saved = $this->row($place, ['kategori2' => 'Alat Ganti Elektrik', 'kategori3' => 'cadangan:'.$item->id]);
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$saved]))->assertOk();
+        $this->delete(route('estimates.item-proposals.withdraw', [$bid->id, $estimate->id, $item->id]))
+            ->assertSessionHas('proposal-error', 'Cadangan tidak boleh dipadam kerana sedang digunakan dalam Anggaran.');
+        $this->assertSame('menunggu', $item->fresh()->status);
+        $this->gridCapture('cadangan-item-history-in-use', $this->get(route('estimates.item-proposals.mine', [$bid->id, $estimate->id]))
+            ->assertOk()->assertSee('Digunakan dalam Anggaran')->assertDontSee('Padam '.$input['nama']));
 
         $reviewer = \App\Models\User::factory()->create(['is_active' => true, 'ptj_id' => $bid->ptj_id,
             'google_subject' => 'raw-proposal-reviewer']);

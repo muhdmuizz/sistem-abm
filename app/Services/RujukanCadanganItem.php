@@ -24,7 +24,7 @@ class RujukanCadanganItem
                     $query->orWhere(fn ($own) => $own->where('status', 'menunggu')->where('pemohon_id', auth()->id()));
                 }
                 if ($ptj !== null) {
-                    $query->orWhere(fn ($unavailable) => $unavailable->whereIn('status', ['ditolak', 'ditarik_balik'])->where('ptj_id', $ptj));
+                    $query->orWhere(fn ($rejected) => $rejected->where('status', 'ditolak')->where('ptj_id', $ptj));
                 }
             })->orderBy('id')->get();
 
@@ -35,7 +35,7 @@ class RujukanCadanganItem
 
             $key = 'cadangan:'.$item->id;
             $approved = $item->status === 'diluluskan';
-            $rejected = in_array($item->status, ['ditolak', 'ditarik_balik'], true);
+            $rejected = $item->status === 'ditolak';
             $reference = [
                 'label' => $item->nama.($approved ? '' : ' — '.CadanganItemAnggaran::STATUS[$item->status]),
                 'kadar' => $rejected ? null : ($approved ? $item->kadar_diluluskan : $item->kadar_cadangan),

@@ -125,7 +125,7 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $this->workspaceCapture($name,$response);
         if(getenv('ABM_UI_CAPTURE')==='1')foreach(['abm-money.js','anggaran-grid.css','anggaran-grid.js'] as $asset)copy(public_path($asset),storage_path('app/ui-qa/'.$asset));
     }
-    public function test_only_the_requester_can_withdraw_pending_proposals_without_removing_draft_rows(): void
+    public function test_only_the_requester_can_withdraw_an_unused_pending_proposal(): void
     {
         [$bid, $estimate, $place] = $this->gridContext();
         $url = route('estimates.item-proposals.store', [$bid->id, $estimate->id]);
@@ -148,16 +148,25 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
 
         $this->actingAs($this->operator)->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $this->get($history)->assertOk()->assertSee('Digunakan dalam Anggaran')->assertDontSee('Padam '.$input['nama']);
+        $this->delete($delete)->assertRedirect($history)
+            ->assertSessionHas('proposal-error', 'Cadangan tidak boleh dipadam kerana sedang digunakan dalam Anggaran.');
+        $this->assertSame('menunggu', $proposal->fresh()->status);
+        $this->assertDatabaseCount('butiran_anggaran', 1);
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'item.withdrawn', 'pelaku_id' => $this->operator->id]);
+        $source = $estimate->butiran()->sole();
+        $replacementRow = $this->row($place, ['butiran_id' => $source->id, 'semakan_butiran' => $source->semakan]);
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$replacementRow]))->assertOk();
+        $this->get($history)->assertOk()->assertSee('Padam '.$input['nama']);
+
         $this->delete($delete)->assertRedirect($history)->assertSessionHas('status');
         $this->get($history)->assertOk()->assertDontSee($input['nama']);
         $this->delete($delete)->assertRedirect($history)->assertSessionHas('proposal-error');
         $this->assertSame('ditarik_balik', $proposal->fresh()->status);
         $this->assertDatabaseCount('butiran_anggaran', 1);
         $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'item.withdrawn', 'pelaku_id' => $this->operator->id]);
-        $this->get($this->gridUrl($bid, $estimate))->assertOk()->assertSee('Gantikan item yang ditolak atau ditarik balik.');
-        $this->postJson(route('bids.submit', $bid->id), [
-            'semakan' => $bid->fresh()->semakan, 'semakan_gaji' => 0,
-        ])->assertUnprocessable()->assertJsonValidationErrors('bidaan');
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))
+            ->assertUnprocessable()->assertJsonValidationErrors('rekod.0.kategori2');
         $this->post($url, $input)->assertRedirect($url);
         $this->assertDatabaseCount('cadangan_item_anggaran', 2);
 

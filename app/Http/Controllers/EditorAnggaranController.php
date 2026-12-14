@@ -146,9 +146,12 @@ class EditorAnggaranController extends Controller
 
         $context = ['bid' => $record, 'estimate' => $entry, 'os' => $os, 'canCreate' => $access['editable']];
         if ($tracking) {
+            $proposals = \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $entry->id)
+                ->where('pemohon_id', $request->user()->id)->where('status', '<>', 'ditarik_balik')->latest('id')->paginate(15);
+
             return view('abm.estimates.cadangan-saya', $context + [
-                'proposals' => \App\Models\CadanganItemAnggaran::with('penyemak')->where('anggaran_id', $entry->id)
-                    ->where('pemohon_id', $request->user()->id)->where('status', '<>', 'ditarik_balik')->latest('id')->paginate(15),
+                'proposals' => $proposals,
+                'inUse' => $items->usedInEstimates($proposals->items()),
             ]);
         }
 
@@ -177,12 +180,10 @@ class EditorAnggaranController extends Controller
     public function padamCadangan(Request $request, int $bid, int $estimate, int $proposal, \App\Services\UrusCadanganItem $items)
     {
         $this->context($request, $bid, $estimate);
-        $withdrawn = $items->withdraw($bid, $estimate, $proposal);
+        $failure = $items->withdraw($bid, $estimate, $proposal);
 
         return redirect()->route('estimates.item-proposals.mine', [$bid, $estimate])
-            ->with($withdrawn ? 'status' : 'proposal-error', $withdrawn
-                ? 'Cadangan dipadam daripada senarai. Jika item ini digunakan dalam draf, sila gantikan atau keluarkannya.'
-                : 'Cadangan tidak boleh dipadam kerana telah disemak atau ditarik balik.');
+            ->with($failure === null ? 'status' : 'proposal-error', $failure ?? 'Cadangan dipadam daripada senarai.');
     }
 
     public function kategoriProgram(Request $request, int $bid, int $estimate, \App\Services\KategoriPerjalananProgram $service)
