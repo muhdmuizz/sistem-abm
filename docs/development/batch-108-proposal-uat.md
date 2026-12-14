@@ -11,4 +11,6 @@ Promotion requires the targeted withdrawal migration to widen the status constra
 
 [PR #269](https://github.com/muhdmuizz/sistem-abm/pull/269) was verified at application commit `b0eb95f0a76a744144c6f994a148dde6507dca22`. The isolated PostgreSQL OS26000 and OS27000 suites passed 21 tests and 943 assertions. [GitHub Actions](https://github.com/muhdmuizz/sistem-abm/actions/runs/49216782726) passed 614 tests and 8,189 assertions, the asset build and Chromium. [Screenshots](https://github.com/muhdmuizz/sistem-abm/actions/runs/49216782726/artifacts/16719546207) cover desktop and mobile. The tests include saved references in both OSs, a stale withdrawal action, replacement of the final saved reference, and withdrawal of an unused request.
 
-Merge, local promotion, owner UAT and release acceptance are pending.
+Merged into `dev` at `d0b8bf3ece2c56049a191711369bcaedbfb36985`. Both local worktrees were promoted to that commit on 14 December 2026 (Asia/Kuala_Lumpur). The single targeted migration ran on `sistem_abm` and `sistem_abm_uat`. Users, Bidaan, Anggaran, saved rows and proposal counts matched before and after in each database. Neither environment was reset or restarted.
+
+Both login pages returned HTTP 200, the unauthenticated review route redirected to login, the served stylesheet matched its checkout and the withdrawal route was registered. Authenticated owner UAT and release acceptance remain pending.
