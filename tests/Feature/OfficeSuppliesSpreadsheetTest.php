@@ -136,7 +136,7 @@ class OfficeSuppliesSpreadsheetTest extends TestCase
         $proposal = \App\Models\CadanganItemAnggaran::sole();
         $delete = route('estimates.item-proposals.withdraw', [$bid->id, $estimate->id, $proposal->id]);
         $this->get($this->gridUrl($bid, $estimate))->assertOk()->assertDontSee('Cadangan Saya');
-        $this->get(route('estimates.show', [$bid->id, $estimate->id]))->assertOk()->assertSee('Cadangan Saya');
+        $this->get(route('estimates.show', [$bid->id, $estimate->id]))->assertOk()->assertDontSee('Cadangan Saya');
         $row = $this->row($place, ['kategori2' => 'cadangan:'.$proposal->id]);
         $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$row]))->assertOk();
 
