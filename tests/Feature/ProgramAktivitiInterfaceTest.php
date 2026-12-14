@@ -279,7 +279,8 @@ SQL);
         $this->assertSame('Belum Lengkap',$after['os'][$package->id]['status']);
         $this->assertSame('Belum Lengkap',$after['status']);
         $this->assertSame('690',$after['total']);
-        $list = $this->get($this->url('index').'?jenis=Umum&kategori=Mesyuarat&sektor='.$this->place->id)->assertOk()->assertSee('690.00');
+        $list = $this->get($this->url('index').'?jenis=Umum&kategori=Mesyuarat&sektor='.$this->place->id)->assertOk()
+            ->assertSee('690.00')->assertSee('OS29000 · Umum')->assertSee('OS29000 · Pakej');
         $this->assertSame('690', $list->viewData('budgets')[$program->id]['total']);
         $this->assertEqualsCanonicalizing([$package->id, $iktisas->id], $list->viewData('budgets')[$program->id]['os']->pluck('id')->all());
         $this->capture('program-list-budget', $list);

@@ -59,7 +59,14 @@
     <td data-label="OS Terlibat">
         @if($budget['os']->isNotEmpty())
             <ul class="programme-os-pills" role="list">
-                @foreach($budget['os'] as $os)<li class="status-pill">OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</li>@endforeach
+                @foreach($budget['os'] as $os)
+                    @php($label = match ($os->butiran_perbelanjaan) {
+                        \App\Services\PilihanOsProgram::IKTISAS => 'Umum',
+                        \App\Services\PilihanOsProgram::PAKEJ => 'Pakej',
+                        default => $os->butiran_perbelanjaan,
+                    })
+                    <li class="status-pill" title="{{ $os->butiran_perbelanjaan }}">OS{{ $os->kod_objek }} · {{ $label }}</li>
+                @endforeach
             </ul>
         @else — @endif
     </td>
