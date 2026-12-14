@@ -4,8 +4,9 @@
 <div class="page-heading"><div><p class="eyebrow">Pentadbiran</p><h1>Pengguna & Peranan</h1><p class="intro">Urus identiti, status akaun dan penugasan peranan.</p></div>
 <a class="button primary" href="{{ route('users.create') }}"><x-abm-icon name="plus"/>Tambah Pengguna</a></div>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
-<form class="search-form" method="get"><label for="user-search">Cari nama atau e-mel</label><div class="inline-controls"><input id="user-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit">Cari</button><a class="button subtle" href="{{ route('users.index') }}">Set Semula</a></div></form>
-<p class="small">{{ $users->total() }} pengguna</p>
+<form class="search-form" method="get" data-live-filter="user-results"><label for="user-search">Cari nama atau e-mel</label><div class="inline-controls"><input id="user-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('users.index') }}">Set Semula</a></div></form>
+<div id="user-results" data-live-filter-results>
+<p class="small" data-live-filter-count>{{ $users->total() }} pengguna</p>
 <div class="data-table"><table><thead><tr><th>Pengguna</th><th>Organisasi</th><th>Status</th><th>Peranan & Skop</th><th>Tindakan</th></tr></thead><tbody>
 @forelse($users as $account)
 <tr><td data-label="Pengguna"><div><strong>{{ $account->name }}</strong><br><span class="small">{{ $account->email }}</span></div></td>
@@ -20,4 +21,5 @@
 @empty<tr><td class="table-empty" colspan="5">Tiada pengguna ditemui.</td></tr>@endforelse
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $users->currentPage() }} daripada {{ $users->lastPage() }}</span><div>@if($users->previousPageUrl())<a href="{{ $users->previousPageUrl() }}">Sebelumnya</a>@endif @if($users->nextPageUrl())<a href="{{ $users->nextPageUrl() }}">Seterusnya</a>@endif</div></div>
+</div>
 @endsection

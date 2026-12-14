@@ -83,6 +83,23 @@ for (const width of [1440, 390]) {
     }
 }
 await page.setViewportSize({width:1440,height:1000});
+await page.goto('http://127.0.0.1:4173/references-filtered.html');
+{
+    const search = page.getByRole('searchbox',{name:'Cari PTJ'});
+    const isReferenceFilter = url => url.pathname==='/references-filtered.html' && url.searchParams.has('q');
+    const queries = [];
+    await page.route(isReferenceFilter, route => {
+        queries.push(new URL(route.request().url()).searchParams.get('q'));
+        return route.fulfill({path:'storage/app/ui-qa/references-no-results.html',contentType:'text/html'});
+    });
+    await search.focus();
+    await search.fill('sem');
+    await search.fill('semakan terkini');
+    await page.getByText('Tiada rekod sepadan. Cuba carian lain atau set semula.',{exact:true}).waitFor();
+    if (queries.join('|')!=='semakan terkini' || !await search.evaluate(el=>el===document.activeElement) ||
+        new URL(page.url()).searchParams.get('q')!=='semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
+    await page.unroute(isReferenceFilter);
+}
 await page.goto('http://127.0.0.1:4173/ptj.html');
 if (await page.locator('.sidebar .nav-link').count() !== await page.locator('.sidebar .nav-link > svg').count()) throw Error('Sidebar navigation icon missing');
 const hoverNav = page.locator('.sidebar .nav-link:not(.selected)').first();
@@ -404,6 +421,33 @@ for (const name of ['program-package','program-empty','program-create','program-
     }
 }
 await page.setViewportSize({width:1440,height:1000});
+await page.goto('http://127.0.0.1:4173/program-list-budget.html');
+{
+    const filter = page.locator('[data-live-filter="programme-results"]');
+    const type = filter.locator('[name=jenis]');
+    const endpoint = new URL(await filter.getAttribute('action')).pathname;
+    const isFilterRequest = url => url.pathname === endpoint && url.searchParams.has('jenis');
+    await page.route(isFilterRequest, route => route.fulfill({
+        contentType:'text/html',
+        path:new URL(route.request().url()).searchParams.get('jenis')==='Sukan'
+            ? 'storage/app/ui-qa/program-list-filtered-empty.html'
+            : 'storage/app/ui-qa/program-list-budget.html',
+    }));
+    const started = await page.evaluate(() => performance.timeOrigin);
+    if (await filter.getByRole('button',{name:'Tapis',exact:true}).count()) throw Error('Manual programme filter shown with JavaScript');
+    await type.focus();
+    await type.selectOption('Sukan');
+    await page.getByText('Tiada Program/ Aktiviti sepadan dengan penapis.',{exact:true}).waitFor();
+    if (!await type.evaluate(select => select === document.activeElement) || new URL(page.url()).searchParams.get('jenis')!=='Sukan') {
+        throw Error('Instant programme filter lost focus or URL');
+    }
+    await type.selectOption('Umum');
+    await page.locator('#programme-results .program-list').waitFor();
+    if (await page.evaluate(() => performance.timeOrigin)!==started || !await filter.getByRole('link',{name:'Set Semula'}).isVisible()) {
+        throw Error('Programme filter reloaded the page or hid reset');
+    }
+    await page.unroute(isFilterRequest);
+}
 await page.goto('http://127.0.0.1:4173/program-edit.html');
 const form = page.locator('[data-program-form]');
 const ts=page.locator('#program-teras'), strategy=page.locator('#program-strategy'), initiative=page.locator('#program-initiative');
@@ -939,6 +983,8 @@ await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 for(const width of [1440,390]){
  await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/combobox-context.html');
  const input=page.getByRole('combobox',{name:'PTJ',exact:false});
+ const cycle=page.locator('#bid-cycle');
+ await cycle.selectOption('');
  if(await page.locator('[data-search-select="bid-ptj"]').count()||await input.count()!==1)throw Error('PTJ retains separate search/select UI');
  await input.focus();
  if(await input.getAttribute('aria-expanded')!=='true'||await page.getByRole('listbox',{name:'Pilihan PTJ'}).getByRole('option').count()<8)throw Error('PTJ dropdown did not expose scoped choices');
@@ -957,6 +1003,11 @@ for(const width of [1440,390]){
  await input.fill('JPNT');await page.getByRole('option',{name:'JPNT',exact:true}).click();
  if(!await input.evaluate(el=>el.checkValidity()))throw Error('PTJ valid selection rejected');
  await page.screenshot({path:'storage/app/ui-qa/ptj-combobox-selected-'+width+'.png',fullPage:true});
+ const destination=new URL(await page.locator('form.workspace-context').getAttribute('action')).pathname;
+ const matchesBidContext=url=>url.pathname===destination&&url.searchParams.has('kitaran_id')&&url.searchParams.has('ptj_id');
+ await page.route(matchesBidContext,route=>route.fulfill({path:'storage/app/ui-qa/bid-list.html',contentType:'text/html'}));
+ await Promise.all([page.waitForURL(matchesBidContext),cycle.selectOption({index:1})]);
+ await page.unroute(matchesBidContext);
 }
 {
  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:1440,height:900}});const fallback=await context.newPage();
@@ -1681,13 +1732,13 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await review.setViewportSize({width, height:900});
   await review.goto('http://127.0.0.1:4173/submitted-overtime-review.html');
   const filter = review.getByRole('search', {name:'Tapis Butiran Anggaran'});
-  const [searchBox, sortBox, applyBox] = await Promise.all([
+  const [searchBox, sortBox, resetBox] = await Promise.all([
    filter.getByRole('searchbox').boundingBox(),
    filter.getByRole('combobox').boundingBox(),
-   filter.getByRole('button', {name:'Tapis', exact:true}).boundingBox(),
+   filter.getByRole('link', {name:'Set Semula', exact:true}).boundingBox(),
   ]);
-  if (!searchBox || !sortBox || !applyBox || Math.abs(applyBox.height - sortBox.height) > 1
-      || (width === 1440 && Math.abs(applyBox.y + applyBox.height - searchBox.y - searchBox.height) > 1)) {
+  if (!searchBox || !sortBox || !resetBox || await filter.getByRole('button', {name:'Tapis', exact:true}).count()
+      || (width === 1440 && Math.abs(sortBox.y + sortBox.height - searchBox.y - searchBox.height) > 1)) {
    throw Error('Review filter controls have inconsistent height or alignment');
   }
   const table = review.locator('#butiran-anggaran table');
@@ -1714,12 +1765,9 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/review-thread-panel.html');
   const version = page.getByLabel('Versi penghantaran');
-  const view = page.getByRole('button', {name:'Lihat', exact:true});
-  const [versionBox, viewBox] = await Promise.all([version.boundingBox(), view.boundingBox()]);
-  if (!versionBox || !viewBox || Math.abs(versionBox.y - viewBox.y) > 1
-      || Math.abs(versionBox.height - viewBox.height) > 1
-      || viewBox.height !== (width === 390 ? 44 : 40)) {
-   throw Error('Version selector and Lihat button are not aligned at standard control height');
+  const versionBox = await version.boundingBox();
+  if (!versionBox || versionBox.height < 40 || await page.getByRole('button', {name:'Lihat', exact:true}).count()) {
+   throw Error('Version selector requires an extra action or has an undersized control');
   }
   await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Ulasan/ Kuiri',exact:true}).waitFor();
   const panel = page.locator('.review-thread-panel');
@@ -1740,6 +1788,12 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
    throw Error('Closing Ulasan/ Kuiri omitted the tindakan form value');
   }
   await page.unroute(actionUrl);
+  const alternateVersion = await version.locator('option').evaluateAll(options=>options.find(option=>!option.selected).value);
+  const versionPath = await version.evaluate(select=>new URL(select.form.action).pathname);
+  const versionRequest = url=>url.pathname===versionPath && url.searchParams.get('versi')===alternateVersion;
+  await page.route(versionRequest, route=>route.fulfill({path:'storage/app/ui-qa/review-thread-panel.html',contentType:'text/html'}));
+  await Promise.all([page.waitForURL(versionRequest), version.selectOption(alternateVersion)]);
+  await page.unroute(versionRequest);
  }
  await page.close();
 }

@@ -10,7 +10,7 @@
         $pageParams = ['bid' => $bid->id, 'page' => $sources->currentPage()] + $detail['params'];
     @endphp
 
-    <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="review-filter-toolbar" role="search" aria-label="Tapis Butiran Anggaran">
+    <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="review-filter-toolbar" role="search" aria-label="Tapis Butiran Anggaran" data-live-filter="review-financial-results">
         <input type="hidden" name="anggaran" value="{{ $detail['id'] }}">
         <input type="hidden" name="versi" value="{{ $version }}">
         <label>Cari Butiran <input type="search" name="carian" value="{{ $detail['query'] }}" maxlength="100"></label>
@@ -23,12 +23,11 @@
                 </select>
             </label>
         @endunless
-        <button type="submit" class="button">Tapis</button>
-        @if($detail['query'] !== '' || $detail['sort'] !== 'rujukan')
-            <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id']]) }}#butiran-anggaran">Set Semula</a>
-        @endif
+        <button type="submit" class="button" data-live-filter-submit>Tapis</button>
+        <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id'], 'versi' => $version]) }}#butiran-anggaran">Set Semula</a>
     </form>
 
+    <div id="review-financial-results" data-live-filter-results>
     @if($sources->isNotEmpty())
         <div class="review-financial-table" tabindex="0" role="region" aria-labelledby="review-detail-heading">
             <table>
@@ -97,4 +96,5 @@
     @if($detail['selected'])
         @include('abm.review.selected-source', ['row' => $detail['selected']])
     @endif
+    </div>
 </section>

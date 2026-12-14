@@ -16,14 +16,14 @@
 </div>
 @if($permanent ?? false)
     @if(($permanentPlaces ?? []) !== [])
-        <form method="get" action="{{ route('gaji.permanent', $bid->id) }}" class="grid-toolbar">
+        <form method="get" action="{{ route('gaji.permanent', $bid->id) }}" class="grid-toolbar" data-live-filter>
             <label for="permanent-place">Tempat Bertugas</label>
             <select id="permanent-place" name="tempat">
                 @foreach($permanentPlaces as $id => $name)
                     <option value="{{ $id }}" @selected((string) $id === (string) $selectedPlace)>{{ $name }}</option>
                 @endforeach
             </select>
-            <button class="button" type="submit">Buka Tempat Bertugas</button>
+            <button class="button" type="submit" data-live-filter-submit>Buka Tempat Bertugas</button>
         </form>
     @endif
     @isset($summaryPlace)

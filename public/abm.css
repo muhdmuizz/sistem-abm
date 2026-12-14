@@ -223,6 +223,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .review-filter-toolbar label > :is(input, select) { display: block; margin-top: var(--space-1); }
 .review-filter-toolbar .button { height: var(--control-height); }
 .review-filter-toolbar > a { align-self: flex-end; display: inline-flex; align-items: center; min-height: var(--control-height); }
+[data-live-filter-submit][hidden] { display: none; }
+[data-live-filter-results][aria-busy=true] { opacity: .65; }
 
 .review-discussion-composer {
     display: grid;

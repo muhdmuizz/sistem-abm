@@ -176,7 +176,7 @@ The owner reaffirmed tabular numbers and made the expected monetary presentation
 1. **Table structure:** Compact rows, distinguished headers and subtle horizontal dividers; avoid unnecessary gridlines and zebra striping.
 2. **Column alignment:** Text left; numbers, financial amounts and percentages right; consistent decimal precision and tabular numerals.
 3. **Sorting:** Controls only on sortable columns; clearly show active sort direction.
-4. **Filtering and search:** Controls above the relevant table; preserve filters across pagination and sorting.
+4. **Filtering and search:** Controls appear above the relevant results. Apply dropdown changes immediately and search text after a short typing pause. Keep the results and URL in sync and preserve filters across pagination and sorting. Provide the existing submit action as a fallback when JavaScript is unavailable. Saving, approval and other changes retain explicit user action.
 5. **Pagination:** Compact navigation with record counts and previous/next controls; avoid long page-number lists.
 6. **Row actions and selection:** Consistent row action location; checkboxes only for already-supported bulk operations, without inventing new bulk capabilities.
 7. **Responsive presentation:** Previously approved hybrid strategy: compact cards for suitable mobile listings; horizontal scrolling for granular financial tables.
