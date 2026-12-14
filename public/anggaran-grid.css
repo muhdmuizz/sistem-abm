@@ -328,3 +328,6 @@
 #travel-bulk select {
     width: 100%;
 }
+.grid-reason textarea:is([aria-invalid=true], :user-invalid) {
+    border-color: #a53832;
+}

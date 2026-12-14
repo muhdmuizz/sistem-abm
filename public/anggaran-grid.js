@@ -241,12 +241,17 @@
    if(response.ok&&data.url){window.location.assign(data.url);return;}
    const messages=response.status===409?['Bidaan, OS atau Butiran telah berubah. Salin perubahan anda sebelum memuat semula.']:Object.values(data.errors||{}).flat();
    error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk dan memuat semula halaman.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan anda dikekalkan.':messages.join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Semak akses dan cuba lagi.';
+   let firstInvalid;
    for(const [key,values] of Object.entries(data.errors||{})){
-    const match=key.match(/(?:kelompok\.)?rekod\.(\d+)\.(\w+)/);if(!match)continue;const row=retained[Number(match[1])];if(!row)continue;
-    const field=body.querySelector('tr[data-key="'+row.key+'"] [data-field="'+match[2]+'"]');if(!field)continue;
-    const help=document.createElement('p');help.className='grid-cell-error';help.id='grid-error-'+row.key+'-'+match[2];help.textContent=values.join(' ');field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[(field.getAttribute('aria-describedby')||''),help.id].filter(Boolean).join(' '));field.parentElement.append(help);
+    const match=key.match(/(?:^|\.)rekod\.(\d+)\.(\w+)$/);
+    const row=match&&retained[Number(match[1])];
+    const field=key==='reason'||key==='editor.reason'?form.querySelector('[name=reason]'):
+      row&&body.querySelector('tr[data-key="'+row.key+'"] [data-field="'+match[2]+'"]');
+    if(!field)continue;
+    const help=document.createElement('p');help.className='grid-cell-error';help.id='grid-error-'+key.replaceAll('.','-');help.textContent=values.join(' ');field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[(field.getAttribute('aria-describedby')||''),help.id].filter(Boolean).join(' '));field.parentElement.append(help);
+    firstInvalid??=field;
    }
-   error.focus();dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
+   (firstInvalid||error).focus();dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
   }catch{error.hidden=false;error.textContent='Sambungan gagal. Perubahan anda dikekalkan; cuba lagi.';error.focus();dirty();if(status)status.textContent='Gagal disimpan.';}
   restore();
  });

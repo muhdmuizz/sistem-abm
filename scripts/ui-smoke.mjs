@@ -373,7 +373,7 @@ for (const name of ['history-empty','history-populated','history-duplicated','hi
 // Batch 021: real Blade fixtures; HTTP persistence/authorisation is verified by PHPUnit.
 page.removeAllListeners('dialog');
 page.on('dialog', dialog => dialog.accept());
-for (const name of ['program-package','program-empty','program-create','program-list','program-edit','program-validation','program-conflict','program-readonly','program-override']) {
+for (const name of ['program-package','program-empty','program-create','program-list','program-edit','program-validation','program-conflict','program-readonly','program-override','program-professional-invitees']) {
     for (const width of [1440,390]) {
         await page.setViewportSize({width,height:1000});
         await page.goto('http://127.0.0.1:4173/'+name+'.html');
@@ -383,6 +383,15 @@ for (const name of ['program-package','program-empty','program-create','program-
         }
         if (name==='program-readonly' && await page.getByRole('button',{name:'Simpan Draf'}).count()) throw Error('Read-only programme has save action');
         if (name==='program-validation' && !(await page.locator('[aria-invalid=true]').count())) throw Error('Programme field error not associated');
+        if (name==='program-professional-invitees') {
+            if (!(await page.locator('[data-service-headcount=Penceramah]').textContent()).includes('2 orang') ||
+                !(await page.locator('[data-service-headcount=Fasilitator]').textContent()).includes('1 orang')) {
+                throw Error('Section E professional service headcounts');
+            }
+            if (await page.locator('input[value="Bayaran Penceramah"], input[value="Bayaran Fasilitator"]').evaluateAll(choices=>choices.some(choice=>choice.checked))) {
+                throw Error('A Section D role selected a payment automatically');
+            }
+        }
         await page.screenshot({path:'storage/app/ui-qa/'+name+'-'+width+'.png',fullPage:true});
     }
 }
@@ -1074,7 +1083,7 @@ await group.getByRole('button',{name:'Batal Padam Komponen',exact:true}).click()
 if(await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3229.134'||await group.locator('[data-subtotal]').textContent()!=='3,229.13')throw Error('Legacy Umum exact subtotal');
 await manual.locator('.money-exact summary').first().click();await page.screenshot({path:'storage/app/ui-qa/umum-grouped-exact-expanded.png',fullPage:true});
 let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.komponen.0.gred':['Semak gred komponen.']}})});});await group.locator('summary').first().click();await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForSelector('[aria-invalid=true]');
-if(!await group.evaluate(el=>el.open)||!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled())throw Error('Umum nested error/recovery');if(payload.rekod.length!==1||payload.rekod[0].komponen.length!==3||payload.rekod[0].komponen[0].kadar!==null||payload.rekod[0].komponen[1].nama!==null||payload.rekod[0].komponen[2].kadar!=='1234.567'||payload.rekod[0].komponen.some(c=>'tujuan'in c||'payment_grade'in c||'unit'in c))throw Error('Umum grouped source payload');
+if(!await group.evaluate(el=>el.open)||!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled()||!await first.locator('[data-field=gred][aria-invalid=true]').evaluate(el=>document.activeElement===el))throw Error('Umum nested error/recovery');if(payload.rekod.length!==1||payload.rekod[0].komponen.length!==3||payload.rekod[0].komponen[0].kadar!==null||payload.rekod[0].komponen[1].nama!==null||payload.rekod[0].komponen[2].kadar!=='1234.567'||payload.rekod[0].komponen.some(c=>'tujuan'in c||'payment_grade'in c||'unit'in c))throw Error('Umum grouped source payload');
 for(const width of [1440,390]){await page.setViewportSize({width,height:900});await group.locator('.anggaran-grid-scroll').evaluate(el=>el.scrollLeft=el.scrollWidth/2);await page.screenshot({path:'storage/app/ui-qa/umum-grouped-validation-'+width+'.png',fullPage:true});}await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-pakej-error]').textContent.includes('telah berubah'));await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.abort());await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-pakej-error]').textContent.includes('Sambungan gagal'));await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');

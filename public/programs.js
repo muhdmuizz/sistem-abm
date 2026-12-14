@@ -78,7 +78,7 @@
         classification.min = String(min);
         if (max) classification.max = String(max); else classification.removeAttribute('max');
         row.querySelector('[data-class-label]').textContent = category === 'Murid Rendah' ? 'Tahun' : category === 'Murid Menengah' ? 'Tingkatan' : 'Gred';
-        row.querySelector('[data-class-help]').textContent = max ? `${min}–${max}` : '9 dan ke atas';
+        row.querySelector('[data-class-help]').textContent = max ? `${min}–${max}` : `${min} dan ke atas`;
     }
     function refresh(group) {
         const rows = [...group.querySelectorAll('[data-person-row]')];
@@ -93,6 +93,19 @@
         });
         group.querySelector('[data-person-total]').textContent = valid ? total.toString() : 'Semak bilangan';
         group.querySelector('[data-no-person]').hidden = rows.length > 0;
+        if (group.dataset.personGroup === 'jemputan') {
+            for (const hint of form.querySelectorAll('[data-service-headcount]')) {
+                let count = 0n;
+                for (const row of rows) {
+                    const value = row.querySelector('[data-person-count]').value;
+                    if (row.querySelector('[data-person-category]').value === hint.dataset.serviceHeadcount && /^[1-9]\d*$/.test(value)) {
+                        count += BigInt(value);
+                    }
+                }
+                hint.hidden = count === 0n;
+                hint.textContent = ` (${count} orang di Seksyen D)`;
+            }
+        }
     }
     form.querySelectorAll('[data-person-group]').forEach(group => {
         refresh(group);

@@ -21,6 +21,8 @@ class DrafProgramAktiviti
 {
     public const JENIS = ['Umum','Sukan','Kokurikulum'];
     public const KATEGORI = ['Kursus/ Bengkel','Taklimat','Mesyuarat','Perjumpaan','Pemantauan'];
+    public const PROFESSIONAL_SERVICES = ['Penceramah'=>'Bayaran Penceramah', 'Fasilitator'=>'Bayaran Fasilitator'];
+    public const INVITEE_CATEGORIES = ['Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP','Penceramah','Fasilitator'];
     public const PERINGKAT = ['Kebangsaan','Negeri','Daerah'];
     public const KAEDAH = ['Pakej','Bukan Pakej'];
     public const KOMPONEN = ['Penginapan','Makan Minum','Sewaan Dewan','Sewaan Peralatan'];
@@ -156,7 +158,7 @@ class DrafProgramAktiviti
             $path = 'rekod.maklumat.'.$group;
             $rules[$path] = ['sometimes','array',$this->listRule()];
             $rules[$path.'.*'] = 'required|array:kategori,klasifikasi,catatan,bilangan';
-            $rules[$path.'.*.kategori'] = ['bail','required','string', Rule::in($group === 'jemputan' ? ['Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP','Pegawai','AKP'] :
+            $rules[$path.'.*.kategori'] = ['bail','required','string', Rule::in($group === 'jemputan' ? [...self::INVITEE_CATEGORIES,'Pegawai','AKP'] :
                 ['Pegawai','Guru','AKP','Murid Rendah','Murid Menengah','Lain-lain'])];
             $rules[$path.'.*.klasifikasi'] = ['bail','nullable','integer','min:1', $this->integerTypeRule()];
             $rules[$path.'.*.catatan'] = 'nullable|string';
@@ -233,6 +235,7 @@ class DrafProgramAktiviti
                 $valid = match ($category) {
                     'Pegawai','Guru','Jemputan — Pegawai','Urus Setia — Pegawai' => $classification !== null && $classification >= 9 && $note === null,
                     'AKP','Jemputan — AKP','Urus Setia — AKP' => $classification !== null && $classification >= 1 && $classification <= 8 && $note === null,
+                    'Penceramah','Fasilitator' => $classification !== null && $classification >= 1 && $note === null,
                     'Murid Rendah','Murid Menengah' => $classification !== null && $classification >= 1 && $classification <= 6 && $note === null,
                     'Lain-lain' => $classification === null && $note !== null,
                 };

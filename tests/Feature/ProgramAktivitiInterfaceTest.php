@@ -228,7 +228,10 @@ SQL);
     {
         $package = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::PAKEJ)->sole();
         $iktisas = \App\Models\RujukanOs::where('butiran_perbelanjaan',\App\Services\PilihanOsProgram::IKTISAS)->sole();
-        $data = $this->programInput($this->programMetadata(['komponen'=>['Penginapan']]),null,[
+        $data = $this->programInput($this->programMetadata(['komponen'=>['Penginapan'], 'jemputan'=>[
+            ['kategori'=>'Penceramah', 'klasifikasi'=>4, 'bilangan'=>2],
+            ['kategori'=>'Fasilitator', 'klasifikasi'=>9, 'bilangan'=>1],
+        ]]),null,[
             'os_checklist'=>'1','os_terpilih'=>[$package->id,$iktisas->id],'perkhidmatan_terpilih'=>['Percetakan (Banner)','Makan Minum (Program)']]);
         $bad = $data;
         $bad['perkhidmatan_terpilih'][] = 'Dobi';
@@ -236,6 +239,7 @@ SQL);
         $this->assertDatabaseCount('program_aktiviti', 0);
         $this->post($this->url('store'),$data)->assertRedirect();
         $program = ProgramAktiviti::sole();
+        $this->assertSame(['Penceramah', 'Fasilitator'], $program->bilangan()->where('kumpulan', 'jemputan')->orderBy('turutan')->pluck('kategori')->all());
         $this->assertSame('Pakej',$program->kaedah);
         $this->assertSame(['Penginapan'],$program->komponen()->pluck('komponen')->all());
         $this->assertContains('Percetakan (Banner)',$program->perkhidmatan_terpilih);
@@ -244,7 +248,10 @@ SQL);
         $group = \App\Models\ButiranAnggaran::whereHas('anggaran',fn($q)=>$q->where('rujukan_os_id',$iktisas->id))->sole();
         $meal = collect($group->data_sumber->komponen)->firstWhere('kategori2','Makan Minum (Program)');
         $this->assertSame('30',$meal->bil_unit);
-        $before=$this->get($this->url('edit',$program))->assertOk()->viewData('summary');
+        $programmeForm = $this->get($this->url('edit',$program))->assertOk();
+        $programmeForm->assertSee('data-service-headcount="Penceramah"', false)->assertSee('data-service-headcount="Fasilitator"', false);
+        $this->capture('program-professional-invitees', $programmeForm);
+        $before=$programmeForm->viewData('summary');
         $this->assertSame('Belum Lengkap',$before['status']);
         $this->assertSame('0',$before['total']);
         $estimate=$group->anggaran;
@@ -262,9 +269,11 @@ SQL);
         ])->assertUnprocessable()->assertJsonValidationErrors('kelompok.rekod.0.data_sumber');
         foreach($row['komponen'] as &$component) if($component['kategori2']==='Percetakan (Banner)') $component['bil_unit']='1';
         unset($component);
-        app(\App\Services\EditorAnggaran::class)->save($estimate->id,[
+        $route = [$this->bid->id, $estimate->id, 'program'=>$program->id, 'asal_anggaran'=>$estimate->id];
+        $this->postJson(route('estimates.editor-save', $route), [
             'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
-            'rekod'=>[$row],'padam'=>[]],$program->id);
+            'rekod'=>[$row],'padam'=>[],
+        ])->assertOk()->assertJsonPath('url', route('estimates.editor', $route));
         $after=$this->get($this->url('edit',$program))->assertOk()->assertSee('RM 690.00')->viewData('summary');
         $this->assertSame('Lengkap',$after['os'][$iktisas->id]['status']);
         $this->assertSame('Belum Lengkap',$after['os'][$package->id]['status']);

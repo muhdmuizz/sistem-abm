@@ -139,19 +139,28 @@
   const payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
    rekod:retained.map(g=>({...g.program_choice?{program_choice:g.program_choice}:{},...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,!active(c,inputColumns.find(col=>col.key===k))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))})),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
   submitting=true;form.dataset.submitting='yes';const controls=Array.from(form.querySelectorAll('button,input,select,textarea'),el=>[el,el.matches('button[type=submit]')?false:el.disabled]);controls.forEach(([el])=>el.disabled=true);if(status)status.textContent='Menyimpan draf…';
+  let firstInvalid;
   try{
    const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));
    if(response.ok&&data.url){window.location.assign(data.url);return;}
    error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk semula.':response.status===409?'Bidaan, OS atau aktiviti telah berubah. Salin perubahan anda sebelum memuat semula.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan dikekalkan.':Object.values(data.errors||{}).flat().join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Cuba lagi.';
    for(const [key,messages] of Object.entries(data.errors||{})){
-    const match=key.match(/(?:kelompok\.)?rekod\.(\d+)\.(?:(?:komponen)\.(\d+)\.)?(\w+)$/);if(!match)continue;const g=retained[Number(match[1])];if(!g)continue;
-    const section=container.querySelector('[data-activity="'+g.key+'"]');if(!section)continue;section.open=true;g.open=true;
-    const target=match[2]!==undefined?section.querySelector('[data-component="'+g.komponen[Number(match[2])]?.id+'"] [data-field="'+match[3]+'"]'):section.querySelector('[data-shared="'+match[3]+'"]');if(!target)continue;
-    const p=document.createElement('p');p.id='pakej-error-'+g.key+'-'+key.replaceAll('.','-');p.className='grid-cell-error';p.textContent=messages.join(' ');target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',[(target.getAttribute('aria-describedby')||''),p.id].filter(Boolean).join(' '));target.parentElement.append(p);
+    const match=key.match(/(?:^|\.)rekod\.(\d+)\.(?:(?:komponen)\.(\d+)\.)?(\w+)$/);
+    let target;
+    if(key==='reason'||key==='editor.reason')target=form.querySelector('[name=reason]');
+    if(match){
+     const g=retained[Number(match[1])];if(!g)continue;
+     const section=container.querySelector('[data-activity="'+g.key+'"]');if(!section)continue;section.open=true;g.open=true;
+     target=match[2]!==undefined?section.querySelector('[data-component="'+g.komponen[Number(match[2])]?.id+'"] [data-field="'+match[3]+'"]'):section.querySelector('[data-shared="'+match[3]+'"]');
+    }
+    if(!target)continue;
+    const p=document.createElement('p');p.id='pakej-error-'+key.replaceAll('.','-');p.className='grid-cell-error';p.textContent=messages.join(' ');target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',[(target.getAttribute('aria-describedby')||''),p.id].filter(Boolean).join(' '));target.parentElement.append(p);
+    firstInvalid??=target;
    }
-   error.focus();
+   if(!firstInvalid)error.focus();
   }catch{error.hidden=false;error.textContent='Sambungan gagal. Perubahan anda dikekalkan; cuba lagi.';error.focus();}
   submitting=false;delete form.dataset.submitting;controls.forEach(([el,disabled])=>el.disabled=disabled);resetSubmit();dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
+  if(firstInvalid&&!firstInvalid.disabled)firstInvalid.focus();else if(firstInvalid)error.focus();
  });
  render();
 })();

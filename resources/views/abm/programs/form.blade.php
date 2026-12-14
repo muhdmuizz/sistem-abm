@@ -85,7 +85,10 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 @else
 <fieldset class="program-package" @disabled(!$isChecked)><legend>Perkhidmatan Iktisas</legend>
 @foreach(\App\Services\PilihanOsProgram::services() as $category => $options)
-<div class="program-service-group"><strong>{{ $category }}</strong><div>@foreach($options as $service)<label><input type="checkbox" name="perkhidmatan_terpilih[]" value="{{ $service }}" @checked(in_array($service,$services,true))> {{ $service }}</label>@endforeach</div></div>
+<div class="program-service-group"><strong>{{ $category }}</strong><div>@foreach($options as $service)
+@php($inviteeCategory = array_search($service, \App\Services\DrafProgramAktiviti::PROFESSIONAL_SERVICES, true))
+<label><input type="checkbox" name="perkhidmatan_terpilih[]" value="{{ $service }}" @checked(in_array($service,$services,true))> {{ $service }}@if($inviteeCategory)<small class="small" data-service-headcount="{{ $inviteeCategory }}" hidden></small>@endif</label>
+@endforeach</div></div>
 @endforeach
 </fieldset>
 @endif
