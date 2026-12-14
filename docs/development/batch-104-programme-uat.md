@@ -8,4 +8,6 @@ Section D supports Penceramah and Fasilitator as invitees with a positive grade 
 
 Local focused PostgreSQL verification in `sistem_abm_testing` passed three tests and 102 assertions, including the exact return-navigation URL, both new categories, standalone eligibility, and Pakej meal resynchronisation. Synthetic headless Chrome verified the two role counts beside the matching payment choices.
 
-[PR #260](https://github.com/muhdmuizz/sistem-abm/pull/260) [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49192262813) passed at `41ca5d4d91415f6fe8bf6b502f86c54a087095b2` with 612 tests / 8,058 assertions, the asset build and desktop/mobile Chromium checks. The owner authorised UAT promotion and the migration once CI passed. Merge, local migration and owner UAT are pending.
+[CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49192262813) passed at `41ca5d4d91415f6fe8bf6b502f86c54a087095b2` with 612 tests / 8,058 assertions, the asset build and desktop/mobile Chromium checks. [PR #260](https://github.com/muhdmuizz/sistem-abm/pull/260) merged at `3b37db32312f6962b6f60cc83441b186a8f283c2`.
+
+On 14 December 2026, Development and UAT were synchronised to the application merge. The owner-authorised constraint migration ran on both isolated databases. Development retained one programme and four headcount rows. UAT retained three programmes and seven headcount rows. Both login pages returned HTTP 200 and the served editor asset hashes matched Batch 104. Owner workflow and release acceptance remain pending.
