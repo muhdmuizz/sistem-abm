@@ -983,6 +983,8 @@ await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 for(const width of [1440,390]){
  await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/combobox-context.html');
  const input=page.getByRole('combobox',{name:'PTJ',exact:false});
+ const cycle=page.locator('#bid-cycle');
+ await cycle.selectOption('');
  if(await page.locator('[data-search-select="bid-ptj"]').count()||await input.count()!==1)throw Error('PTJ retains separate search/select UI');
  await input.focus();
  if(await input.getAttribute('aria-expanded')!=='true'||await page.getByRole('listbox',{name:'Pilihan PTJ'}).getByRole('option').count()<8)throw Error('PTJ dropdown did not expose scoped choices');
@@ -1001,6 +1003,11 @@ for(const width of [1440,390]){
  await input.fill('JPNT');await page.getByRole('option',{name:'JPNT',exact:true}).click();
  if(!await input.evaluate(el=>el.checkValidity()))throw Error('PTJ valid selection rejected');
  await page.screenshot({path:'storage/app/ui-qa/ptj-combobox-selected-'+width+'.png',fullPage:true});
+ const destination=new URL(await page.locator('form.workspace-context').getAttribute('action')).pathname;
+ const matchesBidContext=url=>url.pathname===destination&&url.searchParams.has('kitaran_id')&&url.searchParams.has('ptj_id');
+ await page.route(matchesBidContext,route=>route.fulfill({path:'storage/app/ui-qa/bid-list.html',contentType:'text/html'}));
+ await Promise.all([page.waitForURL(matchesBidContext),cycle.selectOption({index:1})]);
+ await page.unroute(matchesBidContext);
 }
 {
  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:1440,height:900}});const fallback=await context.newPage();
