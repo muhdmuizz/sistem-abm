@@ -14,7 +14,7 @@ The local-state summary above is historical through Batch 050; later entries sup
 
 ## Continuous development and implementation queue
 
-[Batches 102](batch-102-os29000-standalone.md), [103](batch-103-pakej-meal-count.md) and [104](batch-104-programme-uat.md) are merged and available in UAT. [Batch 104 CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49192262813) passed 612 tests / 8,058 assertions, the asset build and Chromium. The programme invitee, draft-save and field-feedback fixes are ready for owner retesting. Manual and release acceptance remain pending.
+[Batches 102](batch-102-os29000-standalone.md), [103](batch-103-pakej-meal-count.md) and [104](batch-104-programme-uat.md) are merged and available in UAT. [Batch 104 CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49192262813) passed 612 tests / 8,058 assertions, the asset build and Chromium. The programme invitee, draft-save and field-feedback fixes are ready for owner retesting. [Batch 105](batch-105-programme-list.md) adds the requested Program/ Aktiviti list filters and columns, with technical verification pending. Manual and release acceptance remain pending.
 
 The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal rules, OS21000 classification mappings, and OS24000 rental rate units and partial periods remain subject to their open decisions. Preserve the documented financial boundaries and the pause on Excel and reporting.
 

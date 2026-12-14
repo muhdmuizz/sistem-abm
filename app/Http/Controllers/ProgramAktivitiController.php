@@ -8,6 +8,8 @@ use App\Models\Bidaan;
 use App\Models\TempatBertugas;
 use App\Models\TerasStrategik;
 use App\Services\DrafProgramAktiviti;
+use App\Services\KelengkapanProgram;
+use App\Services\PilihanOsProgram;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\RuangProgramAktiviti;
 use App\Services\SkopPeranan;
@@ -15,6 +17,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ProgramAktivitiController extends Controller
@@ -67,9 +70,54 @@ class ProgramAktivitiController extends Controller
     public function index(Request $request, int $bid, RuangProgramAktiviti $scope)
     {
         $record = $this->context($request, $bid);
-        $request->validate(['page' => 'nullable|integer|min:1']);
-        $programs = $scope->query($request->user(), $record)->with('tempatBertugas')->orderByDesc('id')->paginate(20);
-        return view('abm.programs.index', ['bid' => $record, 'programs' => $programs] + $this->access($request, $record));
+        $actor = $request->user();
+        $filters = $request->validate([
+            'page' => 'nullable|integer|min:1',
+            'ptj' => 'nullable|integer|min:1',
+            'sektor' => 'nullable|integer|min:1',
+            'jenis' => ['nullable', Rule::in(DrafProgramAktiviti::JENIS)],
+            'kategori' => ['nullable', Rule::in(DrafProgramAktiviti::KATEGORI)],
+        ]);
+        $workspace = app(RuangBidaPeruntukan::class);
+        $bids = Bidaan::with('ptj')->where('kitaran_id', $record->kitaran_id)
+            ->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)
+            ->whereIn('ptj_id', $workspace->ptjs($actor)->modelKeys())->get()
+            ->filter(fn (Bidaan $candidate) => $workspace->canView($actor, $candidate->ptj_id, $candidate->aktiviti_kewangan_id))
+            ->sortBy('ptj.nama')->keyBy('ptj_id');
+
+        $ptj = (int) ($filters['ptj'] ?? $record->ptj_id);
+        if ($ptj !== $record->ptj_id) {
+            $destination = $bids->get($ptj);
+            abort_unless($destination, 404);
+
+            return redirect()->route('programs.index', ['bid' => $destination->id] + array_intersect_key($filters, array_flip(['jenis', 'kategori'])));
+        }
+
+        $workplaces = $scope->workplaces($actor, $record);
+        $sectors = (clone $workplaces)->orderBy('nama')->get(['id', 'nama']);
+        $query = $scope->query($actor, $record)->with('tempatBertugas');
+        $selected = array_filter(array_intersect_key($filters, array_flip(['sektor', 'jenis', 'kategori'])));
+        foreach (['sektor'=>'tempat_bertugas_id', 'jenis'=>'jenis', 'kategori'=>'kategori'] as $filter => $column) {
+            if (isset($selected[$filter])) $query->where($column, $selected[$filter]);
+        }
+        $programs = $query->orderByDesc('id')->paginate(20)->appends($selected);
+        $choices = app(PilihanOsProgram::class)->choices($actor, $record);
+        $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
+        $completeness = app(KelengkapanProgram::class);
+        $budgets = $programs->getCollection()->mapWithKeys(function ($program) use ($actor, $record, $choices, $estimates, $completeness) {
+            $os = $choices->whereIn('id', $program->os_terpilih ?? []);
+
+            return [$program->id => [
+                'os' => $os,
+                'total' => $os->isEmpty() ? null : $completeness->ringkasan($actor, $record, $program, $choices, $estimates)['total'],
+            ]];
+        });
+
+        return view('abm.programs.index', [
+            'bid' => $record, 'programs' => $programs, 'budgets' => $budgets,
+            'ptjs' => $bids->pluck('ptj'), 'sectors' => $sectors, 'filters' => $selected,
+            'types' => DrafProgramAktiviti::JENIS, 'categories' => DrafProgramAktiviti::KATEGORI,
+        ] + $this->access($request, $record));
     }
 
     public function form(Request $request, int $bid, ?int $program = null)
