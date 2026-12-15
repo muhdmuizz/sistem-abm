@@ -14,4 +14,4 @@ In a temporary loopback-only PostgreSQL 18.6 instance, migrate a synthetic sourc
 - Operational ownership, actual production backup schedule and recovery objectives, protected storage and key recovery, hosted credentials and privilege separation, and release approval remain outstanding. The synthetic restore verifies the local database method. It does not establish production backup or operational readiness.
 - Preserve the open programme hotel and meal rules, OS21000 classifications, OS24000 rental rate units and partial periods, the remaining official OS evidence, and the pause on reporting and Excel. No production deployment or release acceptance.
 
-Merge metadata pending.
+[PR #275](https://github.com/muhdmuizz/sistem-abm/pull/275) merged into `dev` at `f7127e46e15f7398d01f2aad4ad42c10a8aff25e`. The live application checkpoint remains Batch 110. No local promotion is required for this verification-only batch.
