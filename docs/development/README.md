@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-**Updated:** 14 December 2026 (Asia/Kuala_Lumpur).
+**Updated:** 15 December 2026 (Asia/Kuala_Lumpur).
 **Repository / development branch:** `muhdmuizz/sistem-abm` / `dev`.  
 **Latest remote application checkpoint:** `26bb66ffbc27cfb258b8d9318fe848101fbfb712` includes Batch 110. Local Development (8000) and UAT (8001) run that checkpoint against separate databases. Both served stylesheets were verified after synchronisation.
 **Historical Batch 050 test and assertion counts:** 587 tests / 7,512 assertions, PHP 8.4.28 / PostgreSQL 18.7, isolated `sistem_abm_testing`.
@@ -23,6 +23,8 @@ The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal
 [Batch 109](batch-109-remove-overview-proposal-link.md) removes the extra Cadangan Saya link from the Anggaran overview at the owner’s request. It is merged, technically verified and available in Development and UAT. Owner UAT and release acceptance are pending.
 
 [Batch 110](batch-110-proposal-table-dividers.md) aligns the proposal table dividers in Semakan Cadangan Item and Cadangan Saya. It is merged, technically verified and available in Development and UAT. Owner UAT and release acceptance are pending.
+
+[Batch 111](batch-111-release-verification.md) records the 15 December workflow regression and isolated PostgreSQL restore drill under AD-011 and AD-012. Keep owner UAT and production release acceptance separate from this evidence.
 
 [Batch 099](batch-099-utility-months.md) implements the confirmed OS23000 month rule for Bukan Pukal. [PR 253](https://github.com/muhdmuizz/sistem-abm/pull/253) merged at be689cf9494585af7be06c65a9339ec70d1af84d. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49128688130) passed PostgreSQL, build and Chromium on the application commit. Owner acceptance pending.
 
