@@ -92,6 +92,17 @@ Verified `9eebfba5da255e5908fa3368221e91d74d62d0e7`, CI44338401373/job1349212889
 
 For a single Program/ Aktiviti occurrence, retain Kekerapan Sebulan and Bilangan Bulan and initialise both to 1, including programmes that cross a month boundary. For each eligible person, default Makanan dan Minuman to the inclusive programme duration in days and Penginapan to the number of nights between the dates. The estimator may edit either quantity independently per person and component. Use the saved quantity in the existing component formula and preserve deliberate overrides on reopening. For a same-day programme the defaults are one meal day and zero nights.
 
+## OS21000 display terminology
+
+The owner approved these user-facing labels for Umum, Sukan, Kokurikulum and Pertukaran. Use the same terminology for new and saved claims. The existing category and component keys continue to identify stored claims and their calculation references.
+
+| Approved display terminology | Existing source category or component |
+| --- | --- |
+| Elaun Makan | Makanan dan Minuman |
+| Bayaran Sewa Penginapan | Penginapan and Bayaran Sewa Hotel/ Elaun Lojing in Pertukaran |
+| Tambang Pengangkutan Awam | Bayaran Tambang Kereta Api, Bas/ Teksi and Bayaran Tambang Kapal/ Bot. Show the mode after the shared label where users select or review individual modes. |
+| Tambang Pengangkutan Awam (Kapal Terbang) | Bayaran Kapal Terbang |
+
 Elaun Perjalanan Kenderaan counts one return trip. Enter the total outward and return distance once. For 30 April through 2 May the defaults are three meal days, two nights and one trip. An individual staying one night may enter one while other people's estimates retain two. Continue to use the existing rates and manual fare rules. These decisions supersede the earlier pending clarification for programme-linked estimates. Implementation and owner UAT are pending.
 
 ## Programme group claims approved 13 December 2026
