@@ -8,6 +8,7 @@ use App\Models\Bidaan;
 use App\Models\TempatBertugas;
 use App\Models\User;
 use App\Services\AliranSemakanBidaan;
+use App\Services\LabelTuntutanOs21000;
 use App\Services\PerbincanganBidaan;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
@@ -139,8 +140,16 @@ class SemakanBidaanController extends Controller
         $workplaceIds = collect($estimate['butiran'])->pluck('tempat_bertugas_id')->merge($payrollRows->keys())->unique();
         $names = TempatBertugas::where('ptj_id', $bid->ptj_id)->whereIn('id', $workplaceIds)->pluck('nama', 'id');
 
-        $rows = collect($estimate['butiran'])->map(function (array $source) use ($names) {
+        $isOs21000 = $estimate['kod_os'] === '21000';
+        $rows = collect($estimate['butiran'])->map(function (array $source) use ($names, $isOs21000) {
             $fields = $source['data_sumber'];
+            $categories = ['kategori1' => $fields['kategori1'] ?? null, 'kategori2' => $fields['kategori2'] ?? null,
+                'kategori3' => $fields['kategori3'] ?? null];
+            if ($isOs21000) {
+                foreach ($categories as $key => $value) {
+                    $categories[$key] = LabelTuntutanOs21000::savedField($key, $value);
+                }
+            }
             $amount = BigDecimal::zero();
             foreach ($source['hasil'] as $result) {
                 $amount = $amount->plus($result['amaun']);
@@ -152,9 +161,7 @@ class SemakanBidaanController extends Controller
                 'name' => $fields['nama'] ?? null,
                 'position' => $fields['jawatan'] ?? null,
                 'grade' => $fields['gred'] ?? null,
-                'description' => ($fields['tujuan'] ?? null) ?: implode(' · ', array_filter([
-                    $fields['kategori1'] ?? null, $fields['kategori2'] ?? null, $fields['kategori3'] ?? null,
-                ])),
+                'description' => ($fields['tujuan'] ?? null) ?: implode(' · ', array_filter($categories)),
                 'hours' => $fields['jam'] ?? null,
                 'days' => $source['hasil'][0]['data_output']['bil_hari_sebulan']
                     ?? (empty($fields['bil_hari']) ? ($fields['kekerapan'] ?? null) : null),

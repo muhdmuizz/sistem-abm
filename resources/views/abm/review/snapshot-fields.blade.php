@@ -11,7 +11,14 @@
         'bil_hari_sebulan' => 'Bil. Hari Sebulan',
         'bil_bulan' => 'Bilangan Bulan',
     ];
-    $visible = collect($fields)->except(['definition', 'id', 'komponen_id', 'komponen'])
+    $isOs21000 = $detail['code'] === '21000';
+    $excluded = ['definition', 'id', 'komponen_id'];
+    if ($isOs21000) {
+        $labels += ['claim' => 'Tuntutan', 'komponen' => 'Komponen Tuntutan'];
+    } else {
+        $excluded[] = 'komponen';
+    }
+    $visible = collect($fields)->except($excluded)
         ->filter(fn ($value) => is_scalar($value) && filled($value));
 @endphp
 @if($visible->isNotEmpty())
@@ -19,12 +26,12 @@
         @foreach($visible as $key => $value)
             <div>
                 <dt>{{ $labels[$key] ?? str($key)->replace('_', ' ')->title() }}</dt>
-                <dd>{{ $value }}</dd>
+                <dd>{{ $isOs21000 ? \App\Services\LabelTuntutanOs21000::savedField($key, $value) : $value }}</dd>
             </div>
         @endforeach
     </dl>
 @endif
-@foreach($fields['komponen'] ?? [] as $component)
+@foreach(is_array($fields['komponen'] ?? null) ? $fields['komponen'] : [] as $component)
     <h3>Komponen {{ $loop->iteration }}</h3>
     @include('abm.review.snapshot-fields', ['fields' => $component])
 @endforeach

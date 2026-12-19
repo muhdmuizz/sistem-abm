@@ -35,7 +35,7 @@ class TuntutanPerjalananBerkumpulan
         foreach ($definition->references() as $category => $components) {
             foreach ($components as $component => $locations) {
                 $choices[$category.'|'.$component] = [
-                    'label' => $component === '' ? $category : $component,
+                    'label' => LabelTuntutanOs21000::display($category, $component),
                     'locations' => array_keys($locations),
                     'kind' => match (true) {
                         $component === DefinisiPerjalanan::VEHICLE => 'vehicle',

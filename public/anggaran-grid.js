@@ -21,6 +21,7 @@
  const selector=form.dataset.referenceSelector,childSelector=form.dataset.referenceChildSelector,money=globalThis.AbmMoney;
  const reference=row=>{const group=references[row[selector]];let ref=childSelector?group?.[plain(row[childSelector])]:group;for(const c of columns.filter(c=>c.referenceLeaf))ref=ref?.[plain(row[c.key])];if(!ref?.ratesByGrade&&!ref?.ratesByJob)return ref;const grades=columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[];return {...ref,...(grades.includes(row.gred)?(ref.ratesByJob?.[row.jawatan]?.[row.gred]||ref.ratesByGrade?.[row.gred]||{}):{})};};
  const choiceReference=(row,column)=>column.dependsOn?(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references)?.[plain(row[column.key])]:null;
+ const choiceLabel=(column,value,choice)=>column.optionLabels&&Object.hasOwn(column.optionLabels,value)?column.optionLabels[value]:choice?.label??plain(value);
  const active=(row,column)=>(!column.activeWhen||(Array.isArray(column.activeWhen.values)?column.activeWhen.values.includes(row[column.activeWhen.field]):row[column.activeWhen.field]===column.activeWhen.value))&&(!column.inactiveWhen||row[column.inactiveWhen.field]!==column.inactiveWhen.value)&&(!column.activeWhenReference||!!reference(row)?.[column.activeWhenReference]);
  const fixedValue=(row,column)=>{
   if(column.fixedWhen && row[column.fixedWhen.field]===column.fixedWhen.value)return column.fixedValue;
@@ -130,7 +131,7 @@
      const pick=document.createElement('select');pick.setAttribute('aria-label','Pilih Program/ Aktiviti');option(pick,'','Tujuan biasa / pilih Program');programs.forEach(p=>option(pick,p.id,p.nama||('Program #'+p.id)));pick.addEventListener('change',()=>{if(pick.value){applyProgram(row,pick.value);render();dirty();}});cell.append(pick);
     }
     if(!active(row,column)){cell.textContent='Tidak berkenaan';return;}
-    if(!editable||!row.editable||(row.readonly_fields?.includes(name)&&!(column.options==='programmePurpose'&&!row.butiran_id&&!scopedProgram))){const value=fixedValue(row,column)??row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceReference(row,column)?.label??plain(value);if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
+    if(!editable||!row.editable||(row.readonly_fields?.includes(name)&&!(column.options==='programmePurpose'&&!row.butiran_id&&!scopedProgram))){const value=fixedValue(row,column)??row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceLabel(column,value,choiceReference(row,column));if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
     const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=name;input.id='grid-'+row.key+'-'+name;
     input.setAttribute('aria-label',column.label+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
     if(column.type==='decimal'||column.type==='text'||column.type==='date'){
@@ -143,10 +144,10 @@
     else{
      option(input,'','Pilih '+column.label);
      if(column.options==='programmePurpose'){option(input,'Operasi Pejabat','Operasi Pejabat');if(!row.butiran_id)programs.forEach(p=>option(input,'program:'+p.id,p.nama||('Program #'+p.id)));}
-     else if(column.dependsOn){const branch=(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references);const choices=column.valuesByParent?(column.valuesByParent[row[column.dependsOn]]||[]):Object.keys(branch||{}).filter(v=>v!=='');choices.filter(v=>(name!=='gred'||gradeMatches(v,row))&&(!branch?.[v]?.rejected||v===plain(row[name]))).forEach(v=>option(input,v,branch?.[v]?.label??v));input.disabled=!choices.length;if(row[column.dependsOn]&&Object.hasOwn(branch||{},'')){input.options[0].textContent='Tidak berkenaan';}}
+     else if(column.dependsOn){const branch=(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references);const choices=column.valuesByParent?(column.valuesByParent[row[column.dependsOn]]||[]):Object.keys(branch||{}).filter(v=>v!=='');choices.filter(v=>(name!=='gred'||gradeMatches(v,row))&&(!branch?.[v]?.rejected||v===plain(row[name]))).forEach(v=>option(input,v,choiceLabel(column,v,branch?.[v])));input.disabled=!choices.length;if(row[column.dependsOn]&&Object.hasOwn(branch||{},'')){input.options[0].textContent='Tidak berkenaan';}}
      else if(column.options==='values')column.values.filter(v=>name!=='jawatan'||row.program_grade==null||(columns.find(c=>c.key==='gred')?.valuesByParent?.[v]||[]).some(g=>gradeMatches(g,row))).forEach(v=>option(input,v,v));
      else if(column.options==='references')Object.keys(references).filter(v=>!(headcountDriven&&name==='tujuan'&&!row.program_choice&&v.startsWith('Program #'))||v===plain(row[name])).forEach(v=>option(input,v,v));else places.forEach(p=>option(input,p.id,p.nama));
-     if(!column.strictValues&&(name!=='gred'||gradeMatches(plain(row[name]),row))&&plain(row[name])&&!Array.from(input.options).some(o=>o.value===plain(row[name])))option(input,row[name],plain(row[name]));
+     if(!column.strictValues&&(name!=='gred'||gradeMatches(plain(row[name]),row))&&plain(row[name])&&!Array.from(input.options).some(o=>o.value===plain(row[name])))option(input,row[name],choiceLabel(column,row[name]));
      input.value=plain(row[name]);
     }
     input.addEventListener(column.type==='select'?'change':'input',()=>{

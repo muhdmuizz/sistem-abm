@@ -5,7 +5,7 @@
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('anggaran-grid.js') }}" defer></script>
+<script src="{{ asset('anggaran-grid.js').'?v=123' }}" defer></script>
 <div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($standaloneUmum ?? false)
 <section class="grid-toolbar" aria-label="Paparan Anggaran Umum">

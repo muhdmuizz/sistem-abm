@@ -154,11 +154,15 @@
             $grouped = ($data->definition ?? null) === $claims::VERSION;
             $choice = $choices[$data->claim ?? ''] ?? null;
             $valid = $definition->readable($data);
+            $claimLabel = $choice['label'] ?? \App\Services\LabelTuntutanOs21000::display(
+                is_string($data->kategori1 ?? null) ? $data->kategori1 : 'Tuntutan',
+                is_string($data->kategori2 ?? null) ? $data->kategori2 : '',
+            );
         @endphp
         <article class="travel-claim" data-travel-row aria-labelledby="travel-claim-{{ $row->id }}">
             <header class="bid-card-heading">
                 <div>
-                    <h3 id="travel-claim-{{ $row->id }}">{{ $choice['label'] ?? ($data->kategori1 ?? 'Tuntutan') }}</h3>
+                    <h3 id="travel-claim-{{ $row->id }}">{{ $claimLabel }}</h3>
                     @if($grouped)
                         @unless($program)<p class="small">{{ $data->tujuan ?? 'Program/ Aktiviti' }}</p>@endunless
                         <p class="small">{{ $data->group_label }} · Gred {{ $data->grade }} · {{ $data->headcount }} orang</p>
