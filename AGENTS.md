@@ -24,7 +24,14 @@ The architecture README is the single master AD tracker. The development README 
 
 Use the dependency-aware queue in the development register to select the next ready slice of already approved work. Define its scope and evidence in the existing batch record, preserve prior decisions, and proceed through implementation and proportionate verification without asking for batch-by-batch approval. Update the queue and status as evidence changes. The queue sequences the existing plan; it does not approve new requirements or change AD status.
 
-Escalate unresolved or conflicting business decisions, financial rules, reference assignments, security policy, architectural changes and production operations or deployment decisions. Do not invent missing rates, formulas, mappings or release approval. Continue independent authorised work while awaiting a decision. Record implementation completion, technical verification, local acceptance and release acceptance separately; none implies another. Apply pinned JDS 1.2.0, JES 1.2.0 and AD-013 for applicable work.
+Escalate unresolved or conflicting business decisions, financial rules, reference assignments, security policy, architectural changes and production operations or deployment decisions. Do not invent missing rates, formulas, mappings or release approval. Continue independent authorised work while awaiting a decision. Record implementation completion, technical verification, local acceptance and release acceptance separately; none implies another.
+
+## Pinned JPNT standards
+
+- Design: [JDS v1.3.0 baseline plus merged refinements](https://github.com/muhdmuizz/jpnt-design-system/tree/cd2a6ab9cde03c7c0b12e8f10faa5979990fef08) (`cd2a6ab9cde03c7c0b12e8f10faa5979990fef08`).
+- Engineering: [JES v1.3.0](https://github.com/muhdmuizz/jpnt-engineering-standard/tree/d11d8c936ec0943aae1397900ab4a417552a70a5) (`d11d8c936ec0943aae1397900ab4a417552a70a5`).
+
+Use these exact revisions for applicable work, together with [AD-013](docs/architecture/AD-013-system-ui-ux-interaction-design.md) and the JES Laravel/PostgreSQL profile. Treat newer commits and unmerged PRs as outside the pinned baseline unless the owner approves a pin update. If a standards repository cannot be read, report which pin is inaccessible; do not silently fall back to Batch 062 or claim standards compliance without reviewing the source. Continue only independent work that does not depend on the unavailable guidance. Do not copy private standards into this repository.
 
 ## Execution and scope safeguards
 
