@@ -7,3 +7,5 @@ Padam lists the affected OSs and row counts on confirmation. The existing audite
 The isolated PostgreSQL Programme and OS21000 suites passed 34 tests and 813 assertions. The checks confirmed deletion of a legacy named claim with its programme, preservation of another programme in the same OS, and rollback of the first financial deletion when a later linked row was protected. Chromium inspected the linked OS confirmation at 390 and 1440 px.
 
 Owner-approved local promotion pinned port 8001 to `a44f33fa74279f0537561b22dfbbf15caf05ca2a`. Both programme deletion routes were registered, the login and protected-route smoke checks passed, and counts in ten UAT database tables matched before and after. The existing UAT server process and local Development checkpoint were retained. Signed-in owner UAT remains pending.
+
+The owner confirmed successful deletion of PROGRAM UJIAN (Kursus/ Bengkel, 01–03 January 2028) after reviewing the affected 44 rows. Read-only checks confirmed the programme and its linked rows were removed, the separate Taklimat programme was preserved, and the deletion audit event was present. Grouped OS21000 UAT continues separately.
