@@ -436,6 +436,17 @@ class TravelSpreadsheetTest extends TestCase
         ]))->assertUnprocessable();
         $this->assertSame($before, $source->fresh()->getRawOriginal('data_sumber'));
         $this->assertSame(1, $estimate->butiran()->count());
+
+        $this->get(route('programs.delete-form', [$bid->id, $program->id]))->assertOk()
+            ->assertSee('Butiran Anggaran yang akan dipadam')->assertSee('Perjalanan Sara Hidup (Umum)');
+        $this->delete(route('programs.destroy', [$bid->id, $program->id]), [
+            'semakan_bidaan' => $bid->fresh()->semakan,
+            'semakan_program' => $program->fresh()->semakan,
+        ])->assertRedirect(route('programs.index', $bid->id));
+        $this->assertDatabaseMissing('butiran_anggaran', ['id' => $source->id]);
+        $this->assertDatabaseMissing('program_aktiviti', ['id' => $program->id]);
+        $this->assertDatabaseHas('anggaran', ['id' => $estimate->id, 'diaktifkan' => true]);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'source.draft_deleted', 'id_entiti' => (string) $source->id]);
     }
 
     public function test_group_writes_respect_phase_and_role(): void

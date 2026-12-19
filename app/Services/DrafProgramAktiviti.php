@@ -140,14 +140,24 @@ class DrafProgramAktiviti
                 [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
             abort_unless($bid->diaktifkan, 409, 'Bidaan mesti aktif.');
             abort_unless($program->semakan === (int) $data['semakan_program'], 409, 'Program/ Aktiviti telah berubah. Muat semula.');
-            abort_if($program->butiran()->exists(), 409, 'Program/ Aktiviti masih mempunyai Butiran Anggaran.');
-
             $before = $this->snapshot($program);
+            $sources = $program->butiran()->with('anggaran')->orderBy('id')->lockForUpdate()->get();
+            $deleteSource = app(DrafButiranAnggaran::class);
+            foreach ($sources as $source) {
+                abort_unless($source->anggaran->bidaan_id === $bid->id, 409, 'Butiran Anggaran berada di luar skop Bidaan ini.');
+                $deleteSource->padam($source->anggaran_id, $source->id, [
+                    'semakan_bidaan' => $bid->refresh()->semakan,
+                    'semakan_anggaran' => $source->anggaran->refresh()->semakan,
+                    'semakan_butiran' => $source->semakan,
+                    'reason' => $data['reason'] ?? null,
+                ], reconcileProgramme: true);
+            }
+
             $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use ($program, $bid, $before, $authority) {
                 $program->komponen()->delete();
                 $program->bilangan()->delete();
                 $program->delete();
-                $bid->semakan++;
+                $bid->refresh()->semakan++;
                 $bid->save();
 
                 return new PeristiwaAudit('program.draft_deleted', ProgramAktiviti::class, (string) $program->id, $before,

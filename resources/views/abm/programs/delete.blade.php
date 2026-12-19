@@ -10,11 +10,18 @@
 <section class="form-section">
     <h2>{{ $program->nama ?? 'Draf tanpa nama' }}</h2>
     <p class="small">{{ $program->tempatBertugas->nama }} · {{ $program->tarikh_mula?->format('d/m/Y') ?? 'Tarikh belum ditetapkan' }}@if($program->tarikh_tamat) – {{ $program->tarikh_tamat->format('d/m/Y') }}@endif</p>
-    @if($program->butiran_exists)
-        <p class="notice caution">Program/ Aktiviti ini masih mempunyai Butiran Anggaran. Buka OS berkaitan untuk menyemak butiran.</p>
-        <a class="button" href="{{ route('programs.edit', [$bid->id, $program->id]).'#program-budget' }}">Semak Butiran Anggaran</a>
+    @if($outsideScope)
+        <p class="notice error" role="alert">Program/ Aktiviti ini mempunyai Butiran Anggaran di luar skop akses anda.</p>
     @else
-        <p class="notice caution">Maklumat draf, bilangan peserta dan komponen program ini akan dipadam.</p>
+        <p class="notice caution">Maklumat draf, bilangan peserta, komponen program dan Butiran Anggaran yang dipautkan akan dipadam.</p>
+        @if($linked->isNotEmpty())
+            <h3>Butiran Anggaran yang akan dipadam</h3>
+            <ul>
+                @foreach($linked as $group)
+                    <li>OS{{ $group->anggaran->rujukanOs->kod_objek }} · {{ $group->anggaran->rujukanOs->butiran_perbelanjaan }} · {{ $group->jumlah }} butiran</li>
+                @endforeach
+            </ul>
+        @endif
         <form method="post" action="{{ route('programs.destroy', [$bid->id, $program->id]) }}">
             @csrf
             @method('DELETE')

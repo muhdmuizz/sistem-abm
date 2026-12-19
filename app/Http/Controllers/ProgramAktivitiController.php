@@ -149,18 +149,38 @@ class ProgramAktivitiController extends Controller
     public function deleteForm(Request $request, int $bid, int $program, RuangProgramAktiviti $scope)
     {
         $record = $this->context($request, $bid);
-        $entry = $scope->query($request->user(), $record)->withExists('butiran')->whereKey($program)->firstOrFail();
+        $entry = $scope->query($request->user(), $record)->whereKey($program)->firstOrFail();
         $access = $this->access($request, $record);
         abort_unless($access['editable'] && $access['places']->contains('id', $entry->tempat_bertugas_id), 403);
 
-        return view('abm.programs.delete', ['bid' => $record, 'program' => $entry, 'needsReason' => $access['needsReason']]);
+        $linked = $entry->butiran()->selectRaw('anggaran_id, count(*) as jumlah')
+            ->groupBy('anggaran_id')->with('anggaran.rujukanOs')->get();
+        $visibleOs = app(RuangBidaPeruntukan::class)->catalogue($request->user(), $record);
+        $visible = $linked->filter(fn ($group) => $visibleOs->contains('id', $group->anggaran->rujukan_os_id));
+        $needsReason = $access['needsReason'] || ($access['isSuperadmin'] && $visible->contains(
+            fn ($group) => ! app(\App\Services\AksesPeruntukan::class)->bolehAksesOs(
+                $record->ptj_id, $record->aktiviti_kewangan_id, $group->anggaran->rujukan_os_id
+            )
+        ));
+
+        return view('abm.programs.delete', [
+            'bid' => $record, 'program' => $entry, 'needsReason' => $needsReason, 'linked' => $visible,
+            'outsideScope' => $visible->count() !== $linked->count(),
+        ]);
     }
 
     public function destroy(Request $request, int $bid, int $program, RuangProgramAktiviti $scope, DrafProgramAktiviti $service)
     {
         $record = $this->context($request, $bid);
         $scope->query($request->user(), $record)->whereKey($program)->firstOrFail();
-        $service->padam($bid, $program, $request->only(['semakan_bidaan', 'semakan_program', 'reason']));
+        try {
+            $service->padam($bid, $program, $request->only(['semakan_bidaan', 'semakan_program', 'reason']));
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) { throw $exception; }
+
+            return redirect()->route('programs.delete-form', [$bid, $program])
+                ->withInput()->withErrors(['delete' => $exception->getMessage()]);
+        }
 
         return redirect()->route('programs.index', $bid)->with('status', 'Program/ Aktiviti dipadam.');
     }

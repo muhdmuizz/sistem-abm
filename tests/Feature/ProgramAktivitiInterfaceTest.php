@@ -497,20 +497,42 @@ SQL);
         $this->delete($delete, $input)->assertNotFound();
     }
 
-    public function test_programmes_with_linked_financial_rows_cannot_be_deleted(): void
+    public function test_programme_deletion_confirms_linked_rows_and_rolls_back_if_a_row_cannot_be_deleted(): void
     {
-        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
-        $program = $this->programSave($this->programMetadata(['komponen' => ['Makan Minum']]), null, ['os_terpilih' => [$os->id]]);
+        $os = \App\Models\RujukanOs::whereIn('butiran_perbelanjaan', [
+            \App\Services\PilihanOsProgram::PAKEJ, \App\Services\PilihanOsProgram::IKTISAS,
+        ])->pluck('id')->all();
+        $selection = ['os_terpilih' => $os, 'perkhidmatan_terpilih' => ['Percetakan (Banner)']];
+        $metadata = $this->programMetadata(['komponen' => ['Makan Minum']]);
+        $program = $this->programSave($metadata, null, $selection);
+        $other = $this->programSave($metadata, null, $selection);
+        $rows = $program->butiran()->orderBy('id')->get();
+        $this->assertCount(2, $rows);
+        $blockedEstimate = $rows->last()->anggaran;
         $delete = $this->url('destroy', $program);
-        $this->get($this->url('delete-form', $program))->assertOk()
-            ->assertSee('masih mempunyai Butiran Anggaran')->assertDontSee('name="_method"', false);
-        $this->deleteJson($delete, [
+        $confirm = $this->get($this->url('delete-form', $program))->assertOk()
+            ->assertSee('Butiran Anggaran yang akan dipadam')->assertSee('OS29000 · Pakej')
+            ->assertSee('name="_method"', false);
+        $this->capture('program-delete-linked', $confirm);
+        $input = [
             'semakan_bidaan' => $this->bid->fresh()->semakan,
             'semakan_program' => $program->semakan,
-        ])->assertConflict();
+        ];
+        $blockedEstimate->forceFill(['diaktifkan' => false])->save();
+        $this->deleteJson($delete, $input)->assertConflict();
         $this->assertDatabaseHas('program_aktiviti', ['id' => $program->id]);
-        $this->assertDatabaseHas('butiran_anggaran', ['program_aktiviti_id' => $program->id]);
-        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'program.draft_deleted']);
+        $this->assertSame(2, $program->butiran()->count());
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'source.draft_deleted']);
+        $this->assertSame($input['semakan_bidaan'], $this->bid->fresh()->semakan);
+
+        $blockedEstimate->forceFill(['diaktifkan' => true])->save();
+        $this->delete($delete, $input)->assertRedirect($this->url('index'));
+        $this->assertDatabaseMissing('program_aktiviti', ['id' => $program->id]);
+        $this->assertDatabaseMissing('butiran_anggaran', ['program_aktiviti_id' => $program->id]);
+        $this->assertSame(2, $other->butiran()->count());
+        $this->assertSame(2, $this->bid->anggaran()->count());
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'program.draft_deleted', 'id_entiti' => (string) $program->id]);
+        $this->assertSame(2, DB::table('rekod_audit')->where('tindakan', 'source.draft_deleted')->count());
     }
 
     public function test_programme_list_paginates_and_reviewer_only_access_is_denied(): void

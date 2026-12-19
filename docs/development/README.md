@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 119](batch-119-linked-programme-deletion.md) adds confirmed deletion of programme-linked draft Anggaran rows.
+
 [Batch 118](batch-118-programme-delete.md) adds confirmed, audited deletion from the Program/ Aktiviti list. Verified on UAT port 8001 at `e8ef513f5d5767a44b60f304916cf63927538350`. Owner UAT remains pending.
 
 [Batch 117](batch-117-programme-os-navigation.md) orders the programme list by start date and links its OS capsules to programme Anggaran. It is available on port 8001 at `649c73ae0ffdd669f5426cf8ee900224a3791799`. Owner UAT is pending.
