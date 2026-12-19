@@ -389,8 +389,8 @@ class TravelSpreadsheetTest extends TestCase
             ->assertOk()->assertSeeTextInOrder(['Bilangan Peserta Layak', '40 (Seksyen D)']);
         $labels = array_column($response->viewData('choices'), 'label');
         $this->assertEqualsCanonicalizing([
-            'Elaun Makan', 'Bayaran Sewa Penginapan', 'Tambang Pengangkutan Awam — Kereta Api',
-            'Tambang Pengangkutan Awam — Bas/ Teksi', 'Tambang Pengangkutan Awam — Kapal/ Bot',
+            'Elaun Makan', 'Bayaran Sewa Penginapan', 'Tambang Pengangkutan Awam (Kereta Api)',
+            'Tambang Pengangkutan Awam (Bas/ Teksi)', 'Tambang Pengangkutan Awam (Kapal/ Bot)',
             'Tambang Pengangkutan Awam (Kapal Terbang)', 'Elaun Perjalanan Kenderaan',
         ], $labels);
         $this->gridCapture('travel-labels-'.strtolower($variant), $response);

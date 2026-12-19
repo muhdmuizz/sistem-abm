@@ -8,9 +8,9 @@ final class LabelTuntutanOs21000
         DefinisiPerjalanan::MEALS => 'Elaun Makan',
         DefinisiPerjalanan::HOTEL => 'Bayaran Sewa Penginapan',
         'Bayaran Sewa Hotel/ Elaun Lojing' => 'Bayaran Sewa Penginapan',
-        'Bayaran Tambang Kereta Api' => 'Tambang Pengangkutan Awam — Kereta Api',
-        DefinisiPerjalanan::TAXI => 'Tambang Pengangkutan Awam — Bas/ Teksi',
-        'Bayaran Tambang Kapal/ Bot' => 'Tambang Pengangkutan Awam — Kapal/ Bot',
+        'Bayaran Tambang Kereta Api' => 'Tambang Pengangkutan Awam (Kereta Api)',
+        DefinisiPerjalanan::TAXI => 'Tambang Pengangkutan Awam (Bas/ Teksi)',
+        'Bayaran Tambang Kapal/ Bot' => 'Tambang Pengangkutan Awam (Kapal/ Bot)',
         'Bayaran Kapal Terbang' => 'Tambang Pengangkutan Awam (Kapal Terbang)',
     ];
 
