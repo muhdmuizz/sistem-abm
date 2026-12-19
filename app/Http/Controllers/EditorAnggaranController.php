@@ -48,6 +48,9 @@ class EditorAnggaranController extends Controller
         $request->validate(['page'=>'nullable|integer|min:1']);
         $query = $scope->sources($request->user(), $record, $entry)->addSelect(['semakan', 'data_sumber','program_aktiviti_id','program_slot','program_grade'])->orderBy('id');
         if ($program) { $query->where('program_aktiviti_id', $program->id); }
+        if ($definition instanceof \App\Services\DefinisiPerjalanan) {
+            return $this->travel($request, $record, $entry, $os, $definition, $program, $query, $editor);
+        }
         $umum = $definition instanceof DefinisiUmumBerkumpulan;
         $standalone = $umum && !$program && $request->boolean('bebas');
         if ($umum && !$program) {
@@ -57,9 +60,6 @@ class EditorAnggaranController extends Controller
             $standalone ? $query->whereIn('id', $ordinary) : $query->whereNotIn('id', $ordinary);
         }
         $sources = (clone $query)->paginate(25)->withQueryString();
-        $travelPeopleCount = $program && $definition instanceof \App\Services\DefinisiPerjalanan
-            ? (clone $query)->where('program_slot', 'like', 'person:%')->where('program_slot', 'not like', '%~%')->count()
-            : 0;
         $references = $standalone ? $definition->standaloneReferences() : $definition->references();
         $completeness = app(KelengkapanAnggaran::class)->ringkasan(
             $definition,
@@ -98,9 +98,7 @@ class EditorAnggaranController extends Controller
                 $meta['program_grade']=$source->program_grade;
                 $meta['program_slot']=$source->program_slot;
                 $meta['readonly_fields']=['tempat_bertugas_id','tujuan','tarikh_mula','tarikh_tamat'];
-                if ($definition instanceof \App\Services\DefinisiPerjalanan && $source->program_slot) {
-                    array_push($meta['readonly_fields'], 'kekerapan', 'bil_bulan');
-                }
+
             }
             if ($definition instanceof DefinisiAlatPejabat) {
                 $associated = $programChoices->firstWhere('id',$source->program_aktiviti_id);
@@ -132,7 +130,7 @@ class EditorAnggaranController extends Controller
         $grouped = $definition instanceof \App\Services\DefinisiPakejBerkumpulan || ($umum && !$standalone);
         $proposalAvailable = !$program && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [];
         return view($grouped ? 'abm.estimates.pakej' : 'abm.estimates.editor',['programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$umum ? 'Umum' : 'Pakej','standaloneUmum'=>$standalone,'bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
-            'travelPeopleCount'=>$travelPeopleCount, 'canPropose'=>$proposalAvailable && $access['editable'], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
+            'canPropose'=>$proposalAvailable && $access['editable'], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
     }
 
     public function cadangan(Request $request, int $bid, int $estimate, EditorAnggaran $editor, \App\Services\UrusCadanganItem $items)
@@ -191,15 +189,79 @@ class EditorAnggaranController extends Controller
         [$record, $entry, $os] = $this->context($request, $bid, $estimate);
         $program = $this->programme($request, $record, $entry, $os);
         abort_unless($program, 404);
-        $data = $request->validate([
-            'semakan_bidaan'=>'required|integer|min:0', 'semakan_anggaran'=>'required|integer|min:0',
-            'kategori'=>'required|string|max:255', 'skop'=>'required|in:semua,dipilih',
-            'pilihan'=>'required_if:skop,dipilih|array', 'pilihan.*'=>'integer|min:1|distinct',
-            'tindakan'=>'required|in:kosong,tambah,ganti', 'reason'=>'nullable|string|max:1000',
+        abort_unless($request->input('tindakan') === 'simpan' || $request->input('tindakan') === 'padam', 422);
+        $payload = $request->isJson() ? $request->json()->all() : $request->request->all();
+        $service->apply($record, $entry->id, $program->id, \Illuminate\Support\Arr::except($payload, ['_token']));
+        $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record);
+
+        return redirect()->route('estimates.editor', [$bid, $estimate, 'program' => $program->id] + $origin)
+            ->with('status', $request->input('tindakan') === 'padam' ? 'Tuntutan dipadam.' : 'Draf tuntutan disimpan.');
+    }
+
+    private function travel(
+        Request $request, Bidaan $bid, \App\Models\Anggaran $estimate, \App\Models\RujukanOs $os,
+        \App\Services\DefinisiPerjalanan $definition, ?\App\Models\ProgramAktiviti $program,
+        \Illuminate\Database\Eloquent\Builder $query, EditorAnggaran $editor,
+    ) {
+        $request->validate(['pinda' => 'nullable|integer|min:1', 'salin' => 'nullable|integer|min:1']);
+        $access = $editor->access($request->user(), $bid, $estimate);
+        $canEdit = $program && $access['editable'] && $access['places']->contains('id', $program->tempat_bertugas_id);
+        $legacy = $program && app(\App\Services\KategoriPerjalananProgram::class)->hasLegacy($estimate, $program);
+        $claims = app(\App\Services\TuntutanPerjalananBerkumpulan::class);
+        $groups = $program ? $claims->groups($program) : collect();
+        $choices = $claims->choices($definition);
+        $editing = $request->filled('pinda');
+        $record = null;
+        if ($editing || $request->filled('salin')) {
+            abort_unless($canEdit && !$legacy, 403);
+            $record = (clone $query)->where('data_sumber->definition', $claims::VERSION)
+                ->whereKey($request->integer($editing ? 'pinda' : 'salin'))->firstOrFail();
+        }
+        // Use the same identity as the transactional duplicate guard, across every page.
+        $available = $editableChoices = [];
+        if ($canEdit && !$legacy) {
+            $slots = (clone $query)->reorder()->pluck('id', 'program_slot');
+            foreach ($groups as $key => $group) {
+                $available[$key] = $editableChoices[$key] = [];
+                foreach (array_keys($choices) as $claim) {
+                    $slot = $claims->slot((object) ['group' => $key, 'claim' => $claim]);
+                    $owner = $slots->get($slot);
+                    if ($owner === null) {
+                        $available[$key][] = $claim;
+                    }
+                    if ($owner === null || ($editing && $owner === $record->id)) {
+                        $editableChoices[$key][] = $claim;
+                    }
+                }
+            }
+        }
+
+        $rates = [];
+        foreach ($groups->pluck('grade')->unique() as $grade) {
+            foreach ($choices as $key => $choice) {
+                foreach ($choice['locations'] as $location) {
+                    $rates[$grade][$key][$location] = $claims->rate((object) [
+                        'grade' => $grade, 'claim' => $key, 'lokasi' => $location,
+                    ], $definition);
+                }
+            }
+        }
+
+        $sources = (clone $query)->paginate(25)->withQueryString();
+        $summary = app(KelengkapanAnggaran::class)->ringkasan(
+            $definition, $query->without('tempatBertugas')->cursor(), [], $sources->pluck('id')->all(),
+        );
+
+        return view('abm.estimates.perjalanan', [
+            'bid' => $bid, 'estimate' => $estimate, 'os' => $os, 'program' => $program,
+            'programmeChoices' => app(\App\Services\RuangProgramAktiviti::class)->query($request->user(), $bid)
+                ->whereJsonContains('os_terpilih', $os->id)->orderBy('nama')->get(),
+            'sources' => $sources, 'summary' => $summary, 'definition' => $definition,
+            'groups' => $groups, 'choices' => $choices, 'rates' => $rates, 'claims' => $claims,
+            'available' => $available, 'editableChoices' => $editableChoices,
+            'canEdit' => $canEdit && !$legacy, 'legacy' => $legacy, 'record' => $record,
+            'editing' => $editing, 'needsReason' => $access['needsReason'],
         ]);
-        $count = $service->apply($record, $estimate, $program->id, $data);
-        return redirect()->route('estimates.editor', [$bid, $estimate, 'program'=>$program->id])
-            ->with('status', "Kategori digunakan pada {$count} butiran.");
     }
 
     public function save(Request $request,int $bid,int $estimate,EditorAnggaran $editor)

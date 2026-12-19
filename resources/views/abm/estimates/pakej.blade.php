@@ -41,7 +41,7 @@
 <p class="empty-state" data-pakej-empty>Tiada aktiviti {{ $groupLabel }}.@if($editable && !$program) Mulakan melalui Program/ Aktiviti.@endif</p>
 <noscript><p class="notice error">Aktifkan JavaScript untuk menyediakan Pakej.</p></noscript>
 @if($editable)
-@if($needsReason)<label class="grid-reason">Alasan pintasan Superadmin (wajib)<textarea maxlength="1000" required name="reason"></textarea></label>@endif
+@if($needsReason)<x-abm-override-reason id="pakej-reason" />@endif
 <div class="grid-save"><button type="submit" class="button primary"><x-abm-icon name="save"/>Simpan Draf</button><span role="status" class="small" data-pakej-status>Tiada perubahan belum disimpan.</span></div>
 @endif
 </form>

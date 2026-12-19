@@ -46,7 +46,12 @@ class DefinisiPerjalanan extends DefinisiAnggaran
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','numeric'=>true,'money'=>true,'formula'=>['operation'=>'multiply','requiresReference'=>true,'requiresMatched'=>true,'requiresPersonnel'=>true,'inputs'=>['kadar','kekerapan','bil_bulan'],'inputsReference'=>'factors'],'width'=>230],
         ];
     }
-    public function rateRows(): array {return (new DefinisiPertukaran)->rateRows();}
+    private ?array $rateRows = null;
+
+    public function rateRows(): array
+    {
+        return $this->rateRows ??= app(RujukanKadarPerjalanan::class)->rows();
+    }
     public function references(): array
     {
         if ($this->referenceCache !== null) return $this->referenceCache;
@@ -92,12 +97,18 @@ class DefinisiPerjalanan extends DefinisiAnggaran
     public function source(array $row): stdClass {$s=['definition'=>self::VERSION];foreach(self::FIELDS as $k)$s[$k]=$row[$k]??null;return (object)$s;}
     public function readable(mixed $s): bool
     {
+        if ($s instanceof stdClass && ($s->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION) {
+            return app(TuntutanPerjalananBerkumpulan::class)->readable($s, $this);
+        }
         $keys=['definition',...self::FIELDS];if(!$s instanceof stdClass||($s->definition??null)!==self::VERSION||array_diff($keys,array_keys(get_object_vars($s)))||array_diff(array_keys(get_object_vars($s)),$keys)||SumberWang::normalise($s->kadar)!==$s->kadar)return false;
         $r=get_object_vars($s);unset($r['definition']);$r['tempat_bertugas_id']=1;try{$this->validate([$r]);}catch(\Illuminate\Validation\ValidationException){return false;}return true;
     }
     public function project(stdClass $s): array {return parent::project($s)+['tempoh'=>(new DefinisiLebihMasa($this->year))->duration($s->tarikh_mula,$s->tarikh_tamat)];}
     public function preview(stdClass $s): ?string
     {
+        if (($s->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION) {
+            return app(TuntutanPerjalananBerkumpulan::class)->preview($s, $this);
+        }
         $ref=$this->rowReference(get_object_vars($s));if(!$ref||!$ref['matched']||trim($s->nama??'')==='')return null;
         $r=get_object_vars($s);$r['kadar']=$ref['mode']==='FIXED_REFERENCE'?$ref['kadar']:$s->kadar;$n=BigDecimal::of('1');foreach($ref['factors'] as $key){if(($r[$key]??null)===null||$r[$key]==='')return null;$n=$n->multipliedBy($r[$key]);}
         $value=(string)$n;return str_contains($value,'.')?rtrim(rtrim($value,'0'),'.'):$value;

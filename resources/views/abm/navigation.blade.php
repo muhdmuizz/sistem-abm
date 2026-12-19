@@ -15,5 +15,9 @@
     @foreach (['ptj' => 'PTJ', 'aktiviti' => 'Aktiviti Kewangan', 'tempat-bertugas' => 'Tempat Bertugas', 'os' => 'OS'] as $key => $label)
         <a aria-label="{{ $label }}" href="{{ route('references', $key) }}" @class(['nav-link', 'selected' => request()->route('section') === $key]) @if(request()->route('section') === $key) aria-current="page" @endif><x-abm-icon :name="['ptj' => 'building', 'aktiviti' => 'list', 'tempat-bertugas' => 'map-pin', 'os' => 'book'][$key]"/><span class="nav-label">{{ $label }}</span></a>
     @endforeach
+    @if(app(\App\Services\UjiPeranan::class)->available(auth()->user()))
+        <p class="nav-group">Alat ujian</p>
+        <a aria-label="Uji sebagai Peranan" href="{{ route('role-test.index') }}" @class(['nav-link', 'selected' => request()->routeIs('role-test.*')]) @if(request()->routeIs('role-test.*')) aria-current="page" @endif><x-abm-icon name="users"/><span class="nav-label">Uji sebagai Peranan</span></a>
+    @endif
     @endif
 </nav>

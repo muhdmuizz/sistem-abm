@@ -394,6 +394,22 @@ SQL);
         $this->assertDatabaseCount('rekod_audit',1);
     }
 
+    public function test_programme_override_is_only_available_for_exceptions(): void
+    {
+        $url = $this->url('create');
+        $this->get($url)->assertOk()->assertDontSee('Pintasan Superadmin');
+        $this->actor->penugasanPeranan()->delete();
+        $this->actor->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
+        $this->get($url)->assertOk()->assertDontSee('name="reason"', false);
+        TetapanAksesPtj::whereNotNull('rujukan_os_id')->update(['dibenarkan'=>false]);
+        $this->capture('program-restricted', $this->get($url)->assertOk()
+            ->assertSee('data-restricted-os', false)->assertSee('data-os-override', false));
+        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $this->post($this->url('store'), $this->programInput($this->programMetadata(['komponen'=>['Penginapan']])) +
+            ['os_checklist'=>'1','os_terpilih'=>[$os->id]])->assertSessionHasErrors('reason');
+        $this->assertDatabaseCount('program_aktiviti', 0);
+    }
+
     public function test_superadmin_requires_reason_for_closed_phase_and_keeps_actual_audit_role(): void
     {
         $this->actor->penugasanPeranan()->delete();$this->actor->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);

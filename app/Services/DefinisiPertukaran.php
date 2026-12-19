@@ -6,7 +6,6 @@ use App\Models\RujukanOs;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use RuntimeException;
 use stdClass;
 
 /** Source-only selectors choose approved rate components; they add no export columns. */
@@ -51,18 +50,7 @@ class DefinisiPertukaran extends DefinisiAnggaran
 
     public function rateRows(): array
     {
-        $h=fopen(base_path('docs/references/OS21000-perjalanan-sara-hidup-revised-kadar.csv'),'rb');
-        if(!$h)throw new RuntimeException('Rujukan Pertukaran tidak tersedia.');
-        try {
-            if(fgetcsv($h,0,',','"','')!==['Gred (Source)','Kategori Tuntutan','Lokasi Urusan Rasmi','Kadar (Source)'])throw new RuntimeException('Struktur kadar Pertukaran tidak sah.');
-            $rows=[];$seen=[];
-            while(($r=fgetcsv($h,0,',','"',''))!==false){
-                if(count($r)!==4 || ($r[3]!==''&&!preg_match('/^\d+\.\d{2}$/D',$r[3])))throw new RuntimeException('Kadar Pertukaran tidak sah.');
-                $key=implode('|',array_slice($r,0,3));if(isset($seen[$key]))throw new RuntimeException('Padanan kadar berulang.');$seen[$key]=true;$rows[]=$r;
-            }
-            if(count($rows)!==83)throw new RuntimeException('Rujukan Pertukaran tidak lengkap.');
-            return $rows;
-        } finally { fclose($h); }
+        return app(RujukanKadarPerjalanan::class)->rows();
     }
 
     public function references(): array

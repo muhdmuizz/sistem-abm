@@ -24,7 +24,7 @@
 @if($old)<p class="notice">Pautan semasa kepada meter #{{ $old->id }} akan diganti dan draf meter tersebut dipadam hanya jika salinan, kadar dan bulannya masih kosong. Rekod berisi tidak boleh diganti.</p>@endif
 <form method="post" action="{{ route('fotostat.attach',$bid->id) }}">@csrf
 <input type="hidden" name="sewaan_id" value="{{ $r->id }}"><input type="hidden" name="meter_id" value="{{ $m->id }}"><input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}"><input type="hidden" name="semakan_sewaan" value="{{ $r->semakan }}"><input type="hidden" name="semakan_meter" value="{{ $m->semakan }}">
-@if($needsReason)<label>Alasan pintasan Superadmin<textarea name="reason" required maxlength="1000"></textarea></label>@endif
+@if($needsReason)<x-abm-override-reason id="fotostat-links-reason" />@endif
 <label><input type="checkbox" name="sahkan" value="1" required> Saya mengesahkan perubahan butiran bersama dan penggantian pautan yang dipaparkan.</label><button class="button primary" type="submit">Sahkan Pautan</button>
 </form></section>@endif
 @endsection

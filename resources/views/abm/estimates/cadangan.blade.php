@@ -49,13 +49,7 @@
         </div>
     </section>
     @if($needsReason)
-        <section class="form-section proposal-override" aria-labelledby="proposal-override">
-            <h2 id="proposal-override">Pintasan Superadmin</h2>
-            <label for="cadangan-reason">Alasan Pintasan Superadmin</label>
-            <textarea id="cadangan-reason" name="reason" maxlength="1000" rows="3" required
-                @error('reason') aria-invalid="true" aria-describedby="cadangan-reason-error" @enderror>{{ old('reason') }}</textarea>
-            @error('reason')<p class="field-error" id="cadangan-reason-error">{{ $message }}</p>@enderror
-        </section>
+        <x-abm-override-reason id="cadangan-reason" />
     @endif
     <div class="form-actions"><button class="button primary" type="submit">Hantar Cadangan</button></div>
 </form>

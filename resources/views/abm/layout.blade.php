@@ -21,9 +21,6 @@
         <span class="system-name">Sistem ABM</span><span class="cycle">@yield('cycle-context', 'Kitaran belum ditetapkan')</span>
         <div class="account">
             <span>{{ auth()->user()->name }}</span>
-            @if(!$roleTestProfile && !request()->routeIs('role-test.index') && app(\App\Services\UjiPeranan::class)->available(auth()->user()))
-                <a class="button subtle role-test-link" href="{{ route('role-test.index') }}">Uji sebagai Peranan</a>
-            @endif
             <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit">Log keluar</button></form>
         </div>
     </header>

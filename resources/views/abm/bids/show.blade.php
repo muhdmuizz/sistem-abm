@@ -126,14 +126,13 @@
                 <a class="button" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
                 <a class="button" href="{{ route('gaji.preview', $bid->id) }}">Pratonton</a>
                 @if(($payrollCards->first()['deactivation'] ?? false) && ($payrollActivation['open'] && $payrollActivation['central'] || $payrollActivation['needs_reason']))
-                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a>
+                    <x-abm-override :active="$payrollActivation['needs_reason']" label="Nyahaktifkan OS"><a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a></x-abm-override>
                 @endif
             </div>
         @elseif($payrollActivation['allowed'])
             <div class="bid-card-actions">
-                <a class="button primary" href="{{ route('bids.os-form', [$bid->id, $payrollActivation['selector']]) }}"><x-abm-icon name="plus"/>Aktifkan OS<span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                <x-abm-override :active="$payrollActivation['needs_reason']" label="Aktifkan OS"><a @class(['button', 'primary' => ! $payrollActivation['needs_reason']]) href="{{ route('bids.os-form', [$bid->id, $payrollActivation['selector']]) }}"><x-abm-icon name="plus"/>Aktifkan OS<span class="sr-only"> Gaji &amp; Emolumen</span></a></x-abm-override>
             </div>
-            @if($payrollActivation['needs_reason'])<p class="small">Alasan pintasan Superadmin diperlukan.</p>@endif
         @else
             <p class="small">{{ $payrollActivation['explanation'] }}</p>
         @endif

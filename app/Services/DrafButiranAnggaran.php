@@ -58,6 +58,19 @@ class DrafButiranAnggaran
                 abort_if(!$source && $generatedSlot === null && in_array($os->kod_objek,['14000','21000'],true),422,'Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.');
                 abort_unless((PilihanOsProgram::supports($os) || ($source && $os->kod_objek === '25000')) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true) && $program->tempat_bertugas_id === $workplaceId,422);
             }
+            if ($os->kod_objek === '21000' && in_array($os->butiran_perbelanjaan, DefinisiPerjalanan::LABELS, true)) {
+                $definition = app(KatalogDefinisiAnggaran::class)->untuk($os, $bid);
+                $claims = app(TuntutanPerjalananBerkumpulan::class);
+                $payload = $data['data_sumber'];
+                abort_unless($programId !== null && $definition instanceof DefinisiPerjalanan
+                    && ($payload->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION
+                    && $definition->readable($payload) && $generatedSlot === $claims->slot($payload)
+                    && $generatedGrade === $payload->grade
+                    && $payload->headcount === ($claims->groups($program)->get($payload->group)['count'] ?? null)
+                    && (!$claims->mileage($payload->claim) || $payload->eligible === $payload->headcount)
+                    && (!$source || ($source->data_sumber->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION),
+                    422, 'Sediakan tuntutan berkumpulan melalui Program/ Aktiviti.');
+            }
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycleId,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $data['reason'] ?? null, $workplaceId);
             // Do not allow a workplace-limited user to take another workplace's source.

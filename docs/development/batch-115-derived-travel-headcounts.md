@@ -1,0 +1,11 @@
+# Batch 115 — Derived travel headcounts
+
+The owner requested automatic mileage headcounts wherever applicable. Apply issue #237 UAT-016-01 and the later one-vehicle-per-participant decision across Umum, Sukan and Kokurikulum. Preserve smaller eligible groups for meals, accommodation and fares, separate individual Pertukaran and immutable submitted snapshots. AD-007, AD-011, AD-013 and pinned JDS and JES 1.2.0 apply.
+
+The verified HEAD and origin/dev baseline is d67368257d86bb8fa5fdf095b0c4eeabbf14c284. The Cloud working tree includes unmerged Batches 112–114. Batch 114 passed the build and browser checks across 182 fixtures and five widths. Batch 113 passed 616 Laravel tests and 8,211 assertions. Local sync and owner acceptance remain pending.
+
+Grouped mileage uses the selected Section D count on entry, copy, edit, draft summaries and programme synchronisation. The browser excludes the read-only count from the request. The server derives it from the locked programme and rejects supplied mileage quantities. The existing rate and total return distance apply once. Earlier grouped mileage drafts use the stored group headcount for display and calculation, with the old vehicle field cleared on the next authorised save or sync. No bulk rewrite or snapshot migration.
+
+For other grouped travel components, full counts follow Section D. An explicit smaller count, including zero, remains fixed on sync and the server enforces the group limit. Earlier non-mileage drafts preserve explicit numbers during sync. The optional automatic flag records that distinction in the existing draft payload. No database schema change.
+
+Cloud verification on the working tree above used PHP 8.4.27 and PostgreSQL 18.4 on isolated sistem_abm_testing. The full suite passed 617 tests with 8,223 assertions. After expanding the mileage test to cover all three variants, the travel and Pertukaran suites passed 20 tests with 652 assertions. Vite build and git diff --check passed. Chromium exercised new, copy and populated fixtures at 320, 390 and 1440 pixels, including the disabled mileage input, omitted request field, group changes, totals and editable fares. The private preview served the revised script. Actual phone acceptance, GitHub CI, merge and local synchronisation remain pending.

@@ -29,9 +29,8 @@
 @if($bid?->diaktifkan)<p class="bid-state">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</p>
 <div class="bid-card-actions"><a class="button primary" href="{{ route('bids.show',$bid->id) }}">Buka Bidaan<x-abm-icon name="chevron"/></a></div>
 @elseif($card['activation']['allowed'])
-<p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>
-<div class="bid-card-actions"><a class="button primary" href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a></div>
-@if($card['activation']['needs_reason'])<p class="small">Alasan pintasan Superadmin diperlukan.</p>@endif
+@unless($card['activation']['needs_reason'])<p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>@endunless
+<div class="bid-card-actions"><x-abm-override :active="$card['activation']['needs_reason']" label="Aktifkan Bidaan"><a @class(['button', 'primary' => ! $card['activation']['needs_reason']]) href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a></x-abm-override></div>
 @else<p class="small">{{ $card['activation']['explanation'] }}</p>@endif
 </article>
 @endforeach

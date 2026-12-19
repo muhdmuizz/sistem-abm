@@ -4,65 +4,118 @@ namespace App\Services;
 
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
+use App\Models\Anggaran;
 use App\Models\Bidaan;
+use App\Models\ButiranAnggaran;
+use App\Models\ProgramAktiviti;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use stdClass;
 
 class KategoriPerjalananProgram
 {
-    public function apply(Bidaan $context, int $estimateId, int $programId, array $data): int
+    public function __construct(
+        private KawalanPenyediaanKewangan $guard,
+        private DrafButiranAnggaran $drafts,
+        private TuntutanPerjalananBerkumpulan $claims,
+    ) {}
+
+    private const INPUTS = ['group', 'claim', 'lokasi', 'eligible', 'quantity', 'jarak', 'kadar'];
+
+    public function apply(Bidaan $context, int $estimateId, int $programId, array $input): void
     {
-        return DB::transaction(function () use ($context, $estimateId, $programId, $data) {
-            $guard = app(KawalanPenyediaanKewangan::class);
-            $guard->prepareLocks($context->kitaran_id);
+        $data = Validator::make(['form' => $input], [
+            'form' => 'required|array:semakan_bidaan,semakan_anggaran,semakan_butiran,butiran_id,tindakan,reason,claim',
+            'form.semakan_bidaan' => 'required|integer|min:0',
+            'form.semakan_anggaran' => 'required|integer|min:0',
+            'form.butiran_id' => 'sometimes|required|integer|min:1',
+            'form.semakan_butiran' => 'required_with:form.butiran_id|integer|min:0',
+            'form.tindakan' => 'required|in:simpan,padam',
+            'form.reason' => 'nullable|string|max:1000',
+            'form.claim' => 'required_if:form.tindakan,simpan|array:'.implode(',', self::INPUTS),
+            'form.claim.group' => 'required_with:form.claim|string|max:100',
+            'form.claim.claim' => 'required_with:form.claim|string|max:255',
+            'form.claim.lokasi' => 'nullable|string|max:255',
+            'form.claim.eligible' => 'nullable|integer|min:0',
+            'form.claim.quantity' => 'nullable|string|max:128',
+            'form.claim.jarak' => 'nullable|string|max:128',
+            'form.claim.kadar' => 'nullable|string|max:128',
+        ])->validate()['form'];
+
+        DB::transaction(function () use ($context, $estimateId, $programId, $data) {
+            $this->guard->prepareLocks($context->kitaran_id);
             $bid = Bidaan::whereKey($context->id)->lockForUpdate()->firstOrFail();
             $estimate = $bid->anggaran()->whereKey($estimateId)->lockForUpdate()->firstOrFail();
             $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
-            $guard->current($bid, (int) $data['semakan_bidaan'], [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
+            $this->guard->current($bid, (int) $data['semakan_bidaan'], [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
             abort_unless($bid->diaktifkan && $estimate->diaktifkan && $estimate->semakan === (int) $data['semakan_anggaran'], 409);
-            $os = $guard->catalogue($bid, $estimate->rujukan_os_id);
+            $os = $this->guard->catalogue($bid, $estimate->rujukan_os_id);
             $definition = app(KatalogDefinisiAnggaran::class)->untuk($os, $bid);
             abort_unless($definition instanceof DefinisiPerjalanan && in_array($os->id, $program->os_terpilih ?? [], true), 404);
             $reason = $data['reason'] ?? null;
-            $guard->authorise($guard->actor(), Peranan::PenyediaAnggaran, $bid->kitaran_id, $bid->ptj_id,
+            $this->guard->authorise($this->guard->actor(), Peranan::PenyediaAnggaran, $bid->kitaran_id, $bid->ptj_id,
                 $bid->aktiviti_kewangan_id, $os->id, $reason, $program->tempat_bertugas_id);
 
-            [$category, $component] = array_pad(explode('|', $data['kategori'], 2), 2, '');
-            abort_unless(isset($definition->references()[$category][$component]), 422);
-            $sources = $estimate->butiran()->where('program_aktiviti_id', $programId)->whereNotNull('program_slot')->get();
-            $people = $sources->filter(fn ($s) => preg_match('/^person:\d+:\d+$/D', $s->program_slot));
-            if ($data['skop'] === 'dipilih') {
-                $ids = $data['pilihan'] ?? [];
-                $people = $people->whereIn('id', $ids);
-                abort_unless($people->isNotEmpty() && $people->count() === count($ids), 422, 'Pilih baris peserta dalam program ini.');
+            $rows = $estimate->butiran()->where('program_aktiviti_id', $program->id);
+            $existing = isset($data['butiran_id']) ? (clone $rows)->whereKey($data['butiran_id'])->firstOrFail() : null;
+            abort_if($existing && ($existing->data_sumber->definition ?? null) !== TuntutanPerjalananBerkumpulan::VERSION, 409,
+                'Butiran individu lama dikekalkan untuk semakan.');
+            abort_if($existing && $existing->semakan !== (int) $data['semakan_butiran'], 409);
+
+            if ($data['tindakan'] === 'padam') {
+                abort_unless($existing, 422);
+                $this->drafts->padam($estimateId, $existing->id, [
+                    'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan,
+                    'semakan_butiran' => $existing->semakan, 'reason' => $reason,
+                ], true);
+
+                return;
             }
-            $byPerson = $sources->groupBy(fn ($s) => explode('~', $s->program_slot)[0]);
-            $count = 0;
-            foreach ($people as $person) {
-                $claims = $byPerson[$person->program_slot];
-                if ($claims->contains(fn ($s) => $s->data_sumber->kategori1 === $category && ($s->data_sumber->kategori2 ?? '') === $component)) continue;
-                $filled = !empty($person->data_sumber->kategori1);
-                if ($filled && $data['tindakan'] === 'kosong') continue;
-                $additional = $filled && $data['tindakan'] === 'tambah';
-                abort_unless($definition->readable($person->data_sumber), 409);
-                $row = get_object_vars($person->data_sumber);
-                unset($row['definition']);
-                if ($filled) {
-                    $row = array_intersect_key($row, array_flip(['nama', 'jawatan', 'gred']));
-                }
-                $row['kategori1'] = $category;
-                $row['kategori2'] = $component ?: null;
-                $row = JanaButiranProgram::inherit($row, $program, $definition, $person->program_grade);
-                $validated = $definition->validate([$row])[0];
-                $payload = ['semakan_bidaan'=>$bid->fresh()->semakan, 'semakan_anggaran'=>$estimate->fresh()->semakan,
-                    'program_aktiviti_id'=>$programId, 'tempat_bertugas_id'=>$program->tempat_bertugas_id,
-                    'data_sumber'=>$definition->source($validated), 'reason'=>$reason];
-                if (!$additional) $payload['semakan_butiran'] = $person->semakan;
-                $slot = $additional ? $person->program_slot.'~'.Str::uuid() : $person->program_slot;
-                app(DrafButiranAnggaran::class)->simpan($estimateId, $additional ? null : $person->id, $payload, $slot, $person->program_grade);
-                $count++;
+
+            if ($this->hasLegacy($estimate, $program)) {
+                throw ValidationException::withMessages(['claim.group' => 'Semak butiran individu lama sebelum menyediakan tuntutan berkumpulan bagi program ini.']);
             }
-            return $count;
+            $source = $this->claims->source($data['claim'], $program, $definition);
+            $this->save($bid, $estimate, $program, $source, $existing, $reason);
         });
+    }
+
+    public function hasLegacy(Anggaran $estimate, ProgramAktiviti $program): bool
+    {
+        return $estimate->butiran()->where('program_aktiviti_id', $program->id)
+            ->where(fn ($rows) => $rows->whereNull('data_sumber->definition')
+                ->orWhere('data_sumber->definition', '<>', TuntutanPerjalananBerkumpulan::VERSION))->exists();
+    }
+
+    public function sync(Bidaan $bid, Anggaran $estimate, ProgramAktiviti $program, DefinisiPerjalanan $definition, ?string $reason): void
+    {
+        $rows = $estimate->butiran()->where('program_aktiviti_id', $program->id)
+            ->where('data_sumber->definition', TuntutanPerjalananBerkumpulan::VERSION)->get();
+        foreach ($rows as $row) {
+            $saved = $row->data_sumber;
+            $input = Arr::only((array) $saved, self::INPUTS);
+            if ($this->claims->mileage($saved->claim) || ($saved->automatic ?? false)) {
+                unset($input['eligible']);
+            }
+            $source = $this->claims->source($input, $program, $definition, sync: true);
+            $this->save($bid->fresh(), $estimate->fresh(), $program, $source, $row, $reason);
+        }
+    }
+
+    private function save(Bidaan $bid, Anggaran $estimate, ProgramAktiviti $program, stdClass $source, ?ButiranAnggaran $existing, ?string $reason): void
+    {
+        $slot = $this->claims->slot($source);
+        if ($estimate->butiran()->where('program_aktiviti_id', $program->id)->where('program_slot', $slot)
+            ->when($existing, fn ($rows) => $rows->whereKeyNot($existing->id))->exists()) {
+            throw ValidationException::withMessages(['claim.claim' => 'Gabungan tuntutan dan kumpulan ini sudah tersedia bagi program tersebut.']);
+        }
+
+        $this->drafts->simpan($estimate->id, $existing?->id, [
+            'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan,
+            'program_aktiviti_id' => $program->id, 'tempat_bertugas_id' => $program->tempat_bertugas_id,
+            'data_sumber' => $source, 'reason' => $reason,
+        ] + ($existing ? ['semakan_butiran' => $existing->semakan] : []), $slot, $source->grade);
     }
 }

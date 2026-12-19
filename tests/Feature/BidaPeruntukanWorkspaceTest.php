@@ -224,6 +224,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $this->workspaceRole(Peranan::Superadmin);
         $this->phase->forceFill(['dibuka' => false])->save();
         TetapanAksesPtj::query()->update(['dibenarkan' => false]);
+        $this->get($this->workspaceIndex())->assertOk()->assertSee('Pintasan Superadmin · Aktifkan Bidaan');
         $form = $this->get($this->workspaceActivateUrl())->assertOk()->assertSee('Alasan pintasan')
             ->assertSee('required', false)->assertSee('pintasan Superadmin');
         $this->from($this->workspaceActivateUrl())->post($this->workspaceActivateUrl(),

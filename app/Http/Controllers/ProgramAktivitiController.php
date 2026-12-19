@@ -129,13 +129,20 @@ class ProgramAktivitiController extends Controller
         $editable = $access['editable'] && (! $entry || $access['places']->contains('id', $entry->tempat_bertugas_id));
         abort_if(! $entry && ! $editable, 403);
         $osChoices = app(\App\Services\PilihanOsProgram::class)->choices($request->user(), $record);
+        $restrictedOs = [];
+        if ($editable && $access['isSuperadmin'] && ! $access['needsReason']) {
+            $permissions = app(\App\Services\AksesPeruntukan::class);
+            $restrictedOs = $osChoices->reject(fn ($os) => $permissions->bolehAksesOs(
+                $record->ptj_id, $record->aktiviti_kewangan_id, $os->id
+            ))->pluck('id')->all();
+        }
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $summary = app(\App\Services\KelengkapanProgram::class)->ringkasan($request->user(),$record,$entry,$osChoices,$estimates);
         return view('abm.programs.form', ['bid' => $record, 'program' => $entry,
             'origin' => app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record),
             'objectives' => TerasStrategik::orderBy('nombor')->with(['strategi' => fn ($q) => $q->orderBy('nombor'),
                 'strategi.prakarsa' => fn ($q) => $q->orderBy('nombor')])->get(),
-            'osChoices' => $osChoices, 'estimates' => $estimates, 'summary' => $summary,
+            'restrictedOs' => $restrictedOs, 'osChoices' => $osChoices, 'estimates' => $estimates, 'summary' => $summary,
             'editable' => $editable, 'fixedWorkplace' => $this->fixedWorkplace($request, $access, $entry?->tempat_bertugas_id)] + $access);
     }
 

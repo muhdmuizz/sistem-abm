@@ -1,4 +1,10 @@
 (() => {
+    // Reveal the required field before the browser moves focus to it.
+    document.addEventListener('invalid', event => {
+        const panel = event.target.closest('details.abm-override');
+        if (panel) panel.open = true;
+    }, true);
+
     const proposalForm = document.querySelector('[data-proposal-examples]');
     if (proposalForm) {
         const category = proposalForm.elements.namedItem('kategori');

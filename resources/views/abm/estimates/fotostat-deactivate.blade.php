@@ -7,7 +7,7 @@
 <ul><li>OS24000 Sewaan Mesin Fotostat dan Riso</li><li>OS29000 Bacaan Meter Mesin Fotostat</li></ul>
 <form method="post" action="{{ route('fotostat.deactivate',$bid->id) }}">@csrf
 <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
-@if($needsReason)<label>Alasan pintasan Superadmin<textarea name="reason" required maxlength="1000"></textarea></label>@endif
+@if($needsReason)<x-abm-override-reason id="fotostat-deactivate-reason" />@endif
 <label><input type="checkbox" name="sahkan" value="1" required> Saya mengesahkan kedua-dua OS dinyahaktifkan dan draf dikekalkan.</label>
 <button class="button caution" type="submit">Nyahaktifkan Pasangan</button></form></section>
 @endsection

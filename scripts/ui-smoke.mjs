@@ -370,6 +370,9 @@ for (const name of ['bid-context','bid-list','bid-os','bid-empty','bid-no-result
     if (name === 'bid-activation') {
         const reason = page.locator('#activation-reason');
         if (!(await reason.getAttribute('required') !== null)) throw Error('Override reason is not required');
+        if (await reason.isVisible()) throw Error('Override should start collapsed');
+        await reason.evaluate(field => field.reportValidity());
+        if (!await reason.isVisible()) throw Error('Required override did not expand');
         await reason.fill('Pintasan pentadbiran yang diluluskan.');
         if (!(await reason.inputValue()).includes('Pintasan')) throw Error('Reason entry failed');
     }
@@ -439,13 +442,25 @@ for (const name of ['history-empty','history-populated','history-duplicated','hi
 // Batch 021: real Blade fixtures; HTTP persistence/authorisation is verified by PHPUnit.
 page.removeAllListeners('dialog');
 page.on('dialog', dialog => dialog.accept());
-for (const name of ['program-package','program-empty','program-create','program-list','program-list-budget','program-list-filtered-empty','program-edit','program-validation','program-conflict','program-readonly','program-override','program-professional-invitees']) {
+for (const name of ['program-package','program-empty','program-create','program-list','program-list-budget','program-list-filtered-empty','program-edit','program-validation','program-conflict','program-readonly','program-override','program-restricted','program-professional-invitees']) {
     for (const width of [1440,390]) {
         await page.setViewportSize({width,height:1000});
         await page.goto('http://127.0.0.1:4173/'+name+'.html');
         if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error(name+' overflow at '+width);
         for (const empty of await page.locator('.empty-state').all()) {
             if (await empty.evaluate(el => ['paddingLeft','paddingRight','paddingTop','paddingBottom'].some(k=>parseFloat(getComputedStyle(el)[k])<16))) throw Error('Programme empty state padding');
+        }
+        if (name==='program-restricted') {
+            const panel = page.locator('[data-os-override]');
+            const option = page.locator('[data-restricted-os]').first();
+            const reason = panel.locator('textarea');
+            if (await panel.isVisible() || await reason.isEnabled()) throw Error('Unexpected programme exception');
+            await option.check();
+            if (!await panel.isVisible() || await reason.isVisible()) throw Error('Expected collapsed exception');
+            await panel.locator('summary').click();
+            await reason.fill('Ujian');
+            await option.uncheck();
+            if (await panel.isVisible() || await reason.isEnabled() || await reason.inputValue()) throw Error('Stale override');
         }
         if (name==='program-readonly' && await page.getByRole('button',{name:'Simpan Draf'}).count()) throw Error('Read-only programme has save action');
         if (name==='program-validation' && !(await page.locator('[aria-invalid=true]').count())) throw Error('Programme field error not associated');
@@ -497,6 +512,36 @@ await page.goto('http://127.0.0.1:4173/program-list-budget.html');
     }
     await page.unroute(isFilterRequest);
 }
+for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({width, height: 844});
+    await page.goto('http://127.0.0.1:4173/program-travel-budget.html');
+    const budget = page.locator('#program-budget');
+    const row = budget.locator('.program-os-row').filter({hasText:'Perjalanan Sara Hidup (Umum)'});
+    const open = row.getByRole('link', {name:'Buka OS21000 Perjalanan Sara Hidup (Umum)'});
+    await open.waitFor();
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Programme budget page overflows');
+    if (width < 768) {
+        const save = page.getByRole('button', {name:'Simpan Draf', exact:true});
+        await page.locator('#program-objectives').evaluate(section => section.scrollIntoView());
+        const earlySave = await save.boundingBox();
+        if (earlySave.y < 0 || earlySave.y + earlySave.height > 844) throw Error('Programme save leaves earlier sections');
+        await budget.evaluate(section => section.scrollIntoView());
+        const rowBounds = await row.boundingBox();
+        const labelBounds = await row.locator('.program-os-name').boundingBox();
+        const saveBounds = await save.boundingBox();
+        if (labelBounds.width < rowBounds.width * 0.65) throw Error('Programme mobile labels are compressed');
+        if (saveBounds.height < 44 || saveBounds.y + saveBounds.height > 844) throw Error('Programme mobile save is out of reach');
+        await open.focus();
+        const actionBounds = await open.boundingBox();
+        const dockBounds = await page.locator('.program-save-dock').boundingBox();
+        if (actionBounds.height < 44 || actionBounds.y + actionBounds.height > dockBounds.y) throw Error('Programme mobile action is too small or covered by save');
+    } else if (await row.evaluate(item => getComputedStyle(item).display) !== 'table-row') {
+        throw Error('Programme desktop budget lost its table layout');
+    }
+    await budget.evaluate(section => section.scrollIntoView());
+    await page.screenshot({path: `storage/app/ui-qa/program-travel-budget-${width}.png`});
+}
+await page.setViewportSize({width:1440,height:1000});
 await page.goto('http://127.0.0.1:4173/program-edit.html');
 const form = page.locator('[data-program-form]');
 const ts=page.locator('#program-teras'), strategy=page.locator('#program-strategy'), initiative=page.locator('#program-initiative');
@@ -572,7 +617,8 @@ for (const name of ['login-ready','login','login-error','login-status']) {
         if (name === 'login-error') await page.getByRole('alert').waitFor();
         if (name === 'login-status') await page.getByRole('status').waitFor();
         const panel=page.locator('.login-panel');
-        if (await panel.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft))<24) throw Error('Login insets crowded');
+        const minimumInset = width < 360 ? 16 : 24;
+        if (await panel.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft)) < minimumInset) throw Error('Login insets crowded');
         const footer = page.locator('.login-footer');
         if (await footer.evaluate(el => getComputedStyle(el).textAlign) !== 'center') throw Error('Login footer must be centred');
         if (await footer.locator('.abm-footer-credit > span').count() !== 3) throw Error('Login footer must have three credit lines');
@@ -1663,61 +1709,68 @@ for(const fixture of ['overtime-empty','overtime-populated','overtime-partial','
 }
 
 
-for(const fixture of ['travel-empty','travel-populated','travel-partial','travel-readonly','travel-programme']){
- for(const width of [1440,390]){
-  await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
-  for(const side of ['left','right']){await page.locator('.anggaran-grid-scroll').evaluate((el,side)=>el.scrollLeft=side==='left'?0:el.scrollWidth,side);await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'-'+side+'.png',fullPage:true});}
-  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Travel document overflow');
- }
-}
-{
- await page.goto('http://127.0.0.1:4173/travel-programme.html');
- const bulk=page.locator('#travel-bulk');
- await bulk.locator('[name=kategori]').selectOption('Penginapan');
- await bulk.locator('[name=skop]').selectOption('dipilih');
- await bulk.getByRole('button').click();
- if(!await page.locator('[data-grid-error]').isVisible())throw Error('Missing participant selection was accepted');
- const person=page.locator('[data-grid-body] tr').first();
- await person.locator('[data-row-select]').check();
- await bulk.getByRole('button').click();
- if(!(await page.locator('#action-confirmation-message').textContent()).includes('1 peserta dipilih'))throw Error('Bulk confirmation lost selection');
- await page.locator('[data-confirm-cancel]').click();
- await person.locator('[data-field=kategori1]').selectOption('Penginapan');
- if(await person.locator('[data-field=bil_hari]').inputValue()!=='2')throw Error('Programme hotel default');
- await person.locator('[data-field=bil_hari]').fill('1');
- await person.locator('[data-field=lokasi]').selectOption('Semenanjung');
- if(await person.locator('[data-field=bil_hari]').inputValue()!=='1')throw Error('Programme hotel override was lost');
-}
-{
- await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/travel-populated.html');
- const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']'),out=k=>row().locator('[data-output='+k+']');
- const combined='Elaun Perjalanan, Bayaran Tambang Bas dan Teksi',vehicle='Elaun Perjalanan Kenderaan',taxi='Bas/ Teksi',all='Semenanjung/ Sabah/ Sarawak/ WP Labuan';
- if(await out('preview').textContent()!=='3,240.00'||!await field('kadar').evaluate(el=>el.readOnly))throw Error('Travel meal amount/rate');
- if(await field('kategori2').count()||await field('jarak').count())throw Error('Travel inactive meal fields');
- await field('lokasi').selectOption('Sabah/ Sarawak/ WP Labuan');if(await out('preview').textContent()!=='4,680.00')throw Error('Travel regional food rate');await field('lokasi').selectOption('Semenanjung');
- await field('gred').selectOption('J13');if(await out('preview').textContent()!=='4,320.00')throw Error('Travel grade rate');await field('gred').selectOption('J9');
- await field('tarikh_mula').fill('2028-01-01');await field('tarikh_tamat').fill('2028-12-31');if(await out('preview').textContent()!=='3,240.00'||await out('tempoh').textContent()!=='366'||await field('bil_hari').inputValue()!=='3'||await field('bil_bulan').inputValue()!=='12')throw Error('Travel dates alter charge factors');
- await field('kategori1').selectOption('Penginapan');await field('lokasi').selectOption('Semenanjung');await field('bil_hari').fill('2');if(await out('preview').textContent()!=='10,560.00')throw Error('Travel nights amount');
- await field('kategori1').selectOption(combined);await field('kategori2').selectOption(vehicle);await field('lokasi').selectOption(all);await field('jarak').fill('150');if(await out('preview').textContent()!=='3,600.00'||await field('bil_hari').count())throw Error('Travel mileage conditional formula');
- await field('kategori2').selectOption(taxi);await field('lokasi').selectOption(all);if(await field('jarak').count()||await field('kadar').inputValue()!==''||await field('kadar').evaluate(el=>el.readOnly))throw Error('Travel taxi manual mode/reset');
- await field('kadar').focus();await field('kadar').fill('180.12345');await field('nama').focus();if(await out('preview').getAttribute('data-exact')!=='4322.9628'||await out('preview').textContent()!=='4,322.96'||await field('kadar').inputValue()!=='180.12')throw Error('Travel fare precision');
- await field('kadar').focus();if(await field('kadar').inputValue()!=='180.12345')throw Error('Travel fare focus precision');
- for(const width of [1440,390]){await page.setViewportSize({width,height:900});await out('preview').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await out('preview').locator('..').locator('details').evaluate(el=>el.open=true);await page.screenshot({path:'storage/app/ui-qa/travel-exact-'+width+'.png',fullPage:true});}
- await field('kategori1').selectOption('Makanan dan Minuman');await field('lokasi').selectOption('Semenanjung');await field('jawatan').selectOption('PENGARAH PENDIDIKAN NEGERI');await field('gred').selectOption('VU7');
- if(await field('kadar').count()||await out('preview').textContent()!=='—')throw Error('Travel fabricated C/VU7 rate');
- for(const width of [1440,390]){await page.setViewportSize({width,height:900});await out('preview').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/travel-unmatched-'+width+'.png',fullPage:true});}
- await field('jawatan').selectOption('JURUTERA');await field('gred').selectOption('J9');await field('kategori1').selectOption('Bayaran Tambang Kereta Api');await field('lokasi').selectOption(all);await field('kadar').focus();await field('kadar').fill('4320.12345');
- if(await field('kategori2').count()||await field('bil_hari').count()||await field('jarak').count()||await out('preview').getAttribute('data-exact')!=='103682.9628')throw Error('Travel rail formula/fields');
- await field('nama').fill('   ');if(await out('preview').textContent()!=='—')throw Error('Travel blank officer preview');await field('nama').fill('AHMAD UJIAN');
- let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.kadar':['Semak tambang perjalanan.']}})});});
- await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak tambang'));
- if(payload.rekod[0].kadar!=='4320.12345'||payload.rekod[0].kategori2!==null||payload.rekod[0].jarak!==null||payload.rekod[0].bil_hari!==null||['kategori3','preview','tempoh','bil_unit','jam'].some(k=>k in payload.rekod[0]))throw Error('Travel inactive/derived payload leakage');
- for(const width of [1440,390]){await page.setViewportSize({width,height:900});await field('kadar').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/travel-validation-'+width+'.png',fullPage:true});}
- await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));await field('kadar').focus();if(await field('kadar').inputValue()!=='4320.12345')throw Error('Travel stale response loses fare');await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
- if(await page.locator('[data-grid-add], [data-grid-copy], [data-grid-remove]').count())throw Error('Travel direct row management remains available');
- const entry=page.getByRole('link',{name:'Program/ Aktiviti',exact:true});
- const destination=new URL(await entry.getAttribute('href'),page.url());
- if(!destination.pathname.endsWith('/program/tambah') || destination.searchParams.get('jenis')!=='Umum' || !destination.searchParams.has('asal_anggaran'))throw Error('Travel programme entry lost context');
+for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'travel-edit']) {
+    for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({width, height: 900});
+        await page.goto('http://127.0.0.1:4173/' + fixture + '.html');
+        const form = page.locator('[data-travel-claim]');
+        const field = name => form.locator(`[name="claim[${name}]"]`);
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Travel group editor overflows');
+        if (await form.locator('[name="claim[nama]"], [name="claim[jawatan]"], [name="claim[kekerapan]"], [name="claim[bil_bulan]"]').count()) {
+            throw Error('Travel group editor exposes individual inputs or monthly multipliers');
+        }
+        if (fixture === 'travel-empty' && (!await field('claim').isDisabled() ||
+            !await form.locator('button[type=submit]').isDisabled())) throw Error('Choose a group before a claim');
+        const meal = 'Makanan dan Minuman|';
+        const usedGroup = 'jemputan|Jemputan — Pegawai|9';
+        const otherGroup = 'peserta|Pegawai|9';
+        const options = () => field('claim').locator('option').evaluateAll(rows => rows.map(row => row.value).filter(Boolean));
+        if (fixture === 'travel-programme') {
+            const usedOption = field('group').locator('option[value="'+usedGroup+'"]');
+            if (!await usedOption.evaluate(option => option.disabled) ||
+                await page.getByRole('link', {name:'Salin Tuntutan', exact:true}).count()) {
+                throw Error('Fully claimed group offered again at '+width+'px');
+            }
+            await field('group').selectOption(otherGroup);
+            if ((await options()).length !== 7) throw Error('Unused group lost choices');
+            continue;
+        }
+        if (fixture === 'travel-edit') {
+            if (await field('claim').inputValue() !== meal || (await options()).length !== 1) throw Error('Editing must keep only the current used claim');
+            continue;
+        }
+        if (fixture === 'travel-copy') {
+            if ((await options()).includes(meal)) throw Error('Copy offered duplicate claim');
+            await field('group').selectOption(otherGroup);
+            await field('claim').selectOption(meal);
+            await field('group').selectOption(usedGroup);
+            if (await field('claim').inputValue() || !await form.locator('button[type=submit]').isDisabled()) throw Error('Stale duplicate retained');
+        }
+        if (fixture === 'travel-copy' && await field('group').inputValue() !== 'jemputan|Jemputan — Pegawai|9') throw Error('Travel copy lost its group');
+        await field('group').selectOption('jemputan|Jemputan — Pegawai|9');
+        await field('claim').selectOption('Penginapan|');
+        await field('lokasi').selectOption('Semenanjung');
+        if (!await field('eligible').isVisible() || await field('eligible').getAttribute('max') !== '40') throw Error('Travel eligible headcount is unbounded');
+        if (!await field('quantity').isVisible() || await field('vehicles').count() || await field('kadar').isVisible()) throw Error('Travel hotel fields');
+        if (!(await form.locator('[data-quantity-help]').textContent()).includes('(2)')) throw Error('Travel default nights');
+        await field('claim').selectOption('Elaun Perjalanan, Bayaran Tambang Bas dan Teksi|Elaun Perjalanan Kenderaan');
+        if (await field('vehicles').count() || !await field('jarak').isVisible() || !await field('eligible').isVisible()) throw Error('Travel mileage fields');
+        await field('lokasi').selectOption('Semenanjung/ Sabah/ Sarawak/ WP Labuan');
+        if (await field('eligible').inputValue() !== '40' || await field('eligible').isEnabled()) throw Error('Mileage count must come from Section D');
+        await field('jarak').fill('150');
+        if (await form.locator('[data-travel-preview]').textContent() !== '6,000.00') throw Error('Mileage total must include both Section D lines');
+        await field('group').selectOption('peserta|Pegawai|9');
+        if (await field('eligible').inputValue() !== '3') throw Error('Group change left stale eligibility');
+        if (await form.locator('[data-travel-preview]').textContent() !== '450.00') throw Error('Travel mileage uses eligible headcount');
+        await field('claim').selectOption('Bayaran Kapal Terbang|');
+        await field('lokasi').selectOption('Semenanjung/ Sabah/ Sarawak/ WP Labuan');
+        if (!await field('kadar').isVisible() || !await field('eligible').isVisible() || await field('jarak').isVisible()) throw Error('Travel fare fields');
+        if (await field('eligible').inputValue() !== '3' || !await field('eligible').isEditable()) throw Error('Fare eligibility must default to Section D');
+        await field('eligible').fill('2');
+        await field('kadar').fill('180.12345');
+        if (await form.locator('[data-travel-preview]').textContent() !== '360.25') throw Error('Travel fare calculation');
+        await page.screenshot({path: `storage/app/ui-qa/${fixture}-${width}.png`, fullPage: true});
+    }
 }
 
 {
@@ -2026,5 +2079,37 @@ for(const fixture of ['travel-empty','travel-populated','travel-partial','travel
   await page.screenshot({path:'storage/app/ui-qa/utama-returned-'+width+'.png',fullPage:true});
  }
  await page.close();
+}
+// Check actual line positions after the page fonts settle.
+{
+    const typography = await browser.newPage();
+    for (const [fixture, selector] of [
+        ['login', '.login-system-name, .login-organisation'],
+        ['program-create', 'h1, .program-section h2'],
+        ['pertukaran-empty', 'h1, .intro'],
+    ]) {
+        await typography.goto('http://127.0.0.1:4173/' + fixture + '.html');
+        for (const width of [320, 390, 768, 1280, 1440]) {
+            await typography.setViewportSize({width, height: 900});
+            const stranded = await typography.locator(selector).evaluateAll(async elements => {
+                await document.fonts.ready;
+                if (!elements.length) throw Error('Missing typography fixture');
+                const range = document.createRange();
+                return elements.filter(el => {
+                    if (!el.checkVisibility() || el.childElementCount) return false;
+                    const words = [...el.textContent.matchAll(/\S+/gu)];
+                    if (words.length < 3) return false;
+                    const top = word => {
+                        range.setStart(el.firstChild, word.index);
+                        range.setEnd(el.firstChild, word.index + word[0].length);
+                        return range.getBoundingClientRect().top;
+                    };
+                    return top(words.at(-1)) > top(words.at(-2)) + 2;
+                }).map(el => el.textContent);
+            });
+            if (stranded.length) throw Error(fixture + ' at ' + width + 'px stranded a word in ' + stranded.join(', '));
+        }
+    }
+    await typography.close();
 }
 await browser.close();

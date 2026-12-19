@@ -146,7 +146,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .bid-readiness-list li + li { border-top: 1px solid var(--line); }
 .bid-readiness-list span { color: var(--muted); }
 
-.role-test-link { white-space: nowrap; }
 .role-test-strip {
     display: flex;
     flex-wrap: wrap;
@@ -163,7 +162,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .role-test-card h2 { margin-bottom: var(--space-2); }
 .role-test-card form { margin-top: auto; }
 @media (max-width: 767px) {
-    .account:has(.role-test-link) { flex-wrap: wrap; justify-content: flex-end; }
 }
 
 .role-test-setup { grid-template-columns: minmax(0, 1fr) auto; }
@@ -331,7 +329,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .review-workspace-discussions > section { min-width: 0; overflow-wrap: anywhere; }
 .review-workspace-conversation { border-inline-start: 1px solid var(--line); padding-inline-start: var(--space-4); }
 .review-discussion-topic[aria-current="true"] { font-weight: 700; color: var(--accent); }
-@media (max-width: 767px) {
+@media (max-width: 940px) {
     .review-workspace-discussions { grid-template-columns: 1fr; }
     .review-workspace-conversation { border-inline-start: 0; padding-inline-start: 0; border-block-start: 1px solid var(--line); padding-block-start: var(--space-4); }
 }
@@ -720,7 +718,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .proposal-decision-layout { display: grid; gap: var(--space-4); align-items: start; }
 .proposal-decision-layout > .form-section { margin: 0; }
 .proposal-decision-layout .abm-authored-note { margin-block: var(--space-4) 0; }
-.proposal-override { background: #fff9ec; }
 .proposal-status-rejected { color: #8f3732; background: #faeceb; }
 .proposal-list :is(th, td) { overflow-wrap: anywhere; }
 .proposal-list th[scope="row"] { background: inherit; color: inherit; font-size: inherit; font-weight: 600; vertical-align: top; border-top: 1px solid #e7ecf1; }
@@ -752,3 +749,98 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media (max-width: 600px) {
     .proposal-item-price { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Contextual exceptions stay secondary to the standard workflow. */
+.abm-override {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--brand-ink);
+    border-block-start: 1px solid var(--line);
+    margin-block: var(--space-3);
+}
+.abm-override > summary {
+    min-height: 44px;
+    padding: var(--space-3) var(--space-2);
+    cursor: pointer;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.abm-override > summary:focus-visible { outline: 2px solid var(--accent); }
+.abm-override-body {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-4);
+}
+.abm-override-body p { margin: 0; }
+.abm-override-body textarea { width: 100%; max-width: 720px; min-width: 0; }
+.abm-override-body textarea:is([aria-invalid=true], :user-invalid) { border-color: #a53832; }
+.bid-card-actions > .abm-override { flex-basis: 100%; margin: 0; }
+
+/* Balance short UI text and keep the last line of longer copy readable.
+   Only change the wrapping style so existing nowrap and preformatted values survive. */
+:where(.app-body, .login-body) {
+    text-wrap-style: pretty;
+}
+:where(h1, h2, h3, h4, h5, h6, legend, label, summary, dt, dd, th, td,
+       .intro, .nav-label, .button, .status-pill, .abm-footer-credit,
+       .login-identity, .login-instruction, .empty-state, .small, .notice) {
+    text-wrap-style: balance;
+}
+
+/* Keep the attribution together when the workspace footer wraps. */
+.workspace-footer .abm-footer-credit > span { display: inline-block; max-width: 100%; }
+.permission-os-title > span, .permission-activity > summary > span,
+.abm-authored-note-label, .abm-override > summary { text-wrap-style: balance; }
+
+@media (max-width: 359px) {
+    .app-body .page-heading h1 { font-size: 23px; }
+    .login-panel { --login-inset: var(--space-4); }
+    .login-form .notice { padding-inline: var(--space-3); font-size: 13px; }
+    .review-workspace-facts, .proposal-facts { grid-template-columns: 1fr; }
+}
+@media (min-width: 768px) and (max-width: 1000px) {
+    /* The expanded sidebar leaves too little room for two full columns. */
+    .page-heading { flex-wrap: wrap; }
+    .page-heading > div:first-child { flex: 1 1 24rem; }
+    .permission-os-row, .bid-catalogue { grid-template-columns: minmax(0, 1fr); }
+    .permission-os-title { flex-wrap: wrap; }
+    #reference-results td[data-label="Butiran Perbelanjaan"] { min-width: 18rem; }
+    .phase-facts { grid-template-columns: 1fr 1fr; }
+    .phase-facts > :last-child { grid-column: 1 / -1; }
+    .estimate-sources th:first-child, .estimate-sources th:last-child { width: auto; }
+    .estimate-sources td:last-child, .estimate-audit td:not(:last-child),
+    .estimate-audit td .small, .review-queue .status-pill { white-space: nowrap; }
+    .data-table [data-label="Organisasi"] { min-width: 10rem; }
+    .review-workspace-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .data-table :is(td, th) { padding-inline: var(--space-2); }
+}
+@media (min-width: 768px) {
+    .data-table { overflow-x: auto; }
+    .data-table .status-pill, .data-table .scope-details > summary,
+    .data-table .abm-authored-note-label, .program-os-total strong,
+    #reference-results td:is([data-label="Daerah"], [data-label="Status Rujukan"]) {
+        white-space: nowrap;
+    }
+    .proposal-list :is(td, th) { padding-inline: var(--space-2); }
+    :is(#reference-results, #permission-results) td[data-label="Kategori"],
+    .proposal-list .numeric, .estimate-audit td:first-child { white-space: nowrap; }
+    .proposal-list [data-label="Nama Item"] { white-space: normal; min-width: 13rem; }
+    .proposal-list :is([data-label="Kategori"], [data-label="Subkategori"]) { min-width: 11rem; }
+    .proposal-list [data-label="PTJ Pencadang"] { min-width: 10rem; }
+    .proposal-list td[data-label="Tindakan"] > .small { display: block; min-width: 12rem; }
+    .proposal-list td[data-label="Status"] { min-width: 10rem; }
+    .proposal-list th.numeric:has(+ th.numeric),
+    .proposal-list th.numeric + th.numeric { white-space: normal; min-width: 9rem; }
+}
+@media (max-width: 399px) {
+    .data-table:not(.program-os-list) :is(td, th[scope="row"])[data-label] {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+    }
+}
+.abm-authored-note-message { text-wrap-style: balance; }
+.review-summary-actions .button { min-width: max-content; }
+
+.review-summary-table th[scope="row"] { min-width: 12rem; }
+.review-financial-table td:not(.numeric) { min-width: 8rem; }
+.review-financial-table td:nth-child(2) { min-width: 13rem; }

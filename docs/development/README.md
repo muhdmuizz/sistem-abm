@@ -1,5 +1,13 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 116](batch-116-available-claims.md) — Grouped OS21000 claim filtering verified in Cloud. Targeted Laravel run passed 20 tests and 671 assertions. Browser and build checks passed. Owner UAT and local sync pending.
+
+[Batch 115](batch-115-derived-travel-headcounts.md) — Section D headcounts for grouped programme travel implemented in Cloud. Full suite passed 617 tests before additional variant coverage. Expanded targeted run passed 20 tests. Local sync and owner acceptance pending.
+
+[Batch 114](batch-114-text-wrapping.md) — Responsive typography corrections verified in Cloud across 182 fixtures at five widths. Build and Chromium smoke passed. Owner review and local sync pending.
+
+[Batch 113](batch-113-auxiliary-overrides.md) — Sitewide auxiliary Superadmin controls implemented in Cloud on top of unmerged Batch 112. Laravel passed 616 tests and 8,211 assertions. Build and Chromium smoke passed. Owner UAT and local sync pending.
+
 **Updated:** 15 December 2026 (Asia/Kuala_Lumpur).
 **Repository / development branch:** `muhdmuizz/sistem-abm` / `dev`.  
 **Latest remote application checkpoint:** `26bb66ffbc27cfb258b8d9318fe848101fbfb712` includes Batch 110. Local Development (8000) and UAT (8001) run that checkpoint against separate databases. Both served stylesheets were verified after synchronisation.
@@ -23,6 +31,8 @@ The aggregate Rumusan Anggaran views need OS groupings. Programme hotel and meal
 [Batch 109](batch-109-remove-overview-proposal-link.md) removes the extra Cadangan Saya link from the Anggaran overview at the owner’s request. It is merged, technically verified and available in Development and UAT. Owner UAT and release acceptance are pending.
 
 [Batch 110](batch-110-proposal-table-dividers.md) aligns the proposal table dividers in Semakan Cadangan Item and Cadangan Saya. It is merged, technically verified and available in Development and UAT. Owner UAT and release acceptance are pending.
+
+[Batch 112](batch-112-os21000-group-claims.md) implements the locked UAT-016-01 group claims for OS21000 travel in the cloud working tree. The build, 614 Laravel tests and the Chromium smoke suite passed, including desktop and mobile travel fixtures. Merge and owner UAT remain pending. UAT-018-01 mapping and entitlement decisions remain open.
 
 [Batch 111](batch-111-release-verification.md) records the 15 December workflow regression and isolated PostgreSQL restore drill under AD-011 and AD-012. Keep owner UAT and production release acceptance separate from this evidence.
 

@@ -58,6 +58,24 @@
     }
     jenis?.addEventListener('change', syncTravel);
     syncTravel();
+
+    // Travel is selected by programme type, even though its checkbox is disabled.
+    const exception = form.querySelector('[data-os-override]');
+    if (exception) {
+        const reason = exception.querySelector('[name="reason"]');
+        function syncException() {
+            const needed = !!form.querySelector('[data-restricted-os]:checked');
+            exception.hidden = !needed;
+            reason.disabled = !needed;
+            reason.required = needed;
+            if (!needed) {
+                reason.value = '';
+                exception.querySelector('details').open = false;
+            }
+        }
+        form.addEventListener('change', syncException);
+        syncException();
+    }
     const place = form.querySelector('#program-place');
     const placeInput = form.querySelector('#program-place-search');
     place?.addEventListener('change', dirty);

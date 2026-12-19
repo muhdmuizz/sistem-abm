@@ -160,6 +160,7 @@
    if(!firstInvalid)error.focus();
   }catch{error.hidden=false;error.textContent='Sambungan gagal. Perubahan anda dikekalkan; cuba lagi.';error.focus();}
   submitting=false;delete form.dataset.submitting;controls.forEach(([el,disabled])=>el.disabled=disabled);resetSubmit();dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
+  if(firstInvalid?.name==='reason')firstInvalid.closest('details').open=true;
   if(firstInvalid&&!firstInvalid.disabled)firstInvalid.focus();else if(firstInvalid)error.focus();
  });
  render();
