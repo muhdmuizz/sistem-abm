@@ -8,8 +8,73 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
     const locations = field('lokasi');
     const displayRate = form.querySelector('[data-travel-rate]');
     const preview = form.querySelector('[data-travel-preview]');
+    const singlePreview = form.querySelector('[data-travel-single-preview]');
+    const bulkPanel = form.querySelector('[data-travel-bulk-preview]');
+    const bulkRows = form.querySelector('[data-travel-bulk-rows]');
+    const bulkStatus = form.querySelector('[data-travel-bulk-status]');
+    const submit = form.querySelector('button[type="submit"]');
+    let restoredRates = JSON.parse(form.dataset.groupRates);
+    let bulkSelection = '';
+    let bulkEntries = [];
 
     const eligible = field('eligible');
+
+    function amount(rate, factors) {
+        if (rate == null || form.dataset.days === '' || factors.some(value => !/^\d+(?:\.\d+)?$/.test(value))) return '—';
+        return AbmMoney.format(factors.reduce(AbmMoney.multiply, rate));
+    }
+
+    function bulkPreview(claim, factors) {
+        bulkPanel.hidden = !claim;
+        const location = locations.value;
+        const selection = claim ? JSON.stringify([claim, location]) : '';
+        if (bulkSelection !== selection) {
+            bulkSelection = selection;
+            bulkRows.replaceChildren();
+            bulkEntries = claim ? Object.entries(groups)
+                .filter(([key]) => available[key]?.includes(claim))
+                .map(([key, group]) => {
+                    const reference = rates[group.grade]?.[claim]?.[location];
+                    const row = bulkRows.insertRow();
+                    const label = `${group.label} · Gred ${group.grade}`;
+                    const labels = ['Kumpulan', 'Bilangan Peserta Layak', 'Kadar (RM)', 'Anggaran (RM)'];
+                    const [labelCell, countCell, rateCell, amountCell] = labels.map(label => {
+                        const cell = row.insertCell();
+                        cell.dataset.label = label;
+                        return cell;
+                    });
+                    labelCell.textContent = label;
+                    countCell.textContent = group.count;
+                    let input;
+                    if (reference?.manual) {
+                        input = document.createElement('input');
+                        input.name = `claim[group_rates][${key}]`;
+                        input.inputMode = 'decimal';
+                        input.maxLength = 128;
+                        input.value = restoredRates[key] ?? '';
+                        input.setAttribute('aria-label', `Kadar (RM) · ${label}`);
+                        rateCell.append(input);
+                    } else {
+                        rateCell.textContent = reference ? AbmMoney.format(reference.value) : '—';
+                    }
+                    return {group, reference, input, amountCell};
+                }) : [];
+            restoredRates = {};
+        }
+        if (!claim) return;
+
+        const missingReference = bulkEntries.some(({reference}) => !reference);
+        bulkStatus.textContent = !location
+            ? 'Pilih lokasi untuk menyemak kadar setiap kumpulan.'
+            : missingReference
+                ? 'Tiada kadar rujukan bagi sekurang-kurangnya satu kumpulan. Semak lokasi atau pilih kumpulan secara berasingan.'
+                : 'Bilangan mengikut Seksyen D. Tuntutan yang sudah disimpan tidak disenaraikan.';
+        submit.disabled = !location || missingReference || !bulkEntries.length;
+        for (const {group, reference, input, amountCell} of bulkEntries) {
+            const rate = input ? AbmMoney.normalise(input.value) : reference?.value;
+            amountCell.textContent = amount(rate, [String(group.count), ...factors]);
+        }
+    }
 
     function filterClaims() {
         const allowed = available[field('group').value] ?? [];
@@ -25,8 +90,10 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
 
     function update(resetCount = false) {
         const claim = claims.value;
+        const bulk = field('group').value === form.dataset.allGroups;
         locations.disabled = !claim;
-        form.querySelector('button[type="submit"]').disabled = !claim;
+        locations.required = bulk;
+        submit.disabled = !claim;
         const choice = choices[claim];
         const group = groups[field('group').value];
         for (const option of locations.options) {
@@ -67,15 +134,13 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
             : (choice && group && locations.value ? 'Tiada kadar rujukan bagi padanan ini.' : '');
 
         const defaultQuantity = days === '' ? '' : String(Number(days) - (kind === 'hotel' ? 1 : 0));
-        const count = String(group?.count ?? '');
-        const factors = mileage
-            ? [count, field('jarak').value]
-            : [eligible.value || count, ...(byDay ? [field('quantity').value || defaultQuantity] : [])];
+        const factors = mileage ? [field('jarak').value] : byDay ? [field('quantity').value || defaultQuantity] : [];
+        singlePreview.hidden = bulk;
+        bulkPreview(bulk ? claim : '', factors);
+        if (bulk) return;
+
         const rate = reference?.manual ? AbmMoney.normalise(field('kadar').value) : reference?.value;
-        const exact = rate == null || days === '' || factors.some(value => !/^\d+(?:\.\d+)?$/.test(value))
-            ? '—'
-            : factors.reduce(AbmMoney.multiply, rate);
-        preview.value = AbmMoney.format(exact);
+        preview.value = amount(rate, [eligible.value || String(group?.count ?? ''), ...factors]);
     }
 
     form.addEventListener('input', event => { if (event.target.tagName === 'INPUT') update(); });

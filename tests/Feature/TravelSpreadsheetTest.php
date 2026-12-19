@@ -260,6 +260,50 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertNotNull($meal->fresh());
     }
 
+    public function test_all_groups_saves_only_missing_claims_with_their_own_counts_and_rates(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $program = $this->programme($bid, $place);
+        $definition = new \App\Services\DefinisiPerjalanan(2028);
+        $url = route('estimates.program-category', [$bid->id, $estimate->id, 'program' => $program->id]);
+        $editor = $this->gridUrl($bid, $estimate).'?program='.$program->id;
+        $this->postJson($url, $this->programmeClaim($bid, $estimate))->assertRedirect($editor);
+        $existing = $estimate->butiran()->sole();
+        $this->gridCapture('travel-bulk', $this->get($editor)->assertOk()->assertSee('Semua Kumpulan'));
+        $this->get($editor.'&pinda='.$existing->id)->assertOk()->assertDontSee('value="semua"', false);
+
+        $meal = ['group' => 'semua', 'claim' => 'Makanan dan Minuman|', 'lokasi' => 'Semenanjung'];
+        $payload = $this->programmeClaim($bid, $estimate, ['claim' => $meal]);
+        $this->postJson($url, $payload)->assertRedirect($editor);
+        $meals = $estimate->butiran()->get()->keyBy(fn ($row) => $row->data_sumber->group);
+        $this->assertCount(3, $meals);
+        $this->assertEquals($existing->data_sumber, $existing->fresh()->data_sumber);
+        foreach (['peserta|Pegawai|9' => 3, 'jemputan|Urus Setia — Pegawai|10' => 2] as $key => $count) {
+            $source = $meals[$key]->data_sumber;
+            $this->assertSame($count, $source->eligible);
+            $rate = app(\App\Services\TuntutanPerjalananBerkumpulan::class)->rate($source, $definition)['value'];
+            $this->assertSame((float) $rate * $count * 3, (float) $definition->preview($source));
+        }
+        $this->postJson($url, $payload)->assertConflict();
+        $this->postJson($url, $this->programmeClaim($bid, $estimate, ['claim' => $meal]))
+            ->assertUnprocessable()->assertJsonValidationErrors('claim.group');
+
+        $fare = [
+            'group' => 'semua', 'claim' => 'Bayaran Kapal Terbang|', 'lokasi' => 'Semenanjung/ Sabah/ Sarawak/ WP Labuan',
+            'group_rates' => ['peserta|Pegawai|9' => '100.01', 'jemputan|Urus Setia — Pegawai|10' => '200', 'jemputan|Jemputan — Pegawai|9' => '300'],
+        ];
+        $invalid = $fare;
+        $invalid['group_rates']['jemputan|Jemputan — Pegawai|9'] = 'tidak sah';
+        $this->postJson($url, $this->programmeClaim($bid, $estimate, ['claim' => $invalid]))->assertUnprocessable();
+        $this->assertSame(3, $estimate->butiran()->count());
+        $this->postJson($url, $this->programmeClaim($bid, $estimate, ['claim' => $fare]))->assertRedirect($editor);
+        $fares = $estimate->butiran()->where('data_sumber->claim', $fare['claim'])->get()->keyBy(fn ($row) => $row->data_sumber->group);
+        $this->assertCount(3, $fares);
+        foreach (['peserta|Pegawai|9' => '300.03', 'jemputan|Urus Setia — Pegawai|10' => '400', 'jemputan|Jemputan — Pegawai|9' => '12000'] as $key => $amount) {
+            $this->assertSame($amount, $definition->preview($fares[$key]->data_sumber));
+        }
+    }
+
     public function test_group_duplicate_stale_and_invalid_writes_are_rejected(): void
     {
         [$bid, $estimate, $place] = $this->gridContext();

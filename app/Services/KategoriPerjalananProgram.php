@@ -16,6 +16,8 @@ use stdClass;
 
 class KategoriPerjalananProgram
 {
+    public const ALL_GROUPS = 'semua';
+
     public function __construct(
         private KawalanPenyediaanKewangan $guard,
         private DrafButiranAnggaran $drafts,
@@ -34,7 +36,7 @@ class KategoriPerjalananProgram
             'form.semakan_butiran' => 'required_with:form.butiran_id|integer|min:0',
             'form.tindakan' => 'required|in:simpan,padam',
             'form.reason' => 'nullable|string|max:1000',
-            'form.claim' => 'required_if:form.tindakan,simpan|array:'.implode(',', self::INPUTS),
+            'form.claim' => 'required_if:form.tindakan,simpan|array:'.implode(',', [...self::INPUTS, 'group_rates']),
             'form.claim.group' => 'required_with:form.claim|string|max:100',
             'form.claim.claim' => 'required_with:form.claim|string|max:255',
             'form.claim.lokasi' => 'nullable|string|max:255',
@@ -42,6 +44,8 @@ class KategoriPerjalananProgram
             'form.claim.quantity' => 'nullable|string|max:128',
             'form.claim.jarak' => 'nullable|string|max:128',
             'form.claim.kadar' => 'nullable|string|max:128',
+            'form.claim.group_rates' => 'sometimes|array',
+            'form.claim.group_rates.*' => 'nullable|string|max:128',
         ])->validate()['form'];
 
         DB::transaction(function () use ($context, $estimateId, $programId, $data) {
@@ -77,9 +81,51 @@ class KategoriPerjalananProgram
             if ($this->hasLegacy($estimate, $program)) {
                 throw ValidationException::withMessages(['claim.group' => 'Semak butiran individu lama sebelum menyediakan tuntutan berkumpulan bagi program ini.']);
             }
+            if ($data['claim']['group'] === self::ALL_GROUPS) {
+                if ($existing || isset($data['claim']['eligible']) || isset($data['claim']['kadar'])) {
+                    throw ValidationException::withMessages(['claim.group' => 'Semua Kumpulan hanya terpakai untuk tuntutan baharu.']);
+                }
+                $this->saveForAllGroups($bid, $estimate, $program, $definition, $data['claim'], $reason);
+
+                return;
+            }
+            if (isset($data['claim']['group_rates'])) {
+                throw ValidationException::withMessages(['claim.group' => 'Kadar mengikut kumpulan hanya terpakai untuk Semua Kumpulan.']);
+            }
             $source = $this->claims->source($data['claim'], $program, $definition);
             $this->save($bid, $estimate, $program, $source, $existing, $reason);
         });
+    }
+
+    private function saveForAllGroups(Bidaan $bid, Anggaran $estimate, ProgramAktiviti $program, DefinisiPerjalanan $definition, array $input, ?string $reason): void
+    {
+        $occupied = $estimate->butiran()->where('program_aktiviti_id', $program->id)
+            ->whereNotNull('program_slot')->pluck('program_slot')->flip();
+        $rates = $input['group_rates'] ?? [];
+        unset($input['group_rates']);
+        $newClaims = [];
+        foreach ($this->claims->groups($program) as $key => $group) {
+            if ($occupied->has($this->claims->slot((object) ['group' => $key, 'claim' => $input['claim']]))) {
+                continue;
+            }
+            $reference = $this->claims->rate((object) [
+                'claim' => $input['claim'], 'grade' => $group['grade'], 'lokasi' => $input['lokasi'] ?? null,
+            ], $definition);
+            if ($reference === null) {
+                throw ValidationException::withMessages(['claim.lokasi' => 'Pilih lokasi yang mempunyai kadar rujukan bagi setiap kumpulan baharu.']);
+            }
+            $newClaims[] = $this->claims->source(array_replace($input, [
+                'group' => $key, 'kadar' => $rates[$key] ?? null,
+            ]), $program, $definition);
+            unset($rates[$key]);
+        }
+        if ($rates || !$newClaims) {
+            throw ValidationException::withMessages(['claim.group' => 'Tiada gabungan tuntutan baharu yang sepadan. Semak semula kumpulan dan kadar.']);
+        }
+
+        foreach ($newClaims as $source) {
+            $this->save($bid->refresh(), $estimate->refresh(), $program, $source, null, $reason);
+        }
     }
 
     public function hasLegacy(Anggaran $estimate, ProgramAktiviti $program): bool

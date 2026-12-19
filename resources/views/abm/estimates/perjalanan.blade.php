@@ -8,13 +8,19 @@
     $source = $record?->data_sumber;
     $values = $source ? (array) $source : [];
     if ($record && !$editing) $values = array_intersect_key($values, ['group' => true]);
+    $allGroups = \App\Services\KategoriPerjalananProgram::ALL_GROUPS;
+    $groupChoices = $editableChoices;
+    if (!$record && array_filter($available)) {
+        $groupChoices[$allGroups] = array_values(array_unique(array_merge(...array_values($available))));
+    }
+    $oldGroupRates = old('claim.group_rates', []);
     $selectedGroup = old('claim.group', $values['group'] ?? null);
-    if (!is_string($selectedGroup) || empty($editableChoices[$selectedGroup])) $selectedGroup = null;
+    if (!is_string($selectedGroup) || empty($groupChoices[$selectedGroup])) $selectedGroup = null;
     $selectedClaim = old('claim.claim', $values['claim'] ?? null);
 @endphp
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('tuntutan-perjalanan.js').'?v=116' }}" defer></script>
+<script src="{{ asset('tuntutan-perjalanan.js').'?v=121' }}" defer></script>
 <div class="page-heading">
     <div>
         <p class="eyebrow">Anggaran</p>
@@ -59,7 +65,8 @@
     @else
     @if($record && !$editing && $selectedGroup)<p>Pilih kategori atau komponen yang lain untuk kumpulan ini.</p>@endif
     <form method="post" action="{{ route('estimates.program-category', $context) }}" data-track-unsaved
-        data-travel-claim data-available="{{ json_encode($editableChoices) }}" data-choices="{{ json_encode($choices) }}" data-groups="{{ json_encode($groups) }}" data-rates="{{ json_encode($rates) }}"
+        data-travel-claim data-available="{{ json_encode($groupChoices) }}" data-choices="{{ json_encode($choices) }}" data-groups="{{ json_encode($groups) }}" data-rates="{{ json_encode($rates) }}"
+        data-all-groups="{{ $allGroups }}" data-group-rates="{{ json_encode(is_array($oldGroupRates) ? $oldGroupRates : []) }}"
         data-days="{{ $program->tarikh_mula && $program->tarikh_tamat ? (int) $program->tarikh_mula->diffInDays($program->tarikh_tamat) + 1 : '' }}">
         @csrf
         <input type="hidden" name="tindakan" value="simpan">
@@ -73,6 +80,9 @@
             <label>Kumpulan Peserta
                 <select name="claim[group]" required>
                     <option value="">Pilih kumpulan</option>
+                    @if(isset($groupChoices[$allGroups]))
+                        <option value="{{ $allGroups }}" @selected($selectedGroup === $allGroups)>Semua Kumpulan</option>
+                    @endif
                     @foreach($groups as $key => $group)
                         <option value="{{ $key }}" @disabled(empty($editableChoices[$key])) @selected($selectedGroup === $key)>{{ $group['label'] }} · Gred {{ $group['grade'] }} · {{ $group['count'] }} orang{{ empty($editableChoices[$key]) ? ' · Semua tuntutan telah ditambah' : '' }}</option>
                     @endforeach
@@ -81,7 +91,7 @@
             <label>Kategori / Komponen Tuntutan
                 <select name="claim[claim]" required @disabled(!$selectedGroup)>
                     <option value="">{{ $selectedGroup ? 'Pilih tuntutan' : 'Pilih kumpulan dahulu' }}</option>
-                    @foreach($editableChoices[$selectedGroup] ?? [] as $key)
+                    @foreach($groupChoices[$selectedGroup] ?? [] as $key)
                         <option value="{{ $key }}" @selected($selectedClaim === $key)>{{ $choices[$key]['label'] }}</option>
                     @endforeach
                 </select>
@@ -110,7 +120,17 @@
             </label>
         </div>
         <p aria-live="polite" data-travel-rate></p>
-        <p>Anggaran (RM) <output data-travel-preview aria-live="polite">—</output></p>
+        <p data-travel-single-preview>Anggaran (RM) <output data-travel-preview aria-live="polite">—</output></p>
+        <section data-travel-bulk-preview hidden aria-labelledby="travel-bulk-heading">
+            <h3 id="travel-bulk-heading">Semak Draf Semua Kumpulan</h3>
+            <p class="small" data-travel-bulk-status role="status"></p>
+            <div class="data-table program-list">
+                <table>
+                    <thead><tr><th scope="col">Kumpulan</th><th scope="col">Bilangan Peserta Layak</th><th scope="col">Kadar (RM)</th><th scope="col">Anggaran (RM)</th></tr></thead>
+                    <tbody data-travel-bulk-rows></tbody>
+                </table>
+            </div>
+        </section>
         @if($needsReason)<x-abm-override-reason id="perjalanan-reason" :restore="old('tindakan') !== 'padam'" />@endif
         <div class="program-save">
             <button class="button primary" type="submit">Simpan Draf</button>
