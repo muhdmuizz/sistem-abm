@@ -1,8 +1,8 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 128](batch-128-uniform-jik.md) implements the JPNT PPN OS27000 Pakaian Seragam and Kasut decision in local commit `c6c5775`. Targeted verification passed (64 tests, 827 assertions); the full suite reached its PHP memory limit. Port 8001 runs `3f1388a`. Signed-in OS27000 retest passed on the separate JPNT PPN 2029 synthetic draft; no bid was submitted.
+[Batch 128](batch-128-uniform-jik.md) implements the JPNT PPN OS27000 Pakaian Seragam and Kasut decision in local commit `c6c5775`. The full isolated regression suite passed (632 tests, 8,569 assertions). Port 8001 runs `3f1388a`. Signed-in OS27000 retest passed on the separate JPNT PPN 2029 synthetic draft; no bid was submitted.
 
-[Batch 127](batch-127-uat-submission-blockers.md) addresses the signed-in UAT bid blockers found after the Batch 126 promotion. Targeted PostgreSQL verification passed (52 tests, 611 assertions). Port 8001 remains on Batch 126; promotion, signed-in acceptance and merge are pending.
+[Batch 127](batch-127-uat-submission-blockers.md) addressed the signed-in UAT bid blockers found after the Batch 126 promotion. Targeted PostgreSQL verification passed (52 tests, 611 assertions). It was promoted at `075a820` and the four blockers were retested. Batch 128 later superseded it on port 8001; merge is pending.
 
 [Batch 126](batch-126-os-list-actions.md) adds contextual actions and shares a compact, range-checked pager between the existing OS and Kadar Rujukan screens. Local technical verification passed at `4dfb0cc2bbb4054899260bdd087c084b1de06628`. UAT port 8001 is pinned to `8020a4ff4e7e81fe2e68035aecdcbfe947454341`. Owner acceptance is pending.
 
