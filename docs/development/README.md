@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 122](batch-122-os21000-delete-action.md) makes the per-claim **Padam** action visible when Superadmin override is required. Local technical verification passed at `c2a7306f802ff33b0e7a818f0131286b3f13ea49`. UAT remains on Batch 121.
+
 [Batch 121](batch-121-semua-kumpulan.md) adds an OS21000 review and save option for all eligible programme groups. Local technical verification passed at `636cc3c49c6296194b29b94865cbc74efca2fd13`. UAT port 8001 is pinned to `d8f86ddd164ce9ca9ff5faac346dc412c63a8fe7`. Merge and owner acceptance are pending.
 
 [Batch 120](batch-120-os21000-claim-layout.md) refines the grouped OS21000 claim list against the current pinned standards. Local technical verification passed. It was promoted to UAT at `e80ca76a74d02f85f91e344c6c082295b4bdbded` before Batch 121. Owner acceptance is pending.
