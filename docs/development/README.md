@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 126](batch-126-os-list-actions.md) adds contextual actions and shares a compact, range-checked pager between the existing OS and Kadar Rujukan screens. Local technical verification passed at `4dfb0cc2bbb4054899260bdd087c084b1de06628`. UAT remains on Batch 125.
+
 [Batch 125](batch-125-os21000-rate-management.md) adds audited Superadmin rate management for OS21000 under OS. Local technical verification passed at `d8a8be185b4e03058f4ca2d7acca92da0d1d7c75`. The additive migration is applied and UAT port 8001 is pinned to `0e5dd54cc614426cae3541e32f5940ce47a67944`. Merge and owner acceptance are pending.
 
 [Batch 124](batch-124-os21000-transport-labels.md) standardises parentheses around all OS21000 public transport modes. Local verification passed at `d8871f3ead0fbe7529f7bc78b16949cc328330c8`. It was promoted to UAT at `1759cd3afc696f52873cc1cb66ad85f6b39687a0` before Batch 125. Merge and owner acceptance are pending.
