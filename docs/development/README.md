@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 120](batch-120-os21000-claim-layout.md) refines the grouped OS21000 claim list against the current pinned standards. Local technical verification passed. UAT promotion and owner acceptance are pending.
+
 [Batch 119](batch-119-linked-programme-deletion.md) adds confirmed deletion of programme-linked draft Anggaran rows. Available on UAT port 8001 at `a44f33fa74279f0537561b22dfbbf15caf05ca2a`. Owner UAT is pending.
 
 [Batch 118](batch-118-programme-delete.md) adds confirmed, audited deletion from the Program/ Aktiviti list. Verified on UAT port 8001 at `e8ef513f5d5767a44b60f304916cf63927538350`. Owner UAT remains pending.

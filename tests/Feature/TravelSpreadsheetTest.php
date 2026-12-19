@@ -227,7 +227,7 @@ class TravelSpreadsheetTest extends TestCase
         app(\App\Services\JanaButiranProgram::class)->sync($bid->fresh(), $program->fresh(), null);
         $this->assertSame('440', $definition->preview($hotel->fresh()->data_sumber));
         $this->assertSame('1800', $definition->preview($meal->fresh()->data_sumber));
-        $full = $this->get($editor)->assertOk()->assertSee('Bilangan Malam 1')
+        $full = $this->get($editor)->assertOk()->assertSee('<dt>Bilangan Malam</dt><dd>1</dd>', false)
             ->assertDontSee('Salin Tuntutan')->assertSee('Semua tuntutan telah ditambah');
         $this->assertSame([], $full->viewData('available')[$group]);
         $this->gridCapture('travel-programme', $full);
@@ -236,6 +236,7 @@ class TravelSpreadsheetTest extends TestCase
         $this->gridCapture('travel-edit', $edit);
         $offPage = $this->get($editor.'&page=2')->assertOk();
         $this->assertSame([], $offPage->viewData('available')[$group]);
+        $this->gridCapture('travel-filtered-empty', $offPage->assertSee('Tiada butiran tuntutan.'));
         $this->gridCapture('program-travel-budget', $this->get(route('programs.edit', [$bid->id, $program->id]))
             ->assertOk()->assertSee('Buka OS21000 Perjalanan Sara Hidup (Umum)'));
 
@@ -243,6 +244,20 @@ class TravelSpreadsheetTest extends TestCase
         $this->get($editor)->assertOk()->assertSee('Semua tuntutan bagi setiap kumpulan telah ditambah.')
             ->assertDontSee('data-travel-claim', false)->assertSee('Pinda')->assertSee('Padam');
         $this->get($editor.'&pinda='.$meal->id)->assertOk()->assertSee('data-travel-claim', false);
+
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->gridCapture('travel-readonly', $this->get($editor)->assertOk()
+            ->assertSee('Paparan sahaja')->assertDontSee('data-travel-claim', false));
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+        $this->gridCapture('travel-override', $this->get($editor)->assertOk()
+            ->assertSee('Pintasan Superadmin · Padam tuntutan · Alasan wajib'));
+        $this->from($editor)->post($url, [
+            'tindakan' => 'padam', 'butiran_id' => $meal->id, 'semakan_butiran' => $meal->semakan,
+            'semakan_bidaan' => $bid->fresh()->semakan, 'semakan_anggaran' => $estimate->fresh()->semakan,
+        ])->assertSessionHasErrors('reason');
+        $this->gridCapture('travel-override-error', $this->get($editor)->assertOk()->assertSee('Alasan sah diperlukan'));
+        $this->assertNotNull($meal->fresh());
     }
 
     public function test_group_duplicate_stale_and_invalid_writes_are_rejected(): void
@@ -327,14 +342,14 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertNull($row->fresh()->data_sumber->vehicles);
         $this->assertSame(40, $row->fresh()->data_sumber->eligible);
         $this->get($this->gridUrl($bid, $estimate).'?program='.$program->id)
-            ->assertOk()->assertSee('Bilangan Peserta Layak 40 (Seksyen D)');
+            ->assertOk()->assertSeeTextInOrder(['Bilangan Peserta Layak', '40 (Seksyen D)']);
 
         $program->bilangan()->where('bilangan', 23)->update(['bilangan' => 4]);
         app(\App\Services\JanaButiranProgram::class)->sync($bid->fresh(), $program->fresh(), null);
         $this->assertSame(21, $row->fresh()->data_sumber->eligible);
         $this->assertSame('3150', $definition->preview($row->fresh()->data_sumber));
         $this->get($this->gridUrl($bid, $estimate).'?program='.$program->id.'&pinda='.$row->id)
-            ->assertOk()->assertSee('Bilangan Peserta Layak 21 (Seksyen D)')->assertSee('3,150.00');
+            ->assertOk()->assertSeeTextInOrder(['Bilangan Peserta Layak', '21 (Seksyen D)'])->assertSee('3,150.00');
         $claim['group'] = 'peserta|Pegawai|9';
         $this->postJson($url, $extra($claim) + [
             'butiran_id' => $row->id, 'semakan_butiran' => $row->fresh()->semakan,
@@ -428,7 +443,8 @@ class TravelSpreadsheetTest extends TestCase
 
         app(\App\Services\JanaButiranProgram::class)->sync($bid, $program, null);
         $editor = $this->gridUrl($bid, $estimate).'?program='.$program->id;
-        $this->get($editor)->assertOk()->assertSee('Butiran individu lama')->assertSee('3,240.00')->assertDontSee('Tambah Tuntutan');
+        $this->gridCapture('travel-legacy', $this->get($editor)->assertOk()
+            ->assertSee('Butiran individu lama')->assertSee('3,240.00')->assertDontSee('Tambah Tuntutan'));
         $url = route('estimates.program-category', [$bid->id, $estimate->id, 'program' => $program->id]);
         $this->postJson($url, $this->programmeClaim($bid, $estimate))->assertUnprocessable();
         $this->postJson($editor, $this->payload($bid, $estimate, [

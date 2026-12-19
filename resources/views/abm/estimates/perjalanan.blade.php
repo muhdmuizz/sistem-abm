@@ -120,9 +120,14 @@
     @endif
 </section>
 @endif
-<section class="program-section">
-    <h2>Butiran Tuntutan</h2>
-    <p>{{ $summary['status'] }} · Jumlah lengkap <x-abm-money :amount="$summary['total']" /></p>
+<section class="program-section" aria-labelledby="travel-claims-title">
+    <div class="bid-card-heading travel-claim-summary">
+        <div>
+            <h2 id="travel-claims-title">Butiran Tuntutan</h2>
+            <span @class(['status-pill', 'positive' => $summary['status'] === 'Lengkap'])>{{ $summary['status'] }}</span>
+        </div>
+        <p class="travel-claim-amount"><span class="small">Jumlah lengkap</span> <strong><x-abm-money :amount="$summary['total']" /></strong></p>
+    </div>
     @forelse($sources as $row)
         @php
             $data = $row->data_sumber;
@@ -130,41 +135,56 @@
             $choice = $choices[$data->claim ?? ''] ?? null;
             $valid = $definition->readable($data);
         @endphp
-        <article class="program-section" data-travel-row>
-            <h3>{{ $choice['label'] ?? ($data->kategori1 ?? 'Tuntutan') }}</h3>
+        <article class="travel-claim" data-travel-row aria-labelledby="travel-claim-{{ $row->id }}">
+            <header class="bid-card-heading">
+                <div>
+                    <h3 id="travel-claim-{{ $row->id }}">{{ $choice['label'] ?? ($data->kategori1 ?? 'Tuntutan') }}</h3>
+                    @if($grouped)
+                        @unless($program)<p class="small">{{ $data->tujuan ?? 'Program/ Aktiviti' }}</p>@endunless
+                        <p class="small">{{ $data->group_label }} · Gred {{ $data->grade }} · {{ $data->headcount }} orang</p>
+                    @else
+                        <p class="small">Butiran individu lama · {{ $data->nama ?? '—' }} · {{ $data->tujuan ?? '—' }}</p>
+                    @endif
+                </div>
+                <p class="travel-claim-amount"><span class="small">Anggaran</span> <strong><x-abm-money :amount="$valid ? $definition->preview($data) : null" /></strong></p>
+            </header>
+            <dl class="proposal-facts travel-claim-facts">
+                <div><dt>Lokasi Urusan Rasmi</dt><dd>{{ $data->lokasi ?? '—' }}</dd></div>
             @if($grouped)
-                @unless($program)<p>{{ $data->tujuan ?? 'Program/ Aktiviti' }}</p>@endunless
-                <p>{{ $data->group_label }} · Gred {{ $data->grade }} · {{ $data->headcount }} orang</p>
                 @if(($choice['kind'] ?? null) === 'vehicle')
-                    <p>Bilangan Peserta Layak {{ $data->headcount }} (Seksyen D)</p>
+                    <div><dt>Bilangan Peserta Layak</dt><dd>{{ $data->headcount }} (Seksyen D)</dd></div>
                 @elseif(isset($data->eligible))
-                    <p>Bilangan Peserta Layak {{ $data->eligible }}</p>
+                    <div><dt>Bilangan Peserta Layak</dt><dd>{{ $data->eligible }}</dd></div>
                 @endif
                 @if($valid && $choice && in_array($choice['kind'], ['meal', 'hotel'], true))
-                    <p>{{ $choice['kind'] === 'hotel' ? 'Bilangan Malam' : 'Bilangan Hari' }} {{ $claims->quantity($data, $choice['kind']) ?? '—' }}</p>
+                    <div><dt>{{ $choice['kind'] === 'hotel' ? 'Bilangan Malam' : 'Bilangan Hari' }}</dt><dd>{{ $claims->quantity($data, $choice['kind']) ?? '—' }}</dd></div>
                 @endif
-                @if(isset($data->jarak))<p>{{ $data->jarak }} km pergi balik</p>@endif
-            @else
-                <p>Butiran individu lama · {{ $data->nama ?? '—' }} · {{ $data->tujuan ?? '—' }}</p>
+                @if(isset($data->jarak))<div><dt>Jarak Pergi Balik</dt><dd>{{ $data->jarak }} km</dd></div>@endif
             @endif
-            <p>{{ $data->lokasi ?? '—' }} · <strong><x-abm-money :amount="$valid ? $definition->preview($data) : null" /></strong></p>
+            </dl>
             @if($canEdit && $grouped && $valid)
-                <div class="grid-toolbar">
-                    <a class="button" href="{{ route('estimates.editor', $context + ['pinda' => $row->id]) }}">Pinda</a>
-                    @if(!empty($available[$data->group]))
-                        <a class="button" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
-                    @endif
-                    <form method="post" action="{{ route('estimates.program-category', $context) }}" data-confirm="Padam tuntutan ini?">
+                <form method="post" action="{{ route('estimates.program-category', $context) }}" data-confirm="Padam tuntutan ini?">
                         @csrf
                         <input type="hidden" name="tindakan" value="padam">
                         <input type="hidden" name="butiran_id" value="{{ $row->id }}">
                         <input type="hidden" name="semakan_butiran" value="{{ $row->semakan }}">
                         <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
                         <input type="hidden" name="semakan_anggaran" value="{{ $estimate->semakan }}">
-                        @if($needsReason)<x-abm-override-reason id="delete-reason-{{ $row->id }}" :restore="old('tindakan') === 'padam' && is_scalar(old('butiran_id')) && (string) old('butiran_id') === (string) $row->id" />@endif
-                        <button class="button caution" type="submit">Padam</button>
-                    </form>
-                </div>
+                    <div class="program-save travel-claim-actions">
+                        <a class="button" href="{{ route('estimates.editor', $context + ['pinda' => $row->id]) }}">Pinda</a>
+                        @if(!empty($available[$data->group]))
+                            <a class="button" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
+                        @endif
+                        @unless($needsReason)<button class="button danger" type="submit">Padam</button>@endunless
+                    </div>
+                    @if($needsReason)
+                        <x-abm-override-reason id="delete-reason-{{ $row->id }}" label="Padam tuntutan · Alasan wajib" :restore="old('tindakan') === 'padam' && is_scalar(old('butiran_id')) && (string) old('butiran_id') === (string) $row->id">
+                            <x-slot:actions>
+                                <div class="program-save"><button class="button danger" type="submit">Padam</button></div>
+                            </x-slot:actions>
+                        </x-abm-override-reason>
+                    @endif
+                </form>
             @endif
         </article>
     @empty

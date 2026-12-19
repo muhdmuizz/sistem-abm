@@ -32,6 +32,20 @@
 .program-list td > :is(a, div, span, ul) { min-width: 0; }
 .program-list td:last-child { width: 128px; }
 .programme-row-actions { display: flex; align-items: center; gap: var(--space-2); }
+
+.travel-claim-summary h2 { margin-bottom: var(--space-2); }
+.travel-claim { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-claim h3 { margin: 0 0 var(--space-1); }
+.travel-claim-amount { display: grid; gap: var(--space-1); margin: 0; flex-shrink: 0; text-align: end; font-variant-numeric: tabular-nums; }
+.travel-claim .travel-claim-facts { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); margin-block: var(--space-4); }
+.travel-claim-actions { padding: 0; }
+@media (max-width: 767px) {
+    .travel-claim :is(.bid-card-heading, .travel-claim-amount),
+    .travel-claim-summary { align-items: flex-start; text-align: start; }
+    .travel-claim .bid-card-heading, .travel-claim-summary { flex-direction: column; gap: var(--space-2); }
+    .travel-claim .travel-claim-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+    .travel-claim-actions .button { width: auto; max-width: 100%; }
+}
 @media (max-width: 767px) {
     .programme-filter-actions { grid-column: 1 / -1; }
     .program-list td:last-child { width: auto; }
