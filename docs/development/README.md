@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 121](batch-121-semua-kumpulan.md) adds an OS21000 review and save option for all eligible programme groups. Local technical verification passed at `636cc3c49c6296194b29b94865cbc74efca2fd13`. Merge, UAT promotion and owner acceptance are pending. UAT remains on Batch 120.
+
 [Batch 120](batch-120-os21000-claim-layout.md) refines the grouped OS21000 claim list against the current pinned standards. Local technical verification passed. Available on UAT port 8001 at `e80ca76a74d02f85f91e344c6c082295b4bdbded`. Owner acceptance is pending.
 
 [Batch 119](batch-119-linked-programme-deletion.md) adds confirmed deletion of programme-linked draft Anggaran rows. Available on UAT port 8001 at `a44f33fa74279f0537561b22dfbbf15caf05ca2a`. Owner UAT is pending.
