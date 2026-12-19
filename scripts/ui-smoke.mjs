@@ -1332,6 +1332,42 @@ for(const fixture of ['rental-empty','rental-populated','rental-partial','rental
   if(fixture==='rental-readonly'&&await page.getByRole('button',{name:'Simpan Draf',exact:true}).count())throw Error('Rental readonly save');
  }
 }
+for (const [fixture, count] of [['rental-empty', 1], ['rental-populated', 1], ['rental-populated', 5]]) {
+    for (const width of [1440, 390]) {
+        const focusPage = await browser.newPage({viewport: {width, height: 900}});
+        try {
+            const writes = [];
+            focusPage.on('request', request => {
+                if (!['GET', 'HEAD'].includes(request.method())) writes.push(request.method());
+            });
+            await focusPage.goto('http://127.0.0.1:4173/' + fixture + '.html');
+            const gridRows = focusPage.locator('[data-grid-body] tr');
+            const snapshot = () => gridRows.evaluateAll(rows => rows.map(row => ({
+                key: row.dataset.key,
+                fields: Array.from(row.querySelectorAll('[data-field]'), field => [field.dataset.field, field.value]),
+            })));
+            const existing = await snapshot();
+            await focusPage.locator('[data-grid-add-count]').fill(String(count));
+            await focusPage.locator('[data-grid-add]').press('Enter');
+            const added = await snapshot();
+            const context = fixture + ' at ' + width + 'px with ' + count + ' new row(s)';
+            if (added.length !== existing.length + count) throw Error('Tambah Baris row count changed: ' + context);
+            if (JSON.stringify(added.slice(0, existing.length)) !== JSON.stringify(existing)) {
+                throw Error('Tambah Baris changed existing draft rows: ' + context);
+            }
+            const firstInput = gridRows.nth(existing.length).locator('[data-field]:not(:disabled):not([readonly])').first();
+            if (!await firstInput.evaluate(field => field === document.activeElement)) {
+                throw Error('Tambah Baris did not focus the first editable field of the first new row: ' + context);
+            }
+            await focusPage.reload();
+            if (writes.length || JSON.stringify(await snapshot()) !== JSON.stringify(existing)) {
+                throw Error('Tambah Baris persisted changes without Simpan Draf: ' + context);
+            }
+        } finally {
+            await focusPage.close();
+        }
+    }
+}
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/rental-empty.html');
 await page.locator('[data-grid-add-count]').fill('1');await page.locator('[data-grid-add]').click();
 {

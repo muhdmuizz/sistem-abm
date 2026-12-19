@@ -173,8 +173,11 @@
   if(fixedCount)return;
   const count=Number(form.querySelector('[data-grid-add-count]').value);
   if(!Number.isSafeInteger(count)||count<1){error.hidden=false;error.textContent='Masukkan bilangan baris bulat positif.';return;}
-  for(let i=0;i<count;i++){add();if(i&&i%100===0)await new Promise(requestAnimationFrame);}
-  render();dirty();body.lastElementChild?.querySelector('[data-field]')?.focus();
+  const first=add();
+  for(let i=1;i<count;i++){add();if(i%100===0)await new Promise(requestAnimationFrame);}
+  render();dirty();
+  const target=body.querySelector('tr[data-key="'+first.key+'"] [data-field]:not(:disabled):not([readonly])');
+  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'});}
  });
  form.querySelector('[data-grid-copy]')?.addEventListener('click',()=>{
   const selected=rows.filter(r=>r.selected&&!r.deleted&&r.editable&&!lockedRow(r));
