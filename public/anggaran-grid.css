@@ -338,3 +338,7 @@
     .grid-notes p { text-wrap-style: balance; }
 }
 .anggaran-grid td:nth-child(2):has(> a) { padding-inline: var(--space-1); }
+
+[data-gaji-preview] :is([data-save-retry], [data-editor-reload])[hidden] {
+    display: none;
+}

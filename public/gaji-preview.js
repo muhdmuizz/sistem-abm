@@ -112,6 +112,7 @@
                 : preview.dataset.permanent === 'yes'
                 ? { revision, tempat_bertugas_id: preview.dataset.permanentWorkplace || null, draft: JSON.parse(snapshot).workplaces.default }
                 : { revision, snapshot };
+            if (preview.dataset.payrollReason) payload.reason = preview.dataset.payrollReason;
             const response = await fetch(preview.dataset.saveUrl, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': preview.dataset.csrf },

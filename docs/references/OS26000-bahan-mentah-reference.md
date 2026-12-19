@@ -76,7 +76,7 @@ The 30 canonical headers and positions are defined by [AD-008](../architecture/A
 | Count | 14 Active / 14 Inactive / 2 Deferred | 12 Active / 16 Inactive / 2 Deferred |
 
 - 01 **OBJEK SEBAGAI** from selected Anggaran; 02 **JPNT/ PPD** from authorised Bidaan PTJ; 03 **SEKTOR/ SEKOLAH** controlled Tempat Bertugas under the PTJ; 28 **KATEGORI SUMBER PERUNTUKAN** from Bidaan Aktiviti Kewangan.
-- 04 **NAMA PROGRAM/ AKTIVITI/ TUJUAN** is Active for both paths: purpose may identify vehicle type, brand and/or registration (illustration: `Van Hiace TTB 1234`). Do not mandate a particular vehicle format for non-vehicle items.
+- 04 **NAMA PROGRAM/ AKTIVITI/ TUJUAN** is an optional retained source field for both paths (owner-approved 20 December 2026, Batch 127); it remains hidden in the editor. Preserve legacy values and the existing export column, but leave it blank when no value was supplied and do not require it for completeness.
 - 14/15/16 are active dependent **KATEGORI1/KATEGORI2/KATEGORI3**; 17 **UNIT** auto-populates from the approved item mapping below; 19 **BIL. UNIT** is the user-entered quantity with a contextual UI label (e.g., `BIL. LITER`); 21 **KADAR** auto-populates from the matching approved reference; 27 **ANGGARAN JUMLAH SETAHUN** is calculated.
 - **Pukal only:** 23 **KEKERAPAN** and 26 **BILANGAN BULAN** are Active; those fields are Inactive for Bukan Pukal.
 - 08–10 are Inactive and export **blank**, reserved for OS24000 Mesin Fotostat. 29–30 remain Deferred under the existing Program/ Aktiviti rules.

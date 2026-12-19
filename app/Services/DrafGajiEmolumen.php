@@ -53,10 +53,11 @@ class DrafGajiEmolumen
     public function bukaTempat(int $bidId, ?int $workplaceId, ?string $reason = null): array
     {
         return DB::transaction(function () use ($bidId, $workplaceId, $reason) {
-            [$bid] = $this->authorise($bidId, $workplaceId, $reason);
+            [$bid, $authority, $overrides] = $this->authorise($bidId, $workplaceId, $reason);
             $saved = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bidId)->first();
             $draft = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
             $key = $workplaceId ?? ($bid->ptj->kategori === 'PPD' ? 'office' : 'default');
+            $this->auditOverrideOpen($bid, $workplaceId, $authority, $overrides);
 
             return [
                 'revision' => (int) ($saved->revision ?? 0),
@@ -64,6 +65,19 @@ class DrafGajiEmolumen
                 'totals' => $draft['totals'][$key] ?? (isset($draft[$key]) ? $this->calculator->kira($draft[$key], $this->district($bid)) : null),
             ];
         });
+    }
+
+    private function auditOverrideOpen(Bidaan $bid, ?int $workplaceId, array $authority, array $overrides): void
+    {
+        if (! array_filter($overrides, fn (array $flags) => in_array(true, $flags, true))) {
+            return;
+        }
+        $this->audit->jalankan(Peranan::PenyediaAnggaran, fn () => new PeristiwaAudit(
+            'payroll.draft_opened_override', 'draf_gaji_emolumen', (string) $bid->id,
+            selepas: ['pintasan' => $overrides], alasan: $authority['reason'], wajibAlasan: true,
+            ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id,
+            tempatBertugasId: $workplaceId, kitaranId: $bid->kitaran_id,
+        ));
     }
 
     private function persist(
@@ -136,10 +150,10 @@ class DrafGajiEmolumen
         return $outputs;
     }
 
-    public function bukaRumusan(int $bidId): array
+    public function bukaRumusan(int $bidId, ?string $reason = null): array
     {
-        return DB::transaction(function () use ($bidId) {
-            [$bid] = $this->authorise($bidId, null, null, true);
+        return DB::transaction(function () use ($bidId, $reason) {
+            [$bid, $authority, $overrides] = $this->authorise($bidId, null, $reason, true);
             $allowed = $this->summaryKeys($bid);
             $saved = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bidId)->first();
             $stored = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
@@ -151,6 +165,7 @@ class DrafGajiEmolumen
                 }
             }
             unset($stored['included'], $stored['totals']);
+            $this->auditOverrideOpen($bid, null, $authority, $overrides);
 
             return [
                 'revision' => (int) ($saved->revision ?? 0),

@@ -39,6 +39,7 @@
     data-draft="{{ json_encode($draft, JSON_THROW_ON_ERROR) }}" data-draft-revision="{{ $draftVersion }}"
     data-editor-account="{{ auth()->id() }}" data-save-url="{{ route(($permanent ?? false) ? 'gaji.draft-update' : 'gaji.preview-save', $bid->id) }}" data-csrf="{{ csrf_token() }}"
     data-permanent-combined="{{ ($permanentCombined ?? false) ? 'yes' : 'no' }}"
+    @if(!empty($payrollReason)) data-payroll-reason="{{ $payrollReason }}" @endif
     data-permanent="{{ ($permanent ?? false) ? 'yes' : 'no' }}" data-permanent-workplace="{{ $permanentWorkplaceId ?? '' }}">
     <div class="grid-toolbar">
         <p class="small" role="status" data-save-status></p>

@@ -88,10 +88,6 @@ class KelengkapanAnggaran
         if (($reference['kadar'] ?? null) === null) {
             return [null, 'Kadar rujukan belum tersedia.'];
         }
-        if ($definition instanceof DefinisiBahanMentah && trim($source->tujuan ?? '') === '') {
-            return [null, 'Isi Nama Program/ Aktiviti/ Tujuan.'];
-        }
-
         $amount = $definition->preview($source, $references);
 
         return $amount === null

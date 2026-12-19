@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 127](batch-127-uat-submission-blockers.md) addresses the signed-in UAT bid blockers found after the Batch 126 promotion. Targeted PostgreSQL verification passed (52 tests, 611 assertions). Port 8001 remains on Batch 126; promotion, signed-in acceptance and merge are pending.
+
 [Batch 126](batch-126-os-list-actions.md) adds contextual actions and shares a compact, range-checked pager between the existing OS and Kadar Rujukan screens. Local technical verification passed at `4dfb0cc2bbb4054899260bdd087c084b1de06628`. UAT port 8001 is pinned to `8020a4ff4e7e81fe2e68035aecdcbfe947454341`. Owner acceptance is pending.
 
 [Batch 125](batch-125-os21000-rate-management.md) adds audited Superadmin rate management for OS21000 under OS. Local technical verification passed at `d8a8be185b4e03058f4ca2d7acca92da0d1d7c75`. The additive migration was applied when UAT moved to `0e5dd54cc614426cae3541e32f5940ce47a67944` before Batch 126. Merge and owner acceptance are pending.
