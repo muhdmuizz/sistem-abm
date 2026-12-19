@@ -87,6 +87,12 @@ Items 2–8 must be filled from verified OS-specific requirements before an indi
 - Validation is enforced server-side, not solely in the UI. Reactivation and changes to relevant source/reference data trigger revalidation.
 - Programme-level completion remains separate from overall OS completion, as finalised in AD-007.
 
+### Superadmin publication of reference-rate changes
+
+The owner approved publishing a rate change for one selected Kitaran. Superadmin reviews the old and revised amounts for affected saved drafts, provides the reason and approval reference, and then confirms publication. The confirmation is tied to the reviewed rates and draft revisions. A change to those inputs requires a fresh review.
+
+The new rate applies to new work and the affected working drafts in that Kitaran after confirmation. Existing submitted and finalised versions retain their applicable rate publication and computed values. For OS21000, the initial management screen preserves the four variants' shared verified source and allows publication against existing applicable fixed rows. Blank manual-rate rows and the unresolved source Grade C mapping remain subject to their existing rules. Other OS require their own verified administration scope and reference mapping.
+
 ## 06 — OS-specific reference collection and readiness
 
 The following are **known candidate OS families/variants from the project discussions**, not an independently verified final catalogue: Gaji & Emolumen OS11000–OS13000; OS14000; OS15000; OS21000; OS22000; OS23000; OS24000; OS25000; OS26000; OS27000; OS28000; OS29000; OS42000. Actual variants, applicability and object-code mappings must be reconciled against official reference files before finalisation.

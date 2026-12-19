@@ -1,0 +1,11 @@
+# Batch 125 — Superadmin rate management for OS21000
+
+Use the existing **OS** navigation with a **Kadar Rujukan OS21000** page. The first supported rate catalogue is the shared verified reference for Umum, Sukan, Kokurikulum and Pertukaran. Superadmin can select one Kitaran, filter the reference, enter a replacement amount for an applicable fixed row and record the reason and approval reference.
+
+The owner confirmed one Kitaran per publication and review of affected draft amounts before confirmation. The rate publication and audit entry are atomic. A stale preview must be reviewed again. Rate publications are append-only. New submissions pin the applicable publication and preserve used published rates in results. Historical submissions without a publication use the original reference. Existing draft sources stay attached to their original Butiran IDs.
+
+The local baseline is `4a0bf36461172ec129c993b689ba761c55e4f7c3`, with UAT on Batch 124. This batch follows [AD-008](../architecture/AD-008-os-catalogue-calculation-framework.md), [AD-011](../architecture/AD-011-data-integrity-audit-security.md), [AD-013](../architecture/AD-013-system-ui-ux-interaction-design.md) and the [pinned JDS and JES](../../AGENTS.md#pinned-jpnt-standards). A database migration is required for versioned rates and the publication link on submissions. The original reference CSV remains authoritative for baseline rates.
+
+The tested implementation is `d8a8be185b4e03058f4ca2d7acca92da0d1d7c75`. On PHP 8.4 and isolated PostgreSQL 18, 53 travel, Pertukaran, submission and interface tests passed with 1,419 assertions. The extended publication scenario passed 37 assertions after separating the preview and publication rate limits from other financial actions. It covered Superadmin access, a stale impact review, atomic publication, cycle isolation and the effect of a second publication on a finalised record. Chromium at 390 and 1440 pixels passed the catalogue, edit and impact screens. PHP syntax and Git diff checks passed.
+
+CI, merge, UAT promotion, signed-in owner acceptance and release acceptance are pending. UAT port 8001 remains on Batch 124. Apply the additive migration before Batch 125 is served on UAT.

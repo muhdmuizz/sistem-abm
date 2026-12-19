@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 125](batch-125-os21000-rate-management.md) adds audited Superadmin rate management for OS21000 under OS. Local technical verification passed at `d8a8be185b4e03058f4ca2d7acca92da0d1d7c75`. UAT remains on Batch 124. Promotion requires the additive rate-publication migration.
+
 [Batch 124](batch-124-os21000-transport-labels.md) standardises parentheses around all OS21000 public transport modes. Local verification passed at `d8871f3ead0fbe7529f7bc78b16949cc328330c8`. UAT port 8001 is pinned to `1759cd3afc696f52873cc1cb66ad85f6b39687a0`. Merge and owner acceptance are pending.
 
 [Batch 123](batch-123-os21000-claim-labels.md) updates OS21000 claim terminology across all four variants. Local technical verification passed at `5ece71748a34a8869848c4ed2f342740425b7999`. It was promoted to UAT at `5c9241c3c51056ef0f3a9f8254d92fb3f1b1e138` before Batch 124. Merge and owner acceptance are pending.
