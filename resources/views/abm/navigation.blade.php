@@ -13,7 +13,8 @@
     <a aria-label="Pengurusan Aktiviti Kewangan" href="{{ route('permissions.index') }}" @class(['nav-link', 'permission-navigation', 'selected' => request()->routeIs('permissions.*')]) @if(request()->routeIs('permissions.*')) aria-current="page" @endif><x-abm-icon name="settings"/><span class="nav-label">Pengurusan Aktiviti Kewangan</span></a>
     <a aria-label="Cadangan Item Baharu" href="{{ route('item-proposals.index') }}" @class(['nav-link', 'selected' => request()->routeIs('item-proposals.*')]) @if(request()->routeIs('item-proposals.*')) aria-current="page" @endif><x-abm-icon name="file-plus"/><span class="nav-label">Cadangan Item Baharu</span></a>
     @foreach (['ptj' => 'PTJ', 'aktiviti' => 'Aktiviti Kewangan', 'tempat-bertugas' => 'Tempat Bertugas', 'os' => 'OS'] as $key => $label)
-        <a aria-label="{{ $label }}" href="{{ route('references', $key) }}" @class(['nav-link', 'selected' => request()->route('section') === $key]) @if(request()->route('section') === $key) aria-current="page" @endif><x-abm-icon :name="['ptj' => 'building', 'aktiviti' => 'list', 'tempat-bertugas' => 'map-pin', 'os' => 'book'][$key]"/><span class="nav-label">{{ $label }}</span></a>
+        @php($activeReference = request()->route('section') === $key || ($key === 'os' && request()->routeIs('os-rates.*')))
+        <a aria-label="{{ $label }}" href="{{ route('references', $key) }}" @class(['nav-link', 'selected' => $activeReference]) @if($activeReference) aria-current="page" @endif><x-abm-icon :name="['ptj' => 'building', 'aktiviti' => 'list', 'tempat-bertugas' => 'map-pin', 'os' => 'book'][$key]"/><span class="nav-label">{{ $label }}</span></a>
     @endforeach
     @if(app(\App\Services\UjiPeranan::class)->available(auth()->user()))
         <p class="nav-group">Alat ujian</p>

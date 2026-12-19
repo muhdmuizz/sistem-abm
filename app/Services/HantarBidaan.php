@@ -68,6 +68,8 @@ class HantarBidaan
                 $table->insert([
                     'bidaan_id' => $bid->id, 'penghantar_id' => $actor->id, 'versi' => $version,
                     'dihantar_pada' => now(), 'snapshot' => $snapshot,
+                    'penerbitan_kadar_os21000_id' => DB::table('penerbitan_kadar_os21000')
+                        ->where('kitaran_id', $bid->kitaran_id)->max('id'),
                 ]);
                 $prior = $bid->status->value;
                 $bid->status = StatusBidaan::DalamSemakan;

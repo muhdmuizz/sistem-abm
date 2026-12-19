@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GoogleSignInController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\KadarOsController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\AksesPeruntukanController;
 use App\Http\Controllers\KitaranController;
@@ -111,5 +112,12 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
+    Route::get('/pentadbiran/rujukan/os/kadar', [KadarOsController::class, 'index'])->name('os-rates.index');
+    Route::get('/pentadbiran/rujukan/os/kadar/{kitaran}/pinda', [KadarOsController::class, 'edit'])
+        ->whereNumber('kitaran')->name('os-rates.edit');
+    Route::post('/pentadbiran/rujukan/os/kadar/{kitaran}/semak', [KadarOsController::class, 'preview'])
+        ->whereNumber('kitaran')->middleware('throttle:30,1,os-rate-preview:')->name('os-rates.preview');
+    Route::post('/pentadbiran/rujukan/os/kadar/{kitaran}/terbit', [KadarOsController::class, 'publish'])
+        ->whereNumber('kitaran')->middleware('throttle:10,1,os-rate-publish:')->name('os-rates.publish');
     Route::post('/sesi/teruskan', fn () => redirect()->route('home'))->name('session.continue');
 });

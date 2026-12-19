@@ -531,6 +531,79 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertSame(0, $estimate->butiran()->count());
     }
 
+    public function test_superadmin_reviews_and_publishes_rates_for_one_cycle(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $program = $this->programme($bid, $place);
+        $claim = route('estimates.program-category', [$bid->id, $estimate->id, 'program' => $program->id]);
+        $this->postJson($claim, $this->programmeClaim($bid, $estimate))->assertRedirect();
+        $row = $estimate->butiran()->sole();
+        $key = '9|Makanan dan Minuman|Semenanjung';
+        $index = route('os-rates.index', ['kitaran' => $this->cycle->id, 'gred' => '9']);
+        $edit = route('os-rates.edit', [$this->cycle, 'padanan' => $key]);
+        $preview = route('os-rates.preview', $this->cycle);
+        $publish = route('os-rates.publish', $this->cycle);
+        $input = ['padanan' => $key, 'kadar' => '50', 'alasan' => 'Rujukan kelulusan ujian'];
+        $this->get($index)->assertForbidden();
+        $this->post($preview, $input)->assertForbidden();
+        $this->post($publish, ['confirmation' => 'missing'])->assertForbidden();
+
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+        $this->gridCapture('os-rates-index', $this->get($index)->assertOk()->assertSee('Elaun Makan')->assertSee('Pinda'));
+        $this->gridCapture('os-rates-edit', $this->get($edit)->assertOk()->assertSee('Pinda Kadar OS21000'));
+        $this->get(route('os-rates.edit', [$this->cycle, 'padanan' => 'C|Makanan dan Minuman|Semenanjung']))->assertNotFound();
+        $this->post($publish, ['confirmation' => 'missing'])->assertConflict();
+        $previewResponse = $this->post($preview, $input)->assertOk()->assertSee('1,350.00')->assertSee('1,500.00');
+        $this->gridCapture('os-rates-preview', $previewResponse);
+        $first = $previewResponse->viewData('confirmation');
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 0);
+
+        $this->postJson($claim, $this->programmeClaim($bid, $estimate, [
+            'butiran_id' => $row->id, 'semakan_butiran' => $row->semakan,
+            'claim' => [
+                'group' => $row->data_sumber->group, 'claim' => $row->data_sumber->claim,
+                'lokasi' => 'Semenanjung', 'eligible' => 11,
+            ],
+        ]))->assertRedirect();
+        $this->post($publish, ['confirmation' => $first])->assertConflict();
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 0);
+        $fresh = $this->post($preview, $input)->assertOk()->assertSee('1,485.00')->assertSee('1,650.00');
+        $revision = $estimate->fresh()->semakan;
+        $this->post($publish, ['confirmation' => $fresh->viewData('confirmation')])->assertRedirect();
+        $this->post($publish, ['confirmation' => $fresh->viewData('confirmation')])->assertConflict();
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 1);
+        $this->assertSame($revision + 1, $estimate->fresh()->semakan);
+        $event = RekodAudit::where('tindakan', 'os21000.rate.published')->sole();
+        $this->assertEquals([['id' => $row->id, 'sebelum' => '1485', 'selepas' => '1650']], $event->selepas['butiran']);
+        $this->assertSame($input['alasan'], $event->alasan);
+
+        $catalogue = app(\App\Services\KatalogDefinisiAnggaran::class);
+        $definition = $catalogue->untuk($this->os, $bid->fresh());
+        $this->assertSame('1650', $definition->preview($row->fresh()->data_sumber));
+        $this->assertSame('50.00', $definition->hasilRasmi($row->fresh()->data_sumber, '1650')[0]['data_output']['kadar_rujukan']);
+        $other = Kitaran::create(['tahun' => 2029]);
+        $reference = app(\App\Services\RujukanKadarPerjalanan::class);
+        $this->assertSame('45.00', collect($reference->rows($other->id))
+            ->first(fn (array $source) => $reference::key($source) === $key)[3]);
+
+        DB::table('penghantaran_bidaan')->insert([
+            'bidaan_id' => $bid->id, 'penghantar_id' => $this->operator->id, 'versi' => 1,
+            'dihantar_pada' => now(), 'snapshot' => 'immutable-test-snapshot',
+        ]);
+        $bid->forceFill(['status' => StatusBidaan::Muktamad])->save();
+        $submittedRevision = $bid->fresh()->semakan;
+        $next = $this->post($preview, array_replace($input, ['kadar' => '55']))
+            ->assertOk()->assertSee('0 butiran draf berubah.');
+        $this->post($publish, ['confirmation' => $next->viewData('confirmation')])->assertRedirect();
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 2);
+        $freshBid = $bid->fresh();
+        $this->assertSame($submittedRevision, $freshBid->semakan);
+        $locked = $catalogue->untuk($this->os, $freshBid);
+        $this->assertSame('1485', $locked->preview($row->fresh()->data_sumber));
+        $this->assertSame('immutable-test-snapshot', DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot'));
+    }
+
     public function test_three_variants_exact_mappings_and_pertukaran_separation(): void
     {
         [$bid,$estimate]=$this->gridContext();$c=app(\App\Services\KatalogDefinisiAnggaran::class);$this->assertInstanceOf(\App\Services\DefinisiPerjalanan::class,$c->untuk($this->os,$bid));

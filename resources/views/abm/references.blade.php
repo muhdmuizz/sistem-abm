@@ -1,7 +1,15 @@
 @extends('abm.layout')
 @section('title', $title)
 @section('content')
-<p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $title }}</h1>
+<p class="eyebrow">Pentadbiran/ Rujukan</p>
+@if($section === 'os')
+    <div class="page-heading proposal-heading">
+        <h1>{{ $title }}</h1>
+        <a class="button" href="{{ route('os-rates.index') }}">Kadar Rujukan OS21000</a>
+    </div>
+@else
+    <h1>{{ $title }}</h1>
+@endif
 @if($section === 'os')<p class="notice">Status rujukan tidak memberikan kebenaran akses OS. POL dan AMal dikecualikan daripada pelaksanaan.</p>@endif
 <form class="search-form" method="get" data-live-filter="reference-results"><label for="reference-search">Cari {{ $title }}</label><div class="inline-controls"><input id="reference-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a></div></form>
 <div id="reference-results" data-live-filter-results>

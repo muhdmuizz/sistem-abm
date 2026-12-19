@@ -150,10 +150,14 @@ class TuntutanPerjalananBerkumpulan
     public function rate(stdClass $source, DefinisiPerjalanan $definition): ?array
     {
         [$category, $component] = array_pad(explode('|', $source->claim, 2), 2, '');
-        foreach ($definition->rateRows() as [$grade, $rowCategory, $location, $rate]) {
+        foreach ($definition->rateRows() as $row) {
+            [$grade, $rowCategory, $location, $rate] = $row;
             if ($rowCategory === $category && $location === $source->lokasi
                 && ($grade === '' || $grade === (string) $source->grade)) {
-                return ['manual' => $component === DefinisiPerjalanan::TAXI || $rate === '', 'value' => $rate];
+                $manual = $component === DefinisiPerjalanan::TAXI || $rate === '';
+
+                return ['manual' => $manual, 'value' => $rate]
+                    + (!$manual && isset($row[4]) ? ['penerbitan' => $row[4]] : []);
             }
         }
 

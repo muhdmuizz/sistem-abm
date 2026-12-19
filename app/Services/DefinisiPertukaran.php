@@ -16,6 +16,9 @@ class DefinisiPertukaran extends DefinisiAnggaran
     private const FIELDS = ['nama','jawatan','gred','kategori1','kategori2','kategori3','komponen','padanan','kadar','jarak'];
     private const TRAVEL = 'Elaun Perjalanan Kenderaan/ Tambang Pengangkutan Awam';
     private const COMBINED = 'Elaun Perjalanan, Bayaran Tambang Bas dan Teksi';
+    private ?array $referenceCache = null;
+
+    public function __construct(private ?array $publishedRates = null) {}
 
     public function supports(RujukanOs $os): bool
     {
@@ -48,13 +51,25 @@ class DefinisiPertukaran extends DefinisiAnggaran
         ];
     }
 
+    public function hasilRasmi(stdClass $source, string $amount): array
+    {
+        $reference = $this->rowReference((array) $source);
+        $output = isset($reference['penerbitan']) ? [
+            'penerbitan_kadar_id' => $reference['penerbitan'],
+            'kadar_rujukan' => $reference['kadar'],
+        ] : [];
+
+        return [['amaun' => $amount, 'data_output' => $output]];
+    }
+
     public function rateRows(): array
     {
-        return app(RujukanKadarPerjalanan::class)->rows();
+        return $this->publishedRates ?? app(RujukanKadarPerjalanan::class)->rows();
     }
 
     public function references(): array
     {
+        if ($this->referenceCache !== null) return $this->referenceCache;
         $rows=$this->rateRows();$grades=array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades())));$refs=[];
         $components=[self::TRAVEL=>['Elaun Perjalanan Kenderaan'=>self::COMBINED,'Tambang Pengangkutan Awam'=>self::COMBINED],
             'Elaun Makan'=>['Elaun Makan'=>'Makanan dan Minuman'],
@@ -71,11 +86,12 @@ class DefinisiPertukaran extends DefinisiAnggaran
                         $level=$grade!=='VU7'&&preg_match('/^[A-Z]+([1-9]|1[0-5])$/D',$grade,$m)?$m[1]:null;
                         if($r[0]!==''&&($level===null||$r[0]!==$level))continue;
                         $ref['ratesByGrade'][$grade]=['mode'=>$r[3]===''?'USER_INPUT_KADAR':'FIXED_REFERENCE','kadar'=>$r[3]===''?null:$r[3],'matched'=>true,'basis'=>$r[3]===''?'Isi kadar bagi padanan rujukan ini.':($distance?'Kadar × Jarak':'Kadar × 1')];
+                        if (isset($r[4])) $ref['ratesByGrade'][$grade]['penerbitan'] = $r[4];
                     }unset($ref);
                 }
             }
         }
-        return $refs;
+        return $this->referenceCache = $refs;
     }
 
     public function rowReference(array $row): ?array
