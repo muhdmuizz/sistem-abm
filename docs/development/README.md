@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 124](batch-124-os21000-transport-labels.md) standardises parentheses around all OS21000 public transport modes. Local verification passed at `d8871f3ead0fbe7529f7bc78b16949cc328330c8`. UAT remains on Batch 123.
+
 [Batch 123](batch-123-os21000-claim-labels.md) updates OS21000 claim terminology across all four variants. Local technical verification passed at `5ece71748a34a8869848c4ed2f342740425b7999`. UAT port 8001 is pinned to `5c9241c3c51056ef0f3a9f8254d92fb3f1b1e138`. Merge and owner acceptance are pending.
 
 [Batch 122](batch-122-os21000-delete-action.md) makes the per-claim **Padam** action visible when Superadmin override is required. Local technical verification passed at `c2a7306f802ff33b0e7a818f0131286b3f13ea49`. It was promoted to UAT at `c93d90f30789a4a6a39e3c00eea2c785fb7fb71e` before Batch 123. Merge and owner acceptance are pending.

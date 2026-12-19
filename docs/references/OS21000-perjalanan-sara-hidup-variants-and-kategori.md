@@ -100,7 +100,9 @@ The owner approved these user-facing labels for Umum, Sukan, Kokurikulum and Per
 | --- | --- |
 | Elaun Makan | Makanan dan Minuman |
 | Bayaran Sewa Penginapan | Penginapan and Bayaran Sewa Hotel/ Elaun Lojing in Pertukaran |
-| Tambang Pengangkutan Awam | Bayaran Tambang Kereta Api, Bas/ Teksi and Bayaran Tambang Kapal/ Bot. Show the mode after the shared label where users select or review individual modes. |
+| Tambang Pengangkutan Awam (Kereta Api) | Bayaran Tambang Kereta Api |
+| Tambang Pengangkutan Awam (Bas/ Teksi) | Bas/ Teksi |
+| Tambang Pengangkutan Awam (Kapal/ Bot) | Bayaran Tambang Kapal/ Bot |
 | Tambang Pengangkutan Awam (Kapal Terbang) | Bayaran Kapal Terbang |
 
 Elaun Perjalanan Kenderaan counts one return trip. Enter the total outward and return distance once. For 30 April through 2 May the defaults are three meal days, two nights and one trip. An individual staying one night may enter one while other people's estimates retain two. Continue to use the existing rates and manual fare rules. These decisions supersede the earlier pending clarification for programme-linked estimates. Implementation and owner UAT are pending.
