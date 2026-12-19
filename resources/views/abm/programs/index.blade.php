@@ -66,7 +66,12 @@
                         \App\Services\PilihanOsProgram::PAKEJ => 'Pakej',
                         default => $os->butiran_perbelanjaan,
                     })
-                    <li class="status-pill" title="{{ $os->butiran_perbelanjaan }}">OS{{ $os->kod_objek }} · {{ $label }}</li>
+                    @php($estimate = $estimates->get($os->id))
+                    <li>
+                        <a class="status-pill" title="{{ $os->butiran_perbelanjaan }}" href="{{ $estimate?->diaktifkan
+                            ? route('estimates.editor', [$bid->id, $estimate->id, 'program' => $entry->id])
+                            : route('programs.edit', [$bid->id, $entry->id]).'#program-budget' }}">OS{{ $os->kod_objek }} · {{ $label }}</a>
+                    </li>
                 @endforeach
             </ul>
         @else — @endif

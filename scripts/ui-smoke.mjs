@@ -468,7 +468,7 @@ for (const name of ['program-package','program-empty','program-create','program-
             const headings = await page.locator('.program-list th').allTextContents();
             if (headings.join('|')!=='Program/ Aktiviti|Sektor|Tarikh|OS Terlibat|Anggaran Kos (RM)|Tindakan') throw Error('Programme list headings');
             if (await page.getByRole('form',{name:'Tapis Program/ Aktiviti'}).locator('select').count()!==4 ||
-                await page.locator('.programme-os-pills .status-pill').count()!==2 ||
+                await page.locator('.programme-os-pills a.status-pill[href*="program="]').count()!==2 ||
                 !(await page.locator('[data-label="Anggaran Kos (RM)"]').textContent()).includes('690.00')) throw Error('Programme filters, pills or exact cost');
         }
         if (name==='program-list-filtered-empty' && !(await page.getByText('Tiada Program/ Aktiviti sepadan dengan penapis.', {exact:true}).count())) throw Error('Programme filtered empty state');

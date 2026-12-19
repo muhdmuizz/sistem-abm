@@ -100,7 +100,7 @@ class ProgramAktivitiController extends Controller
         foreach (['sektor'=>'tempat_bertugas_id', 'jenis'=>'jenis', 'kategori'=>'kategori'] as $filter => $column) {
             if (isset($selected[$filter])) $query->where($column, $selected[$filter]);
         }
-        $programs = $query->orderByDesc('id')->paginate(20)->appends($selected);
+        $programs = $query->orderByRaw('tarikh_mula asc nulls last')->orderBy('id')->paginate(20)->appends($selected);
         $choices = app(PilihanOsProgram::class)->choices($actor, $record);
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $completeness = app(KelengkapanProgram::class);
@@ -114,7 +114,7 @@ class ProgramAktivitiController extends Controller
         });
 
         return view('abm.programs.index', [
-            'bid' => $record, 'programs' => $programs, 'budgets' => $budgets,
+            'bid' => $record, 'programs' => $programs, 'budgets' => $budgets, 'estimates' => $estimates,
             'ptjs' => $bids->pluck('ptj'), 'sectors' => $sectors, 'filters' => $selected,
             'types' => DrafProgramAktiviti::JENIS, 'categories' => DrafProgramAktiviti::KATEGORI,
         ] + $this->access($request, $record));

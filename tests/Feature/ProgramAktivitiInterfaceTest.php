@@ -280,10 +280,14 @@ SQL);
         $this->assertSame('Belum Lengkap',$after['status']);
         $this->assertSame('690',$after['total']);
         $list = $this->get($this->url('index').'?jenis=Umum&kategori=Mesyuarat&sektor='.$this->place->id)->assertOk()
-            ->assertSee('690.00')->assertSee('OS29000 · Umum')->assertSee('OS29000 · Pakej');
+            ->assertSee('690.00')->assertSee('OS29000 · Umum')->assertSee('OS29000 · Pakej')
+            ->assertSee('href="'.route('estimates.editor', [$this->bid->id, $estimate->id, 'program' => $program->id]).'"', false);
         $this->assertSame('690', $list->viewData('budgets')[$program->id]['total']);
         $this->assertEqualsCanonicalizing([$package->id, $iktisas->id], $list->viewData('budgets')[$program->id]['os']->pluck('id')->all());
         $this->capture('program-list-budget', $list);
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get($this->url('index'))->assertOk()
+            ->assertSee('href="'.$this->url('edit', $program).'#program-budget"', false);
     }
 
     public function test_pakej_meals_use_combined_programme_headcount_and_keep_charged_days_and_rate(): void
@@ -468,12 +472,21 @@ SQL);
     public function test_programme_list_paginates_and_reviewer_only_access_is_denied(): void
     {
         $program=$this->programSave();
-        for($i=0;$i<20;$i++) { $copy=$program->replicate(); $copy->save(); }
+        $copies = collect(range(1, 20))->map(function ($number) use ($program) {
+            $copy = $program->replicate();
+            if ($number === 1) $copy->forceFill(['tarikh_mula' => null, 'tarikh_tamat' => null]);
+            if ($number === 20) $copy->forceFill(['tarikh_mula' => '2028-01-20', 'tarikh_tamat' => '2028-01-21']);
+            $copy->save();
+
+            return $copy;
+        });
         $first=$this->get($this->url('index').'?jenis=Umum')->assertOk()->assertSee('Seterusnya');
         $this->assertSame(21,$first->viewData('programs')->total());
         $this->assertCount(20,$first->viewData('programs'));
+        $this->assertSame([$copies->last()->id, $program->id], $first->viewData('programs')->getCollection()->take(2)->modelKeys());
         $this->assertStringContainsString('jenis=Umum', $first->viewData('programs')->nextPageUrl());
-        $this->assertCount(1,$this->get($this->url('index').'?page=2')->assertOk()->viewData('programs'));
+        $second = $this->get($this->url('index').'?page=2')->assertOk()->viewData('programs');
+        $this->assertSame([$copies->first()->id], $second->getCollection()->modelKeys());
         $this->actor->penugasanPeranan()->delete();
         $this->actor->penugasanPeranan()->create(['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->activity->id]);
         $this->get($this->url('index'))->assertForbidden();

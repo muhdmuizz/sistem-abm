@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 117](batch-117-programme-os-navigation.md) orders the programme list by start date and links its OS capsules to programme Anggaran.
+
 [Batch 116](batch-116-available-claims.md) — Grouped OS21000 claim filtering verified in Cloud and on desktop. Promoted to local UAT on port 8001 at `67a7fb2f81b6f74286a4dd2dd7e0c67e289653b8`. Signed-in owner UAT is pending.
 
 [Batch 115](batch-115-derived-travel-headcounts.md) — Section D headcounts for grouped programme travel implemented in Cloud. Full suite passed 617 tests before additional variant coverage. Expanded targeted run passed 20 tests. Local sync and owner acceptance pending.
