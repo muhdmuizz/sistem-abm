@@ -6,4 +6,6 @@ The local baseline is `71439e19cbb6090238898436ae813aade12491c8`, which records 
 
 The tested implementation is `5ece71748a34a8869848c4ed2f342740425b7999`. On PHP 8.4 and isolated PostgreSQL 18, the travel, Pertukaran, overtime review and financial activation suites passed 70 tests and 1,508 assertions. Chromium at 390 and 1440 pixels verified the revised selectors across all four variants, the selected key of an existing Pertukaran claim and its read-only display. JavaScript syntax and Git diff checks passed.
 
-CI, merge, UAT promotion, signed-in owner acceptance and release acceptance are pending.
+The owner approved promotion to port 8001 at `5c9241c3c51056ef0f3a9f8254d92fb3f1b1e138`. Login returned HTTP 200, anonymous access to the OS21000 editor redirected to login, and both grid and travel scripts matched the checkout. The `sistem_abm_uat` identity and ten business table counts matched before and after. The UAT environment file, existing listener and Development checkpoint were retained. No migration or seed ran.
+
+CI, merge, signed-in owner acceptance and release acceptance are pending. Manual checks cover the new labels, the inherited **Padam** action and **Semua Kumpulan**.
