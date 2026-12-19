@@ -604,6 +604,21 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertSame('immutable-test-snapshot', DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot'));
     }
 
+    public function test_programme_selection_protects_an_os_even_without_a_relational_reference(): void
+    {
+        [$bid, , $place] = $this->gridContext();
+        $program = $this->programme($bid, $place);
+        $os = RujukanOs::create(['kod_objek' => '98000', 'butiran_perbelanjaan' => 'Rujukan Ujian Program']);
+        $program->forceFill(['os_terpilih' => [$this->os->id, $os->id]])->save();
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+
+        $this->get(route('os-catalogue.delete-form', $os))->assertConflict();
+        $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertConflict();
+        $this->assertDatabaseHas('rujukan_os', ['id' => $os->id]);
+        $this->assertContains($os->id, $program->fresh()->os_terpilih);
+    }
+
     public function test_three_variants_exact_mappings_and_pertukaran_separation(): void
     {
         [$bid,$estimate]=$this->gridContext();$c=app(\App\Services\KatalogDefinisiAnggaran::class);$this->assertInstanceOf(\App\Services\DefinisiPerjalanan::class,$c->untuk($this->os,$bid));

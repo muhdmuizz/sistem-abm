@@ -12,6 +12,7 @@ use stdClass;
 class DefinisiPertukaran extends DefinisiAnggaran
 {
     public const VERSION = 'os21000.pertukaran.v1';
+    public const LABEL = 'Tuntutan Perbelanjaan Pertukaran';
     public const PURPOSE = 'Bertukar Ke Luar Kawasan Pejabat';
     private const FIELDS = ['nama','jawatan','gred','kategori1','kategori2','kategori3','komponen','padanan','kadar','jarak'];
     private const TRAVEL = 'Elaun Perjalanan Kenderaan/ Tambang Pengangkutan Awam';
@@ -22,7 +23,7 @@ class DefinisiPertukaran extends DefinisiAnggaran
 
     public function supports(RujukanOs $os): bool
     {
-        return $os->kod_objek === '21000' && $os->butiran_perbelanjaan === 'Tuntutan Perbelanjaan Pertukaran' && !$os->dikecualikan;
+        return $os->kod_objek === '21000' && $os->butiran_perbelanjaan === self::LABEL && !$os->dikecualikan;
     }
 
     public function childSelector(): string { return 'kategori2'; }

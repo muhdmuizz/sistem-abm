@@ -6,7 +6,7 @@
         <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
         <h1>Pinda Kadar OS21000</h1>
     </div>
-    <a class="button" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
+    <a class="button" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
 </div>
 <section class="form-section">
     <h2>{{ \App\Services\LabelTuntutanOs21000::display($rate[1]) }}</h2>
@@ -15,7 +15,7 @@
         <div><dt>Gred Sumber</dt><dd>{{ $rate[0] }}</dd></div>
         <div><dt>Kadar Semasa</dt><dd><x-abm-money :amount="$rate[3]"/></dd></div>
     </dl>
-    <form class="proposal-fields" method="post" action="{{ route('os-rates.preview', $kitaran) }}" data-track-unsaved>
+    <form class="proposal-fields" method="post" action="{{ route('os-rates.preview', [$kitaran] + $osContext) }}" data-track-unsaved>
         @csrf
         <input type="hidden" name="padanan" value="{{ $key }}">
         <div>

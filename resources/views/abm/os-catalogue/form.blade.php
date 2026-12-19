@@ -1,0 +1,35 @@
+@extends('abm.layout')
+@section('title', $os ? 'Pinda OS' : 'Tambah OS')
+@section('content')
+<div class="page-heading proposal-heading">
+    <h1>{{ $os ? 'Pinda OS' : 'Tambah OS' }}</h1>
+    <a class="button" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+</div>
+<form class="form-section" method="post" data-track-unsaved
+    action="{{ $os ? route('os-catalogue.update', [$os] + $filters) : route('os-catalogue.store', $filters) }}">
+    @csrf
+    @if($os)
+        @method('PUT')
+        <input type="hidden" name="semakan" value="{{ $os->semakanIdentiti() }}">
+    @endif
+    <div class="form-grid">
+        <div>
+            <label for="os-code">Kod Objek</label>
+            <input id="os-code" name="kod_objek" inputmode="numeric" maxlength="5" value="{{ old('kod_objek', $os?->kod_objek) }}" required
+                @error('kod_objek') aria-invalid="true" aria-describedby="os-code-error" @enderror>
+            @error('kod_objek')<p class="field-error" id="os-code-error">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="os-name">Butiran Perbelanjaan</label>
+            <input id="os-name" name="butiran_perbelanjaan" maxlength="255" value="{{ old('butiran_perbelanjaan', $os?->butiran_perbelanjaan) }}" required
+                @error('butiran_perbelanjaan') aria-invalid="true" aria-describedby="os-name-error" @enderror>
+            @error('butiran_perbelanjaan')<p class="field-error" id="os-name-error">{{ $message }}</p>@enderror
+        </div>
+    </div>
+    @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
+    <div class="form-actions">
+        <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan OS</button>
+        <a class="button" href="{{ route('references', ['section' => 'os'] + $filters) }}">Batal</a>
+    </div>
+</form>
+@endsection

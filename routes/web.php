@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GoogleSignInController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\RujukanOsController;
 use App\Http\Controllers\KadarOsController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\AksesPeruntukanController;
@@ -112,6 +113,17 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
+    Route::get('/pentadbiran/rujukan/os/tambah', [RujukanOsController::class, 'form'])->name('os-catalogue.create');
+    Route::post('/pentadbiran/rujukan/os', [RujukanOsController::class, 'save'])
+        ->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.store');
+    Route::get('/pentadbiran/rujukan/os/{os}/pinda', [RujukanOsController::class, 'form'])
+        ->whereNumber('os')->name('os-catalogue.edit');
+    Route::put('/pentadbiran/rujukan/os/{os}', [RujukanOsController::class, 'save'])
+        ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.update');
+    Route::get('/pentadbiran/rujukan/os/{os}/padam', [RujukanOsController::class, 'confirmDelete'])
+        ->whereNumber('os')->name('os-catalogue.delete-form');
+    Route::delete('/pentadbiran/rujukan/os/{os}', [RujukanOsController::class, 'delete'])
+        ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
     Route::get('/pentadbiran/rujukan/os/kadar', [KadarOsController::class, 'index'])->name('os-rates.index');
     Route::get('/pentadbiran/rujukan/os/kadar/{kitaran}/pinda', [KadarOsController::class, 'edit'])
         ->whereNumber('kitaran')->name('os-rates.edit');
