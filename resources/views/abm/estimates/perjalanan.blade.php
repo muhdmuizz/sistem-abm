@@ -20,7 +20,7 @@
 @endphp
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('tuntutan-perjalanan.js').'?v=121' }}" defer></script>
+<script src="{{ asset('tuntutan-perjalanan.js').'?v=122' }}" defer></script>
 <div class="page-heading">
     <div>
         <p class="eyebrow">Anggaran</p>
@@ -195,14 +195,21 @@
                         @if(!empty($available[$data->group]))
                             <a class="button" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
                         @endif
-                        @unless($needsReason)<button class="button danger" type="submit">Padam</button>@endunless
+                        @if($needsReason)
+                            <button class="button danger" type="button" data-travel-delete hidden
+                                aria-expanded="false" aria-controls="travel-delete-reason-{{ $row->id }}"><x-abm-icon name="trash"/>Padam</button>
+                        @else
+                            <button class="button danger" type="submit"><x-abm-icon name="trash"/>Padam</button>
+                        @endif
                     </div>
                     @if($needsReason)
-                        <x-abm-override-reason id="delete-reason-{{ $row->id }}" label="Padam tuntutan · Alasan wajib" :restore="old('tindakan') === 'padam' && is_scalar(old('butiran_id')) && (string) old('butiran_id') === (string) $row->id">
-                            <x-slot:actions>
-                                <div class="program-save"><button class="button danger" type="submit">Padam</button></div>
-                            </x-slot:actions>
-                        </x-abm-override-reason>
+                        <div id="travel-delete-reason-{{ $row->id }}">
+                            <x-abm-override-reason id="delete-reason-{{ $row->id }}" label="Padam tuntutan · Alasan wajib" :restore="old('tindakan') === 'padam' && is_scalar(old('butiran_id')) && (string) old('butiran_id') === (string) $row->id">
+                                <x-slot:actions>
+                                    <div class="program-save"><button class="button danger" type="submit">Padam Tuntutan</button></div>
+                                </x-slot:actions>
+                            </x-abm-override-reason>
+                        </div>
                     @endif
                 </form>
             @endif

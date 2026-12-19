@@ -1,3 +1,18 @@
+document.querySelectorAll('[data-travel-delete]').forEach(button => {
+    const reason = document.getElementById(button.getAttribute('aria-controls'));
+    const disclosure = reason.querySelector('details');
+    const syncExpanded = () => button.setAttribute('aria-expanded', String(disclosure.open));
+    disclosure.querySelector('summary').hidden = true;
+    disclosure.addEventListener('toggle', syncExpanded);
+    button.addEventListener('click', () => {
+        disclosure.open = !disclosure.open;
+        syncExpanded();
+        if (disclosure.open) reason.querySelector('textarea').focus();
+    });
+    syncExpanded();
+    button.hidden = false;
+});
+
 document.querySelectorAll('[data-travel-claim]').forEach(form => {
     const choices = JSON.parse(form.dataset.choices);
     const groups = JSON.parse(form.dataset.groups);
