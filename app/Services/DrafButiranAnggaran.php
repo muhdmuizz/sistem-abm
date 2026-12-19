@@ -295,7 +295,9 @@ class DrafButiranAnggaran
         abort_unless($bid->diaktifkan && $estimate->diaktifkan, 409, 'Bidaan dan OS mesti aktif.');
         abort_unless($estimate->semakan === (int) $data['semakan_anggaran'], 409, 'OS telah berubah. Muat semula.');
         abort_if($source && $source->semakan !== (int) $data['semakan_butiran'], 409, 'Butiran telah berubah. Muat semula.');
-        $this->guard->catalogue($bid, $estimate->rujukan_os_id);
+        $os = $this->guard->catalogue($bid, $estimate->rujukan_os_id);
+        abort_if(app(PakaianSeragamJik::class)->applies($bid, $os), 422,
+            'Pakaian Seragam dan Kasut dijana daripada JIK. Pindaan manual tidak dibenarkan.');
     }
 
     private function snapshot(ButiranAnggaran $source, Bidaan $bid, Anggaran $estimate): array

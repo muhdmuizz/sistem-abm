@@ -315,6 +315,8 @@ See [OS27000 Bekalan Alat Pejabat](../references/OS27000-bekalan-alat-pejabat-re
 
 ## OS27000 Pakaian Seragam approved specification — 14 November 2026
 
+For JPNT PPN (010808), the [20 December owner decision](../references/OS27000-pakaian-seragam-reference.md#owner-decision---20-december-2026-jpnt-jik-source) supersedes the older editor inputs and uniform quantity below. It uses JPNT-wide JIK Bil. Perjawatan, Pakaian Seragam (3 pasang), and Kasut (2 pasang) at unchanged rates. The historical rules below still describe the earlier checkpoints.
+
 See [OS27000 Pakaian Seragam](../references/OS27000-pakaian-seragam-reference.md#owner-approved-30-column-anggaran-specification--14-november-2026): 11 Active, 17 Inactive and 2 Deferred columns in the canonical 30-column order; JAWATAN is a separate shared personnel reference; UNIT is fixed to **Pasang**; BIL. UNIT displays **BIL. PENGISIAN**; KEKERAPAN displays **Bil. Pasang**, fixed at **2** and not editable (owner correction, 15 November 2026); and **ANGGARAN JUMLAH SETAHUN = BIL. UNIT × KEKERAPAN × KADAR**, with KADAR automatically selected from the existing four KATEGORI1 + JAWATAN combinations. Separate Kod Aktiviti and other OS27000 variants are unaffected. Documentation only; AD-008 remains **Draft**.
 
 ## OS27000 Bekalan dan Bahan-bahan Lain (Touch ’n Go) — approved 14 November 2026

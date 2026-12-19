@@ -1,5 +1,13 @@
 # OS27000 — Pakaian Seragam: reference and Kadar rules
 
+## Owner decision - 20 December 2026: JPNT JIK source
+
+This supersedes the older editable Bil. Pengisian and fixed-two-pairs instructions for JPNT PPN (010808) only. Use the approved **Bil. Perjawatan** from the same bid's JIK for Pejabat JPNT, once per eligible Jawatan across all sectors. For each eligible Jawatan with posts, generate two separate lines: **Pakaian Seragam (3 pasang)** and **Kasut (2 pasang)**. Keep the four approved rates and unit Pasang. Do not duplicate the JPNT total across sectors or infer a sector allocation.
+
+Anggaran is read-only for these lines. Provide **Buka JIK** to the matching Gaji & Emolumen JIK tab wherever that workflow and edit permission are available. Missing or incomplete JIK does not imply zero. If no eligible position has a positive approved count, show that separately and ask the preparer to verify JIK or OS activation. Preserve historical manual rows and immutable submissions; do not count manual rows alongside the new results in a new submission. Non-JPNT behaviour remains unchanged.
+
+The 30-column reference and the historical checkpoints below describe the earlier workflow where the new JPNT decision does not apply. Canonical headings, rate references and the official Excel layout are not changed by this batch.
+
 **Confirmed:** 12 November 2026. **Scope:** Reference-data and selection decisions only, not application implementation.
 
 ## Approved category and lookup structure

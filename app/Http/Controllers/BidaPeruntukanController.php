@@ -196,6 +196,7 @@ class BidaPeruntukanController extends Controller
         \App\Services\DrafGajiEmolumen $drafts,
     ) {
         [$record, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
+        $initialTab = $request->validate(['tab' => 'nullable|in:jik'])['tab'] ?? null;
         $combined = $record->ptj->kategori === 'PPD' && app(SkopPeranan::class)->meliputi(
             $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
         );
@@ -216,13 +217,13 @@ class BidaPeruntukanController extends Controller
                 throw $exception;
             }
             return response()->view('abm.estimates.gaji-access', [
-                'bid' => $record, 'selection' => $selection,
+                'bid' => $record, 'selection' => $selection, 'initialTab' => $initialTab,
             ])->header('Cache-Control', 'private, no-store');
         }
         if ($combined) {
             return response()->view('abm.estimates.gaji-preview', $this->payrollView(
                 $record, $jawatan, $workplaces, $saved['draft'], $saved['revision'],
-            )->getData() + ['permanent' => true, 'permanentCombined' => true, 'payrollReason' => $reason])
+            )->getData() + ['permanent' => true, 'permanentCombined' => true, 'payrollReason' => $reason, 'initialTab' => $initialTab])
                 ->header('Cache-Control', 'private, no-store');
         }
 
@@ -238,6 +239,7 @@ class BidaPeruntukanController extends Controller
             'permanentWorkplaceId' => $workplaceId,
             'summaryPlace' => $label,
             'payrollReason' => $reason,
+            'initialTab' => $initialTab,
         ])->header('Cache-Control', 'private, no-store');
     }
 

@@ -14,6 +14,9 @@
     <p>Nyatakan alasan sebelum membuka draf. Jejak audit merekodkan alasan untuk membuka dan menyimpan draf melalui pintasan.</p>
     <form method="post" action="{{ route('gaji.permanent-open', $bid->id) }}">
         @csrf
+        @if($initialTab === 'jik')
+            <input type="hidden" name="tab" value="jik">
+        @endif
         @if($selection !== null)
             <input type="hidden" name="tempat" value="{{ $selection }}">
         @endif

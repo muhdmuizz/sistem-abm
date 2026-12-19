@@ -999,6 +999,7 @@
         if (event.persisted) window.location.reload();
     });
 
+    if (preview.dataset.initialTab === 'jik') selectTab(1);
     openEditor();
     window.addEventListener('beforeunload', event => {
         if (!pending && !saving) return;

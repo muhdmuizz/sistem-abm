@@ -171,6 +171,15 @@ class SemakanBidaanController extends Controller
             ];
         });
 
+        foreach ($estimate['hasil_jik_pakaian'] ?? [] as $uniform) {
+            $rows->push([
+                'id' => null, 'workplace' => 'Pejabat JPNT', 'name' => null, 'position' => $uniform['jawatan'],
+                'grade' => null, 'description' => $uniform['kategori1'].' · '.$uniform['bil_unit'].' perjawatan × '
+                    .$uniform['kekerapan'].' pasang × RM'.$uniform['kadar'],
+                'amount' => $uniform['amaun'], 'source' => null,
+            ]);
+        }
+
         foreach ($payrollRows as $workplace => $draft) {
             foreach ($draft['wizard'] ?? [] as $entry) {
                 $rows->push([

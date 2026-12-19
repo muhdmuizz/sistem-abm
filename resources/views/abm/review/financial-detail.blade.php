@@ -52,10 +52,14 @@
                         <tr>
                             @unless($payroll)
                                 <th scope="row">
+                                    @if($row['id'] !== null)
                                     <a href="{{ route('reviews.show', $pageParams + ['butiran' => $row['id']]) }}#butiran-terpilih">
                                         Butiran #{{ $row['id'] }}
                                     </a>
                                     @include('abm.review.anchor-links', ['anchorEstimate' => $detail['id'], 'anchorSource' => $row['id']])
+                                    @else
+                                        JIK
+                                    @endif
                                 </th>
                             @endunless
                             <td>{{ $row['workplace'] }}</td>

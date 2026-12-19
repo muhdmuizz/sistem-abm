@@ -47,6 +47,8 @@ class EditorAnggaran
             $os=$this->guard->catalogue($bid,$estimate->rujukan_os_id);
             $definition=$this->definitions->untuk($os,$bid);
             abort_unless($definition,404);
+            abort_if(app(PakaianSeragamJik::class)->applies($bid, $os), 422,
+                'Pakaian Seragam dan Kasut dijana daripada JIK. Pindaan manual tidak dibenarkan.');
             abort_if($definition instanceof DefinisiPerjalanan, 422, 'Sediakan tuntutan melalui Program/ Aktiviti.');
             $list=function($attribute,$value,$fail){if(!is_array($value)||!array_is_list($value)){$fail('Gunakan senarai baris tersusun.');}};
             $data=Validator::make(['editor'=>$input],[

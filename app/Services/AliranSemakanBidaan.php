@@ -64,6 +64,9 @@ class AliranSemakanBidaan
     public function estimateAmount(array $estimate): BigDecimal
     {
         $amount = $estimate['amaun_gaji'] === null ? BigDecimal::zero() : BigDecimal::of($estimate['amaun_gaji']);
+        foreach ($estimate['hasil_jik_pakaian'] ?? [] as $row) {
+            $amount = $amount->plus($row['amaun']);
+        }
         foreach ($estimate['butiran'] as $source) {
             foreach ($source['hasil'] as $output) {
                 $amount = $amount->plus($output['amaun']);
@@ -163,7 +166,7 @@ class AliranSemakanBidaan
         abort_if($hasOpenDiscussion, 422, 'Tutup semua Ulasan/ Kuiri terbuka sebelum memuktamadkan Bidaan.');
 
         foreach ($snapshot['anggaran'] as $estimate) {
-            abort_unless($estimate['amaun_gaji'] !== null || ($estimate['butiran'] !== []
+            abort_unless($estimate['amaun_gaji'] !== null || ! empty($estimate['hasil_jik_pakaian']) || ($estimate['butiran'] !== []
                 && collect($estimate['butiran'])->every(fn ($source) => $source['hasil'] !== [])),
                 422, 'Semua OS aktif mesti mempunyai hasil rasmi dalam penghantaran.');
         }

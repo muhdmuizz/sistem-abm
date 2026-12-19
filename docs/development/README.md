@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 128](batch-128-uniform-jik.md) applies the JPNT PPN OS27000 Pakaian Seragam and Kasut decision to the JIK workflow. Development work is separate from the Batch 127 build on port 8001.
+
 [Batch 127](batch-127-uat-submission-blockers.md) addresses the signed-in UAT bid blockers found after the Batch 126 promotion. Targeted PostgreSQL verification passed (52 tests, 611 assertions). Port 8001 remains on Batch 126; promotion, signed-in acceptance and merge are pending.
 
 [Batch 126](batch-126-os-list-actions.md) adds contextual actions and shares a compact, range-checked pager between the existing OS and Kadar Rujukan screens. Local technical verification passed at `4dfb0cc2bbb4054899260bdd087c084b1de06628`. UAT port 8001 is pinned to `8020a4ff4e7e81fe2e68035aecdcbfe947454341`. Owner acceptance is pending.

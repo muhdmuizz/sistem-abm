@@ -3,8 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bidaan;
+use App\Services\AksesPeruntukan;
+use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
+use App\Services\PakaianSeragamJik;
+use App\Services\PengaktifanKewangan;
 use App\Services\RuangAnggaran;
 use App\Services\RuangBidaPeruntukan;
+use App\Services\SkopPeranan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -45,6 +51,26 @@ class AnggaranController extends Controller
         $index = $navigation->search(fn ($item) => $item['os']->id === $estimateRecord->rujukan_os_id);
         abort_if($index === false, 404);
         abort_unless($estimateRecord->diaktifkan, 409, 'OS belum aktif. Kembali ke senarai OS untuk menyemak pengaktifan.');
+        $projection = app(PakaianSeragamJik::class);
+        if ($projection->applies($record, $navigation[$index]['os'])) {
+            $actor = $request->user();
+            $preparing = in_array($record->status, [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan], true);
+            $canRead = $projection->canSeeHeadcount($actor, $record);
+            $canEditJik = $preparing && app()->environment('local') && app(SkopPeranan::class)->meliputi(
+                $actor->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
+            ) && ($workspace->admin($actor) || $workspace->open($record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id));
+            $payroll = $navigation->filter(fn ($item) => in_array($item['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
+            $canOpenJik = $canEditJik && $payroll->count() === 3 && $payroll->every(fn ($item) => $item['active']
+                && ($workspace->admin($actor) || app(AksesPeruntukan::class)->bolehAksesOs(
+                    $record->ptj_id, $record->aktiviti_kewangan_id, $item['os']->id,
+                )));
+            return response()->view('abm.estimates.uniform-jik', [
+                'bid' => $record, 'uniform' => $preparing && $canRead ? $projection->forBid($record) : null,
+                'canRead' => $canRead, 'preparing' => $preparing, 'canOpenJik' => $canOpenJik, 'canEditJik' => $canEditJik,
+                'os' => $navigation[$index]['os'], 'navigation' => $navigation,
+                'previous' => $index > 0 ? $navigation[$index - 1] : null, 'next' => $navigation->get($index + 1),
+            ])->header('Cache-Control', 'private, no-store');
+        }
         $sources = $rows->sources($request->user(), $record, $estimateRecord)
             ->orderByDesc('updated_at')->orderByDesc('id')->paginate(25)->withQueryString();
         if ($sources->isEmpty() && $sources->total() > 0) {

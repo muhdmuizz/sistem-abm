@@ -44,6 +44,9 @@ class EditorAnggaranController extends Controller
     public function show(Request $request,int $bid,int $estimate,EditorAnggaran $editor,RuangAnggaran $scope)
     {
         [$record,$entry,$os,$definition]=$this->context($request,$bid,$estimate);
+        if (app(\App\Services\PakaianSeragamJik::class)->applies($record, $os)) {
+            return redirect()->route('estimates.show', [$record->id, $entry->id]);
+        }
         $program = $this->programme($request,$record,$entry,$os);
         $request->validate(['page'=>'nullable|integer|min:1']);
         $query = $scope->sources($request->user(), $record, $entry)->addSelect(['semakan', 'data_sumber','program_aktiviti_id','program_slot','program_grade'])->orderBy('id');
