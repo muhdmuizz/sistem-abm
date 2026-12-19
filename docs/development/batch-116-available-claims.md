@@ -14,4 +14,8 @@ The full local Laravel suite exited successfully with 8,286 assertions on PHP 8.
 
 The complete Chromium smoke suite passed with synthetic fixtures on a temporary loopback server. The grouped-claim checks passed at 320, 390 and 1440 px. They verified copy filtering, retaining the original claim during edit, switching groups, exhausted-group controls, and RM 6,000 and RM 450 mileage previews. The smoke script now checks the compact login inset at widths below 360 px and reads the native disabled property of a group option. These changes are confined to the browser test.
 
-Signed-in owner UAT and promotion approval are pending. Start with a fresh programme and verify Add, Copy, Edit, exhausting a group and deleting a test claim to restore its availability. Keep UAT-018-01 mappings open.
+## Local UAT promotion — 19 December 2026
+
+With owner approval, pinned port 8001 to local commit `67a7fb2f81b6f74286a4dd2dd7e0c67e289653b8`. The checkout uses `sistem_abm_uat`. Counts in eight tables matched before and after promotion, and this code-only update required no migration. The UAT login returned HTTP 200, an unauthenticated request redirected to login, and the served grouped-claim JavaScript and stylesheet matched the checkout. Port 8000 was left at `26bb66ffbc27cfb258b8d9318fe848101fbfb712`.
+
+Signed-in owner UAT is pending. Start with a fresh programme and verify Add, Copy, Edit, exhausting a group and deleting a test claim to restore its availability. Keep UAT-018-01 mappings open.
