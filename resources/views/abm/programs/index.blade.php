@@ -77,7 +77,12 @@
         @else — @endif
     </td>
     <td data-label="Anggaran Kos (RM)" class="grid-numeric"><span>@if($budget['total'] !== null)<x-abm-money :amount="$budget['total']" />@else — @endif</span></td>
-    <td data-label="Tindakan"><a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a></td>
+    <td data-label="Tindakan"><div class="programme-row-actions">
+        <a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a>
+        @if($canEdit)
+            <a class="button icon-button danger" href="{{ route('programs.delete-form', [$bid->id, $entry->id]) }}" title="Padam" aria-label="Padam {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon name="trash"/></a>
+        @endif
+    </div></td>
 </tr>
 @endforeach
 </tbody></table></div>

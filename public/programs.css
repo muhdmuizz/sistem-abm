@@ -30,7 +30,8 @@
 .programme-os-pills a:hover { color: #173d63; background-color: #dce8f4; text-decoration: underline; }
 .programme-os-pills a:focus-visible { outline: 2px solid #315d88; outline-offset: 2px; }
 .program-list td > :is(a, div, span, ul) { min-width: 0; }
-.program-list td:last-child { width: 84px; }
+.program-list td:last-child { width: 128px; }
+.programme-row-actions { display: flex; align-items: center; gap: var(--space-2); }
 @media (max-width: 767px) {
     .programme-filter-actions { grid-column: 1 / -1; }
     .program-list td:last-child { width: auto; }

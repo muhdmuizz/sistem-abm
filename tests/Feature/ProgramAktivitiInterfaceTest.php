@@ -469,6 +469,50 @@ SQL);
         $this->assertDatabaseCount('rekod_audit',1);
     }
 
+    public function test_programme_delete_requires_confirmation_context_and_audits_removal_of_an_unlinked_draft(): void
+    {
+        $program = $this->programSave();
+        $confirm = $this->url('delete-form', $program);
+        $delete = $this->url('destroy', $program);
+        $revision = $this->bid->fresh()->semakan;
+        $input = ['semakan_bidaan' => $revision, 'semakan_program' => $program->semakan];
+
+        $list = $this->get($this->url('index'))->assertOk()->assertSee($confirm)->assertSee('Padam Mesyuarat Perancangan');
+        $this->capture('program-list-delete', $list);
+        $page = $this->get($confirm)->assertOk()->assertSee('Padam Program/ Aktiviti')->assertSee($delete);
+        $this->capture('program-delete', $page);
+        $this->assertDatabaseHas('program_aktiviti', ['id' => $program->id]);
+
+        $this->deleteJson($delete, array_replace($input, ['semakan_program' => $program->semakan + 1]))->assertConflict();
+        $this->bid->forceFill(['status' => StatusBidaan::DalamSemakan])->save();
+        $this->get($confirm)->assertForbidden();
+        $this->deleteJson($delete, $input)->assertConflict();
+        $this->bid->forceFill(['status' => StatusBidaan::DalamPenyediaan])->save();
+
+        $this->delete($delete, $input)->assertRedirect($this->url('index'))->assertSessionHas('status');
+        $this->assertDatabaseMissing('program_aktiviti', ['id' => $program->id]);
+        $this->assertDatabaseMissing('bilangan_program', ['program_aktiviti_id' => $program->id]);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'program.draft_deleted', 'id_entiti' => (string) $program->id]);
+        $this->assertSame($revision + 1, $this->bid->fresh()->semakan);
+        $this->delete($delete, $input)->assertNotFound();
+    }
+
+    public function test_programmes_with_linked_financial_rows_cannot_be_deleted(): void
+    {
+        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $program = $this->programSave($this->programMetadata(['komponen' => ['Makan Minum']]), null, ['os_terpilih' => [$os->id]]);
+        $delete = $this->url('destroy', $program);
+        $this->get($this->url('delete-form', $program))->assertOk()
+            ->assertSee('masih mempunyai Butiran Anggaran')->assertDontSee('name="_method"', false);
+        $this->deleteJson($delete, [
+            'semakan_bidaan' => $this->bid->fresh()->semakan,
+            'semakan_program' => $program->semakan,
+        ])->assertConflict();
+        $this->assertDatabaseHas('program_aktiviti', ['id' => $program->id]);
+        $this->assertDatabaseHas('butiran_anggaran', ['program_aktiviti_id' => $program->id]);
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'program.draft_deleted']);
+    }
+
     public function test_programme_list_paginates_and_reviewer_only_access_is_denied(): void
     {
         $program=$this->programSave();

@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 118](batch-118-programme-delete.md) adds confirmed, audited deletion from the Program/ Aktiviti list.
+
 [Batch 117](batch-117-programme-os-navigation.md) orders the programme list by start date and links its OS capsules to programme Anggaran. It is available on port 8001 at `649c73ae0ffdd669f5426cf8ee900224a3791799`. Owner UAT is pending.
 
 [Batch 116](batch-116-available-claims.md) — Grouped OS21000 claim filtering verified in Cloud and on desktop. Promoted to local UAT on port 8001 at `67a7fb2f81b6f74286a4dd2dd7e0c67e289653b8`. Signed-in owner UAT is pending.

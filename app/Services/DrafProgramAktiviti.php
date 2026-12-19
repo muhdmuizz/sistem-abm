@@ -120,6 +120,44 @@ class DrafProgramAktiviti
         });
     }
 
+    public function padam(int $bidId, int $programId, array $input): void
+    {
+        DB::transaction(function () use ($bidId, $programId, $input) {
+            $actor = $this->guard->actor();
+            $cycleId = Bidaan::whereKey($bidId)->value('kitaran_id');
+            abort_if($cycleId === null, 404);
+            $cycle = $this->guard->prepareLocks($cycleId);
+            $bid = Bidaan::whereKey($bidId)->where('kitaran_id', $cycle->id)->lockForUpdate()->firstOrFail();
+            $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
+            $data = Validator::make($input, [
+                'semakan_bidaan' => 'required|integer|min:0',
+                'semakan_program' => 'required|integer|min:0',
+                'reason' => 'nullable|string|max:1000',
+            ])->validate();
+            $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycle->id, $bid->ptj_id,
+                $bid->aktiviti_kewangan_id, null, $data['reason'] ?? null, $program->tempat_bertugas_id);
+            $this->guard->current($bid, (int) $data['semakan_bidaan'],
+                [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
+            abort_unless($bid->diaktifkan, 409, 'Bidaan mesti aktif.');
+            abort_unless($program->semakan === (int) $data['semakan_program'], 409, 'Program/ Aktiviti telah berubah. Muat semula.');
+            abort_if($program->butiran()->exists(), 409, 'Program/ Aktiviti masih mempunyai Butiran Anggaran.');
+
+            $before = $this->snapshot($program);
+            $this->audit->jalankan(Peranan::PenyediaAnggaran, function () use ($program, $bid, $before, $authority) {
+                $program->komponen()->delete();
+                $program->bilangan()->delete();
+                $program->delete();
+                $bid->semakan++;
+                $bid->save();
+
+                return new PeristiwaAudit('program.draft_deleted', ProgramAktiviti::class, (string) $program->id, $before,
+                    ['exists' => false, 'semakan_bidaan' => $bid->semakan, 'pintasan' => $authority['override']],
+                    $authority['reason'] ?: 'Padam draf Program/ Aktiviti.', ptjId: $bid->ptj_id,
+                    aktivitiId: $bid->aktiviti_kewangan_id, tempatBertugasId: $program->tempat_bertugas_id, kitaranId: $bid->kitaran_id);
+            });
+        });
+    }
+
     private function validate(array $input, bool $editing, int $year): array
     {
         if (isset($input['maklumat']) && is_array($input['maklumat'])) {

@@ -146,6 +146,25 @@ class ProgramAktivitiController extends Controller
             'editable' => $editable, 'fixedWorkplace' => $this->fixedWorkplace($request, $access, $entry?->tempat_bertugas_id)] + $access);
     }
 
+    public function deleteForm(Request $request, int $bid, int $program, RuangProgramAktiviti $scope)
+    {
+        $record = $this->context($request, $bid);
+        $entry = $scope->query($request->user(), $record)->withExists('butiran')->whereKey($program)->firstOrFail();
+        $access = $this->access($request, $record);
+        abort_unless($access['editable'] && $access['places']->contains('id', $entry->tempat_bertugas_id), 403);
+
+        return view('abm.programs.delete', ['bid' => $record, 'program' => $entry, 'needsReason' => $access['needsReason']]);
+    }
+
+    public function destroy(Request $request, int $bid, int $program, RuangProgramAktiviti $scope, DrafProgramAktiviti $service)
+    {
+        $record = $this->context($request, $bid);
+        $scope->query($request->user(), $record)->whereKey($program)->firstOrFail();
+        $service->padam($bid, $program, $request->only(['semakan_bidaan', 'semakan_program', 'reason']));
+
+        return redirect()->route('programs.index', $bid)->with('status', 'Program/ Aktiviti dipadam.');
+    }
+
     public function save(Request $request, int $bid, DrafProgramAktiviti $service, ?int $program = null)
     {
         $record = $this->context($request, $bid);

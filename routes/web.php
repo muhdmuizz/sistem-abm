@@ -30,6 +30,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::post('/bida-peruntukan/{bid}/program', [\App\Http\Controllers\ProgramAktivitiController::class, 'save'])->whereNumber('bid')->middleware('throttle:30,1')->name('programs.store');
     Route::get('/bida-peruntukan/{bid}/program/{program}', [\App\Http\Controllers\ProgramAktivitiController::class, 'form'])->whereNumber(['bid','program'])->name('programs.edit');
     Route::put('/bida-peruntukan/{bid}/program/{program}', [\App\Http\Controllers\ProgramAktivitiController::class, 'save'])->whereNumber(['bid','program'])->middleware('throttle:30,1')->name('programs.update');
+    Route::get('/bida-peruntukan/{bid}/program/{program}/padam', [\App\Http\Controllers\ProgramAktivitiController::class, 'deleteForm'])->whereNumber(['bid','program'])->name('programs.delete-form');
+    Route::delete('/bida-peruntukan/{bid}/program/{program}', [\App\Http\Controllers\ProgramAktivitiController::class, 'destroy'])->whereNumber(['bid','program'])->middleware('throttle:30,1')->name('programs.destroy');
     Route::get('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual', [\App\Http\Controllers\EditorAnggaranController::class, 'show'])->whereNumber(['bid','estimate'])->name('estimates.editor');
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual/kategori', [\App\Http\Controllers\EditorAnggaranController::class, 'kategoriProgram'])->whereNumber(['bid','estimate'])->middleware('throttle:30,1')->name('estimates.program-category');
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual', [\App\Http\Controllers\EditorAnggaranController::class, 'save'])->whereNumber(['bid','estimate'])->middleware('throttle:30,1')->name('estimates.editor-save');
