@@ -119,7 +119,7 @@ class MystepSpreadsheetTest extends TestCase
     {
         return ['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'rekod'=>$rows,'padam'=>$deleted];
     }
-    private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'kategori1'=>'Guru Ganti','tujuan'=>'Cuti Bersalin','kategori2'=>'Setaraf Ijazah Sarjana Muda','tarikh_mula'=>'2028-02-28','tarikh_tamat'=>'2028-03-01','bil_unit'=>'2','bil_bulan'=>'12'],$extra);}
+    private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'kategori1'=>'Guru Ganti','tujuan'=>'Cuti Bersalin','kategori2'=>'Setaraf Ijazah Sarjana Muda','tarikh_mula'=>'2028-01-01','tarikh_tamat'=>'2028-12-31','bil_unit'=>'2'],$extra);}
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);
@@ -131,7 +131,7 @@ class MystepSpreadsheetTest extends TestCase
         $this->assertCount(3,$columns['kategori1']['values']);$this->assertCount(6,$columns['tujuan']['values']);$this->assertFalse(isset($columns['tujuan']['dependsOn']));
         $this->assertSame(['2638.35','2408.85','2179.35','1949.85'],array_column($response->viewData('references'),'kadar'));
         $this->assertSame('2028-01-01',$columns['tarikh_mula']['min']);$this->assertSame('2028-12-31',$columns['tarikh_tamat']['max']);$this->assertSame('Orang',$columns['unit']['value']);
-        foreach(['nama','jawatan','gred','kategori3'] as $key)$this->assertFalse($columns->has($key));
+        foreach(['nama','jawatan','gred','kategori3','bil_bulan'] as $key)$this->assertFalse($columns->has($key));
         $this->gridCapture('mystep-empty',$response);$this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
     }
     public function test_all_purposes_apply_to_all_categories_and_exact_monthly_rates_save_reopen_edit(): void
@@ -139,7 +139,7 @@ class MystepSpreadsheetTest extends TestCase
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$definition=new \App\Services\DefinisiMystep(2028);$rows=[];
         foreach($definition->categories() as $category)foreach($definition->purposes() as $purpose)$rows[]=$this->row($place,['kategori1'=>$category,'tujuan'=>$purpose]);
         $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertOk();$this->assertDatabaseCount('butiran_anggaran',18);
-        $first=$estimate->butiran()->orderBy('id')->first();$this->assertSame('63320.4',$definition->preview($first->data_sumber));$this->assertSame(3,$definition->duration($first->data_sumber));
+        $first=$estimate->butiran()->orderBy('id')->first();$this->assertSame('63320.4',$definition->preview($first->data_sumber));$this->assertSame(366,$definition->duration($first->data_sumber));$this->assertSame('12',$first->data_sumber->bil_bulan);
         $this->gridCapture('mystep-populated',$this->get($url)->assertOk());
         foreach(array_combine(array_keys($definition->references()),['63320.4','57812.4','52304.4','46796.4']) as $qualification=>$amount){
             $row=$this->row($place,['butiran_id'=>$first->id,'semakan_butiran'=>$first->fresh()->semakan,'kategori2'=>$qualification]);
@@ -166,19 +166,51 @@ class MystepSpreadsheetTest extends TestCase
     public function test_invalid_dates_references_and_derived_field_injection_are_atomic(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);
-        foreach([['kadar'=>'2638.35'],['unit'=>'Orang'],['tempoh'=>'3'],['nama'=>'Someone'],['kategori1'=>'Other'],['tujuan'=>'Other'],['kategori2'=>'Other'],['tarikh_mula'=>'2027-12-31'],['tarikh_tamat'=>'2029-01-01'],['tarikh_mula'=>'2028-02-30'],['tarikh_tamat'=>'2028-02-27'],['bil_unit'=>'1,000']] as $extra){
+        foreach([['bil_bulan'=>'5'],['bil_bulan'=>null],['tarikh_mula'=>'2028-01-15'],['tarikh_tamat'=>'2028-03-15'],['kadar'=>'2638.35'],['unit'=>'Orang'],['tempoh'=>'3'],['nama'=>'Someone'],['kategori1'=>'Other'],['tujuan'=>'Other'],['kategori2'=>'Other'],['tarikh_mula'=>'2027-12-31'],['tarikh_tamat'=>'2029-01-01'],['tarikh_mula'=>'2028-02-30'],['tarikh_tamat'=>'2028-02-27'],['bil_unit'=>'1,000']] as $extra){
             $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place),$this->row($place,$extra)]))->assertUnprocessable();$this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
         }
-        $definition=new \App\Services\DefinisiMystep(2028);$same=$definition->source($this->row($place,['tarikh_mula'=>'2028-02-29','tarikh_tamat'=>'2028-02-29','bil_bulan'=>'5']));
-        $this->assertSame(1,$definition->duration($same));$this->assertSame('26383.5',$definition->preview($same));
+        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tarikh_mula'=>'2028-02-01','tarikh_tamat'=>'2028-02-29','bil_unit'=>'1'])]))->assertOk();
+        $definition=new \App\Services\DefinisiMystep(2028);
+        $leap=$estimate->butiran()->sole()->data_sumber;
+        $this->assertSame('1',$leap->bil_bulan);
+        $this->assertSame('2638.35',$definition->preview($leap));
+        $this->assertSame(29,$definition->duration($leap));
     }
-    public function test_blank_partial_dates_and_months_remain_independent_without_defaults(): void
+    public function test_blank_or_incomplete_dates_have_no_amount_or_default_months(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$keys=['kategori1','tujuan','kategori2','tarikh_mula','tarikh_tamat','bil_unit','bil_bulan'];
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$keys=['kategori1','tujuan','kategori2','tarikh_mula','tarikh_tamat','bil_unit'];
         $blank=$this->row($place,array_fill_keys($keys,null));$this->postJson($url,$this->payload($bid,$estimate,[$blank]))->assertOk();$this->assertDatabaseCount('butiran_anggaran',0);
-        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['kategori2'=>null,'tarikh_tamat'=>null,'bil_bulan'=>null])]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
+        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tarikh_tamat'=>null])]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
         $definition=new \App\Services\DefinisiMystep(2028);$this->assertNull($definition->preview($source));$this->assertNull($definition->duration($source));$this->assertNull($source->bil_bulan);$this->gridCapture('mystep-partial',$this->get($url)->assertOk());
     }
+    public function test_legacy_months_are_preserved_until_dates_change(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);
+        $definition=new \App\Services\DefinisiMystep(2028);
+        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place)]))->assertOk();
+        $row=$estimate->butiran()->sole();
+        $legacy=clone $row->data_sumber;
+        $legacy->definition=\App\Services\DefinisiMystep::LEGACY_VERSION;
+        $legacy->tarikh_mula='2028-02-28';$legacy->tarikh_tamat='2028-03-01';$legacy->bil_bulan='5';
+        $row->forceFill(['data_sumber'=>$legacy])->save();
+        $response=$this->get($url)->assertOk();
+        $this->assertSame('26383.5',$response->viewData('records')->first()['preview']);
+        $this->assertSame('5',$response->viewData('records')->first()['bil_bulan']);
+        $this->gridCapture('mystep-legacy',$response);
+        $update=$this->row($place,['butiran_id'=>$row->id,'semakan_butiran'=>$row->semakan,'tarikh_mula'=>'2028-02-28','tarikh_tamat'=>'2028-03-01','bil_unit'=>'1']);
+        $this->postJson($url,$this->payload($bid,$estimate,[$update]))->assertOk();
+        $row->refresh();$this->assertSame('5',$row->data_sumber->bil_bulan);
+        $this->assertSame('13191.75',$definition->preview($row->data_sumber));
+        $update['semakan_butiran']=$row->semakan;$update['tarikh_tamat']='2028-03-31';
+        $this->postJson($url,$this->payload($bid,$estimate,[$update]))->assertUnprocessable()->assertJsonValidationErrors('rekod.0.tarikh_mula');
+        $update['tarikh_mula']='2028-01-01';
+        $this->postJson($url,$this->payload($bid,$estimate,[$update]))->assertOk();
+        $row->refresh();
+        $this->assertSame(\App\Services\DefinisiMystep::VERSION,$row->data_sumber->definition);
+        $this->assertSame('3',$row->data_sumber->bil_bulan);
+        $this->assertSame('7915.05',$definition->preview($row->data_sumber));
+    }
+
     public function test_live_guards_readonly_and_audited_removal_are_retained(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$data=$this->payload($bid,$estimate,[$this->row($place)]);
