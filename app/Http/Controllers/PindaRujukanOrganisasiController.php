@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Peranan;
+use App\Services\UrusRujukanOrganisasi;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class PindaRujukanOrganisasiController extends Controller
+{
+    public function __construct(private UrusRujukanOrganisasi $service) {}
+
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless($request->user()->penugasanPeranan()->where('peranan', Peranan::Superadmin)->exists(), 403);
+    }
+
+    private function context(Request $request): array
+    {
+        return array_filter(Arr::only($request->query(), ['q', 'page']), 'is_string');
+    }
+
+    public function edit(Request $request, string $section, int $record)
+    {
+        $this->authorizeAdmin($request);
+        $model = $this->service->model($section, $record);
+        [, $title, $labels] = UrusRujukanOrganisasi::SECTIONS[$section];
+        $editable = $this->service->editable($model);
+        $revision = $this->service->revision($section, $model);
+        $context = $this->context($request);
+
+        return view('abm.references-edit', compact('model', 'section', 'title', 'labels', 'editable', 'revision', 'context'));
+    }
+
+    public function update(Request $request, string $section, int $record)
+    {
+        $this->authorizeAdmin($request);
+        $model = $this->service->model($section, $record);
+        $editable = $this->service->editable($model);
+        $known = ['nama', 'singkatan', 'kod_ptj', 'kategori', 'daerah', 'jenis', 'ptj_id'];
+        $rules = [
+            'semakan' => ['required', 'string', 'size:64'],
+            'alasan' => ['required', 'string', 'max:1000'],
+        ];
+        foreach ($known as $field) {
+            $rules[$field] = in_array($field, $editable, true) ? ['required', 'string', 'max:255'] : ['prohibited'];
+        }
+        if (in_array('singkatan', $editable, true)) {
+            $rules['singkatan'] = ['present', 'nullable', 'string', 'max:30'];
+        }
+        if ($section === 'aktiviti' && in_array('nama', $editable, true)) {
+            $rules['nama'][] = Rule::unique('aktiviti_kewangans', 'nama')->ignore($model);
+        }
+        if ($section === 'tempat-bertugas') {
+            $rules['nama'][] = Rule::unique('tempat_bertugas', 'nama')->ignore($model)
+                ->where('ptj_id', $model->ptj_id)->where('jenis', $model->jenis);
+        }
+        $data = $request->validate($rules, [
+            'nama.required' => 'Masukkan nama rujukan.',
+            'nama.unique' => 'Nama rujukan ini sudah digunakan dalam skop yang sama.',
+            'alasan.required' => 'Nyatakan alasan pindaan untuk jejak audit.',
+        ]);
+        try {
+            $this->service->update($section, $record, Arr::only($data, $editable), $data['semakan'], $data['alasan']);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23505') {
+                throw ValidationException::withMessages(['nama' => 'Nama rujukan ini sudah digunakan dalam skop yang sama.']);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('references', ['section' => $section] + $this->context($request))
+            ->with('status', 'Pindaan rujukan disimpan.');
+    }
+}

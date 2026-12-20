@@ -26,10 +26,10 @@
     <div class="data-table" role="region" aria-label="{{ $sourceTitle }}" tabindex="0">
         <table>
             <caption class="sr-only">{{ $sourceTitle }}</caption>
-            <thead><tr>@foreach($headers as $header)<th scope="col" @class(['numeric' => str_contains($header, '(RM)')])>{{ $header }}</th>@endforeach</tr></thead>
+            <thead><tr>@foreach($headers as $header)<th scope="col" @class(['numeric' => str_contains($header, '(RM') || in_array($header, ['GAJI MINIMUM', 'GAJI MAKSIMUM', 'GAJI MEDIAN', 'KGT'], true)])>{{ $header }}</th>@endforeach</tr></thead>
             <tbody>
                 @forelse($rows as $row)
-                    <tr>@foreach($row as $cell)<td data-label="{{ $headers[$loop->index] }}" @class(['numeric' => str_contains($headers[$loop->index], '(RM)')])>{{ $cell === null || $cell === '' ? '—' : $cell }}</td>@endforeach</tr>
+                    <tr>@foreach($row as $cell)<td data-label="{{ $headers[$loop->index] }}" @class(['numeric' => str_contains($headers[$loop->index], '(RM') || in_array($headers[$loop->index], ['GAJI MINIMUM', 'GAJI MAKSIMUM', 'GAJI MEDIAN', 'KGT'], true)])>{{ $cell === null || $cell === '' ? '—' : $cell }}</td>@endforeach</tr>
                 @empty
                     <tr><td class="table-empty" colspan="{{ count($headers) }}">Tiada rekod sumber sepadan.</td></tr>
                 @endforelse

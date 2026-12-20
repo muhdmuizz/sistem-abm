@@ -197,6 +197,9 @@ class FirstInterfaceTest extends TestCase
         $this->signedIn($user);
         $this->get('/utama')->assertOk()->assertSee('Buka Bida Peruntukan')->assertDontSee('Rujukan pentadbiran')->assertDontSee('Buka Semakan Bidaan');
         $this->get('/pentadbiran/rujukan/ptj')->assertForbidden();
+        $reference = ['section' => 'ptj', 'record' => $user->ptj_id];
+        $this->get(route('organisational-references.edit', $reference))->assertForbidden();
+        $this->put(route('organisational-references.update', $reference), ['nama' => 'Tanpa izin'])->assertForbidden();
         $os = RujukanOs::firstOrFail();
         $this->get(route('os-catalogue.create'))->assertForbidden();
         $this->get(route('os-catalogue.source', $os))->assertForbidden();
@@ -204,6 +207,57 @@ class FirstInterfaceTest extends TestCase
         $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertForbidden();
         $user->penugasanPeranan()->delete();
         $this->get('/utama')->assertRedirect('/login');
+    }
+
+    public function test_superadmin_can_correct_organisation_labels_without_changing_identity(): void
+    {
+        $this->signedIn($this->registered());
+        $ptj = Ptj::where('kod_ptj', '41620101')->sole();
+        $activity = \App\Models\AktivitiKewangan::where('nama', 'Pendidikan Awal')->sole();
+        $workplace = $ptj->tempatBertugas()->where('jenis', 'sektor')->firstOrFail();
+
+        foreach ([
+            ['ptj', $ptj, ['nama' => 'JPNT · nama paparan ujian']],
+            ['aktiviti', $activity, ['singkatan' => 'PA-UAT']],
+            ['tempat-bertugas', $workplace, ['nama' => 'Sektor · nama paparan ujian']],
+        ] as [$section, $reference, $values]) {
+            $query = ['section' => $section, 'record' => $reference->id, 'q' => $reference->nama, 'page' => 1];
+            $form = $this->get(route('organisational-references.edit', $query))->assertOk()->assertSee('Alasan pindaan');
+            $payload = $values + ['semakan' => $form->viewData('revision'), 'alasan' => 'Pembetulan label rujukan ujian'];
+            $update = route('organisational-references.update', $query);
+            $this->put($update, $payload)->assertRedirect(route('references', Arr::only($query, ['section', 'q', 'page'])));
+            foreach ($values as $field => $value) {
+                $this->assertSame($value, $reference->fresh()->{$field});
+            }
+            $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'organisation.reference.updated',
+                'jenis_entiti' => $reference::class, 'id_entiti' => (string) $reference->id,
+                'alasan' => 'Pembetulan label rujukan ujian']);
+            $this->put($update, $payload)->assertConflict();
+        }
+
+        $this->assertSame('41620101', $ptj->fresh()->kod_ptj);
+        $this->assertSame('Pendidikan Awal', $activity->fresh()->nama);
+        $this->assertSame($ptj->id, $workplace->fresh()->ptj_id);
+    }
+
+    public function test_organisation_reference_updates_reject_identity_and_access_changes(): void
+    {
+        $this->signedIn($this->registered());
+        $ptj = Ptj::where('kod_ptj', '41620101')->sole();
+        $activity = \App\Models\AktivitiKewangan::where('nama', 'Pendidikan Awal')->sole();
+        $workplace = $ptj->tempatBertugas()->where('jenis', 'sektor')->firstOrFail();
+        foreach ([
+            ['ptj', $ptj, ['nama' => $ptj->nama, 'kod_ptj' => '12345678'], 'kod_ptj'],
+            ['aktiviti', $activity, ['nama' => 'Identiti baharu', 'singkatan' => $activity->singkatan], 'nama'],
+            ['tempat-bertugas', $workplace, ['nama' => $workplace->nama, 'ptj_id' => 99001], 'ptj_id'],
+        ] as [$section, $reference, $values, $locked]) {
+            $args = ['section' => $section, 'record' => $reference->id];
+            $form = $this->get(route('organisational-references.edit', $args))->assertOk();
+            $this->putJson(route('organisational-references.update', $args),
+                $values + ['semakan' => $form->viewData('revision'), 'alasan' => 'Ujian medan terkunci'])
+                ->assertUnprocessable()->assertJsonValidationErrors($locked);
+        }
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'organisation.reference.updated']);
     }
 
     public function test_source_browser_distinguishes_managed_manual_and_reference_only_os(): void
