@@ -149,6 +149,22 @@ class UtilitiesSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('rekod_audit',8);$this->assertDatabaseCount('hasil_pengiraan',0);
     }
 
+    public function test_overview_groups_bills_then_payment_mode_with_exact_saved_amounts(): void
+    {
+        [$bid,$estimate,$place] = $this->gridContext();
+        $this->postJson($this->gridUrl($bid,$estimate), $this->payload($bid,$estimate, [
+            $this->row($place),
+            $this->row($place, ['kategori1'=>'Bukan Pukal','kategori2'=>'Bil Telefon','bil_bulan'=>'6']),
+        ]))->assertOk();
+        $view = $this->get(route('estimates.show', [$bid->id,$estimate->id]))->assertOk()
+            ->assertSee('Jenis Bil')->assertSee('Kaedah Bayaran')->assertSee('Rumusan Anggaran');
+        $summary = $view->viewData('expenseSummary');
+        $this->assertSame(['Air','Bil Telefon'],array_column($summary['rows'],'first'));
+        $this->assertSame(['Pukal','Bukan Pukal'],array_column($summary['rows'],'second'));
+        $this->assertSame('6480',$summary['total']);
+        $this->workspaceCapture('rumusan-utiliti',$view);
+    }
+
     public function test_manual_months_validate_and_preserve_legacy_annual_amounts(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();

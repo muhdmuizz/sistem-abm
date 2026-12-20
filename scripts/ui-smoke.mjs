@@ -1132,6 +1132,19 @@ for (const [fixture, total] of [
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
  }
 }
+for (const [fixture, expected] of [
+ ['rumusan-lebih-masa','144'],['rumusan-utiliti','6,480.00'],['rumusan-pakej','7,200.00'],['rumusan-perjalanan','1,350.00'],
+]) {
+ for (const width of [1440,390]) {
+  await page.setViewportSize({width,height:900});
+  await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+  const summary=page.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+  if(await summary.count()!==1||!(await summary.textContent()).includes(expected))throw Error('Rumusan missing expected total: '+fixture);
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Rumusan overflow: '+fixture);
+  if(fixture==='rumusan-lebih-masa' && (await summary.getByRole('table').count()||!(await summary.textContent()).includes('Bil. Pegawai')))throw Error('Overtime summary must only show the two approved measures');
+  await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+ }
+}
 for (const fixture of ['mystep-summary-empty', 'mystep-summary-populated']) {
  for (const width of [1440,390]) {
   await page.setViewportSize({width,height:900});

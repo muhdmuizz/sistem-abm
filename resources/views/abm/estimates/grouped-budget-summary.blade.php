@@ -11,25 +11,28 @@
     @else
         <div class="data-table review-summary-table" tabindex="0" role="region" aria-label="Jadual Rumusan Anggaran">
             <table>
-                <caption class="sr-only">Anggaran mengikut {{ $summary['first_label'] }} dan {{ $summary['second_label'] }}</caption>
+                <caption class="sr-only">Anggaran mengikut {{ $summary['first_label'] }} @if($summary['second_label']) dan {{ $summary['second_label'] }}@endif</caption>
                 <thead><tr>
                     <th scope="col">{{ $summary['first_label'] }}</th>
-                    <th scope="col">{{ $summary['second_label'] }}</th>
-                    <th scope="col" class="numeric">Bil. Butiran</th>
+                    @if($summary['second_label'])<th scope="col">{{ $summary['second_label'] }}</th>@endif
+                    <th scope="col" class="numeric">{{ $summary['count_label'] ?? 'Bil. Butiran' }}</th>
                     <th scope="col" class="numeric">Subtotal (RM)</th>
                 </tr></thead>
                 <tbody>
                 @foreach($summary['rows'] as $group)
                     <tr>
-                        <td>{{ $group['first'] }}</td>
-                        <th scope="row">{{ $group['second'] }}</th>
+                        @if($summary['second_label'])
+                            <td>{{ $group['first'] }}</td><th scope="row">{{ $group['second'] }}</th>
+                        @else
+                            <th scope="row">{{ $group['first'] }}</th>
+                        @endif
                         <td class="numeric">{{ number_format($group['count']) }}</td>
                         <td class="numeric"><x-abm-money :amount="$group['amount']" /></td>
                     </tr>
                 @endforeach
                 </tbody>
                 <tfoot><tr>
-                    <th scope="row" colspan="2">Jumlah Anggaran (RM)</th>
+                    <th scope="row" colspan="{{ $summary['second_label'] ? 2 : 1 }}">Jumlah Anggaran (RM)</th>
                     <td class="numeric">{{ number_format($summary['complete']) }}</td>
                     <td class="numeric"><x-abm-money :amount="$summary['total']" /></td>
                 </tr></tfoot>
