@@ -10,6 +10,6 @@ The overview summary is read-only and uses the same scoped, complete source amou
 - Umum uses Jenis Perkhidmatan with standalone entries separated, and Pakej uses Komponen Pakej. Totals reconcile to the actual component amounts without dividing parent totals.
 - The 21 December UAT refinement removes generic Bil. Butiran columns. Show group labels, subtotals and the overall RM total; keep specific component counts and incomplete-record notices.
 - OS14000 displays Bil. Pegawai, Bil. Jam and Jumlah Anggaran (RM) from the existing complete scoped amounts. Bil. Pegawai uses distinct saved names within each Tempat Bertugas, because the editor does not store a staff ID. Bil. Jam uses the same annual hours inputs as the existing calculation. No names shown.
-- The single MySTEP card is listed with OS29000 in Bida Peruntukan (before OS42000 if no other OS29000 card is present). This is placement only, not a change to its workspace or financial codes.
+- The single MySTEP card is listed with OS29000 in Bida Peruntukan (before OS42000 if no other OS29000 card is present). The card exposes the standard activation and deactivation controls for each mapped category, with Pintasan Superadmin only when a bypass reason is required. It keeps the same forms, authorization, workspace, and financial codes.
 
 **Verification:** pending on the rollout head. Document actual CI and separate signed-in UAT results before any merge decision. Cloud, Windows and production remain separate.

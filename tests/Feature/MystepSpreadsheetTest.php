@@ -212,6 +212,29 @@ class MystepSpreadsheetTest extends TestCase
         $view->assertSee(route('mystep.show', $bid->id));
     }
 
+    public function test_mystep_card_management_uses_standard_permissions_and_bypass(): void
+    {
+        [$bid, $estimate] = $this->gridContext();
+        $url = route('bids.show', $bid->id);
+        $deactivate = route('bids.os-deactivate-form', [$bid->id, $this->os->id]);
+        $activate = route('bids.os-form', [$bid->id, $this->os->id]);
+
+        $this->get($url)->assertOk()->assertSee($deactivate)->assertDontSee('Pintasan Superadmin · Nyahaktifkan OS');
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->get($url)->assertOk()->assertDontSee($deactivate);
+        $this->get($deactivate)->assertForbidden();
+
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+        $this->get($url)->assertOk()->assertSee('Pintasan Superadmin · Nyahaktifkan OS')->assertSee($deactivate);
+        $this->get($deactivate)->assertOk()->assertSee('name="reason"', false);
+        $this->assertTrue($estimate->fresh()->diaktifkan);
+
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get($url)->assertOk()->assertDontSee($deactivate)
+            ->assertSee('Pintasan Superadmin · Aktifkan OS')->assertSee('Aktifkan Semula OS')->assertSee($activate);
+    }
+
     public function test_unified_mystep_routes_new_rows_atomically_and_keeps_saved_rows_on_their_code(): void
     {
         [$bid, $guru, $place] = $this->gridContext();

@@ -157,6 +157,23 @@
     @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
     <div class="bid-card-actions">
         <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
+        @foreach($mystepCards as $mapped)
+            @php
+                $mappedEstimate = $mapped['estimate'];
+                $activation = $mapped['activation'];
+                $category = \App\Services\RuangMystep::CATEGORIES[$mapped['os']->butiran_perbelanjaan];
+                $suffix = $mystepCards->count() > 1 ? ' · '.$category : '';
+            @endphp
+            @if($mappedEstimate?->diaktifkan && ($mapped['deactivation'] ?? false) && ($activation['admin'] || ($activation['central'] && $activation['open'])))
+                <x-abm-override :active="$activation['needs_reason']" :label="'Nyahaktifkan OS'.$suffix">
+                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}">Nyahaktifkan OS{{ $suffix }}</a>
+                </x-abm-override>
+            @elseif(! $mappedEstimate?->diaktifkan && $activation['allowed'])
+                <x-abm-override :active="$activation['needs_reason']" :label="'Aktifkan OS'.$suffix">
+                    <a @class(['button', 'primary' => ! $activation['needs_reason']]) href="{{ route('bids.os-form', [$bid->id, $mapped['os']->id]) }}"><x-abm-icon name="plus"/>{{ $mappedEstimate ? 'Aktifkan Semula OS' : 'Aktifkan OS' }}{{ $suffix }}</a>
+                </x-abm-override>
+            @endif
+        @endforeach
     </div>
 </article>
 @else
