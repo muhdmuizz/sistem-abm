@@ -168,6 +168,14 @@ class PertukaranSpreadsheetTest extends TestCase
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$this->gridCapture('pertukaran-empty',$this->get($url)->assertOk());
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place),$this->manual($place),$this->meal($place)]))->assertOk();
         $response=$this->get($url)->assertOk();$records=$response->viewData('records');
+        $this->assertSame('Bayaran Kapal Terbang', $records[1]['komponen']);
+        $columns = collect($response->viewData('columns'))->keyBy('key');
+        $this->assertSame('Bayaran Sewa Penginapan', $columns['kategori3']['optionLabels']['Bayaran Sewa Hotel/ Elaun Lojing']);
+        $this->assertSame('Tambang Pengangkutan Awam (Kapal Terbang)', $columns['komponen']['optionLabels']['Bayaran Kapal Terbang']);
+        $this->view('abm.review.snapshot-fields', [
+            'detail' => ['code' => '21000'],
+            'fields' => ['kategori3' => 'Tambang Perjalanan', 'komponen' => $records[1]['komponen']],
+        ])->assertSee('Tambang Pengangkutan Awam (Kapal Terbang)')->assertDontSee('Bayaran Kapal Terbang');
         $this->assertSame(['4320','1234.567','45'],$records->pluck('preview')->all());$this->gridCapture('pertukaran-populated',$response);
         $sources=$estimate->butiran()->orderBy('id')->get();$this->assertSame('1234.567',$sources[1]->data_sumber->kadar);$this->assertNull($sources[0]->data_sumber->kadar);
         $d=new \App\Services\DefinisiPertukaran;$r=$d->project($sources[0]->data_sumber)+['butiran_id'=>$sources[0]->id,'semakan_butiran'=>$sources[0]->semakan,'tempat_bertugas_id'=>$place->id];

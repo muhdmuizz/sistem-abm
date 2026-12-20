@@ -92,4 +92,31 @@ Verified `9eebfba5da255e5908fa3368221e91d74d62d0e7`, CI44338401373/job1349212889
 
 For a single Program/ Aktiviti occurrence, retain Kekerapan Sebulan and Bilangan Bulan and initialise both to 1, including programmes that cross a month boundary. For each eligible person, default Makanan dan Minuman to the inclusive programme duration in days and Penginapan to the number of nights between the dates. The estimator may edit either quantity independently per person and component. Use the saved quantity in the existing component formula and preserve deliberate overrides on reopening. For a same-day programme the defaults are one meal day and zero nights.
 
+## OS21000 display terminology
+
+The owner approved these user-facing labels for Umum, Sukan, Kokurikulum and Pertukaran. Use the same terminology for new and saved claims. The existing category and component keys continue to identify stored claims and their calculation references.
+
+| Approved display terminology | Existing source category or component |
+| --- | --- |
+| Elaun Makan | Makanan dan Minuman |
+| Bayaran Sewa Penginapan | Penginapan and Bayaran Sewa Hotel/ Elaun Lojing in Pertukaran |
+| Tambang Pengangkutan Awam (Kereta Api) | Bayaran Tambang Kereta Api |
+| Tambang Pengangkutan Awam (Bas/ Teksi) | Bas/ Teksi |
+| Tambang Pengangkutan Awam (Kapal/ Bot) | Bayaran Tambang Kapal/ Bot |
+| Tambang Pengangkutan Awam (Kapal Terbang) | Bayaran Kapal Terbang |
+
 Elaun Perjalanan Kenderaan counts one return trip. Enter the total outward and return distance once. For 30 April through 2 May the defaults are three meal days, two nights and one trip. An individual staying one night may enter one while other people's estimates retain two. Continue to use the existing rates and manual fare rules. These decisions supersede the earlier pending clarification for programme-linked estimates. Implementation and owner UAT are pending.
+
+## Programme group claims approved 13 December 2026
+
+[UAT-016-01 in issue #237](https://github.com/muhdmuizz/sistem-abm/issues/237) supersedes the named-officer row design for Umum, Sukan and Kokurikulum. One row identifies a programme, claim category, applicable claim component and participant group. The programme supplies dates, group classification and headcount. Use eligible headcount × days × rate for meals, eligible headcount × nights × rate for accommodation, vehicles × total return distance × rate for mileage, and eligible headcount × fare per person for transport. Calendar months crossed do not add a multiplier.
+
+The older row and monthly formulas above document existing named records. UAT-018-01 approves common classification terminology while retaining individual Pertukaran entry. The proposed leaf mappings, applicability and Belanja Pelbagai quantity basis remain open. See [Batch 112](../development/batch-112-os21000-group-claims.md) for implementation and verification status.
+
+### Programme mileage follow-up
+
+The owner agreed to assume one vehicle per eligible participant on the claim. For programme-linked Umum, Sukan and Kokurikulum, calculate **Elaun Perjalanan Kenderaan = Bilangan Peserta Layak × Jarak Pergi Balik × Kadar**. Remove the separate Bilangan Kenderaan input. Enter the total return distance once. This supersedes the vehicle-count factor for programme-linked mileage only. Pertukaran remains individual.
+
+### Batch 115 — Section D as the source of eligible headcounts
+
+For grouped Umum, Sukan and Kokurikulum claims, sum Section D rows matching the selected participant group, category and grade. Mileage uses that count automatically and accepts no separate eligible or vehicle quantity. Multiply it by total return kilometres and the reference rate once. Meals, accommodation and fares default to the same count and retain the smaller eligible-count option approved in UAT-016-01. Individual Pertukaran entries are unchanged.

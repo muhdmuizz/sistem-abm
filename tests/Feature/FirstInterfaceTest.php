@@ -3,14 +3,17 @@
 namespace Tests\Feature;
 
 use App\Enums\Peranan;
+use App\Models\Kitaran;
 use App\Models\PenugasanPeranan;
 use App\Models\Ptj;
+use App\Models\RujukanOs;
 use App\Models\User;
 use Database\Seeders\OrganisationalReferenceSeeder;
 use Database\Seeders\OsReferenceSeeder;
 use Database\Seeders\TempatBertugasReferenceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Arr;
 use Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -194,8 +197,128 @@ class FirstInterfaceTest extends TestCase
         $this->signedIn($user);
         $this->get('/utama')->assertOk()->assertSee('Buka Bida Peruntukan')->assertDontSee('Rujukan pentadbiran')->assertDontSee('Buka Semakan Bidaan');
         $this->get('/pentadbiran/rujukan/ptj')->assertForbidden();
+        $os = RujukanOs::firstOrFail();
+        $this->get(route('os-catalogue.create'))->assertForbidden();
+        $this->post(route('os-catalogue.store'), ['kod_objek' => '99001', 'butiran_perbelanjaan' => 'Ujian'])->assertForbidden();
+        $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertForbidden();
         $user->penugasanPeranan()->delete();
         $this->get('/utama')->assertRedirect('/login');
+    }
+
+    public function test_os_reference_pager_recovers_from_page_outside_current_results(): void
+    {
+        $this->signedIn($this->registered());
+        $query = ['status' => 'tersedia', 'susun' => 'kod-turun', 'q' => '0'];
+        for ($code = 99001; $code <= 99006; $code++) {
+            RujukanOs::create(['kod_objek' => (string) $code, 'butiran_perbelanjaan' => 'Rujukan Ujian '.$code]);
+        }
+        $firstUrl = route('references', ['section' => 'os'] + $query);
+        $secondUrl = route('references', ['section' => 'os'] + $query + ['page' => 2]);
+        $first = $this->get($firstUrl)->assertOk()->assertSee('Halaman 1 daripada 2')->assertSee('aria-disabled="true">Sebelumnya', false);
+        $this->assertSame('99006', $first->viewData('records')->items()[0]->kod_objek);
+        $this->assertSame($secondUrl, $first->viewData('records')->nextPageUrl());
+        $second = $this->get($secondUrl)->assertOk()->assertSee('Halaman 2 daripada 2')->assertSee('aria-disabled="true">Seterusnya', false);
+        $this->assertSame($firstUrl.'&page=1', $second->viewData('records')->previousPageUrl());
+        $this->get($firstUrl.'&page=9')->assertRedirect($secondUrl);
+        $this->get(route('references', ['section' => 'os', 'q' => 'NO_MATCH_126', 'page' => 9]))
+            ->assertRedirect(route('references', ['section' => 'os', 'q' => 'NO_MATCH_126']));
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            foreach (['os-list-after' => $first, 'os-list-after-next' => $second] as $name => $response) {
+                $this->capture($name, $response->getContent());
+            }
+        }
+    }
+
+    public function test_superadmin_can_manage_an_unused_os_without_changing_existing_references(): void
+    {
+        $this->signedIn($this->registered());
+        $query = ['status' => 'tersedia', 'susun' => 'kod-turun', 'q' => 'Ujian OS', 'page' => 2];
+        $listing = route('references', ['section' => 'os'] + $query);
+        $form = $this->get(route('os-catalogue.create', $query))->assertOk()->assertSee('Tambah OS');
+        $this->postJson(route('os-catalogue.store'), ['kod_objek' => 99000, 'butiran_perbelanjaan' => 'Ujian OS'])
+            ->assertUnprocessable()->assertJsonValidationErrors('kod_objek');
+        for ($code = 99000; $code <= 99024; $code++) {
+            RujukanOs::create(['kod_objek' => (string) $code, 'butiran_perbelanjaan' => 'Ujian OS '.$code]);
+        }
+        $input = ['kod_objek' => '98000', 'butiran_perbelanjaan' => 'Ujian OS terakhir'];
+        $this->post(route('os-catalogue.store', $query), $input)->assertRedirect($listing);
+        $os = RujukanOs::where('kod_objek', '98000')->sole();
+        $this->postJson(route('os-catalogue.store'), $input)->assertUnprocessable()->assertJsonValidationErrors('butiran_perbelanjaan');
+        $editUrl = route('os-catalogue.edit', [$os] + $query);
+        $editForm = $this->get($editUrl)->assertOk()->assertSee('Ujian OS terakhir');
+        $update = route('os-catalogue.update', [$os] + $query);
+        $this->put($update, $input + ['semakan' => str_repeat('0', 64)])->assertConflict();
+        $this->put($update, ['kod_objek' => '98000', 'butiran_perbelanjaan' => 'Ujian OS dipinda', 'semakan' => $os->semakanIdentiti()])
+            ->assertRedirect($listing);
+        $second = $this->get($listing)->assertOk()->assertSee('Ujian OS dipinda')->assertSee('Halaman 2 daripada 2');
+        $confirm = $this->get(route('os-catalogue.delete-form', [$os] + $query))->assertOk()->assertSee('Sahkan Padam');
+        $delete = route('os-catalogue.destroy', [$os] + $query);
+        $this->deleteJson($delete, ['semakan' => $os->fresh()->semakanIdentiti()])->assertUnprocessable();
+        $this->delete($delete, ['semakan' => $os->fresh()->semakanIdentiti(), 'disahkan' => '1'])->assertRedirect($listing);
+        $lastPage = route('references', ['section' => 'os'] + array_diff_key($query, ['page' => true]));
+        $this->get($listing)->assertRedirect($lastPage);
+        $this->get($lastPage)->assertOk()->assertSee('OS dipadam.')->assertDontSee('Ujian OS dipinda');
+        $this->assertDatabaseMissing('rujukan_os', ['id' => $os->id]);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'os.reference.deleted', 'id_entiti' => (string) $os->id]);
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            foreach (['os-catalogue-create' => $form, 'os-catalogue-edit' => $editForm,
+                'os-catalogue-last-row' => $second, 'os-catalogue-confirm-delete' => $confirm] as $name => $response) {
+                $this->capture($name, $response->getContent());
+            }
+        }
+    }
+
+    public function test_os_catalogue_protects_linked_rows_and_scope_for_rate_navigation(): void
+    {
+        $this->signedIn($this->registered());
+        $os = RujukanOs::where('kod_objek', '21000')->where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Sukan)')->sole();
+        $listing = $this->get(route('references', ['section' => 'os', 'q' => '21000']))->assertOk();
+        $url = route('os-rates.index', ['os' => $os->id, 'senarai' => ['q' => '21000', 'page' => 1]]);
+        $listing->assertSee('href="'.e($url).'"', false);
+        $rates = $this->get($url)->assertOk()->assertSee('Perjalanan Sara Hidup (Sukan)')
+            ->assertSee('Rujukan ini dikongsi')->assertSee('name="os" value="'.$os->id.'"', false);
+        $other = RujukanOs::where('kod_objek', '11000')->firstOrFail();
+        $this->get(route('os-rates.index', ['os' => $other->id]))->assertNotFound();
+        $this->get(route('os-catalogue.edit', $os))->assertConflict();
+        $this->get(route('os-catalogue.delete-form', $os))->assertConflict();
+        $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertConflict();
+        $this->put(route('os-catalogue.update', $os), [
+            'kod_objek' => $os->kod_objek, 'butiran_perbelanjaan' => 'Cuba ubah label', 'semakan' => $os->semakanIdentiti(),
+        ])->assertConflict();
+        $this->assertDatabaseHas('rujukan_os', ['id' => $os->id, 'butiran_perbelanjaan' => $os->butiran_perbelanjaan]);
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $this->capture('os-catalogue-rate-rows', $listing->getContent());
+            $this->capture('os-catalogue-context', $rates->getContent());
+        }
+    }
+
+    public function test_os_rates_use_compact_paging_and_keep_cycle_variant_and_filters_on_return(): void
+    {
+        $this->signedIn($this->registered());
+        $os = RujukanOs::where('kod_objek', '21000')->where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Sukan)')->sole();
+        $cycle = Kitaran::create(['tahun' => 2028]);
+        $query = ['os' => $os->id, 'senarai' => ['q' => '21000', 'status' => 'tersedia', 'susun' => 'kod-turun'],
+            'kategori' => 'Penginapan', 'kitaran' => $cycle->id];
+        $firstUrl = route('os-rates.index', $query);
+        $secondUrl = route('os-rates.index', $query + ['page' => 2]);
+        $first = $this->get($firstUrl)->assertOk()->assertSee('32 kadar rujukan')->assertSee('Halaman 1 daripada 2')
+            ->assertSee('aria-disabled="true">Sebelumnya', false);
+        $this->assertSame($secondUrl, $first->viewData('records')->nextPageUrl());
+        $second = $this->get($secondUrl)->assertOk()->assertSee('Halaman 2 daripada 2')->assertSee('aria-disabled="true">Seterusnya', false);
+        $this->assertSame($firstUrl.'&page=1', $second->viewData('records')->previousPageUrl());
+        $this->get($firstUrl.'&page=9')->assertRedirect($secondUrl);
+        $empty = $this->get(route('os-rates.index', $query + ['lokasi' => 'Semenanjung/ Sabah/ Sarawak/ WP Labuan']))
+            ->assertOk()->assertSee('Tiada kadar sepadan dengan penapis.');
+        $edit = route('os-rates.edit', [$cycle, 'padanan' => '1|Penginapan|Sabah/ Sarawak/ WP Labuan']
+            + Arr::except($query, 'kitaran') + ['page' => 2]);
+        $this->get($edit)->assertOk()->assertSee('Kembali ke Kadar Rujukan')->assertSee('page=2');
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 0);
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            foreach (['os-rates-compact-first' => $first, 'os-rates-compact-last' => $second,
+                'os-rates-compact-empty' => $empty] as $name => $response) {
+                $this->capture($name, $response->getContent());
+            }
+        }
     }
 
     public function test_reference_search_is_scoped_and_preserves_pagination(): void

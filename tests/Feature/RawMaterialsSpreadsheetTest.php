@@ -131,6 +131,27 @@ class RawMaterialsSpreadsheetTest extends TestCase
         $this->workspaceCapture($name,$response);
         if(getenv('ABM_UI_CAPTURE')==='1')foreach(['abm-money.js','anggaran-grid.css','anggaran-grid.js'] as $asset)copy(public_path($asset),storage_path('app/ui-qa/'.$asset));
     }
+    public function test_hidden_purpose_is_optional_without_changing_amount_or_legacy_value(): void
+    {
+        [, , $place] = $this->gridContext();
+        $definition = new \App\Services\DefinisiBahanMentah(2028);
+        $completeness = app(\App\Services\KelengkapanAnggaran::class);
+        $references = $definition->references();
+        $purpose = collect($definition->columns())->firstWhere('key', 'tujuan');
+        $this->assertTrue($purpose['hidden']);
+
+        foreach ([[$this->row($place), '30'], [$this->bulkRow($place), '4320']] as [$row, $expected]) {
+            $legacy = $definition->source($definition->validate([$row])[0]);
+            $this->assertSame($row['tujuan'], $definition->project($legacy)['tujuan']);
+            $this->assertSame([$expected, null], $completeness->semak($definition, $legacy, $references));
+
+            $blank = $definition->source($definition->validate([array_replace($row, ['tujuan' => null])])[0]);
+            $this->assertSame([$expected, null], $completeness->semak($definition, $blank, $references));
+            $blank->bil_unit = null;
+            $this->assertNotNull($completeness->semak($definition, $blank, $references)[1]);
+        }
+    }
+
     public function test_all_42_reference_paths_units_and_original_non_fuel_rates_are_preserved(): void
     {
         $all=[];foreach([false,true] as $bulk){$d=new \App\Services\DefinisiBahanMentah(2028,[$bulk?'Pukal':'Bukan Pukal']);$count=0;foreach($d->references() as $a=>$sub)foreach($sub as $b=>$items)foreach($items as $c=>$ref){$all[implode('|',[$a,$b,$c])]=$ref;$count++;$this->assertSame('Bil. '.$ref['unit'],$ref['quantity_label']);$this->assertNotNull($ref['kadar']);}$this->assertSame($bulk?3:39,$count);}

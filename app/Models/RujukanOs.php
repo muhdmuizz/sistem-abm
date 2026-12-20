@@ -27,6 +27,36 @@ class RujukanOs extends Model
         return $this->hasMany(PemetaanOs::class);
     }
 
+    public function tetapanAkses(): HasMany
+    {
+        return $this->hasMany(TetapanAksesPtj::class);
+    }
+
+    public function scopeDenganPenggunaan(Builder $query): Builder
+    {
+        return $query->withExists(['pemetaan', 'anggaran', 'tetapanAkses'])
+            ->selectRaw('EXISTS (SELECT 1 FROM program_aktiviti WHERE os_terpilih @> jsonb_build_array(rujukan_os.id)
+                OR os_terpilih @> jsonb_build_array(rujukan_os.id::text)) AS program_exists');
+    }
+
+    public function sedangDigunakan(): bool
+    {
+        return $this->pemetaan_exists || $this->anggaran_exists || $this->tetapan_akses_exists || $this->program_exists;
+    }
+
+    public function adaKadarTerurus(): bool
+    {
+        return !$this->dikecualikan && $this->kod_objek === '21000'
+            && in_array($this->butiran_perbelanjaan, [...\App\Services\DefinisiPerjalanan::LABELS, \App\Services\DefinisiPertukaran::LABEL], true);
+    }
+
+    public function semakanIdentiti(): string
+    {
+        return hash('sha256', json_encode([
+            $this->id, $this->kod_objek, $this->butiran_perbelanjaan, $this->dikecualikan, $this->getRawOriginal('updated_at'),
+        ], JSON_THROW_ON_ERROR));
+    }
+
     /** Reference eligibility only; grants no PTJ/user permission or wizard readiness. */
     public function scopeUntukPelaksanaan(Builder $query): Builder
     {

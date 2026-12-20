@@ -36,14 +36,18 @@ class KelengkapanProgram
             $definition = app(KatalogDefinisiAnggaran::class)->untuk($os,$bid);
             if (!$definition) { $incomplete=true; continue; }
             $references = $definition->references();
-            $personnel = $definition instanceof DefinisiLebihMasa || $definition instanceof DefinisiPerjalanan;
+            $travel = $definition instanceof DefinisiPerjalanan;
+            $claims = $travel ? app(TuntutanPerjalananBerkumpulan::class) : null;
+            $groups = $claims?->groups($program);
+            $personnel = $definition instanceof DefinisiLebihMasa;
+            $legacyTravel = $travel && app(KategoriPerjalananProgram::class)->hasLegacy($estimate, $program);
             $expected = [];
             $requiredCount=0;
-            if ($personnel) {
+            if ($personnel || $legacyTravel) {
                 foreach ($headcounts as $line) {
-                    $eligible = $definition instanceof DefinisiLebihMasa
-                        ? $line->kumpulan==='jemputan' && $line->kategori==='Urus Setia — AKP'
-                        : in_array($line->kategori,['Pegawai','Guru','AKP','Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP'],true);
+                    $eligible = $legacyTravel
+                        ? in_array($line->kategori, ['Pegawai','Guru','AKP','Jemputan — Pegawai','Jemputan — AKP','Urus Setia — Pegawai','Urus Setia — AKP'], true)
+                        : ($line->kumpulan === 'jemputan' && $line->kategori === 'Urus Setia — AKP');
                     if (!$eligible) continue;
                     if ($line->bilangan>10000 || $requiredCount+$line->bilangan>10000) { $requiredCount=10001; break; }
                     $requiredCount+=(int)$line->bilangan;
@@ -62,7 +66,13 @@ class KelengkapanProgram
                 $count++;
                 $source = $row->data_sumber;
                 [$amount,$issue] = app(KelengkapanAnggaran::class)->semak($definition,$source,$references);
-                if ($personnel) {
+                if ($travel && ($source->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION) {
+                    $group = $groups->get($source->group ?? '');
+                    if (!$group || ($source->headcount ?? null) !== $group['count'] || ($source->grade ?? null) !== $group['grade']) {
+                        $issue = 'Semak kumpulan dan bilangan Seksyen D.';
+                    }
+                }
+                if ($personnel || $legacyTravel) {
                     $grade = $expected[$row->program_slot] ?? null;
                     if ($grade===null || (int)$row->program_grade!==$grade || isset($found[$row->program_slot])
                         || !is_string($source->gred??null) || !JanaButiranProgram::matches($source->gred,$grade)) $issue='Semak bilangan dan Gred Seksyen D.';
@@ -88,7 +98,7 @@ class KelengkapanProgram
                 if ($issue!==null || $amount===null) { $invalid++; continue; }
                 $osTotal=$osTotal->plus($amount);
             }
-            $missing = $count===0 || ($personnel && ($requiredCount===0 || $requiredCount!==count($found) || $count!==$requiredCount));
+            $missing = $count===0 || (($personnel || $legacyTravel) && ($requiredCount===0 || $requiredCount!==count($found) || $count!==$requiredCount));
             if ($definition instanceof DefinisiPakejBerkumpulan) $missing=$missing || !$package || array_diff($package,array_keys($covered))!==[];
             if ($definition instanceof DefinisiUmumBerkumpulan) $missing=$missing || array_diff($services,array_keys($covered))!==[];
             $status=$missing || $invalid>0 ? 'Belum Lengkap' : 'Lengkap';

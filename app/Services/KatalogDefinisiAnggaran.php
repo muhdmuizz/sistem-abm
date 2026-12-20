@@ -2,16 +2,26 @@
 
 namespace App\Services;
 
+use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Models\PemetaanOs;
 use App\Models\RujukanOs;
+use Illuminate\Support\Facades\DB;
 
 /** Definition selection is context-aware; it never grants financial access. */
 class KatalogDefinisiAnggaran
 {
-    public function untuk(RujukanOs $os, Bidaan $bid): ?DefinisiAnggaran
+    public function untuk(RujukanOs $os, Bidaan $bid, ?array $travelRates = null): ?DefinisiAnggaran
     {
-        $travel=new DefinisiPerjalanan($bid->kitaran->tahun);
+        if ($os->kod_objek === '21000' && $travelRates === null) {
+            $locked = in_array($bid->status, [StatusBidaan::DalamSemakan, StatusBidaan::Muktamad], true);
+            $submitted = $locked ? DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)
+                ->orderByDesc('versi')->value('penerbitan_kadar_os21000_id') : null;
+            $travelRates = app(RujukanKadarPerjalanan::class)->rows(
+                $locked && $submitted === null ? null : $bid->kitaran_id, $submitted === null ? null : (int) $submitted,
+            );
+        }
+        $travel=new DefinisiPerjalanan($bid->kitaran->tahun, $travelRates);
         if($travel->supports($os)){
             if($bid->aktivitiKewangan->nama!=='Pengurusan Pentadbiran Negeri')return null;
             $code=$os->butiran_perbelanjaan==='Perjalanan Sara Hidup (Umum)'?'010801':'010803';
@@ -76,7 +86,7 @@ class KatalogDefinisiAnggaran
             return PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)->whereHas('kodAktiviti',fn($q)=>$q->whereIn('kod_aktiviti',$codes)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists()?$goods:null;
         }
 
-        $transfer=new DefinisiPertukaran;
+        $transfer=new DefinisiPertukaran($travelRates);
         if($transfer->supports($os)){
             $code=match($bid->aktivitiKewangan->nama){'Pengurusan Pentadbiran Negeri'=>'010805','Pendidikan Rendah'=>'030220','Pendidikan Awal'=>'030102','Pendidikan Menengah'=>'030302','Pengurusan Asrama'=>'030314',default=>null};
             if($code===null)return null;

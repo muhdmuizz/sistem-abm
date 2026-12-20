@@ -280,10 +280,14 @@ SQL);
         $this->assertSame('Belum Lengkap',$after['status']);
         $this->assertSame('690',$after['total']);
         $list = $this->get($this->url('index').'?jenis=Umum&kategori=Mesyuarat&sektor='.$this->place->id)->assertOk()
-            ->assertSee('690.00')->assertSee('OS29000 · Umum')->assertSee('OS29000 · Pakej');
+            ->assertSee('690.00')->assertSee('OS29000 · Umum')->assertSee('OS29000 · Pakej')
+            ->assertSee('href="'.route('estimates.editor', [$this->bid->id, $estimate->id, 'program' => $program->id]).'"', false);
         $this->assertSame('690', $list->viewData('budgets')[$program->id]['total']);
         $this->assertEqualsCanonicalizing([$package->id, $iktisas->id], $list->viewData('budgets')[$program->id]['os']->pluck('id')->all());
         $this->capture('program-list-budget', $list);
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get($this->url('index'))->assertOk()
+            ->assertSee('href="'.$this->url('edit', $program).'#program-budget"', false);
     }
 
     public function test_pakej_meals_use_combined_programme_headcount_and_keep_charged_days_and_rate(): void
@@ -394,6 +398,22 @@ SQL);
         $this->assertDatabaseCount('rekod_audit',1);
     }
 
+    public function test_programme_override_is_only_available_for_exceptions(): void
+    {
+        $url = $this->url('create');
+        $this->get($url)->assertOk()->assertDontSee('Pintasan Superadmin');
+        $this->actor->penugasanPeranan()->delete();
+        $this->actor->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
+        $this->get($url)->assertOk()->assertDontSee('name="reason"', false);
+        TetapanAksesPtj::whereNotNull('rujukan_os_id')->update(['dibenarkan'=>false]);
+        $this->capture('program-restricted', $this->get($url)->assertOk()
+            ->assertSee('data-restricted-os', false)->assertSee('data-os-override', false));
+        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $this->post($this->url('store'), $this->programInput($this->programMetadata(['komponen'=>['Penginapan']])) +
+            ['os_checklist'=>'1','os_terpilih'=>[$os->id]])->assertSessionHasErrors('reason');
+        $this->assertDatabaseCount('program_aktiviti', 0);
+    }
+
     public function test_superadmin_requires_reason_for_closed_phase_and_keeps_actual_audit_role(): void
     {
         $this->actor->penugasanPeranan()->delete();$this->actor->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
@@ -449,15 +469,90 @@ SQL);
         $this->assertDatabaseCount('rekod_audit',1);
     }
 
+    public function test_programme_delete_requires_confirmation_context_and_audits_removal_of_an_unlinked_draft(): void
+    {
+        $program = $this->programSave();
+        $confirm = $this->url('delete-form', $program);
+        $delete = $this->url('destroy', $program);
+        $revision = $this->bid->fresh()->semakan;
+        $input = ['semakan_bidaan' => $revision, 'semakan_program' => $program->semakan];
+
+        $list = $this->get($this->url('index'))->assertOk()->assertSee($confirm)->assertSee('Padam Mesyuarat Perancangan');
+        $this->capture('program-list-delete', $list);
+        $page = $this->get($confirm)->assertOk()->assertSee('Padam Program/ Aktiviti')->assertSee($delete);
+        $this->capture('program-delete', $page);
+        $this->assertDatabaseHas('program_aktiviti', ['id' => $program->id]);
+
+        $this->deleteJson($delete, array_replace($input, ['semakan_program' => $program->semakan + 1]))->assertConflict();
+        $this->bid->forceFill(['status' => StatusBidaan::DalamSemakan])->save();
+        $this->get($confirm)->assertForbidden();
+        $this->deleteJson($delete, $input)->assertConflict();
+        $this->bid->forceFill(['status' => StatusBidaan::DalamPenyediaan])->save();
+
+        $this->delete($delete, $input)->assertRedirect($this->url('index'))->assertSessionHas('status');
+        $this->assertDatabaseMissing('program_aktiviti', ['id' => $program->id]);
+        $this->assertDatabaseMissing('bilangan_program', ['program_aktiviti_id' => $program->id]);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'program.draft_deleted', 'id_entiti' => (string) $program->id]);
+        $this->assertSame($revision + 1, $this->bid->fresh()->semakan);
+        $this->delete($delete, $input)->assertNotFound();
+    }
+
+    public function test_programme_deletion_confirms_linked_rows_and_rolls_back_if_a_row_cannot_be_deleted(): void
+    {
+        $os = \App\Models\RujukanOs::whereIn('butiran_perbelanjaan', [
+            \App\Services\PilihanOsProgram::PAKEJ, \App\Services\PilihanOsProgram::IKTISAS,
+        ])->pluck('id')->all();
+        $selection = ['os_terpilih' => $os, 'perkhidmatan_terpilih' => ['Percetakan (Banner)']];
+        $metadata = $this->programMetadata(['komponen' => ['Makan Minum']]);
+        $program = $this->programSave($metadata, null, $selection);
+        $other = $this->programSave($metadata, null, $selection);
+        $rows = $program->butiran()->orderBy('id')->get();
+        $this->assertCount(2, $rows);
+        $blockedEstimate = $rows->last()->anggaran;
+        $delete = $this->url('destroy', $program);
+        $confirm = $this->get($this->url('delete-form', $program))->assertOk()
+            ->assertSee('Butiran Anggaran yang akan dipadam')->assertSee('OS29000 · Pakej')
+            ->assertSee('name="_method"', false);
+        $this->capture('program-delete-linked', $confirm);
+        $input = [
+            'semakan_bidaan' => $this->bid->fresh()->semakan,
+            'semakan_program' => $program->semakan,
+        ];
+        $blockedEstimate->forceFill(['diaktifkan' => false])->save();
+        $this->deleteJson($delete, $input)->assertConflict();
+        $this->assertDatabaseHas('program_aktiviti', ['id' => $program->id]);
+        $this->assertSame(2, $program->butiran()->count());
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'source.draft_deleted']);
+        $this->assertSame($input['semakan_bidaan'], $this->bid->fresh()->semakan);
+
+        $blockedEstimate->forceFill(['diaktifkan' => true])->save();
+        $this->delete($delete, $input)->assertRedirect($this->url('index'));
+        $this->assertDatabaseMissing('program_aktiviti', ['id' => $program->id]);
+        $this->assertDatabaseMissing('butiran_anggaran', ['program_aktiviti_id' => $program->id]);
+        $this->assertSame(2, $other->butiran()->count());
+        $this->assertSame(2, $this->bid->anggaran()->count());
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'program.draft_deleted', 'id_entiti' => (string) $program->id]);
+        $this->assertSame(2, DB::table('rekod_audit')->where('tindakan', 'source.draft_deleted')->count());
+    }
+
     public function test_programme_list_paginates_and_reviewer_only_access_is_denied(): void
     {
         $program=$this->programSave();
-        for($i=0;$i<20;$i++) { $copy=$program->replicate(); $copy->save(); }
+        $copies = collect(range(1, 20))->map(function ($number) use ($program) {
+            $copy = $program->replicate();
+            if ($number === 1) $copy->forceFill(['tarikh_mula' => null, 'tarikh_tamat' => null]);
+            if ($number === 20) $copy->forceFill(['tarikh_mula' => '2028-01-20', 'tarikh_tamat' => '2028-01-21']);
+            $copy->save();
+
+            return $copy;
+        });
         $first=$this->get($this->url('index').'?jenis=Umum')->assertOk()->assertSee('Seterusnya');
         $this->assertSame(21,$first->viewData('programs')->total());
         $this->assertCount(20,$first->viewData('programs'));
+        $this->assertSame([$copies->last()->id, $program->id], $first->viewData('programs')->getCollection()->take(2)->modelKeys());
         $this->assertStringContainsString('jenis=Umum', $first->viewData('programs')->nextPageUrl());
-        $this->assertCount(1,$this->get($this->url('index').'?page=2')->assertOk()->viewData('programs'));
+        $second = $this->get($this->url('index').'?page=2')->assertOk()->viewData('programs');
+        $this->assertSame([$copies->first()->id], $second->getCollection()->modelKeys());
         $this->actor->penugasanPeranan()->delete();
         $this->actor->penugasanPeranan()->create(['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->activity->id]);
         $this->get($this->url('index'))->assertForbidden();

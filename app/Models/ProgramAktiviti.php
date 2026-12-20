@@ -23,6 +23,7 @@ class ProgramAktiviti extends Model
     public function prakarsa(): BelongsTo { return $this->belongsTo(PrakarsaRpm::class, 'prakarsa_id'); }
     public function komponen(): HasMany { return $this->hasMany(KomponenProgram::class); }
     public function bilangan(): HasMany { return $this->hasMany(BilanganProgram::class); }
+    public function butiran(): HasMany { return $this->hasMany(ButiranAnggaran::class); }
 
     /** PostgreSQL SUM(bigint) is exact numeric, including totals above PHP_INT_MAX. */
     public function jumlah(string $group): string

@@ -1,5 +1,5 @@
 <details class="bid-readiness-details" @if(old('tindakan') === $action) open @endif>
-    <summary>{{ $label }}</summary>
+    <summary>@if($action === 'buka')Pintasan Superadmin · @endif{{ $label }}</summary>
     <form method="post" action="{{ route('reviews.decision', $bid->id) }}">
         @csrf
         <input type="hidden" name="versi" value="{{ $version }}">

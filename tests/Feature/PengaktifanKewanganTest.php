@@ -225,6 +225,54 @@ SQL);
         $this->assertDatabaseCount('rekod_audit', 3);
     }
 
+    public function test_payroll_override_prompts_for_reason_and_preserves_audit_on_save(): void
+    {
+        $this->owner->update(['kategori' => 'JPNT']);
+        $this->activationAssign(Peranan::Superadmin);
+        $this->activationSession();
+        $bid = $this->activationBidFixture();
+        foreach (PengaktifanKewangan::PAYROLL_OS as $code) {
+            $os = RujukanOs::create(['kod_objek' => $code, 'butiran_perbelanjaan' => 'Payroll '.$code]);
+            PemetaanOs::create([
+                'aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $os->id,
+                'singkatan_sumber' => 'Fixture', 'butiran_asal' => 'Payroll '.$code, 'status_sumber' => 'Aktif',
+            ]);
+        }
+        app(PengaktifanKewangan::class)->aktifkanGaji($bid->id, 1, 'Activate UAT payroll fixtures.');
+        $get = route('gaji.permanent', $bid->id);
+        $open = route('gaji.permanent-open', $bid->id);
+        $save = route('gaji.draft-update', $bid->id);
+        $reason = 'Sahkan pengiraan Gaji dan Emolumen dalam UAT.';
+        $environment = app()->environment();
+        app()->instance('env', 'local');
+        try {
+            $this->get($get.'?reason=Ignored')->assertOk()->assertSee('Alasan pintasan Superadmin')
+                ->assertDontSee('data-gaji-preview', false);
+            $this->postJson($open, ['reason' => $reason])->assertStatus(419);
+            $csrf = str_repeat('a', 40);
+            $this->withSession(['_token' => $csrf])->withHeader('X-CSRF-TOKEN', $csrf)
+                ->withCookie(session()->getName(), session()->getId());
+            $this->postJson($open, ['reason' => '  '])->assertUnprocessable()->assertJsonValidationErrors('reason');
+            $this->postJson($open, ['reason' => $reason])->assertOk()->assertSee('data-gaji-preview', false)
+                ->assertSee('data-payroll-reason="'.$reason.'"', false)
+                ->assertHeader('Cache-Control', 'no-store, private');
+            $this->assertDatabaseCount('draf_gaji_emolumen', 0);
+            $opened = RekodAudit::where('tindakan', 'payroll.draft_opened_override')->sole();
+            $this->assertEquals($this->operator->id, $opened->pelaku_id);
+            $this->assertSame($reason, $opened->alasan);
+            $draft = ['jik' => [], 'wizard' => [], 'ketua' => null];
+            $this->putJson($save, ['revision' => 0, 'draft' => $draft])
+                ->assertUnprocessable()->assertJsonValidationErrors('reason');
+            $this->putJson($save, ['revision' => 0, 'draft' => $draft, 'reason' => $reason])
+                ->assertOk()->assertJsonPath('revision', 1);
+            $audit = RekodAudit::where('tindakan', 'payroll.draft_saved')->sole();
+            $this->assertEquals($this->operator->id, $audit->pelaku_id);
+            $this->assertSame($reason, $audit->alasan);
+        } finally {
+            app()->instance('env', $environment);
+        }
+    }
+
     public function test_ppd_payroll_summary_saves_order_and_reopens_scoped_drafts(): void
     {
         $this->activationAssign(Peranan::PenyediaAnggaran);

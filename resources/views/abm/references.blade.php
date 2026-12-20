@@ -1,19 +1,59 @@
 @extends('abm.layout')
 @section('title', $title)
 @section('content')
-<p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $title }}</h1>
+<p class="eyebrow">Pentadbiran/ Rujukan</p>
+@if($section === 'os')
+    <div class="page-heading proposal-heading"><h1>{{ $title }}</h1></div>
+@else
+    <h1>{{ $title }}</h1>
+@endif
 @if($section === 'os')<p class="notice">Status rujukan tidak memberikan kebenaran akses OS. POL dan AMal dikecualikan daripada pelaksanaan.</p>@endif
-<form class="search-form" method="get" data-live-filter="reference-results"><label for="reference-search">Cari {{ $title }}</label><div class="inline-controls"><input id="reference-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a></div></form>
+@if($section === 'os')
+    <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', 'os') }}" data-live-filter="reference-results">
+        <label for="reference-search">Cari OS
+            <input id="reference-search" type="search" name="q" value="{{ $search }}" maxlength="255">
+        </label>
+        <label for="os-reference-status">Status Rujukan
+            <select id="os-reference-status" name="status">
+                <option value="">Semua</option>
+                <option value="tersedia" @selected(($filters['status'] ?? '') === 'tersedia')>Rujukan tersedia</option>
+                <option value="dikecualikan" @selected(($filters['status'] ?? '') === 'dikecualikan')>Dikecualikan</option>
+            </select>
+        </label>
+        <label for="os-reference-sort">Susun
+            <select id="os-reference-sort" name="susun">
+                <option value="">Kod Objek menaik</option>
+                <option value="kod-turun" @selected(isset($filters['susun']))>Kod Objek menurun</option>
+            </select>
+        </label>
+        <button class="button" type="submit" data-live-filter-submit>Tapis</button>
+        <a class="button subtle" href="{{ route('references', 'os') }}">Set Semula</a>
+    </form>
+@else
+    <form class="search-form" method="get" data-live-filter="reference-results"><label for="reference-search">Cari {{ $title }}</label><div class="inline-controls"><input id="reference-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a></div></form>
+@endif
 <div id="reference-results" data-live-filter-results>
-<p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
-<div class="data-table"><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col">{{ $header }}</th>@endforeach</tr></thead><tbody>
-@forelse($rows as $row)<tr>@foreach($row as $cell)<td data-label="{{ $headers[$loop->index] }}">{{ $cell }}</td>@endforeach</tr>
-@empty<tr><td class="table-empty" colspan="{{ count($headers) }}">{{ $search !== '' ? 'Tiada rekod sepadan. Cuba carian lain atau set semula.' : 'Tiada rekod rujukan tersedia.' }}</td></tr>@endforelse
+@if(session('status') && $section === 'os')<p class="notice success" role="status">{{ session('status') }}</p>@endif
+@if($section === 'os')
+    <div class="bid-section-heading os-list-heading">
+        <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
+        <a class="button primary" href="{{ route('os-catalogue.create', $filters + ['page' => $records->currentPage()]) }}"><x-abm-icon name="plus"/>Tambah OS</a>
+    </div>
+@else
+    <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
+@endif
+<div @class(['data-table', 'os-reference-table' => $section === 'os'])><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col" @class(['os-mapping-count' => $section === 'os' && $loop->index === 2])>{{ $header }}</th>@endforeach
+@if($section === 'os')<th class="os-action-heading" scope="col">Tindakan</th>@endif
+</tr></thead><tbody>
+@forelse($rows as $row)
+    <tr>
+        @foreach($row as $cell)<td @class(['os-mapping-count' => $section === 'os' && $loop->index === 2]) data-label="{{ $headers[$loop->index] }}">{{ $cell }}</td>@endforeach
+        @if($section === 'os')
+            @include('abm.os-catalogue.actions', ['os' => $records[$loop->index], 'context' => $filters + ['page' => $records->currentPage()]])
+        @endif
+    </tr>
+@empty<tr><td class="table-empty" colspan="{{ count($headers) + ($section === 'os' ? 1 : 0) }}">{{ $search !== '' || $filters ? 'Tiada rekod sepadan. Cuba carian atau penapis lain.' : 'Tiada rekod rujukan tersedia.' }}</td></tr>@endforelse
 </tbody></table></div>
-@if($records->hasPages())<nav class="pagination" aria-label="Navigasi halaman">
-@if($records->onFirstPage())<span>Sebelumnya</span>@else<a href="{{ $records->previousPageUrl() }}">Sebelumnya</a>@endif
-<span>Halaman {{ $records->currentPage() }} daripada {{ $records->lastPage() }}</span>
-@if($records->hasMorePages())<a href="{{ $records->nextPageUrl() }}">Seterusnya</a>@else<span>Seterusnya</span>@endif
-</nav>@endif
+<x-abm-compact-pager :paginator="$records" :live="$section === 'os'"/>
 </div>
 @endsection

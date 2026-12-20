@@ -27,8 +27,25 @@
 }
 .programme-os-pills { list-style: none; margin: 0; padding: 0; }
 .programme-os-pills li { max-width: 100%; overflow-wrap: anywhere; text-wrap: pretty; }
+.programme-os-pills a:hover { color: #173d63; background-color: #dce8f4; text-decoration: underline; }
+.programme-os-pills a:focus-visible { outline: 2px solid #315d88; outline-offset: 2px; }
 .program-list td > :is(a, div, span, ul) { min-width: 0; }
-.program-list td:last-child { width: 84px; }
+.program-list td:last-child { width: 128px; }
+.programme-row-actions { display: flex; align-items: center; gap: var(--space-2); }
+
+.travel-claim-summary h2 { margin-bottom: var(--space-2); }
+.travel-claim { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-claim h3 { margin: 0 0 var(--space-1); }
+.travel-claim-amount { display: grid; gap: var(--space-1); margin: 0; flex-shrink: 0; text-align: end; font-variant-numeric: tabular-nums; }
+.travel-claim .travel-claim-facts { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); margin-block: var(--space-4); }
+.travel-claim-actions { padding: 0; }
+@media (max-width: 767px) {
+    .travel-claim :is(.bid-card-heading, .travel-claim-amount),
+    .travel-claim-summary { align-items: flex-start; text-align: start; }
+    .travel-claim .bid-card-heading, .travel-claim-summary { flex-direction: column; gap: var(--space-2); }
+    .travel-claim .travel-claim-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+    .travel-claim-actions .button { width: auto; max-width: 100%; }
+}
 @media (max-width: 767px) {
     .programme-filter-actions { grid-column: 1 / -1; }
     .program-list td:last-child { width: auto; }
@@ -38,4 +55,141 @@
 }
 @media (max-width: 359px) {
     .programme-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+[data-travel-field][hidden] { display: none; }
+
+.program-os-name label {
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.program-save-dock {
+    padding: var(--space-4);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+.program-save-dock p {
+    margin: 0;
+}
+
+@media (max-width: 767px) {
+    .program-os-list {
+        margin-top: var(--space-4);
+    }
+    .program-os-list .program-os-row {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto);
+        grid-template-areas:
+            "select code code"
+            "select name name"
+            ". status amount"
+            ". action action";
+        align-items: start;
+        gap: var(--space-1) var(--space-2);
+        padding: var(--space-3);
+    }
+    .program-os-list :is(.program-os-row, .program-os-details, .program-os-total) td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+    }
+    .program-os-list td::before {
+        display: none;
+    }
+    .program-os-list .program-os-selector {
+        grid-area: select;
+        display: grid;
+        place-items: center;
+        align-self: stretch;
+    }
+    .program-os-list .program-os-toggle {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        min-height: 44px;
+    }
+    .program-os-selector input {
+        width: 20px;
+        height: 20px;
+    }
+    .program-os-code {
+        grid-area: code;
+        color: var(--muted);
+    }
+    .program-os-name {
+        grid-area: name;
+    }
+    .program-os-status {
+        grid-area: status;
+    }
+    .program-os-amount {
+        grid-area: amount;
+        justify-self: end;
+        text-align: right;
+    }
+    .program-os-action {
+        grid-area: action;
+    }
+    .program-os-list .program-os-empty-cell,
+    .program-os-list .program-os-details td:empty {
+        display: none;
+    }
+    .program-os-list .program-os-details {
+        padding: var(--space-3);
+    }
+    .program-os-list .program-os-details .program-package {
+        margin: 0;
+    }
+    .program-os-list .program-os-total {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+    .program-os-list .program-os-total th {
+        padding: 0;
+    }
+    .program-os-total .grid-numeric {
+        margin-inline-start: auto;
+        text-align: right;
+    }
+    .program-save-dock {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+    }
+    .program-save-dock .button {
+        width: auto;
+        max-width: 100%;
+        flex: 1 0 auto;
+    }
+    html:has(.program-save-dock) {
+        scroll-padding-bottom: 8rem;
+    }
+}
+
+@media (min-width: 768px) {
+    .program-list td:first-child { min-width: 14rem; }
+    .program-list td:nth-child(2) { min-width: 12rem; }
+    .program-list td[data-label="Tarikh"] { white-space: nowrap; }
+}
+@media (min-width: 768px) and (max-width: 900px) {
+    .program-person-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 359px) {
+    .program-os-list .program-os-details { padding-inline: 0; }
+    .program-service-group label { margin-inline-end: 0; }
+}
+@media (max-width: 480px) {
+    .program-service-group label:has([data-service-headcount]:not([hidden])) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--space-1) var(--space-2);
+        margin-inline-end: 0;
+    }
+    .program-service-group [data-service-headcount] { grid-column: 2; }
 }

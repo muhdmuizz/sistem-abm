@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Utama') · Sistem ABM</title>
-    <link rel="stylesheet" href="{{ asset('abm.css') }}">
-    <script src="{{ asset('abm.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('abm.css').'?v=126' }}">
+    <script src="{{ asset('abm.js').'?v=126' }}" defer></script>
 </head>
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}">
 <script>try{if(localStorage.getItem('abm.sidebar.collapsed')==='yes')document.body.classList.add('sidebar-collapsed')}catch(e){}</script>
@@ -21,9 +21,6 @@
         <span class="system-name">Sistem ABM</span><span class="cycle">@yield('cycle-context', 'Kitaran belum ditetapkan')</span>
         <div class="account">
             <span>{{ auth()->user()->name }}</span>
-            @if(!$roleTestProfile && !request()->routeIs('role-test.index') && app(\App\Services\UjiPeranan::class)->available(auth()->user()))
-                <a class="button subtle role-test-link" href="{{ route('role-test.index') }}">Uji sebagai Peranan</a>
-            @endif
             <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit">Log keluar</button></form>
         </div>
     </header>

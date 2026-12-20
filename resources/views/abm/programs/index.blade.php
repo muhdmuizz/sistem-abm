@@ -66,13 +66,23 @@
                         \App\Services\PilihanOsProgram::PAKEJ => 'Pakej',
                         default => $os->butiran_perbelanjaan,
                     })
-                    <li class="status-pill" title="{{ $os->butiran_perbelanjaan }}">OS{{ $os->kod_objek }} · {{ $label }}</li>
+                    @php($estimate = $estimates->get($os->id))
+                    <li>
+                        <a class="status-pill" title="{{ $os->butiran_perbelanjaan }}" href="{{ $estimate?->diaktifkan
+                            ? route('estimates.editor', [$bid->id, $estimate->id, 'program' => $entry->id])
+                            : route('programs.edit', [$bid->id, $entry->id]).'#program-budget' }}">OS{{ $os->kod_objek }} · {{ $label }}</a>
+                    </li>
                 @endforeach
             </ul>
         @else — @endif
     </td>
     <td data-label="Anggaran Kos (RM)" class="grid-numeric"><span>@if($budget['total'] !== null)<x-abm-money :amount="$budget['total']" />@else — @endif</span></td>
-    <td data-label="Tindakan"><a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a></td>
+    <td data-label="Tindakan"><div class="programme-row-actions">
+        <a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a>
+        @if($canEdit)
+            <a class="button icon-button danger" href="{{ route('programs.delete-form', [$bid->id, $entry->id]) }}" title="Padam" aria-label="Padam {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon name="trash"/></a>
+        @endif
+    </div></td>
 </tr>
 @endforeach
 </tbody></table></div>

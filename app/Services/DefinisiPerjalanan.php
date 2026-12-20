@@ -19,7 +19,7 @@ class DefinisiPerjalanan extends DefinisiAnggaran
     public const HOTEL='Penginapan';
     public const LABELS=['Perjalanan Sara Hidup (Umum)','Perjalanan Sara Hidup (Sukan)','Perjalanan Sara Hidup (Kokurikulum)'];
     private const FIELDS=['tujuan','nama','jawatan','gred','tarikh_mula','tarikh_tamat','kategori1','kategori2','lokasi','kadar','jarak','bil_hari','kekerapan','bil_bulan'];
-    public function __construct(private int $year) {}
+    public function __construct(private int $year, private ?array $publishedRates = null) {}
     private ?array $referenceCache = null;
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='21000'&&in_array($os->butiran_perbelanjaan,self::LABELS,true)&&!$os->dikecualikan;}
     public function childSelector(): string {return 'kategori2';}
@@ -46,7 +46,12 @@ class DefinisiPerjalanan extends DefinisiAnggaran
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','numeric'=>true,'money'=>true,'formula'=>['operation'=>'multiply','requiresReference'=>true,'requiresMatched'=>true,'requiresPersonnel'=>true,'inputs'=>['kadar','kekerapan','bil_bulan'],'inputsReference'=>'factors'],'width'=>230],
         ];
     }
-    public function rateRows(): array {return (new DefinisiPertukaran)->rateRows();}
+    private ?array $rateRows = null;
+
+    public function rateRows(): array
+    {
+        return $this->rateRows ??= $this->publishedRates ?? app(RujukanKadarPerjalanan::class)->rows();
+    }
     public function references(): array
     {
         if ($this->referenceCache !== null) return $this->referenceCache;
@@ -58,6 +63,7 @@ class DefinisiPerjalanan extends DefinisiAnggaran
                 foreach($grades as $grade){$level=$grade!=='VU7'&&preg_match('/^[A-Z]+([1-9]|1[0-5])$/D',$grade,$m)?$m[1]:null;
                     if($r[0]!==''&&($level===null||$r[0]!==$level))continue;
                     $ref['ratesByGrade'][$grade]=['mode'=>$manual?'USER_INPUT_KADAR':'FIXED_REFERENCE','kadar'=>$manual?null:$r[3],'matched'=>true,'basis'=>$manual?'Isi tambang bagi setiap perjalanan.':($distance?'Kadar rujukan × Jarak setiap perjalanan.':($r[1]===self::HOTEL?'Kadar rujukan semalam.':'Kadar rujukan sehari.'))];
+                    if (!$manual && isset($r[4])) $ref['ratesByGrade'][$grade]['penerbitan'] = $r[4];
                 }unset($ref);
             }
         }return $this->referenceCache = $refs;
@@ -92,12 +98,31 @@ class DefinisiPerjalanan extends DefinisiAnggaran
     public function source(array $row): stdClass {$s=['definition'=>self::VERSION];foreach(self::FIELDS as $k)$s[$k]=$row[$k]??null;return (object)$s;}
     public function readable(mixed $s): bool
     {
+        if ($s instanceof stdClass && ($s->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION) {
+            return app(TuntutanPerjalananBerkumpulan::class)->readable($s, $this);
+        }
         $keys=['definition',...self::FIELDS];if(!$s instanceof stdClass||($s->definition??null)!==self::VERSION||array_diff($keys,array_keys(get_object_vars($s)))||array_diff(array_keys(get_object_vars($s)),$keys)||SumberWang::normalise($s->kadar)!==$s->kadar)return false;
         $r=get_object_vars($s);unset($r['definition']);$r['tempat_bertugas_id']=1;try{$this->validate([$r]);}catch(\Illuminate\Validation\ValidationException){return false;}return true;
     }
     public function project(stdClass $s): array {return parent::project($s)+['tempoh'=>(new DefinisiLebihMasa($this->year))->duration($s->tarikh_mula,$s->tarikh_tamat)];}
+    public function hasilRasmi(stdClass $source, string $amount): array
+    {
+        $reference = ($source->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION
+            ? app(TuntutanPerjalananBerkumpulan::class)->rate($source, $this)
+            : $this->rowReference((array) $source);
+        $output = isset($reference['penerbitan']) ? [
+            'penerbitan_kadar_id' => $reference['penerbitan'],
+            'kadar_rujukan' => $reference['kadar'] ?? $reference['value'],
+        ] : [];
+
+        return [['amaun' => $amount, 'data_output' => $output]];
+    }
+
     public function preview(stdClass $s): ?string
     {
+        if (($s->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION) {
+            return app(TuntutanPerjalananBerkumpulan::class)->preview($s, $this);
+        }
         $ref=$this->rowReference(get_object_vars($s));if(!$ref||!$ref['matched']||trim($s->nama??'')==='')return null;
         $r=get_object_vars($s);$r['kadar']=$ref['mode']==='FIXED_REFERENCE'?$ref['kadar']:$s->kadar;$n=BigDecimal::of('1');foreach($ref['factors'] as $key){if(($r[$key]??null)===null||$r[$key]==='')return null;$n=$n->multipliedBy($r[$key]);}
         $value=(string)$n;return str_contains($value,'.')?rtrim(rtrim($value,'0'),'.'):$value;

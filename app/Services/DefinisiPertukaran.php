@@ -6,21 +6,24 @@ use App\Models\RujukanOs;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use RuntimeException;
 use stdClass;
 
 /** Source-only selectors choose approved rate components; they add no export columns. */
 class DefinisiPertukaran extends DefinisiAnggaran
 {
     public const VERSION = 'os21000.pertukaran.v1';
+    public const LABEL = 'Tuntutan Perbelanjaan Pertukaran';
     public const PURPOSE = 'Bertukar Ke Luar Kawasan Pejabat';
     private const FIELDS = ['nama','jawatan','gred','kategori1','kategori2','kategori3','komponen','padanan','kadar','jarak'];
     private const TRAVEL = 'Elaun Perjalanan Kenderaan/ Tambang Pengangkutan Awam';
     private const COMBINED = 'Elaun Perjalanan, Bayaran Tambang Bas dan Teksi';
+    private ?array $referenceCache = null;
+
+    public function __construct(private ?array $publishedRates = null) {}
 
     public function supports(RujukanOs $os): bool
     {
-        return $os->kod_objek === '21000' && $os->butiran_perbelanjaan === 'Tuntutan Perbelanjaan Pertukaran' && !$os->dikecualikan;
+        return $os->kod_objek === '21000' && $os->butiran_perbelanjaan === self::LABEL && !$os->dikecualikan;
     }
 
     public function childSelector(): string { return 'kategori2'; }
@@ -40,8 +43,8 @@ class DefinisiPertukaran extends DefinisiAnggaran
             ['key'=>'gred','label'=>'Gred','type'=>'select','dependsOn'=>'jawatan','valuesByParent'=>$jobs,'width'=>120],
             ['key'=>'kategori1','label'=>'Kategori1 — Perpindahan Rumah','type'=>'select','options'=>'references','width'=>240],
             ['key'=>'kategori2','label'=>'Kategori2 — Status Keluarga','type'=>'select','dependsOn'=>'kategori1','width'=>200],
-            ['key'=>'kategori3','label'=>'Kategori3 — Jenis Tuntutan','type'=>'select','dependsOn'=>'kategori2','referenceParents'=>['kategori1','kategori2'],'referenceLeaf'=>true,'width'=>330],
-            ['key'=>'komponen','label'=>'Komponen Tuntutan','type'=>'select','dependsOn'=>'kategori3','referenceParents'=>['kategori1','kategori2','kategori3'],'referenceLeaf'=>true,'width'=>300],
+            ['key'=>'kategori3','label'=>'Kategori3 — Jenis Tuntutan','type'=>'select','dependsOn'=>'kategori2','referenceParents'=>['kategori1','kategori2'],'referenceLeaf'=>true,'optionLabels'=>LabelTuntutanOs21000::LABELS,'width'=>330],
+            ['key'=>'komponen','label'=>'Komponen Tuntutan','type'=>'select','dependsOn'=>'kategori3','referenceParents'=>['kategori1','kategori2','kategori3'],'referenceLeaf'=>true,'optionLabels'=>LabelTuntutanOs21000::LABELS,'width'=>300],
             ['key'=>'padanan','label'=>'Padanan Kadar','type'=>'select','dependsOn'=>'komponen','referenceParents'=>['kategori1','kategori2','kategori3','komponen'],'referenceLeaf'=>true,'width'=>280],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'decimal','money'=>true,'mixed'=>true,'activeWhenReference'=>'matched','hintReference'=>'basis','resetOn'=>['kategori1','kategori2','kategori3','komponen','padanan','jawatan','gred'],'width'=>230],
             ['key'=>'jarak','label'=>'Jarak','type'=>'decimal','activeWhenReference'=>'distance','width'=>130],
@@ -49,24 +52,25 @@ class DefinisiPertukaran extends DefinisiAnggaran
         ];
     }
 
+    public function hasilRasmi(stdClass $source, string $amount): array
+    {
+        $reference = $this->rowReference((array) $source);
+        $output = isset($reference['penerbitan']) ? [
+            'penerbitan_kadar_id' => $reference['penerbitan'],
+            'kadar_rujukan' => $reference['kadar'],
+        ] : [];
+
+        return [['amaun' => $amount, 'data_output' => $output]];
+    }
+
     public function rateRows(): array
     {
-        $h=fopen(base_path('docs/references/OS21000-perjalanan-sara-hidup-revised-kadar.csv'),'rb');
-        if(!$h)throw new RuntimeException('Rujukan Pertukaran tidak tersedia.');
-        try {
-            if(fgetcsv($h,0,',','"','')!==['Gred (Source)','Kategori Tuntutan','Lokasi Urusan Rasmi','Kadar (Source)'])throw new RuntimeException('Struktur kadar Pertukaran tidak sah.');
-            $rows=[];$seen=[];
-            while(($r=fgetcsv($h,0,',','"',''))!==false){
-                if(count($r)!==4 || ($r[3]!==''&&!preg_match('/^\d+\.\d{2}$/D',$r[3])))throw new RuntimeException('Kadar Pertukaran tidak sah.');
-                $key=implode('|',array_slice($r,0,3));if(isset($seen[$key]))throw new RuntimeException('Padanan kadar berulang.');$seen[$key]=true;$rows[]=$r;
-            }
-            if(count($rows)!==83)throw new RuntimeException('Rujukan Pertukaran tidak lengkap.');
-            return $rows;
-        } finally { fclose($h); }
+        return $this->publishedRates ?? app(RujukanKadarPerjalanan::class)->rows();
     }
 
     public function references(): array
     {
+        if ($this->referenceCache !== null) return $this->referenceCache;
         $rows=$this->rateRows();$grades=array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades())));$refs=[];
         $components=[self::TRAVEL=>['Elaun Perjalanan Kenderaan'=>self::COMBINED,'Tambang Pengangkutan Awam'=>self::COMBINED],
             'Elaun Makan'=>['Elaun Makan'=>'Makanan dan Minuman'],
@@ -83,11 +87,12 @@ class DefinisiPertukaran extends DefinisiAnggaran
                         $level=$grade!=='VU7'&&preg_match('/^[A-Z]+([1-9]|1[0-5])$/D',$grade,$m)?$m[1]:null;
                         if($r[0]!==''&&($level===null||$r[0]!==$level))continue;
                         $ref['ratesByGrade'][$grade]=['mode'=>$r[3]===''?'USER_INPUT_KADAR':'FIXED_REFERENCE','kadar'=>$r[3]===''?null:$r[3],'matched'=>true,'basis'=>$r[3]===''?'Isi kadar bagi padanan rujukan ini.':($distance?'Kadar × Jarak':'Kadar × 1')];
+                        if (isset($r[4])) $ref['ratesByGrade'][$grade]['penerbitan'] = $r[4];
                     }unset($ref);
                 }
             }
         }
-        return $refs;
+        return $this->referenceCache = $refs;
     }
 
     public function rowReference(array $row): ?array

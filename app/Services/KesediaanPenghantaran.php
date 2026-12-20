@@ -14,12 +14,14 @@ class KesediaanPenghantaran
     public function __construct(
         private KatalogDefinisiAnggaran $catalogue,
         private KelengkapanAnggaran $completeness,
+        private PakaianSeragamJik $uniform,
     ) {}
 
     public function semak(Bidaan $bid, array $visibleOsIds, bool $simpanHasil = false, bool $pratontonHasil = false): array
     {
         $estimates = $bid->anggaran()->where('diaktifkan', true)->with('rujukanOs')->get();
-        $revision = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->value('revision');
+        $payrollDraft = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->first();
+        $revision = $payrollDraft->revision ?? null;
         $payroll = DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id', $estimates->modelKeys())
             ->where('semakan_draf', $revision)->get()->keyBy('anggaran_id');
 
@@ -33,7 +35,9 @@ class KesediaanPenghantaran
             $os = $estimate->rujukanOs;
             $issue = in_array($os->kod_objek, PengaktifanKewangan::PAYROLL_OS, true)
                 ? (($payroll[$estimate->id]->amaun ?? null) === null ? 'Lengkapkan draf Gaji & Emolumen dan semak hasil pengiraan.' : null)
-                : $this->semakButiran($bid, $estimate, $simpanHasil, $projected);
+                : ($this->uniform->applies($bid, $os)
+                    ? $this->uniform->fromDraft($payrollDraft)['issue']
+                    : $this->semakButiran($bid, $estimate, $simpanHasil, $projected));
             $rows[] = ['label' => $os->kod_objek.' — '.$os->butiran_perbelanjaan, 'issue' => $issue, 'estimate_id' => $estimate->id];
         }
 

@@ -18,6 +18,7 @@ class HantarBidaan
         private RuangBidaPeruntukan $workspace,
         private KesediaanPenghantaran $readiness,
         private JejakAudit $audit,
+        private PakaianSeragamJik $uniform,
     ) {}
 
     public function requiresJustification(Bidaan $bid, array $projectedResults): bool
@@ -68,6 +69,8 @@ class HantarBidaan
                 $table->insert([
                     'bidaan_id' => $bid->id, 'penghantar_id' => $actor->id, 'versi' => $version,
                     'dihantar_pada' => now(), 'snapshot' => $snapshot,
+                    'penerbitan_kadar_os21000_id' => DB::table('penerbitan_kadar_os21000')
+                        ->where('kitaran_id', $bid->kitaran_id)->max('id'),
                 ]);
                 $prior = $bid->status->value;
                 $bid->status = StatusBidaan::DalamSemakan;
@@ -97,6 +100,10 @@ class HantarBidaan
     {
         $estimates = $snapshot['anggaran'];
         foreach ($estimates as &$estimate) {
+            if (isset($estimate['hasil_jik_pakaian'])) {
+                $estimate['hasil_jik_pakaian'] = self::orderedOutput($estimate['hasil_jik_pakaian']);
+                unset($estimate['semakan_jik_pakaian']);
+            }
             foreach ($estimate['butiran'] as &$source) {
                 unset($source['semakan']);
                 foreach ($source['hasil'] as &$result) {
@@ -154,13 +161,17 @@ class HantarBidaan
         return [
             'bidaan' => $bid->only(['id', 'ptj_id', 'aktiviti_kewangan_id', 'kitaran_id', 'semakan']),
             'gaji' => $payrollDraft,
-            'anggaran' => $estimates->map(fn ($estimate) => [
+            'anggaran' => $estimates->map(function ($estimate) use ($bid, $payroll, $payrollAmounts, $projectedResults) {
+                $derived = $this->uniform->applies($bid, $estimate->rujukanOs);
+                return [
                 'id' => $estimate->id,
                 'rujukan_os_id' => $estimate->rujukan_os_id,
                 'kod_os' => $estimate->rujukanOs->kod_objek,
                 'tajuk_os' => $estimate->rujukanOs->butiran_perbelanjaan,
                 'amaun_gaji' => isset($payrollAmounts[$estimate->id]->amaun) ? (string) $payrollAmounts[$estimate->id]->amaun : null,
-                'butiran' => $estimate->butiran->sortBy('id')->values()->map(fn ($source) => [
+                // Legacy manual rows remain stored for reference and in older immutable
+                // submissions; the new JPNT output must never count them too.
+                'butiran' => $derived ? [] : $estimate->butiran->sortBy('id')->values()->map(fn ($source) => [
                     'id' => $source->id,
                     'tempat_bertugas_id' => $source->tempat_bertugas_id,
                     'program_aktiviti_id' => $source->program_aktiviti_id,
@@ -169,7 +180,11 @@ class HantarBidaan
                     'hasil' => $projectedResults[$source->id] ?? $source->hasilPengiraan->sortBy('turutan')->values()
                         ->map(fn ($result) => $result->only(['turutan', 'amaun', 'data_output']))->all(),
                 ])->all(),
-            ])->all(),
+                ] + ($derived ? [
+                    'hasil_jik_pakaian' => $this->uniform->fromDraft($payroll)['rows'],
+                    'semakan_jik_pakaian' => (int) ($payroll->revision ?? 0),
+                ] : []);
+            })->all(),
         ];
     }
 }

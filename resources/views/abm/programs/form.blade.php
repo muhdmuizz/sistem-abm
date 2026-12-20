@@ -47,7 +47,11 @@ $rows = is_array($rows) ? array_values($rows) : [];
 </section>
 <section class="program-section" id="program-budget">
 <h2>E. Butiran Anggaran</h2>
-<p class="small">Pilih OS dan simpan draf sebelum membuka jadual Butiran Anggaran.</p>
+<p class="small">Simpan draf sebelum membuka Butiran Anggaran.
+@if($osChoices->contains('kod_objek', '21000'))
+    OS21000 Perjalanan Sara Hidup dipilih mengikut <a href="#program-jenis">Jenis Program/ Aktiviti</a>.
+@endif
+</p>
 <input type="hidden" name="os_checklist" value="1">
 @php
 $savedOs = $program?->os_terpilih ?? [];
@@ -59,7 +63,7 @@ $services = old('os_checklist') ? old('perkhidmatan_terpilih',[]) : ($program?->
 $services = is_array($services) ? $services : [];
 $checkedOs = array_filter(old('os_checklist') ? (array) old('os_terpilih', []) : $defaultOs, 'is_scalar');
 @endphp
-<div class="data-table"><table><thead><tr><th scope="col"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
+<div class="data-table program-os-list"><table><thead><tr><th scope="col"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
 @foreach($osChoices as $choice)
 @php
 $estimate = $estimates->get($choice->id);
@@ -67,17 +71,17 @@ $isPackage = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan ===
 $isIktisas = $choice->kod_objek === '29000' && $choice->butiran_perbelanjaan === \App\Services\PilihanOsProgram::IKTISAS;
 $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true);
 @endphp
-<tr><td><input type="checkbox" data-program-os-select name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></td><td>OS{{ $choice->kod_objek }}</td><td>{{ $choice->butiran_perbelanjaan }}</td><td>@if(isset($summary['os'][$choice->id]))<strong>{{ $summary['os'][$choice->id]['status'] }}</strong>
+<tr class="program-os-row"><td class="program-os-selector"><label class="program-os-toggle"><input id="program-os-{{ $choice->id }}" type="checkbox" data-program-os-select @if(in_array($choice->id, $restrictedOs, true)) data-restricted-os @endif name="os_terpilih[]" value="{{ $choice->id }}" @if($choice->kod_objek === '21000') data-travel-kind="{{ str_replace(['Perjalanan Sara Hidup (',')'],'',$choice->butiran_perbelanjaan) }}" @endif @if($isPackage || $isIktisas) data-os-component="{{ $isPackage ? 'pakej' : 'iktisas' }}" @endif aria-label="OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" @checked($isChecked)></label></td><td class="program-os-code">OS{{ $choice->kod_objek }}</td><td class="program-os-name"><label for="program-os-{{ $choice->id }}">{{ $choice->butiran_perbelanjaan }}</label></td><td @class(['program-os-status', 'program-os-empty-cell' => !isset($summary['os'][$choice->id])])>@if(isset($summary['os'][$choice->id]))<strong>{{ $summary['os'][$choice->id]['status'] }}</strong>
 @if($summary['os'][$choice->id]['incomplete'])<div class="small">{{ $summary['os'][$choice->id]['incomplete'] }} butiran perlu semakan</div>@endif
 @if($summary['os'][$choice->id]['issue'])<div class="small">{{ $summary['os'][$choice->id]['issue'] }}</div>@endif
-@else — @endif</td><td class="grid-numeric">@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td>
+@else — @endif</td><td @class(['grid-numeric', 'program-os-amount', 'program-os-empty-cell' => !isset($summary['os'][$choice->id])])>@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td @class(['program-os-action', 'program-os-empty-cell' => !$program || !in_array($choice->id, $savedOs, true)])>
 @if($program && in_array($choice->id, $savedOs, true))
-@if($estimate?->diaktifkan)<a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}">Buka</a>
+@if($estimate?->diaktifkan)<a class="button" aria-label="Buka OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}">Buka</a>
 @else<a class="button" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
 @else — @endif
 </td></tr>
 @if($isPackage || $isIktisas)
-<tr data-os-details="{{ $isPackage ? 'pakej' : 'iktisas' }}" @if(!$isChecked) hidden @endif><td></td><td colspan="5">
+<tr class="program-os-details" data-os-details="{{ $isPackage ? 'pakej' : 'iktisas' }}" @if(!$isChecked) hidden @endif><td></td><td colspan="5">
 @if($isPackage)
 <fieldset class="program-package" data-program-package @disabled(!$isChecked)><legend>Komponen Pakej</legend>
 @foreach(\App\Services\DrafProgramAktiviti::KOMPONEN as $component)<label><input type="checkbox" name="maklumat[komponen][]" value="{{ $component }}" @checked(in_array($component,$selectedComponents,true))> {{ $component }}</label>@endforeach
@@ -95,7 +99,7 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 </td></tr>
 @endif
 @endforeach
-</tbody><tfoot><tr><th colspan="3" scope="row">Jumlah</th><td><strong>{{ $summary['status'] }}</strong></td><td class="grid-numeric"><strong><x-abm-money :amount="$summary['total']" /></strong></td><td></td></tr></tfoot></table></div>
+</tbody><tfoot><tr class="program-os-total"><th colspan="3" scope="row">Jumlah</th><td><strong>{{ $summary['status'] }}</strong></td><td class="grid-numeric"><strong><x-abm-money :amount="$summary['total']" /></strong></td><td></td></tr></tfoot></table></div>
 <p class="small">Jumlah butiran lengkap yang telah disimpan. Perubahan draf dikira selepas disimpan.</p>
 @foreach(array_diff($savedOs, $osChoices->pluck('id')->all()) as $retained)
 <input type="hidden" name="os_terpilih[]" value="{{ $retained }}">
@@ -103,6 +107,16 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 <p class="small">Kaedah Pelaksanaan: <strong data-derived-mode>{{ $packageOs && in_array((string)$packageOs->id,array_map('strval',$checkedOs),true) ? 'Pakej' : 'Bukan Pakej' }}</strong></p>
 @if($osChoices->isEmpty())<p class="small">Tiada OS tersedia dalam skop ini.</p>@endif
 </section>
-@if($editable)<section class="program-section">@if($isSuperadmin)<label for="program-reason">Alasan pintasan Superadmin @if($needsReason)(wajib)@endif<textarea id="program-reason" name="reason" @required($needsReason) maxlength="1000">{{ $scalar(old('reason')) }}</textarea></label><p class="small">Wajib jika mana-mana OS dipilih memerlukan pintasan kebenaran pusat atau Fasa.</p>@endif<div class="program-save"><button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan Draf</button><p class="small" role="status" data-program-save-status>{{ $errors->any() ? 'Perubahan belum disimpan.' : 'Tiada perubahan belum disimpan.' }}</p></div></section>@endif
+@if($editable)
+    @if($needsReason)
+        <x-abm-override-reason id="program-reason" />
+    @elseif($restrictedOs)
+        <div data-os-override>
+            <x-abm-override-reason id="program-reason" :conditional="true">
+                <p>Alasan diperlukan jika OS yang dipilih di luar kebenaran pusat.</p>
+            </x-abm-override-reason>
+        </div>
+    @endif
+    <div class="program-save program-save-dock"><button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan Draf</button><p class="small" role="status" data-program-save-status>{{ $errors->any() ? 'Perubahan belum disimpan.' : 'Tiada perubahan belum disimpan.' }}</p></div>@endif
 </fieldset></form>
 @endsection

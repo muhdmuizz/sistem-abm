@@ -1,0 +1,37 @@
+@extends('abm.layout')
+@section('title', 'Pinda Kadar OS21000')
+@section('content')
+<div class="page-heading proposal-heading">
+    <div>
+        <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
+        <h1>Pinda Kadar OS21000</h1>
+    </div>
+    <a class="button" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
+</div>
+<section class="form-section">
+    <h2>{{ \App\Services\LabelTuntutanOs21000::display($rate[1]) }}</h2>
+    <dl class="proposal-facts">
+        <div><dt>Lokasi</dt><dd>{{ $rate[2] }}</dd></div>
+        <div><dt>Gred Sumber</dt><dd>{{ $rate[0] }}</dd></div>
+        <div><dt>Kadar Semasa</dt><dd><x-abm-money :amount="$rate[3]"/></dd></div>
+    </dl>
+    <form class="proposal-fields" method="post" action="{{ route('os-rates.preview', [$kitaran] + $osContext) }}" data-track-unsaved>
+        @csrf
+        <input type="hidden" name="padanan" value="{{ $key }}">
+        <div>
+            <label for="revised-rate">Kadar Baharu (RM)</label>
+            <input id="revised-rate" name="kadar" inputmode="decimal" maxlength="128" value="{{ old('kadar') }}" required
+                @error('kadar') aria-invalid="true" aria-describedby="revised-rate-error" @enderror>
+            @error('kadar')<p id="revised-rate-error" class="field-error">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="rate-reason">Alasan pindaan dan rujukan kelulusan</label>
+            <textarea id="rate-reason" name="alasan" rows="3" maxlength="1000" required
+                @error('alasan') aria-invalid="true" aria-describedby="rate-reason-error" @enderror>{{ old('alasan') }}</textarea>
+            @error('alasan')<p id="rate-reason-error" class="field-error">{{ $message }}</p>@enderror
+        </div>
+        @error('padanan')<p class="field-error">{{ $message }}</p>@enderror
+        <div class="form-actions"><button class="button primary" type="submit">Semak Impak</button></div>
+    </form>
+</section>
+@endsection

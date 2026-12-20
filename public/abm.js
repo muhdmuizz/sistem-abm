@@ -1,4 +1,10 @@
 (() => {
+    // Reveal the required field before the browser moves focus to it.
+    document.addEventListener('invalid', event => {
+        const panel = event.target.closest('details.abm-override');
+        if (panel) panel.open = true;
+    }, true);
+
     const proposalForm = document.querySelector('[data-proposal-examples]');
     if (proposalForm) {
         const category = proposalForm.elements.namedItem('kategori');
@@ -307,6 +313,28 @@
         form.after(status);
         let timer;
         let pending;
+        const filterUrl = () => {
+            const url = new URL(form.action);
+            url.search = '';
+            for (const [key, value] of new FormData(form)) {
+                if (value !== '' && key !== context?.name) url.searchParams.append(key, value);
+            }
+            return url;
+        };
+        if (resultsId === 'reference-results' || resultsId === 'os-rate-results') {
+            document.addEventListener('click', event => {
+                const link = event.target.closest('[data-reference-page]');
+                if (!link || !results?.contains(link) || event.defaultPrevented || event.metaKey ||
+                    event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+
+                clearTimeout(timer);
+                pending?.abort();
+                event.preventDefault();
+                const url = filterUrl();
+                url.searchParams.set('page', new URL(link.href).searchParams.get('page'));
+                window.location.assign(url);
+            });
+        }
         const submit = () => {
             clearTimeout(timer);
             if (form.checkValidity()) form.requestSubmit();
@@ -331,11 +359,7 @@
 
             event.preventDefault();
             const request = pending = new AbortController();
-            const url = new URL(form.action);
-            url.search = '';
-            for (const [key, value] of new FormData(form)) {
-                if (value !== '' && key !== context?.name) url.searchParams.append(key, value);
-            }
+            const url = filterUrl();
             results.setAttribute('aria-busy', 'true');
             status.textContent = 'Mengemas kini senarai…';
 

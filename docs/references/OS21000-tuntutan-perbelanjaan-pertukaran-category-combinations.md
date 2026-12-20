@@ -71,6 +71,8 @@ Read the **existing** 83-row source unchanged from [OS21000-perjalanan-sara-hidu
 | Bayaran Sewa Hotel/ Elaun Lojing | Penginapan |
 | Tambang Perjalanan | Bayaran Tambang Kereta Api; Bayaran Tambang Kapal/ Bot; Bayaran Kapal Terbang |
 
+Apply the shared [OS21000 display terminology](OS21000-perjalanan-sara-hidup-variants-and-kategori.md#os21000-display-terminology) in the Pertukaran editor and review. The paths in this reference identify stored selections and rate lookups.
+
 The combined claim labels above remain unchanged; these matches do not add KATEGORI3 options or alter reference labels. Distinct components are used for calculation as specified below. Where a category has several source transport modes, the applicable matched rate entry must be selected; no invented rate is permitted.
 
 ## Approved KADAR input and calculation rules

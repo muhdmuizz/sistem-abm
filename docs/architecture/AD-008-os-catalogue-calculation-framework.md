@@ -87,6 +87,12 @@ Items 2–8 must be filled from verified OS-specific requirements before an indi
 - Validation is enforced server-side, not solely in the UI. Reactivation and changes to relevant source/reference data trigger revalidation.
 - Programme-level completion remains separate from overall OS completion, as finalised in AD-007.
 
+### Superadmin publication of reference-rate changes
+
+The owner approved publishing a rate change for one selected Kitaran. Superadmin reviews the old and revised amounts for affected saved drafts, provides the reason and approval reference, and then confirms publication. The confirmation is tied to the reviewed rates and draft revisions. A change to those inputs requires a fresh review.
+
+The new rate applies to new work and the affected working drafts in that Kitaran after confirmation. Existing submitted and finalised versions retain their applicable rate publication and computed values. For OS21000, the initial management screen preserves the four variants' shared verified source and allows publication against existing applicable fixed rows. Blank manual-rate rows and the unresolved source Grade C mapping remain subject to their existing rules. Other OS require their own verified administration scope and reference mapping.
+
 ## 06 — OS-specific reference collection and readiness
 
 The following are **known candidate OS families/variants from the project discussions**, not an independently verified final catalogue: Gaji & Emolumen OS11000–OS13000; OS14000; OS15000; OS21000; OS22000; OS23000; OS24000; OS25000; OS26000; OS27000; OS28000; OS29000; OS42000. Actual variants, applicability and object-code mappings must be reconciled against official reference files before finalisation.
@@ -308,6 +314,8 @@ This OS-specific reference specification governs the distinct existing Pukal/Buk
 See [OS27000 Bekalan Alat Pejabat](../references/OS27000-bekalan-alat-pejabat-reference.md#owner-approved-30-column-anggaran-specification--14-november-2026) for the owner-approved 30-column applicability (9 Active / 4 Conditional / 15 Inactive / 2 Deferred), Program/ Aktiviti-only conditional inheritance, fixed Unit convention with canonical UNIT Inactive, **BIL. UNIT × KADAR** calculation, and the **Cadangan Item Baharu** workflow. The latter reuses OS26000 Bukan Pukal's Superadmin-only approval, pending-draft submission blocking, global publication, duplicate detection and audit requirements. This applies only to OS27000 Bekalan Alat Pejabat, does not change other OS27000 variants, and is documentation only; AD-008 remains **Draft**.
 
 ## OS27000 Pakaian Seragam approved specification — 14 November 2026
+
+For JPNT PPN (010808), the [20 December owner decision](../references/OS27000-pakaian-seragam-reference.md#owner-decision---20-december-2026-jpnt-jik-source) supersedes the older editor inputs and uniform quantity below. It uses JPNT-wide JIK Bil. Perjawatan, Pakaian Seragam (3 pasang), and Kasut (2 pasang) at unchanged rates. The historical rules below still describe the earlier checkpoints.
 
 See [OS27000 Pakaian Seragam](../references/OS27000-pakaian-seragam-reference.md#owner-approved-30-column-anggaran-specification--14-november-2026): 11 Active, 17 Inactive and 2 Deferred columns in the canonical 30-column order; JAWATAN is a separate shared personnel reference; UNIT is fixed to **Pasang**; BIL. UNIT displays **BIL. PENGISIAN**; KEKERAPAN displays **Bil. Pasang**, fixed at **2** and not editable (owner correction, 15 November 2026); and **ANGGARAN JUMLAH SETAHUN = BIL. UNIT × KEKERAPAN × KADAR**, with KADAR automatically selected from the existing four KATEGORI1 + JAWATAN combinations. Separate Kod Aktiviti and other OS27000 variants are unaffected. Documentation only; AD-008 remains **Draft**.
 

@@ -10,6 +10,18 @@
   const digits=cents.toString().padStart(3,'0'),integer=digits.slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
   return (negative&&cents!==0n?'-':'')+integer+'.'+digits.slice(-2);
  };
+ const multiply=(a,b)=>{
+  if(!/^-?\d+(\.\d+)?$/.test(a)||!/^-?\d+(\.\d+)?$/.test(b))return '—';
+  const scale=(a.split('.')[1]?.length||0)+(b.split('.')[1]?.length||0);
+  let raw=(BigInt(a.replace('.',''))*BigInt(b.replace('.',''))).toString();
+  const negative=raw.startsWith('-');
+  if(negative)raw=raw.slice(1);
+  if(scale){
+   raw=raw.padStart(scale+1,'0');
+   raw=(raw.slice(0,-scale)+'.'+raw.slice(-scale)).replace(/0+$/,'').replace(/\.$/,'');
+  }
+  return (negative&&raw!=='0'?'-':'')+raw;
+ };
  const precise=value=>{const raw=normalise(value);return raw!==null&&/\.[0-9]{2}[0-9]*[1-9][0-9]*$/.test(raw);};
- globalThis.AbmMoney=Object.freeze({normalise,format,precise});
+ globalThis.AbmMoney=Object.freeze({normalise,format,precise,multiply});
 })();

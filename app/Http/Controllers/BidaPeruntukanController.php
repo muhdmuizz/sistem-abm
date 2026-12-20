@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class BidaPeruntukanController extends Controller
@@ -195,23 +196,37 @@ class BidaPeruntukanController extends Controller
         \App\Services\DrafGajiEmolumen $drafts,
     ) {
         [$record, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
-        if ($record->ptj->kategori === 'PPD' && app(SkopPeranan::class)->meliputi(
+        $initialTab = $request->validate(['tab' => 'nullable|in:jik'])['tab'] ?? null;
+        $combined = $record->ptj->kategori === 'PPD' && app(SkopPeranan::class)->meliputi(
             $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
-        )) {
-            $saved = $drafts->bukaRumusan($bid);
-
+        );
+        if ($request->isMethod('POST')) {
+            abort_unless($request->user()->penugasanPeranan->contains('peranan', Peranan::Superadmin), 403);
+        }
+        $reason = $request->isMethod('POST')
+            ? trim($request->validate(['reason' => 'required|string|max:1000'])['reason'])
+            : null;
+        $selection = $combined ? null : ($request->validate(['tempat' => 'nullable|string|max:20'])['tempat']
+            ?? array_key_first($workplaces) ?? 'default');
+        abort_unless($combined || ($workplaces === [] ? $selection === 'default' : array_key_exists($selection, $workplaces)), 403);
+        $workplaceId = is_int($selection) || ctype_digit((string) $selection) ? (int) $selection : null;
+        try {
+            $saved = $combined ? $drafts->bukaRumusan($bid, $reason) : $drafts->bukaTempat($bid, $workplaceId, $reason);
+        } catch (ValidationException $exception) {
+            if (! $request->isMethod('GET') || ! isset($exception->errors()['reason'])) {
+                throw $exception;
+            }
+            return response()->view('abm.estimates.gaji-access', [
+                'bid' => $record, 'selection' => $selection, 'initialTab' => $initialTab,
+            ])->header('Cache-Control', 'private, no-store');
+        }
+        if ($combined) {
             return response()->view('abm.estimates.gaji-preview', $this->payrollView(
                 $record, $jawatan, $workplaces, $saved['draft'], $saved['revision'],
-            )->getData() + ['permanent' => true, 'permanentCombined' => true])
+            )->getData() + ['permanent' => true, 'permanentCombined' => true, 'payrollReason' => $reason, 'initialTab' => $initialTab])
                 ->header('Cache-Control', 'private, no-store');
         }
 
-        $selection = $request->validate(['tempat' => 'nullable|string|max:20'])['tempat']
-            ?? array_key_first($workplaces) ?? 'default';
-        abort_unless($workplaces === [] ? $selection === 'default' : array_key_exists($selection, $workplaces), 403);
-
-        $workplaceId = is_int($selection) || ctype_digit((string) $selection) ? (int) $selection : null;
-        $saved = $drafts->bukaTempat($bid, $workplaceId);
         $draft = $saved['draft'] === null ? null : ['included' => [], 'workplaces' => ['default' => $saved['draft']]];
         $label = $workplaces[$selection] ?? ($record->ptj->kategori === 'JPNT' ? 'Pejabat JPNT' : $record->ptj->nama);
 
@@ -223,6 +238,8 @@ class BidaPeruntukanController extends Controller
             'selectedPlace' => $selection,
             'permanentWorkplaceId' => $workplaceId,
             'summaryPlace' => $label,
+            'payrollReason' => $reason,
+            'initialTab' => $initialTab,
         ])->header('Cache-Control', 'private, no-store');
     }
 

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\GoogleSignInController;
 use App\Http\Controllers\ReferenceController;
+use App\Http\Controllers\RujukanOsController;
+use App\Http\Controllers\KadarOsController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\AksesPeruntukanController;
 use App\Http\Controllers\KitaranController;
@@ -30,6 +32,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::post('/bida-peruntukan/{bid}/program', [\App\Http\Controllers\ProgramAktivitiController::class, 'save'])->whereNumber('bid')->middleware('throttle:30,1')->name('programs.store');
     Route::get('/bida-peruntukan/{bid}/program/{program}', [\App\Http\Controllers\ProgramAktivitiController::class, 'form'])->whereNumber(['bid','program'])->name('programs.edit');
     Route::put('/bida-peruntukan/{bid}/program/{program}', [\App\Http\Controllers\ProgramAktivitiController::class, 'save'])->whereNumber(['bid','program'])->middleware('throttle:30,1')->name('programs.update');
+    Route::get('/bida-peruntukan/{bid}/program/{program}/padam', [\App\Http\Controllers\ProgramAktivitiController::class, 'deleteForm'])->whereNumber(['bid','program'])->name('programs.delete-form');
+    Route::delete('/bida-peruntukan/{bid}/program/{program}', [\App\Http\Controllers\ProgramAktivitiController::class, 'destroy'])->whereNumber(['bid','program'])->middleware('throttle:30,1')->name('programs.destroy');
     Route::get('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual', [\App\Http\Controllers\EditorAnggaranController::class, 'show'])->whereNumber(['bid','estimate'])->name('estimates.editor');
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual/kategori', [\App\Http\Controllers\EditorAnggaranController::class, 'kategoriProgram'])->whereNumber(['bid','estimate'])->middleware('throttle:30,1')->name('estimates.program-category');
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual', [\App\Http\Controllers\EditorAnggaranController::class, 'save'])->whereNumber(['bid','estimate'])->middleware('throttle:30,1')->name('estimates.editor-save');
@@ -41,6 +45,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.draft-update');
     Route::get('/bida-peruntukan/{bid}/gaji-emolumen', [BidaPeruntukanController::class, 'gajiPermanent'])
         ->whereNumber('bid')->name('gaji.permanent');
+    Route::post('/bida-peruntukan/{bid}/gaji-emolumen', [BidaPeruntukanController::class, 'gajiPermanent'])
+        ->whereNumber('bid')->middleware('throttle:30,1')->name('gaji.permanent-open');
     Route::get('/bida-peruntukan/{bid}/gaji-emolumen/pratonton', [BidaPeruntukanController::class, 'gajiPreview'])
         ->whereNumber('bid')->name('gaji.preview');
     Route::put('/bida-peruntukan/{bid}/gaji-emolumen/pratonton/draf', [BidaPeruntukanController::class, 'saveGajiPreview'])
@@ -109,5 +115,23 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
+    Route::get('/pentadbiran/rujukan/os/tambah', [RujukanOsController::class, 'form'])->name('os-catalogue.create');
+    Route::post('/pentadbiran/rujukan/os', [RujukanOsController::class, 'save'])
+        ->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.store');
+    Route::get('/pentadbiran/rujukan/os/{os}/pinda', [RujukanOsController::class, 'form'])
+        ->whereNumber('os')->name('os-catalogue.edit');
+    Route::put('/pentadbiran/rujukan/os/{os}', [RujukanOsController::class, 'save'])
+        ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.update');
+    Route::get('/pentadbiran/rujukan/os/{os}/padam', [RujukanOsController::class, 'confirmDelete'])
+        ->whereNumber('os')->name('os-catalogue.delete-form');
+    Route::delete('/pentadbiran/rujukan/os/{os}', [RujukanOsController::class, 'delete'])
+        ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
+    Route::get('/pentadbiran/rujukan/os/kadar', [KadarOsController::class, 'index'])->name('os-rates.index');
+    Route::get('/pentadbiran/rujukan/os/kadar/{kitaran}/pinda', [KadarOsController::class, 'edit'])
+        ->whereNumber('kitaran')->name('os-rates.edit');
+    Route::post('/pentadbiran/rujukan/os/kadar/{kitaran}/semak', [KadarOsController::class, 'preview'])
+        ->whereNumber('kitaran')->middleware('throttle:30,1,os-rate-preview:')->name('os-rates.preview');
+    Route::post('/pentadbiran/rujukan/os/kadar/{kitaran}/terbit', [KadarOsController::class, 'publish'])
+        ->whereNumber('kitaran')->middleware('throttle:10,1,os-rate-publish:')->name('os-rates.publish');
     Route::post('/sesi/teruskan', fn () => redirect()->route('home'))->name('session.continue');
 });

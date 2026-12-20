@@ -100,7 +100,7 @@ class ProgramAktivitiController extends Controller
         foreach (['sektor'=>'tempat_bertugas_id', 'jenis'=>'jenis', 'kategori'=>'kategori'] as $filter => $column) {
             if (isset($selected[$filter])) $query->where($column, $selected[$filter]);
         }
-        $programs = $query->orderByDesc('id')->paginate(20)->appends($selected);
+        $programs = $query->orderByRaw('tarikh_mula asc nulls last')->orderBy('id')->paginate(20)->appends($selected);
         $choices = app(PilihanOsProgram::class)->choices($actor, $record);
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $completeness = app(KelengkapanProgram::class);
@@ -114,7 +114,7 @@ class ProgramAktivitiController extends Controller
         });
 
         return view('abm.programs.index', [
-            'bid' => $record, 'programs' => $programs, 'budgets' => $budgets,
+            'bid' => $record, 'programs' => $programs, 'budgets' => $budgets, 'estimates' => $estimates,
             'ptjs' => $bids->pluck('ptj'), 'sectors' => $sectors, 'filters' => $selected,
             'types' => DrafProgramAktiviti::JENIS, 'categories' => DrafProgramAktiviti::KATEGORI,
         ] + $this->access($request, $record));
@@ -129,14 +129,60 @@ class ProgramAktivitiController extends Controller
         $editable = $access['editable'] && (! $entry || $access['places']->contains('id', $entry->tempat_bertugas_id));
         abort_if(! $entry && ! $editable, 403);
         $osChoices = app(\App\Services\PilihanOsProgram::class)->choices($request->user(), $record);
+        $restrictedOs = [];
+        if ($editable && $access['isSuperadmin'] && ! $access['needsReason']) {
+            $permissions = app(\App\Services\AksesPeruntukan::class);
+            $restrictedOs = $osChoices->reject(fn ($os) => $permissions->bolehAksesOs(
+                $record->ptj_id, $record->aktiviti_kewangan_id, $os->id
+            ))->pluck('id')->all();
+        }
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $summary = app(\App\Services\KelengkapanProgram::class)->ringkasan($request->user(),$record,$entry,$osChoices,$estimates);
         return view('abm.programs.form', ['bid' => $record, 'program' => $entry,
             'origin' => app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record),
             'objectives' => TerasStrategik::orderBy('nombor')->with(['strategi' => fn ($q) => $q->orderBy('nombor'),
                 'strategi.prakarsa' => fn ($q) => $q->orderBy('nombor')])->get(),
-            'osChoices' => $osChoices, 'estimates' => $estimates, 'summary' => $summary,
+            'restrictedOs' => $restrictedOs, 'osChoices' => $osChoices, 'estimates' => $estimates, 'summary' => $summary,
             'editable' => $editable, 'fixedWorkplace' => $this->fixedWorkplace($request, $access, $entry?->tempat_bertugas_id)] + $access);
+    }
+
+    public function deleteForm(Request $request, int $bid, int $program, RuangProgramAktiviti $scope)
+    {
+        $record = $this->context($request, $bid);
+        $entry = $scope->query($request->user(), $record)->whereKey($program)->firstOrFail();
+        $access = $this->access($request, $record);
+        abort_unless($access['editable'] && $access['places']->contains('id', $entry->tempat_bertugas_id), 403);
+
+        $linked = $entry->butiran()->selectRaw('anggaran_id, count(*) as jumlah')
+            ->groupBy('anggaran_id')->with('anggaran.rujukanOs')->get();
+        $visibleOs = app(RuangBidaPeruntukan::class)->catalogue($request->user(), $record);
+        $visible = $linked->filter(fn ($group) => $visibleOs->contains('id', $group->anggaran->rujukan_os_id));
+        $needsReason = $access['needsReason'] || ($access['isSuperadmin'] && $visible->contains(
+            fn ($group) => ! app(\App\Services\AksesPeruntukan::class)->bolehAksesOs(
+                $record->ptj_id, $record->aktiviti_kewangan_id, $group->anggaran->rujukan_os_id
+            )
+        ));
+
+        return view('abm.programs.delete', [
+            'bid' => $record, 'program' => $entry, 'needsReason' => $needsReason, 'linked' => $visible,
+            'outsideScope' => $visible->count() !== $linked->count(),
+        ]);
+    }
+
+    public function destroy(Request $request, int $bid, int $program, RuangProgramAktiviti $scope, DrafProgramAktiviti $service)
+    {
+        $record = $this->context($request, $bid);
+        $scope->query($request->user(), $record)->whereKey($program)->firstOrFail();
+        try {
+            $service->padam($bid, $program, $request->only(['semakan_bidaan', 'semakan_program', 'reason']));
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) { throw $exception; }
+
+            return redirect()->route('programs.delete-form', [$bid, $program])
+                ->withInput()->withErrors(['delete' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('programs.index', $bid)->with('status', 'Program/ Aktiviti dipadam.');
     }
 
     public function save(Request $request, int $bid, DrafProgramAktiviti $service, ?int $program = null)

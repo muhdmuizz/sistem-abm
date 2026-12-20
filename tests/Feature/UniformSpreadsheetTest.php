@@ -37,7 +37,7 @@ class UniformSpreadsheetTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(CarbonImmutable::parse('2028-05-15 12:00:00', 'Asia/Kuala_Lumpur'));
-        $this->owner = Ptj::create(['kod_ptj' => 'WORK-001', 'nama' => 'JPNT', 'kategori' => 'JPNT']);
+        $this->owner = Ptj::create(['kod_ptj' => 'WORK-001', 'nama' => 'Pejabat fixture bukan JPNT', 'kategori' => 'PPD']);
         $this->other = Ptj::create(['kod_ptj' => 'WORK-002', 'nama' => 'PPD Kuala Nerus', 'kategori' => 'PPD']);
         $this->activity = AktivitiKewangan::create(['nama' => 'Pengurusan Pentadbiran Negeri', 'singkatan' => 'PPN']);
         $this->cycle = Kitaran::create(['tahun' => 2028]);
@@ -53,8 +53,10 @@ class UniformSpreadsheetTest extends TestCase
                 'kod_aktiviti_id'=>$code->id,'singkatan_sumber' => 'PPN', 'butiran_asal' => $os->butiran_perbelanjaan, 'status_sumber' => 'Aktif']);
         }
         foreach ([null, $this->os->id] as $osId) {
-            TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
-                'rujukan_os_id' => $osId, 'dibenarkan' => true]);
+            foreach (['PPD', 'JPNT'] as $type) {
+                TetapanAksesPtj::create(['kategori_ptj' => $type, 'aktiviti_kewangan_id' => $this->activity->id,
+                    'rujukan_os_id' => $osId, 'dibenarkan' => true]);
+            }
         }
         $this->operator = User::factory()->create(['name' => 'Penyedia Anggaran']);
         $this->operator->forceFill(['is_active' => true, 'ptj_id' => $this->owner->id, 'google_subject' => 'workspace-fixture'])->save();
@@ -124,6 +126,104 @@ class UniformSpreadsheetTest extends TestCase
     {
         $this->workspaceCapture($name,$response);
         if(getenv('ABM_UI_CAPTURE')==='1')foreach(['abm-money.js','anggaran-grid.css','anggaran-grid.js'] as $asset)copy(public_path($asset),storage_path('app/ui-qa/'.$asset));
+    }
+
+    public function test_jpnt_uniform_page_derives_read_only_pairs_from_the_current_bid_jik(): void
+    {
+        $this->owner->update(['kategori' => 'JPNT']);
+        [$bid, $estimate, $place] = $this->gridContext();
+        $page = route('estimates.show', [$bid->id, $estimate->id]);
+        $grid = $this->gridUrl($bid, $estimate);
+        $this->get($grid)->assertRedirect($page);
+        $empty = $this->get($page)->assertOk()->assertSee('Lengkapkan JIK dahulu.')->assertDontSee('RM0.00');
+        $this->workspaceCapture('uniform-jik-empty', $empty);
+        $this->postJson($grid, $this->payload($bid, $estimate, [$this->row($place)]))->assertUnprocessable();
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+
+        $this->putJik($bid, [
+            ['Pembantu Khidmat Am', '4', '1'], ['PEMBANTU KHIDMAT AM', '1', '0'],
+            ['Pembantu Makmal', '2', '0'], ['Akauntan', '99', '99'],
+        ]);
+        $response = $this->get($page)->assertOk()->assertSee('Bil. Perjawatan')->assertSee('7,330.00')
+            ->assertDontSee('Tambah Baris')->assertDontSee('Akauntan');
+        $uniform = $response->viewData('uniform');
+        $this->assertSame([5, 5, 2, 2], array_column($uniform['rows'], 'bil_unit'));
+        $this->assertSame([3, 2, 3, 2], array_column($uniform['rows'], 'kekerapan'));
+        $this->assertSame(['3450.00', '1500.00', '1380.00', '1000.00'], array_column($uniform['rows'], 'amaun'));
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+
+        $environment = app()->environment();
+        app()->instance('env', 'local');
+        try {
+            $this->get($page)->assertOk()->assertSee('Semak pengaktifan Gaji')->assertDontSee('Buka JIK');
+            foreach (\App\Services\PengaktifanKewangan::PAYROLL_OS as $code) {
+                $salary = RujukanOs::create(['kod_objek' => $code, 'butiran_perbelanjaan' => 'Payroll '.$code]);
+                PemetaanOs::create(['aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $salary->id,
+                    'singkatan_sumber' => 'PPN', 'butiran_asal' => 'Payroll '.$code, 'status_sumber' => 'Aktif']);
+                TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+                    'rujukan_os_id' => $salary->id, 'dibenarkan' => true]);
+                Anggaran::forceCreate(['bidaan_id' => $bid->id, 'ptj_id' => $bid->ptj_id,
+                    'rujukan_os_id' => $salary->id, 'diaktifkan' => true, 'semakan' => 1]);
+            }
+            $ready = $this->get($page)->assertOk()->assertSee('Buka JIK')
+                ->assertSee(route('gaji.permanent', ['bid' => $bid->id, 'tab' => 'jik']));
+            $this->workspaceCapture('uniform-jik-ready', $ready);
+            $this->get(route('gaji.permanent', ['bid' => $bid->id, 'tab' => 'jik']))
+                ->assertOk()->assertSee('data-initial-tab="jik"', false);
+        } finally {
+            app()->instance('env', $environment);
+        }
+
+        $this->operator->penugasanPeranan()->delete();
+        $this->operator->penugasanPeranan()->create(['peranan' => Peranan::PenyediaAnggaran,
+            'ptj_id' => $bid->ptj_id, 'aktiviti_kewangan_id' => $bid->aktiviti_kewangan_id,
+            'tempat_bertugas_id' => $place->id]);
+        $this->get($page)->assertOk()->assertDontSee('7,330.00')->assertDontSee('Buka JIK');
+    }
+
+    public function test_submission_freezes_jik_pairs_and_excludes_preserved_legacy_rows(): void
+    {
+        $this->owner->update(['kategori' => 'JPNT']);
+        [$bid, $estimate, $place] = $this->gridContext();
+        $legacy = \App\Models\ButiranAnggaran::forceCreate([
+            'anggaran_id' => $estimate->id, 'ptj_id' => $bid->ptj_id, 'tempat_bertugas_id' => $place->id, 'semakan' => 0,
+            'data_sumber' => app(\App\Services\DefinisiPakaianSeragam::class)->source($this->row($place)),
+        ]);
+        $visible = [$this->os->id];
+        $readiness = app(\App\Services\KesediaanPenghantaran::class);
+        $this->assertFalse($readiness->semak($bid, $visible)['ready']);
+        $this->putJik($bid, [['Akauntan', '1', '1']]);
+        $this->assertFalse($readiness->semak($bid, $visible)['ready']);
+        $this->putJik($bid, [['Pembantu Makmal', '3', '1']], 2);
+        $this->assertTrue($readiness->semak($bid, $visible)['ready']);
+        $submit = route('bids.submit', $bid->id);
+        $this->postJson($submit, ['semakan' => $bid->semakan, 'semakan_gaji' => 1])->assertConflict();
+        $this->postJson($submit, ['semakan' => $bid->semakan, 'semakan_gaji' => 2])->assertSuccessful();
+        $workflow = app(\App\Services\AliranSemakanBidaan::class);
+        $submission = $workflow->latest($bid->id);
+        $snapshot = $workflow->snapshot($submission);
+        $this->assertSame([], $snapshot['anggaran'][0]['butiran']);
+        $this->assertSame(['2070.00', '1500.00'], array_column($snapshot['anggaran'][0]['hasil_jik_pakaian'], 'amaun'));
+        $this->assertSame(2, $snapshot['anggaran'][0]['semakan_jik_pakaian']);
+        $this->assertSame('3570.00', $workflow->submittedTotal($snapshot));
+        $this->assertSame('5', $legacy->fresh()->data_sumber->bil_unit);
+        $this->assertDatabaseCount('hasil_pengiraan', 0);
+        $this->putJik($bid, [['Pembantu Makmal', '6', '1']], 3);
+        $this->workspaceRole(Peranan::PenyeliaBidaan);
+        $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id]))
+            ->assertOk()->assertSee('Pakaian Seragam · 3 perjawatan')->assertSee('2,070.00')
+            ->assertSee('1,500.00')->assertDontSee('4,140.00');
+    }
+
+    private function putJik(Bidaan $bid, array $jik, int $revision = 1): void
+    {
+        DB::table('draf_gaji_emolumen')->updateOrInsert(['bidaan_id' => $bid->id], [
+            'revision' => $revision, 'created_at' => now(), 'updated_at' => now(),
+            'payload' => \Illuminate\Support\Facades\Crypt::encryptString(json_encode([
+                'default' => ['jik' => array_map(fn (array $row) => [...$row, (string) \Illuminate\Support\Str::uuid()], $jik),
+                    'wizard' => [], 'ketua' => null],
+            ], JSON_THROW_ON_ERROR)),
+        ]);
     }
     public function test_uniform_grid_uses_shared_personnel_names_not_a_category_or_grade_and_get_is_side_effect_free(): void
     {

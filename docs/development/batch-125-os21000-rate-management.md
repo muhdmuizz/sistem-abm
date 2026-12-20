@@ -1,0 +1,15 @@
+# Batch 125 — Superadmin rate management for OS21000
+
+Use the existing **OS** navigation with a **Kadar Rujukan OS21000** page. The first supported rate catalogue is the shared verified reference for Umum, Sukan, Kokurikulum and Pertukaran. Superadmin can select one Kitaran, filter the reference, enter a replacement amount for an applicable fixed row and record the reason and approval reference.
+
+The owner confirmed one Kitaran per publication and review of affected draft amounts before confirmation. The rate publication and audit entry are atomic. A stale preview must be reviewed again. Rate publications are append-only. New submissions pin the applicable publication and preserve used published rates in results. Historical submissions without a publication use the original reference. Existing draft sources stay attached to their original Butiran IDs.
+
+The local baseline is `4a0bf36461172ec129c993b689ba761c55e4f7c3`, with UAT on Batch 124. This batch follows [AD-008](../architecture/AD-008-os-catalogue-calculation-framework.md), [AD-011](../architecture/AD-011-data-integrity-audit-security.md), [AD-013](../architecture/AD-013-system-ui-ux-interaction-design.md) and the [pinned JDS and JES](../../AGENTS.md#pinned-jpnt-standards). A database migration is required for versioned rates and the publication link on submissions. The original reference CSV remains authoritative for baseline rates.
+
+The tested implementation is `d8a8be185b4e03058f4ca2d7acca92da0d1d7c75`. On PHP 8.4 and isolated PostgreSQL 18, 53 travel, Pertukaran, submission and interface tests passed with 1,419 assertions. The extended publication scenario passed 37 assertions after separating the preview and publication rate limits from other financial actions. It covered Superadmin access, a stale impact review, atomic publication, cycle isolation and the effect of a second publication on a finalised record. Chromium at 390 and 1440 pixels passed the catalogue, edit and impact screens. PHP syntax and Git diff checks passed.
+
+The owner approved UAT promotion and the additive migration. A local custom-format archive of `sistem_abm_uat` was checked with `pg_restore --list` before migration. The operator-protected copy passed a decryption and byte-integrity check and is retained under UAT private storage in `batch-125-uat-backup-20261219-221754-40592cef`. A restore of that archive was not performed.
+
+The migration `2026_12_19_000001_create_penerbitan_kadar_os21000` ran against `sistem_abm_uat` before port 8001 moved to `0e5dd54cc614426cae3541e32f5940ce47a67944`. Counts and row fingerprints matched for eleven business tables after excluding the new nullable link. The new publication table was empty and historic submissions retained empty rate links. Login returned HTTP 200. Anonymous OS21000 and rate administration requests redirected to login, and all four new administration routes were registered. The UAT environment file and the UAT and Development listeners were retained. Development stayed at `26bb66ffbc27cfb258b8d9318fe848101fbfb712`.
+
+CI, merge, signed-in owner acceptance and release acceptance are pending.
