@@ -12,6 +12,10 @@ use App\Services\DefinisiMystep;
 use App\Services\KatalogDefinisiAnggaran;
 use App\Services\RuangAnggaran;
 use App\Services\RumusanMystep;
+use App\Services\RumusanSewaan;
+use App\Services\RumusanLebihMasa;
+use App\Services\RumusanPerbelanjaan;
+use App\Services\DefinisiLebihMasa;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\SkopPeranan;
 use Illuminate\Http\Request;
@@ -82,12 +86,24 @@ class AnggaranController extends Controller
         $os = $navigation[$index]['os'];
         $definition = app(KatalogDefinisiAnggaran::class)->untuk($os, $record);
         $summary = null;
+        $rentalSummary = null;
+        $expenseSummary = null;
+        $overtimeSummary = null;
         $sources = null;
         $scoped = $rows->sources($request->user(), $record, $estimateRecord);
 
         if ($definition instanceof DefinisiMystep && $os->butiran_perbelanjaan === 'MySTEP') {
             $summary = app(RumusanMystep::class)->aggregate($definition,
                 $scoped->without('tempatBertugas')->select(['id', 'data_sumber'])->lazyById());
+        } elseif (app(RumusanSewaan::class)->supports($definition)) {
+            $rentalSummary = app(RumusanSewaan::class)->aggregate($definition,
+                $scoped->addSelect('data_sumber')->lazyById());
+        } elseif ($definition instanceof DefinisiLebihMasa) {
+            $overtimeSummary = app(RumusanLebihMasa::class)->aggregate($definition,
+                $scoped->addSelect('data_sumber')->without('tempatBertugas')->lazyById());
+        } elseif (app(RumusanPerbelanjaan::class)->specification($definition) !== null) {
+            $expenseSummary = app(RumusanPerbelanjaan::class)->aggregate($definition,
+                $scoped->addSelect(['data_sumber', 'program_aktiviti_id'])->lazyById());
         } else {
             $sources = $scoped->orderByDesc('updated_at')->orderByDesc('id')->paginate(25)->withQueryString();
         }
@@ -108,7 +124,8 @@ class AnggaranController extends Controller
 
         return view('abm.estimates.show', ['bid' => $record, 'estimate' => $estimateRecord,
             'os' => $os, 'navigation' => $navForDisplay, 'sources' => $sources, 'history' => $history,
-            'mystepSummary' => $summary,
+            'mystepSummary' => $summary, 'rentalSummary' => $rentalSummary,
+            'expenseSummary' => $expenseSummary, 'overtimeSummary' => $overtimeSummary,
             'previous' => $visibleIndex > 0 ? $navForDisplay[$visibleIndex - 1] : null,
             'next' => $navForDisplay->get($visibleIndex + 1),
             'editorAvailable' => $definition !== null,

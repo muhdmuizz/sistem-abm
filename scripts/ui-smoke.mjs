@@ -1116,6 +1116,72 @@ for(const width of [1440,390]){
  if(await page.locator('.os-reference').filter({hasText:/^OS23000$/}).count()!==1||await page.getByText('Rekod sedia ada',{exact:true}).count())throw Error('Obsolete utility preservation UI remains');
  await page.screenshot({path:'storage/app/ui-qa/utility-clean-card-'+width+'.png',fullPage:true});
 }
+for (const [fixture, total] of [
+ ['rumusan-sewaan-umum','2,040.00'],['rumusan-fotostat','4,320.00'],['rumusan-meter','360.00'],['rumusan-meter-empty',null],
+]) {
+ for (const width of [1440,390]) {
+  await page.setViewportSize({width,height:900});
+  await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+  const summary=page.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+  if(await summary.count()!==1||await page.getByRole('heading',{name:'Senarai Butiran Anggaran'}).count())throw Error('Rental summary heading drift');
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Rental summary overflow');
+  if(total){
+   if(!(await summary.getByRole('row').last().textContent()).includes(total))throw Error('Rental summary total mismatch: '+fixture);
+   if(await summary.getByRole('columnheader',{name:'Bil. Butiran',exact:true}).count())throw Error('Generic record count shown: '+fixture);
+   if(await summary.getByRole('columnheader',{name:'Subtotal (RM)'}).evaluate(el=>getComputedStyle(el).textAlign)!=='right')throw Error('Rental summary numeric alignment');
+  }else if(!await summary.getByText('1 butiran belum lengkap',{exact:false}).count())throw Error('Missing meter incomplete label');
+  await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+ }
+}
+for (const [fixture, expected] of [
+ ['rumusan-lebih-masa','144'],['rumusan-utiliti','6,480.00'],['rumusan-pakej','7,200.00'],['rumusan-perjalanan','1,350.00'],
+]) {
+ for (const width of [1440,390]) {
+  await page.setViewportSize({width,height:900});
+  await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+  const summary=page.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+  if(await summary.count()!==1||!(await summary.textContent()).includes(expected))throw Error('Rumusan missing expected total: '+fixture);
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Rumusan overflow: '+fixture);
+  if(fixture==='rumusan-lebih-masa'){
+   const figures=await summary.textContent();
+   if(await summary.getByRole('table').count()||!['Bil. Pegawai','Bil. Jam','Jumlah Anggaran (RM)','4,609.84'].every(value=>figures.includes(value)))throw Error('Overtime summary measures or amount changed');
+  }else{
+   if(await summary.getByRole('columnheader',{name:'Bil. Butiran',exact:true}).count())throw Error('Generic record count shown: '+fixture);
+   if(fixture==='rumusan-pakej' && await summary.getByRole('columnheader',{name:'Bil. Komponen',exact:true}).count()!==1)throw Error('Pakej component count should be retained');
+  }
+  await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+ }
+}
+for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('http://127.0.0.1:4173/bid-os-catalogue-layout.html');
+    const catalogue = page.locator('.os-catalogue');
+    const mystep = catalogue.locator('#os-mystep');
+    const pakej = catalogue.getByRole('article').filter({has: page.getByRole('heading', {name: 'Pakej (Mesyuarat/ Bengkel/ Kursus)', exact: true})});
+    const measureGap = (card) => card.evaluate((element) => {
+        const helper = element.querySelector(':scope > p.small');
+        const open = element.querySelector(':scope > .bid-card-actions > a.button');
+        return open.getBoundingClientRect().top - helper.getBoundingClientRect().bottom;
+    });
+    const gaps = await Promise.all([measureGap(mystep), measureGap(pakej)]);
+    if (gaps.some(gap => Math.abs(gap - 16) > 0.5)) throw Error('Bida Peruntukan helper-to-Buka gaps at ' + width + ': ' + gaps);
+    const phase = await page.locator('.bid-phase-window').first().evaluate(element => {
+        const label = element.querySelector('.bid-phase-label').getBoundingClientRect();
+        const dates = element.querySelector('.bid-phase-dates').getBoundingClientRect();
+        const times = [...element.querySelectorAll('time')].map(time => time.getBoundingClientRect().top);
+        return {labelY: label.top, datesY: dates.top, labelRight: label.right, datesLeft: dates.left, times};
+    });
+    if (width === 1440 && (Math.abs(phase.labelY - phase.datesY) > 1 || Math.abs(phase.datesLeft - phase.labelRight - 8) > 0.5)) {
+        throw Error('Bida Peruntukan phase dates did not stay inline with 8px gap on desktop');
+    }
+    if (phase.times.length !== 2 || Math.abs(phase.times[0] - phase.times[1]) > 0.5 ||
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+        throw Error('Bida Peruntukan dates split or the page overflowed at ' + width);
+    }
+    console.log('Bida Peruntukan JDS geometry at ' + width + 'px: helper-to-Buka gaps ' + gaps.join('/') +
+        'px, phase dates ' + (Math.abs(phase.labelY - phase.datesY) <= 1 ? 'inline' : 'wrapped together'));
+    await page.screenshot({path: 'storage/app/ui-qa/bid-os-catalogue-layout-' + width + '.png', fullPage: true});
+}
 for (const fixture of ['mystep-summary-empty', 'mystep-summary-populated']) {
  for (const width of [1440,390]) {
   await page.setViewportSize({width,height:900});

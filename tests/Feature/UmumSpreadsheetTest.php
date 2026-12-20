@@ -248,6 +248,12 @@ class UmumSpreadsheetTest extends TestCase
         $results = $d->hasilRasmi($source->data_sumber, '3229.134');
         $this->assertCount(3, $results);
         $this->assertSame(array_column($row['komponen'], 'id'), array_column(array_column($results, 'data_output'), 'komponen_id'));
+        $summaryView = $this->get(route('estimates.show', [$bid->id,$estimate->id]))->assertOk()
+            ->assertSee('Jenis Perkhidmatan')->assertSee('Butiran Bebas');
+        $summary = $summaryView->viewData('expenseSummary');
+        $this->assertSame('3229.134',$summary['total']);
+        $this->assertSame(3,$summary['complete']);
+        $this->assertContains('Dobi',array_column($summary['rows'],'first'));
         foreach($source->data_sumber->komponen as $component){$this->assertObjectNotHasProperty('tujuan',$component);$this->assertObjectNotHasProperty('tarikh_mula',$component);$this->assertObjectNotHasProperty('payment_grade',$component);}
         $this->assertSame('AHMAD',$source->data_sumber->komponen[0]->nama);$this->assertNull($source->data_sumber->komponen[1]->nama);$this->assertNull($source->data_sumber->komponen[0]->kadar);$this->assertSame('1234.567',$source->data_sumber->komponen[2]->kadar);
         $response=$this->get($url)->assertOk()->assertViewIs('abm.estimates.pakej');$this->assertCount(1,$response->viewData('records'));$this->assertCount(3,$response->viewData('records')[0]['komponen']);$this->gridCapture('umum-grouped-populated',$response);

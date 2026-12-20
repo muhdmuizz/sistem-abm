@@ -1,6 +1,10 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 137](batch-137-unified-mystep.md) combines the user-facing MySTEP workspace per Aktiviti without merging financial identities. GitHub and local verification pending.
+[Approved Rumusan Anggaran rollout](rumusan-anggaran-rollout.md) extends the read-only overview to the remaining agreed families; verification pending. No financial or Excel change.
+
+[Batch 138](batch-138-sewaan-rumusan-anggaran.md) expands read-only Rumusan Anggaran to Sewaan Umum, Fotostat/Riso and Bacaan Meter. [CI passed](https://github.com/muhdmuizz/sistem-abm/actions/runs/50646971702) on the first family commit; combined rollout verification and live UAT pending.
+
+[Batch 137](batch-137-unified-mystep.md) combined MySTEP per activity, verified PostgreSQL/Chromium and local signed-in UAT, and merged into dev at `b1d1cc5`.
 
 [Batch 136](batch-136-mystep-rumusan-anggaran.md) piloted Rumusan Anggaran on standard MySTEP, passed GitHub checks and read-only Windows UAT, and [merged to dev](https://github.com/muhdmuizz/sistem-abm/pull/289) at `9c0e16e`; Cloud remained on Batch 135.
 

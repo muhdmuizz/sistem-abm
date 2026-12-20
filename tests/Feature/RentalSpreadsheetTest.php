@@ -125,6 +125,30 @@ class RentalSpreadsheetTest extends TestCase
         $this->workspaceCapture($name,$response);
         if(getenv('ABM_UI_CAPTURE')==='1')foreach(['abm-money.js','anggaran-grid.css','anggaran-grid.js'] as $asset)copy(public_path($asset),storage_path('app/ui-qa/'.$asset));
     }
+    public function test_overview_summarises_rent_by_arrangement_and_equipment_category_only(): void
+    {
+        [$bid,$estimate,$place] = $this->gridContext();
+        $this->postJson($this->gridUrl($bid,$estimate), $this->payload($bid,$estimate, [
+            $this->row($place, ['kategori2'=>'Kenderaan','kategori3'=>'Bas','kadar'=>'100']),
+            $this->row($place, ['kategori1'=>'Tidak Berkontrak','kategori2'=>'Kenderaan','kategori3'=>'Bas','kadar'=>'100','tarikh_tamat'=>'2028-01-03']),
+            $this->row($place, ['kategori1'=>'Tidak Berkontrak','kategori2'=>'Kenderaan','kategori3'=>'Van','kadar'=>'80','bil_unit'=>'3','tarikh_tamat'=>'2028-01-05']),
+            $this->row($place, ['kadar'=>null]),
+        ]))->assertOk();
+
+        $view = $this->get(route('estimates.show', [$bid->id,$estimate->id]))->assertOk()
+            ->assertSee('Rumusan Anggaran')->assertSee('Kategori Peralatan')->assertDontSee('Bil. Butiran')
+            ->assertSee('1 butiran belum lengkap')->assertDontSee('Jenis Peralatan')
+            ->assertDontSee('Senarai Butiran Anggaran');
+        $summary = $view->viewData('rentalSummary');
+        $this->assertSame(['Berkontrak','Tidak Berkontrak'], array_column($summary['rows'],'first'));
+        $this->assertSame(['Kenderaan','Kenderaan'], array_column($summary['rows'],'second'));
+        $this->assertSame([1,2], array_column($summary['rows'],'count'));
+        $this->assertSame(['1600','440'], array_column($summary['rows'],'amount'));
+        $this->assertSame('2040',$summary['total']);
+        $this->assertSame(1,$summary['incomplete']);
+        $this->workspaceCapture('rumusan-sewaan-umum',$view);
+    }
+
     public function test_three_category_levels_manual_amounts_and_conditional_date_metadata(): void
     {
         [$bid,$estimate]=$this->gridContext();$response=$this->get($this->gridUrl($bid,$estimate))->assertOk();

@@ -25,10 +25,10 @@
     <div>
         <dt>Fasa &amp; Tempoh</dt>
         @forelse($phaseWindows as $phase)
-            <dd>
-                <strong>{{ $phase->label() }}</strong> · {{ $phase->dalamTempoh() ? ($phase->dibuka ? 'Dibuka' : 'Ditutup') : 'Di luar tempoh' }}<br>
-                <time datetime="{{ $phase->tarikh_mula->toDateString() }}">{{ $phase->tarikh_mula->format('d/m/Y') }}</time>
-                hingga <time datetime="{{ $phase->tarikh_tamat->toDateString() }}">{{ $phase->tarikh_tamat->format('d/m/Y') }}</time>
+            <dd class="bid-phase-window">
+                <span class="bid-phase-label"><strong>{{ $phase->label() }}</strong> · {{ $phase->dalamTempoh() ? ($phase->dibuka ? 'Dibuka' : 'Ditutup') : 'Di luar tempoh' }}</span>
+                <span class="bid-phase-dates"><time datetime="{{ $phase->tarikh_mula->toDateString() }}">{{ $phase->tarikh_mula->format('d/m/Y') }}</time>
+                    hingga <time datetime="{{ $phase->tarikh_tamat->toDateString() }}">{{ $phase->tarikh_tamat->format('d/m/Y') }}</time></span>
             </dd>
         @empty
             <dd>Tiada Fasa untuk skop ini</dd>
@@ -138,22 +138,52 @@
         @endif
     </article>
 @endif
-@if($mystepCards->isNotEmpty())
+@php
+    $catalogueCards = $otherCards->values();
+    if ($mystepCards->isNotEmpty()) {
+        $mystepPosition = $catalogueCards->search(fn ($card) => (int) $card['os']->kod_objek >= 29000);
+        $catalogueCards->splice($mystepPosition === false ? $catalogueCards->count() : $mystepPosition, 0, [null]);
+    }
+@endphp
+@foreach($catalogueCards as $card)
+@if($card === null)
 <article class="bid-card" id="os-mystep">
     <div class="bid-card-heading">
-        <div><p class="os-reference">OS29000</p><h3>MySTEP</h3></div>
+        <div>
+            @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
+            <p class="os-reference">OS29000</p><h3>MySTEP</h3>
+        </div>
     </div>
-    @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
+    @if($mystepCards->contains(fn ($mapped) => $mapped['estimate']?->diaktifkan))
+        <p class="small">Sediakan butiran melalui jadual draf.</p>
+    @endif
     <div class="bid-card-actions">
         <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
+        @foreach($mystepCards as $mapped)
+            @php
+                $mappedEstimate = $mapped['estimate'];
+                $activation = $mapped['activation'];
+                $category = \App\Services\RuangMystep::CATEGORIES[$mapped['os']->butiran_perbelanjaan];
+                $suffix = $mystepCards->count() > 1 ? ' · '.$category : '';
+            @endphp
+            @if($mappedEstimate?->diaktifkan && ($mapped['deactivation'] ?? false) && ($activation['admin'] || ($activation['central'] && $activation['open'])))
+                <x-abm-override :active="$activation['needs_reason']" :label="'Nyahaktifkan OS'.$suffix">
+                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}">Nyahaktifkan OS{{ $suffix }}</a>
+                </x-abm-override>
+            @elseif(! $mappedEstimate?->diaktifkan && $activation['allowed'])
+                <x-abm-override :active="$activation['needs_reason']" :label="'Aktifkan OS'.$suffix">
+                    <a @class(['button', 'primary' => ! $activation['needs_reason']]) href="{{ route('bids.os-form', [$bid->id, $mapped['os']->id]) }}"><x-abm-icon name="plus"/>{{ $mappedEstimate ? 'Aktifkan Semula OS' : 'Aktifkan OS' }}{{ $suffix }}</a>
+                </x-abm-override>
+            @endif
+        @endforeach
     </div>
 </article>
-@endif
-@foreach($otherCards as $card)
+@else
 @php($estimate=$card['estimate'])
 <article id="os-{{ $card['os']->id }}" @class(['bid-card','inactive'=>!$estimate?->diaktifkan])>
 @include('abm.bids.os-card-details', ['card' => $card])
 </article>
+@endif
 @endforeach
 </div>
 @endif

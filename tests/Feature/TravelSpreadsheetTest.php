@@ -192,6 +192,12 @@ class TravelSpreadsheetTest extends TestCase
         $meal = $estimate->butiran()->sole();
         $this->assertSame(40, $meal->data_sumber->headcount);
         $this->assertSame('1350', $definition->preview($meal->data_sumber));
+        $summaryView = $this->get(route('estimates.show', [$bid->id,$estimate->id]))->assertOk()->assertSee('Kategori Tuntutan');
+        $summary = $summaryView->viewData('expenseSummary');
+        $this->assertSame('Elaun Makan',$summary['rows'][0]['first']);
+        $this->assertSame('1350',$summary['total']);
+        $this->workspaceCapture('rumusan-perjalanan',$summaryView);
+
         $this->assertObjectNotHasProperty('nama', $meal->data_sumber);
         $this->assertObjectNotHasProperty('jawatan', $meal->data_sumber);
         $this->assertObjectNotHasProperty('bil_bulan', $meal->data_sumber);

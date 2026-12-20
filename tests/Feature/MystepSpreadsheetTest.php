@@ -183,6 +183,62 @@ class MystepSpreadsheetTest extends TestCase
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tarikh_tamat'=>null])]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
         $definition=new \App\Services\DefinisiMystep(2028);$this->assertNull($definition->preview($source));$this->assertNull($definition->duration($source));$this->assertNull($source->bil_bulan);$this->gridCapture('mystep-partial',$this->get($url)->assertOk());
     }
+    public function test_unified_mystep_card_is_listed_with_os29000_in_the_bid_catalogue(): void
+    {
+        [$bid] = $this->gridContext();
+        $code = \App\Models\KodAktiviti::where('aktiviti_kewangan_id', $this->activity->id)->sole();
+
+        foreach ([28000 => 'Penyelenggaraan', 42000 => 'Subsidi Yuran TASKA'] as $objectCode => $label) {
+            $os = RujukanOs::create(['kod_objek' => (string) $objectCode, 'butiran_perbelanjaan' => $label]);
+            PemetaanOs::create(['aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $os->id,
+                'kod_aktiviti_id' => $code->id, 'singkatan_sumber' => 'PPN', 'butiran_asal' => $label,
+                'status_sumber' => 'Aktif']);
+            TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+                'rujukan_os_id' => $os->id, 'dibenarkan' => true]);
+        }
+
+        TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+            'rujukan_os_id' => $this->unconfigured->id, 'dibenarkan' => true]);
+
+        Anggaran::forceCreate(['bidaan_id' => $bid->id, 'ptj_id' => $bid->ptj_id,
+            'rujukan_os_id' => $this->unconfigured->id, 'diaktifkan' => true, 'semakan' => 1]);
+
+        $view = $this->get(route('bids.show', $bid->id))->assertOk();
+        $this->workspaceCapture('bid-os-catalogue-layout', $view);
+        $view->assertSeeInOrder([
+            '<h3>Penyelenggaraan</h3>',
+            '<h3>MySTEP</h3>',
+            '<p class="small">Sediakan butiran melalui jadual draf.</p>',
+            '<h3>Pakej (Mesyuarat/ Bengkel/ Kursus)</h3>',
+            '<h3>Subsidi Yuran TASKA</h3>',
+        ], false);
+        $this->assertSame(1, substr_count($view->getContent(), 'id="os-mystep"'));
+        $view->assertSee(route('mystep.show', $bid->id));
+    }
+
+    public function test_mystep_card_management_uses_standard_permissions_and_bypass(): void
+    {
+        [$bid, $estimate] = $this->gridContext();
+        $url = route('bids.show', $bid->id);
+        $deactivate = route('bids.os-deactivate-form', [$bid->id, $this->os->id]);
+        $activate = route('bids.os-form', [$bid->id, $this->os->id]);
+
+        $this->get($url)->assertOk()->assertSee($deactivate)->assertDontSee('Pintasan Superadmin · Nyahaktifkan OS');
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->get($url)->assertOk()->assertDontSee($deactivate);
+        $this->get($deactivate)->assertForbidden();
+
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+        $this->get($url)->assertOk()->assertSee('Pintasan Superadmin · Nyahaktifkan OS')->assertSee($deactivate);
+        $this->get($deactivate)->assertOk()->assertSee('name="reason"', false);
+        $this->assertTrue($estimate->fresh()->diaktifkan);
+
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get($url)->assertOk()->assertDontSee($deactivate)
+            ->assertSee('Pintasan Superadmin · Aktifkan OS')->assertSee('Aktifkan Semula OS')->assertSee($activate);
+    }
+
     public function test_unified_mystep_routes_new_rows_atomically_and_keeps_saved_rows_on_their_code(): void
     {
         [$bid, $guru, $place] = $this->gridContext();
