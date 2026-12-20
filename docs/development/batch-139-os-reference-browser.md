@@ -1,4 +1,4 @@
-# Batch 139 — Browse existing OS reference sources
+# Batch 139 ΓÇö Browse existing OS reference sources
 
 Baseline: GitHub `dev` at `6d2a409bf201fa27df328c1c682920c628da802c` ([PR #291](https://github.com/muhdmuizz/sistem-abm/pull/291)). On 21 December Muizz requested functional OS reference management first, then editable organisational reference pages.
 
@@ -23,6 +23,8 @@ Only OS21000 has an audited preview/publish workflow by Kitaran. Its selected pu
 | --- | --- |
 | OS11000, OS12000, OS14000 and parts of OS15000 | Shared grade/median or REF-08 sources. One edit can affect several calculations; publish with a shared source revision and reconcile payroll separately. OS13000 uses entered monthly contributions. |
 | OS22000, OS25000, OS26000, OS27000, OS28000, OS29000 Umum/MySTEP, OS42000 TASKA | Static category/price sources with different calculation keys; some include manual modes or dated fuel planning. Do not turn category labels or no-rate values into publishable money. |
-| OS15000 Medical, OS23000, OS24000, Meter, Pakej, Touch ’n Go, SBK | Existing sources include category and input rules without a general centrally published price. Preserve the existing manual/conditional behavior. |
+| OS15000 Medical, OS23000, OS24000, Meter, Pakej, Touch ΓÇÖn Go, SBK | Existing sources include category and input rules without a general centrally published price. Preserve the existing manual/conditional behavior. |
 
 For a narrow next publication pilot, MySTEP uses a four-row qualification reference shared across its three mapped variants. **Blocker:** both the unified `MystepController` and generic `KatalogDefinisiAnggaran` currently construct `DefinisiMystep` without a rate revision, and `HantarBidaan` pins only OS21000. Publishing new MySTEP rates now would make the unified summary and other reads liable to recompute from a new rate after submission. Before adding publish, use one version resolver for editor, completeness, summary, submission and relevant output; bind the submitted revision or legacy fallback, preview old/new draft totals and test concurrent submission/publication, historical snapshots, rates and audit.
+
+**Verification gate:** run both additive migrations on isolated PostgreSQL before any UAT promotion. Test label corrections, permissions, approved source reimports, and the desktop/mobile fixture flow. The existing Windows UAT checkout and database are not part of this operation.
