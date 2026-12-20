@@ -136,7 +136,7 @@ class RentalSpreadsheetTest extends TestCase
         ]))->assertOk();
 
         $view = $this->get(route('estimates.show', [$bid->id,$estimate->id]))->assertOk()
-            ->assertSee('Rumusan Anggaran')->assertSee('Kategori Peralatan')->assertSee('Bil. Butiran')
+            ->assertSee('Rumusan Anggaran')->assertSee('Kategori Peralatan')->assertDontSee('Bil. Butiran')
             ->assertSee('1 butiran belum lengkap')->assertDontSee('Jenis Peralatan')
             ->assertDontSee('Senarai Butiran Anggaran');
         $summary = $view->viewData('rentalSummary');
