@@ -53,14 +53,14 @@ class OrganisationalReferenceSeeder extends Seeder
 
         DB::transaction(function () use ($ptjs, $codes, $activities): void {
             foreach ($ptjs as $row) {
-                Ptj::updateOrCreate(
-                    ['kod_ptj' => $row['Kod PTJ']],
-                    [
-                        'nama' => $row['PTJ'],
-                        'kategori' => $row['Kategori'],
-                        'daerah' => $row['Daerah'] !== '' ? $row['Daerah'] : null,
-                    ],
-                );
+                $ptj = Ptj::firstOrNew(['kod_ptj' => $row['Kod PTJ']]);
+                $display = $ptj->nama_kanonik !== null && $ptj->nama !== $ptj->nama_kanonik
+                    ? $ptj->nama : $row['PTJ'];
+                $ptj->forceFill([
+                    'nama' => $display, 'nama_kanonik' => $row['PTJ'],
+                    'kategori' => $row['Kategori'],
+                    'daerah' => $row['Daerah'] !== '' ? $row['Daerah'] : null,
+                ])->save();
             }
 
             $activityIds = [];

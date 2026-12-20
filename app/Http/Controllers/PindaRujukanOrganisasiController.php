@@ -59,6 +59,8 @@ final class PindaRujukanOrganisasiController extends Controller
         if ($section === 'tempat-bertugas') {
             $rules['nama'][] = Rule::unique('tempat_bertugas', 'nama')->ignore($model)
                 ->where('ptj_id', $model->ptj_id)->where('jenis', $model->jenis);
+            $rules['nama'][] = Rule::unique('tempat_bertugas', 'nama_kanonik')->ignore($model)
+                ->where('ptj_id', $model->ptj_id)->where('jenis', $model->jenis);
         }
         $data = $request->validate($rules, [
             'nama.required' => 'Masukkan nama rujukan.',

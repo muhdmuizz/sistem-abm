@@ -248,8 +248,11 @@ class FirstInterfaceTest extends TestCase
         $os = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
         $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class,
             app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid));
-        $this->seed([OrganisationalReferenceSeeder::class, OsReferenceSeeder::class]);
+        $this->seed([OrganisationalReferenceSeeder::class, TempatBertugasReferenceSeeder::class, OsReferenceSeeder::class]);
+        $this->assertSame('JPNT · nama paparan ujian', $ptj->fresh()->nama);
         $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
+        $this->assertSame('Sektor · nama paparan ujian', $workplace->fresh()->nama);
+        $this->assertDatabaseCount('tempat_bertugas', 579);
         $this->assertDatabaseHas('pemetaan_os', ['aktiviti_kewangan_id' => $activity->id, 'rujukan_os_id' => $os->id]);
         $this->assertSame($ptj->id, $workplace->fresh()->ptj_id);
     }

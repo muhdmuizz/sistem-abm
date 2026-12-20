@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['kod_ptj', 'nama', 'kategori', 'daerah'])]
 class Ptj extends Model
 {
+    public function namaKanonik(): string
+    {
+        return $this->nama_kanonik ?? $this->nama;
+    }
+
     public function bidaan(): HasMany
     {
         return $this->hasMany(Bidaan::class);

@@ -13,7 +13,7 @@ Verification: PR/CI pending; Windows remains on the accepted Batch 138 review bu
 - **PTJ:** Superadmin can correct the displayed name. Kod PTJ, Kategori and Daerah remain protected because they feed access, scope or payroll selection.
 - **Aktiviti Kewangan:** Superadmin can edit the display name and abbreviation. An additive migration preserves the original canonical name and abbreviation separately. Calculation, Fotostat pairing, payroll routing and seeders use the canonical identity; a display rename does not remap codes or bids. On fresh test fixtures without canonical values, existing names still work until the first admin label edit establishes their canonical identity.
 - **Tempat Bertugas:** Superadmin can update the display name. Changing the parent PTJ or workplace type requires an explicit reassignment workflow; existing access and financial records stay linked to the original ID.
-- All three use an audited reason, server-side role checks, and stale-form protection. No deletion or new rate publication path is introduced in this slice. A stable activity key and impact-checked organisational reassignment are prerequisites for full structural editing.
+- All three use an audited reason, server-side role checks, and stale-form protection. Separate canonical PTJ/workplace names keep approved seed reimports from undoing a display correction or creating a duplicate workplace. Structural scope and IDs stay unchanged. No deletion or new rate publication path is introduced in this slice. A stable activity key and impact-checked organisational reassignment are prerequisites for full structural editing.
 
 ### Rate publication dependency review
 

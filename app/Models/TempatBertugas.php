@@ -13,6 +13,11 @@ class TempatBertugas extends Model
 {
     protected $table = 'tempat_bertugas';
 
+    public function namaKanonik(): string
+    {
+        return $this->nama_kanonik ?? $this->nama;
+    }
+
     public function butiranAnggaran(): HasMany
     {
         return $this->hasMany(ButiranAnggaran::class);

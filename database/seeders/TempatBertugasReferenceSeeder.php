@@ -23,7 +23,7 @@ class TempatBertugasReferenceSeeder extends Seeder
             $schoolPtjs = [];
             foreach ($ptjs as $row) {
                 $parent = Ptj::where('kod_ptj', $row['Kod PTJ'])->first();
-                if ($parent === null || $parent->nama !== $row['PTJ'] ||
+                if ($parent === null || $parent->namaKanonik() !== $row['PTJ'] ||
                     $parent->kategori !== $row['Kategori']) {
                     throw new RuntimeException('Missing or inconsistent PTJ reference; run the approved organisational reference seeder first.');
                 }
@@ -38,7 +38,7 @@ class TempatBertugasReferenceSeeder extends Seeder
             $records = [];
             foreach ($sectors as $row) {
                 $parent = $parents[$row['Kod PTJ Induk']] ?? null;
-                if ($parent === null || $parent->nama !== $row['PTJ'] ||
+                if ($parent === null || $parent->namaKanonik() !== $row['PTJ'] ||
                     ! in_array($parent->kategori, ['JPNT', 'PPD'], true)) {
                     throw new RuntimeException('Invalid Sektor parent PTJ.');
                 }
@@ -52,7 +52,7 @@ class TempatBertugasReferenceSeeder extends Seeder
                 $records[] = ['ptj_id' => $parent->id, 'jenis' => 'sekolah_non_ptj', 'nama' => $row['Tempat Bertugas']];
             }
             foreach ($schoolPtjs as $parent) {
-                $records[] = ['ptj_id' => $parent->id, 'jenis' => 'smk_ptj', 'nama' => $parent->nama];
+                $records[] = ['ptj_id' => $parent->id, 'jenis' => 'smk_ptj', 'nama' => $parent->namaKanonik()];
             }
 
             $seen = [];
@@ -65,7 +65,13 @@ class TempatBertugasReferenceSeeder extends Seeder
             }
             // Validate the complete input before writing; reruns preserve stable IDs.
             foreach ($records as $record) {
-                TempatBertugas::firstOrCreate($record);
+                $identity = ['ptj_id' => $record['ptj_id'], 'jenis' => $record['jenis']];
+                $workplace = TempatBertugas::where($identity)->where('nama_kanonik', $record['nama'])->first()
+                    ?? TempatBertugas::where($identity)->whereNull('nama_kanonik')->where('nama', $record['nama'])->first()
+                    ?? new TempatBertugas($record);
+                if ($workplace->nama_kanonik === null) {
+                    $workplace->forceFill(['nama_kanonik' => $record['nama']])->save();
+                }
             }
         });
     }

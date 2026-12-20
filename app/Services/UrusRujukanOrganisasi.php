@@ -54,9 +54,13 @@ final class UrusRujukanOrganisasi
                 'Rekod telah berubah. Muat semula sebelum menyimpan.');
             abort_if(array_diff(array_keys($fields), $this->editable($record)) !== [], 409,
                 'Medan ini kini dikunci. Muat semula sebelum menyimpan.');
-            if ($record instanceof AktivitiKewangan && $record->nama_kanonik === null) {
+            if ($record->nama_kanonik === null) {
                 // A custom record keeps its original identity on the first display edit.
-                $record->forceFill(['nama_kanonik' => $record->nama, 'singkatan_kanonik' => $record->singkatan]);
+                $canonical = ['nama_kanonik' => $record->nama];
+                if ($record instanceof AktivitiKewangan) {
+                    $canonical['singkatan_kanonik'] = $record->singkatan;
+                }
+                $record->forceFill($canonical);
             }
             $record->fill($fields);
             $changed = array_keys($record->getDirty());
