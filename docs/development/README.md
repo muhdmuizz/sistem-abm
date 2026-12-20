@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 131](batch-131-tempoh-fotostat.md) standardises date-derived Tempoh displays and applies the approved whole-month Kontrak Semasa rule to OS24000 Fotostat/Riso. Review CI and owner UAT pending.
+
 [Batch 130](batch-130-anggaran-summary-divider.md) removes the duplicate divider on the shared Anggaran summary. Desktop and narrow Chrome fixture checks passed. Merge and UAT are pending.
 
 [Batch 129](batch-129-first-row-focus.md) fixes **Tambah Baris** focus in the shared Anggaran grid (UAT-G006), based on the Batch 128 merge at `c659ce8`. Targeted PostgreSQL and Chrome checks passed. Owner UAT, merge and release acceptance are pending.

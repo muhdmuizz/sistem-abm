@@ -68,15 +68,21 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
 
     public function validate(array $rows): array
     {
+        return $this->validateRows($rows);
+    }
+
+    protected function validateRows(array $rows, bool $inputMonths = true): array
+    {
         $decimal=['nullable','string','max:128','regex:/^-?\d+(?:\.\d+)?$/D'];
+        $fields = $inputMonths ? self::FIELDS : array_diff(self::FIELDS, ['bil_bulan']);
         $rules=[
-            'rekod'=>'present|array','rekod.*'=>'required|array:butiran_id,semakan_butiran,tempat_bertugas_id,'.implode(',',self::FIELDS),
+            'rekod'=>'present|array','rekod.*'=>'required|array:butiran_id,semakan_butiran,tempat_bertugas_id,'.implode(',',$fields),
             'rekod.*.butiran_id'=>'sometimes|required|integer|min:1|distinct','rekod.*.semakan_butiran'=>'sometimes|required|integer|min:0',
             'rekod.*.tempat_bertugas_id'=>'required|integer|min:1',
             'rekod.*.kategori1'=>['nullable','string',Rule::in(array_keys($this->references()))],
             'rekod.*.lokasi'=>'nullable|string|max:1000',
             'rekod.*.nama'=>'nullable|string|max:1000',
-            'rekod.*.bil_unit'=>$decimal,'rekod.*.kadar'=>$decimal,'rekod.*.bil_bulan'=>$decimal,
+            'rekod.*.bil_unit'=>$decimal,'rekod.*.kadar'=>$decimal,'rekod.*.bil_bulan'=>$inputMonths ? $decimal : 'prohibited',
         ];
         foreach (['tarikh_mula','tarikh_tamat','tarikh_mula_kontrak','tarikh_tamat_kontrak'] as $field) $rules['rekod.*.'.$field]='bail|nullable|string|date_format:Y-m-d';
         $validator=Validator::make(['rekod'=>$rows],$rules,[
@@ -112,12 +118,18 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
         $keys=['definition',...self::FIELDS];
         if(!$source instanceof stdClass||($source->definition ?? null)!==self::VERSION||array_diff($keys,array_keys(get_object_vars($source)),['nama'])||array_diff(array_keys(get_object_vars($source)),$keys))return false;
         $row=get_object_vars($source);unset($row['definition']);$row['tempat_bertugas_id']=1;
-        try{$this->validate([$row]);}catch(\Illuminate\Validation\ValidationException){return false;}
+        try{$this->validateRows([$row]);}catch(\Illuminate\Validation\ValidationException){return false;}
         return true;
     }
 
     /** Inclusive interval: clamped complete calendar years, then months, then remaining days. */
     public function duration(?string $start, ?string $end): ?string
+    {
+        $duration = $this->calendarDuration($start, $end);
+        return $duration ? $duration['years'].' tahun, '.$duration['months'].' bulan, '.$duration['days'].' hari' : null;
+    }
+
+    protected function calendarDuration(?string $start, ?string $end): ?array
     {
         if(!$start||!$end)return null;
         $a=DateTimeImmutable::createFromFormat('!Y-m-d',$start);$b=DateTimeImmutable::createFromFormat('!Y-m-d',$end);
@@ -132,7 +144,7 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
         $anchor=$shift($a,$years*12);$months=((int)$limit->format('Y')-(int)$anchor->format('Y'))*12+(int)$limit->format('n')-(int)$anchor->format('n');
         if($shift($anchor,$months)>$limit)$months--;
         $days=$shift($anchor,$months)->diff($limit)->days;
-        return $years.' tahun, '.$months.' bulan, '.$days.' hari';
+        return compact('years', 'months', 'days');
     }
 
     public function project(stdClass $source): array

@@ -1443,6 +1443,40 @@ for(const fixture of ['fotostat-activation','fotostat-links-empty','fotostat-dea
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
  }
 }
+
+for (const width of [1440, 390]) {
+ await page.setViewportSize({width,height:900});
+ await page.goto('http://127.0.0.1:4173/fotostat-populated.html');
+ const row=page.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field='+key+']');
+ const duration=row.locator('[data-output=tempoh]'),preview=row.locator('[data-output=preview]');
+ if(await field('bil_bulan').count())throw Error('Rental still exposes editable months');
+ await field('kadar').fill('100');
+ await field('tarikh_tamat').fill('2028-08-31');
+ if(await duration.textContent()!=='8 bulan'||await preview.textContent()!=='1,600.00')throw Error('Rental whole-month preview');
+ await field('tarikh_tamat_kontrak').fill('2031-01-31');
+ if(await preview.textContent()!=='1,600.00')throw Error('Overall contract changed rental amount');
+ await field('tarikh_tamat').fill('2028-09-05');
+ if(!(await duration.textContent()).includes('Kontrak Semasa mesti meliputi bulan kalendar penuh.')||await preview.textContent()!=='—')
+  throw Error('Partial rental period still has a preview');
+ await page.goto('http://127.0.0.1:4173/fotostat-historical.html');
+ if(await preview.textContent()!=='1,400.00'||!(await duration.textContent()).includes('Kiraan tersimpan: 7 bulan'))
+  throw Error('Historical rental was silently recalculated');
+ await page.locator('[data-grid-add-count]').fill('1');
+ await page.locator('[data-grid-add]').click();
+ await page.locator('[data-grid-body] tr').nth(1).locator('[data-field=kategori1]').selectOption('Berwarna');
+ let payload;
+ const route='**/bida-peruntukan/**/anggaran/**/jadual';
+ await page.route(route, async request=>{
+  payload=request.request().postDataJSON();
+  await request.fulfill({status:409,contentType:'application/json',body:'{}'});
+ });
+ await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();
+ await page.locator('[data-grid-error]').waitFor();
+ await page.unroute(route);
+ if(payload?.rekod.length!==1||'butiran_id' in payload.rekod[0]||'bil_bulan' in payload.rekod[0])
+  throw Error('Adding another rental attempts to overwrite the historical rental');
+}
+
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/fotostat-linked-meter.html');
 {
  const row=page.locator('[data-grid-body] tr').first();

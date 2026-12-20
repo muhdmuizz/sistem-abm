@@ -10,6 +10,10 @@
  const columns=allColumns.filter(c=>!c.hidden);
  const savedColumns=allColumns.filter(c=>c.type!=='output');
  const inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
+ const rentalDuration=columns.some(c=>c.formula?.operation==='wholeCalendarMonths');
+ const rentalInputs=row=>JSON.stringify(savedColumns.map(({key})=>String(row[key]??'')));
+ const originalRentalInputs=new Map(rentalDuration?rows.map(row=>[row.key,rentalInputs(row)]):[]);
+ const rentalChanged=row=>originalRentalInputs.get(row.key)!==rentalInputs(row);
  function applyProgram(row,id){
   const p=programs.find(p=>String(p.id)===String(id));if(!p)return;
   row.program_choice=p.id;row.tempat_bertugas_id=p.place;row.tempat_bertugas=places.find(x=>String(x.id)===String(p.place))?.nama;
@@ -81,6 +85,16 @@
     const [start,end]=column.formula.inputs.map(key=>day(row[key]));value=start!==null&&end!==null&&end>=start?String((end-start)/86400000+1):'—';
    }
    if(column.formula?.operation==='inclusiveCalendar')value=calendar.format(calendar.parts(...column.formula.inputs.map(key=>row[key])));
+   if(column.formula?.operation==='wholeCalendarMonths'){
+    const duration=calendar.parts(...column.formula.inputs.map(key=>row[key]));
+    const months=duration&&duration.days===0?String(duration.years*12+duration.months):null;
+    const saved=!rentalChanged(row);
+    values.bil_bulan=saved?row.rental_months:months;
+    value=duration?.days&&!saved?'Kontrak Semasa mesti meliputi bulan kalendar penuh.':calendar.format(duration);
+    if(saved&&row.rental_months!==null&&row.rental_months!==months){
+     value+=' · Kiraan tersimpan: '+row.rental_months+' bulan';
+    }
+   }
    if(column.formula?.operation==='multiply'){
     const keys=[...(ref?.[column.formula.inputsReference]||column.formula.inputs)];if(column.formula.factorWhenReference&&ref?.[column.formula.factorWhenReference])keys.push(column.formula.factor);const inputs=keys.map(key=>plain(values[key]));
     value=(!column.formula.requiresReference||ref)&&(!column.formula.requiresMatched||ref?.matched)&&(!column.formula.requiresPurpose||!ref?.requires_purpose||plain(row.tujuan).trim()!=='')&&(!column.formula.requiresPersonnel||!ref?.personnel||(['nama','jawatan','gred'].every(k=>plain(row[k]).trim()!=='')&&(columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[]).includes(row.gred)))&&inputs.every(v=>v!=='')?inputs.reduce((a,b)=>a==='—'?'—':decimalMultiply(a,b),'1'):'—';
@@ -198,7 +212,7 @@
  function clearErrors(){error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('grid-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});}
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(submitting)return;clearErrors();
-  const retained=rows.filter(r=>!r.deleted&&r.editable&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
+  const retained=rows.filter(r=>!r.deleted&&r.editable&&(!rentalDuration||rentalChanged(r))&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
   const deleted=rows.filter(r=>r.deleted),payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
    rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,(!active(r,column)||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
    padam:deleted.map(r=>({butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran,...r.linked_meter?{sahkan_meter:true,semakan_meter:r.linked_meter.revision}:{}}))};
