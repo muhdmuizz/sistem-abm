@@ -100,7 +100,8 @@ class EditorAnggaranController extends Controller
                 $meta['program_choice']=$source->program_aktiviti_id;
                 $meta['program_grade']=$source->program_grade;
                 $meta['program_slot']=$source->program_slot;
-                $meta['readonly_fields']=['tempat_bertugas_id','tujuan','tarikh_mula','tarikh_tamat'];
+                $meta['readonly_fields'] = $definition instanceof \App\Services\DefinisiSewaanUmum
+                    ? ['tempat_bertugas_id', 'tujuan'] : ['tempat_bertugas_id', 'tujuan', 'tarikh_mula', 'tarikh_tamat'];
 
             }
             if ($definition instanceof DefinisiAlatPejabat) {

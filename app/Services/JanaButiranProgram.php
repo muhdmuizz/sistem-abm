@@ -31,9 +31,8 @@ class JanaButiranProgram
         $row['tempat_bertugas_id'] = $program->tempat_bertugas_id;
         if (in_array('tujuan', $fields, true)) $row['tujuan'] = self::purpose($program, $definition);
         foreach (['tarikh_mula','tarikh_tamat'] as $field) {
-            if (in_array($field,$fields,true)) {
-                $row[$field] = $definition instanceof DefinisiSewaanUmum && ($row['kategori1'] ?? null) !== 'Berkontrak'
-                    ? null : $program->{$field}?->toDateString();
+            if (!$definition instanceof DefinisiSewaanUmum && in_array($field,$fields,true)) {
+                $row[$field] = $program->{$field}?->toDateString();
             }
         }
         if ($grade !== null) {
@@ -128,9 +127,9 @@ class JanaButiranProgram
                 $row=array_intersect_key($row,array_flip([...$fields,'komponen']));
                 if (isset($row['komponen'])) $row=array_intersect_key($row,array_flip(['tujuan','tarikh_mula','tarikh_tamat','komponen']));
                 $row=self::inherit($row,$program,$definition,$grade);
-                $validated=$definition->validate([$row])[0];
+                $data = $this->syncSource($definition, $row, $source);
                 $payload=['tempat_bertugas_id'=>$program->tempat_bertugas_id,'program_aktiviti_id'=>$program->id,
-                    'data_sumber'=>$definition->source($validated),'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'reason'=>$reason];
+                    'data_sumber'=>$data,'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'reason'=>$reason];
                 if ($source) $payload['semakan_butiran']=$source->semakan;
                 app(DrafButiranAnggaran::class)->simpan($estimate->id,$source?->id,$payload,$slot,$grade);
             }
@@ -143,10 +142,22 @@ class JanaButiranProgram
                 $row=array_intersect_key($row,array_flip([...$fields,'komponen']));
                 if(isset($row['komponen'])) $row=array_intersect_key($row,array_flip(['tujuan','tarikh_mula','tarikh_tamat','komponen']));
                 $row=self::inherit($row,$program,$definition);
-                $validated=$definition->validate([$row])[0];
+                $data = $this->syncSource($definition, $row, $source);
                 app(DrafButiranAnggaran::class)->simpan($estimate->id,$source->id,['tempat_bertugas_id'=>$program->tempat_bertugas_id,'program_aktiviti_id'=>$program->id,
-                    'data_sumber'=>$definition->source($validated),'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'semakan_butiran'=>$source->semakan,'reason'=>$reason]);
+                    'data_sumber'=>$data,'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'semakan_butiran'=>$source->semakan,'reason'=>$reason]);
             }
         }
     }
+    private function syncSource(DefinisiAnggaran $definition, array $row, ?ButiranAnggaran $source): \stdClass
+    {
+        if ($definition instanceof DefinisiSewaanUmum && $source) {
+            abort_unless($definition->readable($source->data_sumber), 409, 'Butiran asal memerlukan semakan.');
+            $data = clone $source->data_sumber;
+            $data->tujuan = $row['tujuan'];
+            return $data;
+        }
+
+        return $definition->source($definition->validate([$row])[0]);
+    }
+
 }

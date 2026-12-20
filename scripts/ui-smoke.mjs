@@ -1368,66 +1368,88 @@ for (const [fixture, count] of [['rental-empty', 1], ['rental-populated', 1], ['
         }
     }
 }
-await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/rental-empty.html');
-await page.locator('[data-grid-add-count]').fill('1');await page.locator('[data-grid-add]').click();
-{
- const row=page.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field="'+key+'"]');
- await field('tempat_bertugas_id').selectOption({index:1});await field('tujuan').fill('Sewaan Dewan Mesyuarat');await field('kategori1').selectOption('Berkontrak');
- await field('kategori2').selectOption('Pelbagai');await field('kategori3').selectOption('Dewan (Venue)');
- await field('tarikh_mula').fill('2028-02-28');await field('tarikh_tamat').fill('2028-03-01');
- await field('bil_unit').fill('2');await field('kadar').focus();await field('kadar').fill('180');await field('bil_bulan').fill('12');
- if(await row.locator('[data-output=preview]').textContent()!=='4,320.00'||await row.locator('[data-output=tempoh]').textContent()!=='3 hari')throw Error('Rental formula or leap duration');
- await field('tarikh_mula').fill('2028-01-01');await field('tarikh_tamat').fill('2028-12-31');
- if(await row.locator('[data-output=tempoh]').textContent()!=='1 tahun'||await field('bil_bulan').inputValue()!=='12'||await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Rental duration sets chargeable months');
- await field('kategori2').selectOption('Kenderaan');
- if(await field('kategori3').inputValue()!==''||await row.locator('[data-output=preview]').textContent()!=='—')throw Error('Rental stale third category after equipment change');
- await field('kategori3').selectOption('Van');
+for (const width of [1440,390]) {
+ await page.setViewportSize({width,height:900});
+ await page.goto('http://127.0.0.1:4173/rental-empty.html');
+ await page.locator('[data-grid-add-count]').fill('1');
+ await page.locator('[data-grid-add]').click();
+ const row=page.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field='+key+']');
+ const amount=row.locator('[data-output=preview]'),duration=row.locator('[data-output=tempoh]');
+ await field('tempat_bertugas_id').selectOption({index:1});
+ await field('tujuan').fill('Sewaan Dewan Mesyuarat');
+ await field('kategori1').selectOption('Berkontrak');
+ await field('kategori2').selectOption('Pelbagai');
+ await field('kategori3').selectOption('Dewan (Venue)');
+ await field('tarikh_mula').fill('2028-01-01');
+ await field('tarikh_tamat').fill('2028-08-31');
+ await field('bil_unit').fill('2');
+ await field('kadar').focus();
+ await field('kadar').fill('100');
+ if(await amount.textContent()!=='1,600.00'||await duration.textContent()!=='8 bulan'||await field('bil_bulan').count())
+  throw Error('Sewaan Umum monthly calculation');
+ if(!(await field('tarikh_mula').getAttribute('aria-label')).startsWith('Tarikh Mula Kontrak')
+    ||!(await field('kadar').getAttribute('aria-label')).startsWith('Kadar Bulanan'))throw Error('Monthly labels missing');
+ await field('tarikh_tamat').fill('2028-09-05');
+ const action='**/bida-peruntukan/**/anggaran/**/jadual';
+ let writes=0,payload;
+ await page.route(action,async route=>{
+  writes++;
+  payload=route.request().postDataJSON();
+  await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.kategori3':['Semak Jenis Peralatan.']}})});
+ });
+ await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();
+ if(writes!==0||await field('tarikh_tamat').getAttribute('aria-invalid')!=='true'||await amount.textContent()!=='—')
+  throw Error('Partial contract accepted by browser');
  await field('kategori1').selectOption('Tidak Berkontrak');
- if(await field('kategori2').inputValue()!==''||await field('kategori3').inputValue()!==''||await field('tarikh_mula').count()||await field('tarikh_tamat').count())throw Error('Rental arrangement fails to clear descendants or dates');
- if(await row.locator('[data-output=tempoh]').textContent()!=='Tidak berkenaan')throw Error('Rental inactive duration shown');
- await field('kategori2').selectOption('Tanah');if(await field('kategori3').count())throw Error('Rental invented land type');
- if(await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Rental blank land leaf not resolved');
- for(const width of [1440,390]){
-  await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));
-  await row.locator('[data-output=tempoh]').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));
-  await page.screenshot({path:'storage/app/ui-qa/rental-noncontract-'+width+'.png',fullPage:true});
+ if(await field('kategori2').inputValue()!==''||await field('kategori3').inputValue()!==''
+    ||!(await field('tarikh_mula').getAttribute('aria-label')).startsWith('Tarikh Mula baris'))
+  throw Error('Rental category switch lost relevant dates or kept old equipment');
+ await field('kategori2').selectOption('Tanah');
+ if(await field('kategori3').count())throw Error('Rental invented land type');
+ for(const [end,length] of [['2028-01-03','3 hari'],['2028-01-05','5 hari']]){
+  await field('tarikh_tamat').fill(end);
+  if(await amount.textContent()!=='200.00'||await duration.textContent()!==length)throw Error('Quote changed with rental duration');
  }
- await field('kategori2').selectOption('Alat Kelengkapan Penyiaran');await field('kategori3').selectOption('Alat Kelengkapan Penyiaran');
+ await field('kategori2').selectOption('Alat Kelengkapan Penyiaran');
+ await field('kategori3').selectOption('Alat Kelengkapan Penyiaran');
  await field('kategori1').selectOption('Berkontrak');
  const choices=await field('kategori2').locator('option').allTextContents();
- if(!choices.includes('Sewa Alat Kelengkapan Penyiaran')||choices.includes('Alat Kelengkapan Penyiaran'))throw Error('Rental broadcast labels merged');
- await field('kategori2').selectOption('Sewa Alat Kelengkapan Penyiaran');await field('kategori3').selectOption('Alat Kelengkapan Penyiaran');
- if(await field('tarikh_mula').inputValue()!==''||await field('tarikh_tamat').inputValue()!=='')throw Error('Rental inactive dates resurrected');
- await field('kadar').focus();await field('kadar').fill('1234.567');await field('bil_bulan').fill('3');
- if(await row.locator('[data-output=preview]').getAttribute('data-exact')!=='7407.402'||await row.locator('[data-output=preview]').textContent()!=='7,407.40')throw Error('Rental exact precision');
- await field('kadar').focus();if(await field('kadar').inputValue()!=='1234.567')throw Error('Rental exact edit lost');await field('bil_unit').focus();
- await row.locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();
- if(await page.locator('[data-grid-body] tr').count()!==2)throw Error('Rental row copy');
- const copy=page.locator('[data-grid-body] tr').nth(1);await copy.locator('[data-field=bil_bulan]').fill('5');if(await field('bil_bulan').inputValue()!=='3')throw Error('Rental copy shared values');
- await copy.locator('[data-row-select]').check();await page.locator('[data-grid-remove]').click();
- let payload;
- await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.kategori3':['Semak Jenis Peralatan.']}})});});
- await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak Jenis'));
- if(payload.rekod[0].kadar!=='1234.567'||payload.rekod[0].bil_bulan!=='3'||'tempoh' in payload.rekod[0]||'preview' in payload.rekod[0])throw Error('Rental source payload drift');
- if(await field('kategori3').getAttribute('aria-invalid')!=='true')throw Error('Rental category error missing');
- for(const width of [1440,390]){
-  await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));await field('kategori3').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));
-  await page.screenshot({path:'storage/app/ui-qa/rental-validation-'+width+'.png',fullPage:true});
- }
- await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
- await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));
- await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));
- await field('kadar').focus();if(await field('kadar').inputValue()!=='1234.567')throw Error('Rental retry lost exact source');
- await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
- await field('bil_bulan').focus();
- for(const width of [1440,390]){
-  await page.setViewportSize({width,height:900});await row.locator('[data-output=preview]').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));
-  const detail=row.locator('[data-output=preview]').locator('..').locator('details');await detail.evaluate(el=>el.open=true);
-  await page.screenshot({path:'storage/app/ui-qa/rental-exact-'+width+'.png',fullPage:true});
- }
- await field('kadar').focus();await field('kadar').fill('');await field('bil_bulan').focus();if(await row.locator('[data-output=preview]').textContent()!=='—')throw Error('Rental missing manual rate assumed');
+ if(!choices.includes('Sewa Alat Kelengkapan Penyiaran')||choices.includes('Alat Kelengkapan Penyiaran'))
+  throw Error('Rental broadcast labels merged');
+ await field('kategori2').selectOption('Sewa Alat Kelengkapan Penyiaran');
+ await field('kategori3').selectOption('Alat Kelengkapan Penyiaran');
+ await field('tarikh_tamat').fill('2028-03-31');
+ await field('kadar').focus();
+ await field('kadar').fill('1234.567');
+ if(await amount.getAttribute('data-exact')!=='7407.402'||await amount.textContent()!=='7,407.40')
+  throw Error('Rental exact amount lost');
+ await row.locator('[data-row-select]').check();
+ await page.locator('[data-grid-copy]').click();
+ const copy=page.locator('[data-grid-body] tr').nth(1);
+ await copy.locator('[data-field=tarikh_tamat]').fill('2028-05-31');
+ if(await field('tarikh_tamat').inputValue()!=='2028-03-31')throw Error('Rental copy altered original dates');
+ await copy.locator('[data-row-select]').check();
+ await page.locator('[data-grid-remove]').click();
+ await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak Jenis'));
+ if(writes!==1||payload.rekod[0].kadar!=='1234.567'||'bil_bulan' in payload.rekod[0]||
+    'tempoh' in payload.rekod[0]||await field('kategori3').getAttribute('aria-invalid')!=='true')
+  throw Error('Rental source or error association drift');
+ await page.unroute(action);
+ await amount.evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));
+ await page.screenshot({path:'storage/app/ui-qa/rental-exact-'+width+'.png',fullPage:true});
+ await page.goto('http://127.0.0.1:4173/rental-history.html');
+ if(await amount.textContent()!=='1,200.00'||!(await duration.textContent()).includes('Kiraan tersimpan: 6 bulan'))
+  throw Error('Historical rental was silently repriced');
+ await field('tujuan').fill('Tajuk baharu sahaja');
+ if(await amount.textContent()!=='1,200.00')throw Error('Historical rental metadata edit repriced row');
+ await page.goto('http://127.0.0.1:4173/rental-programme.html');
+ if(await field('tarikh_mula').inputValue()!==''||await field('tarikh_tamat').inputValue()!=='')
+  throw Error('Programme dates were inherited without a choice');
+ await row.getByRole('button',{name:'Guna Tarikh Program'}).click();
+ if(await field('tarikh_mula').inputValue()!=='2028-02-28'||await field('tarikh_tamat').inputValue()!=='2028-03-01')
+  throw Error('Explicit programme date copy failed');
 }
-
 
 for(const fixture of ['fotostat-empty','fotostat-populated','fotostat-linked-meter','fotostat-readonly']){
  for(const width of [1440,390]){
