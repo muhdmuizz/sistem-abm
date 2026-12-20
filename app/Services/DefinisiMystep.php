@@ -138,7 +138,7 @@ class DefinisiMystep extends DefinisiAnggaran
         if(!$a||!$b||$a->format('Y-m-d')!==$start||$b->format('Y-m-d')!==$end||$b<$a)return null;
         return $a->diff($b)->days+1;
     }
-    public function project(stdClass $source): array {return parent::project($source)+['tempoh'=>$this->duration($source)];}
+    public function project(stdClass $source): array {return parent::project($source)+['tempoh'=>$this->duration($source),'bil_bulan'=>$source->bil_bulan];}
     public function preview(stdClass $source): ?string
     {
         $rate=$this->references()[$source->kategori2 ?? '']['kadar'] ?? null;$factors=[$source->bil_unit ?? null,$rate,$source->bil_bulan ?? null];

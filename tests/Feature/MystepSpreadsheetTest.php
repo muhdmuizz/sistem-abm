@@ -195,6 +195,7 @@ class MystepSpreadsheetTest extends TestCase
         $row->forceFill(['data_sumber'=>$legacy])->save();
         $response=$this->get($url)->assertOk();
         $this->assertSame('26383.5',$response->viewData('records')->first()['preview']);
+        $this->assertSame('5',$response->viewData('records')->first()['bil_bulan']);
         $this->gridCapture('mystep-legacy',$response);
         $update=$this->row($place,['butiran_id'=>$row->id,'semakan_butiran'=>$row->semakan,'tarikh_mula'=>'2028-02-28','tarikh_tamat'=>'2028-03-01','bil_unit'=>'1']);
         $this->postJson($url,$this->payload($bid,$estimate,[$update]))->assertOk();

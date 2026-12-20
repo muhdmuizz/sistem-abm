@@ -129,7 +129,7 @@
     const months=mystepMonths(row),keep=keepMystepMonths(row);
     const billed=keep?row.bil_bulan:months;
     values.bil_bulan=billed??'';
-    value=keep&&billed!==null&&billed!==months?'Kiraan tersimpan: '+billed+' bulan':
+    value=keep&&billed!=null&&billed!==months?'Kiraan tersimpan: '+billed+' bulan':
       invalidMystepPeriod(row)?column.formula.partialMessage:billed!=null?billed+' bulan':'—';
    }
    if(column.formula?.operation==='wholeCalendarMonths'){
