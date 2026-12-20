@@ -30,7 +30,10 @@ class AnggaranController extends Controller
     {
         $catalogue = $workspace->catalogue($request->user(), $bid);
         $estimates = $bid->anggaran()->whereIn('rujukan_os_id', $catalogue->pluck('id'))->get()->keyBy('rujukan_os_id');
-        return $catalogue->map(function ($os) use ($request, $bid, $workspace, $estimates) {
+        $myStepIds = app(\App\Services\RuangMystep::class)->options($request->user(), $bid)->pluck('os.id');
+        $myStepUrl = route('mystep.show', $bid->id);
+
+        return $catalogue->map(function ($os) use ($request, $bid, $workspace, $estimates, $myStepIds, $myStepUrl) {
             $estimate = $estimates->get($os->id);
             $active = (bool) $estimate?->diaktifkan;
             if ($active) {
@@ -41,7 +44,9 @@ class AnggaranController extends Controller
                 $url = $activation['allowed'] ? route('bids.os-form', [$bid->id, $os->id])
                     : route('bids.show', $bid->id).'#os-'.$os->id;
             }
-            return ['os' => $os, 'active' => $active, 'url' => $url];
+            $isMystep = $myStepIds->contains($os->id);
+            return ['os' => $os, 'active' => $active, 'url' => $isMystep ? $myStepUrl : $url,
+                'displayLabel' => $isMystep ? 'MySTEP' : $os->butiran_perbelanjaan];
         })->values();
     }
 
@@ -98,11 +103,14 @@ class AnggaranController extends Controller
             return redirect()->route('estimates.show', [$record->id, $estimateRecord->id,
                 'page' => $sources?->currentPage(), 'audit_page' => $history->lastPage()]);
         }
+        $navForDisplay = $navigation->unique('url')->values();
+        $visibleIndex = $navForDisplay->search(fn ($item) => $item['url'] === $navigation[$index]['url']);
+
         return view('abm.estimates.show', ['bid' => $record, 'estimate' => $estimateRecord,
-            'os' => $os, 'navigation' => $navigation, 'sources' => $sources, 'history' => $history,
+            'os' => $os, 'navigation' => $navForDisplay, 'sources' => $sources, 'history' => $history,
             'mystepSummary' => $summary,
-            'previous' => $index > 0 ? $navigation[$index - 1] : null,
-            'next' => $navigation->get($index + 1),
+            'previous' => $visibleIndex > 0 ? $navForDisplay[$visibleIndex - 1] : null,
+            'next' => $navForDisplay->get($visibleIndex + 1),
             'editorAvailable' => $definition !== null,
             'open' => $workspace->open($record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id)]);
     }

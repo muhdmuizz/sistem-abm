@@ -10,6 +10,7 @@
  const columns=allColumns.filter(c=>!c.hidden);
  const savedColumns=allColumns.filter(c=>c.type!=='output');
  const inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
+ const mystepFamily=form.dataset.mystepFamily==='yes';
  const mystepFormula=columns.find(c=>c.formula?.operation==='mystepWholeMonths')?.formula;
  const mystepDates=row=>JSON.stringify([row.tarikh_mula??'',row.tarikh_tamat??'']);
  const legacyMystepDates=new Map(mystepFormula?rows.filter(row=>row.legacy_mystep_months).map(row=>[row.key,mystepDates(row)]):[]);
@@ -255,7 +256,7 @@
  });
  form.querySelector('[data-grid-copy]')?.addEventListener('click',()=>{
   const selected=rows.filter(r=>r.selected&&!r.deleted&&r.editable&&!lockedRow(r));
-  for(const r of selected){const copy=add();savedColumns.forEach(({key})=>copy[key]=r[key]);if(r.program_choice&&!headcountDriven)applyProgram(copy,r.program_choice);r.selected=false;}
+  for(const r of selected){const copy=add();savedColumns.forEach(({key})=>copy[key]=r[key]);if(mystepFamily&&!inputColumns.find(c=>c.key==='kategori1')?.values.includes(copy.kategori1))copy.kategori1=null;if(r.program_choice&&!headcountDriven)applyProgram(copy,r.program_choice);r.selected=false;}
   if(selected.length){render();dirty();}
  });
  form.querySelector('[data-grid-remove]')?.addEventListener('click',()=>{
@@ -274,7 +275,7 @@
   if(data.some(line=>line.length+start>fieldNames.length)){error.hidden=false;error.textContent='Tampal hanya lajur input: '+inputColumns.map(c=>c.label).join(', ')+'.';event.preventDefault();return;}
   event.preventDefault();
   if(data.some(line=>line.some((value,j)=>{const c=inputColumns[start+j];return c.strictValues&&value!==''&&!(c.values||Object.keys(references)).includes(value);}))) {error.hidden=false;error.textContent='Pilih Jawatan yang terpakai daripada senarai.';return;}
-  data.forEach((line,i)=>{const row=visible[first+i]||add();if(!row.editable)return;line.forEach((value,j)=>{const name=fieldNames[start+j];if(sewaanUmum&&row.program_choice&&name==='kategori1')return;if(row.notices)delete row.notices[name];if(name==='tempat_bertugas_id'){row[name]=(places.find(p=>String(p.id)===value||p.nama===value)?.id)??value;}else row[name]=columns.find(c=>c.key===name)?.money?(money.normalise(value)??value):value;});inputColumns.filter(c=>fixed(row,c)||!active(row,c)).forEach(c=>row[c.key]=null);});
+  data.forEach((line,i)=>{const row=visible[first+i]||add();if(!row.editable)return;line.forEach((value,j)=>{const name=fieldNames[start+j];if((sewaanUmum&&row.program_choice&&name==='kategori1')||(mystepFamily&&row.readonly_fields?.includes(name)))return;if(row.notices)delete row.notices[name];if(name==='tempat_bertugas_id'){row[name]=(places.find(p=>String(p.id)===value||p.nama===value)?.id)??value;}else row[name]=columns.find(c=>c.key===name)?.money?(money.normalise(value)??value):value;});inputColumns.filter(c=>fixed(row,c)||!active(row,c)).forEach(c=>row[c.key]=null);});
   render();dirty();
  });
  function clearErrors(){error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('grid-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});}
