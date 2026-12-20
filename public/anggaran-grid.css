@@ -349,3 +349,31 @@
     margin-block-start: var(--space-2);
     overflow-wrap: anywhere;
 }
+
+/* Keep linked text on the same content edge as the grid's standard controls. */
+.anggaran-grid .grid-linked-value {
+    display: block;
+    min-block-size: var(--control-height);
+    padding: var(--space-2) 10px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.anggaran-grid :is(.grid-programme-picker, .grid-programme-dates) {
+    margin-block-start: var(--space-2);
+}
+
+.anggaran-grid .grid-programme-dates {
+    display: flex;
+    justify-content: flex-start;
+    max-inline-size: 100%;
+    min-block-size: 36px;
+    padding: var(--space-1) var(--space-2);
+    font-size: 13px;
+    text-align: start;
+}
+@media (max-width: 767px), (pointer: coarse) {
+    .anggaran-grid .grid-programme-dates { min-block-size: 44px; }
+}

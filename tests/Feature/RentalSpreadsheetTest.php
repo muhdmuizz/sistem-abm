@@ -257,6 +257,7 @@ class RentalSpreadsheetTest extends TestCase
         $this->assertNull($source->data_sumber->tarikh_mula);
         $url = $this->gridUrl($bid, $estimate).'?program='.$program->id;
         $this->gridCapture('rental-programme', $this->get($url)->assertOk());
+        $this->gridCapture('rental-programme-mixed', $this->get($this->gridUrl($bid, $estimate))->assertOk());
         $input = $this->row($place, ['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan,'kadar'=>'100']);
         $this->postJson($url, $this->payload($bid, $estimate, [$input]))->assertOk();
         $program->forceFill(['nama'=>'Nama Baharu','tarikh_tamat'=>'2028-03-05'])->save();
