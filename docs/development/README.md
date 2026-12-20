@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 130](batch-130-anggaran-summary-divider.md) removes the duplicate divider on the shared Anggaran summary. Desktop and narrow Chrome fixture checks passed. Merge and UAT are pending.
+
 [Batch 129](batch-129-first-row-focus.md) fixes **Tambah Baris** focus in the shared Anggaran grid (UAT-G006), based on the Batch 128 merge at `c659ce8`. Targeted PostgreSQL and Chrome checks passed. Owner UAT, merge and release acceptance are pending.
 
 [Batch 128](batch-128-uniform-jik.md) implements the JPNT PPN OS27000 Pakaian Seragam and Kasut decision in local commit `c6c5775`. The full isolated regression suite passed (632 tests, 8,569 assertions). Port 8001 runs `3f1388a`. Signed-in OS27000 retest passed on the separate JPNT PPN 2029 synthetic draft; no bid was submitted.
