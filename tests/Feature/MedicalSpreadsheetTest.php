@@ -153,9 +153,14 @@ class MedicalSpreadsheetTest extends TestCase
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$this->gridCapture('medical-empty',$this->get($url)->assertOk());
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place),$this->ordinary($place)]))->assertOk();$response=$this->get($url)->assertOk();$this->assertSame(['4320','4320'],$response->viewData('records')->pluck('preview')->all());$this->assertSame('0 tahun, 3 bulan, 0 hari',$response->viewData('records')[0]['tempoh']);$this->gridCapture('medical-populated',$response);
-        $source=$estimate->butiran()->orderBy('id')->first();$saved=(new \App\Services\DefinisiPerubatan(2028))->project($source->data_sumber);unset($saved['tempoh']);$saved+=['tempat_bertugas_id'=>$place->id,'butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan];
+        $source=$estimate->butiran()->orderBy('id')->first();$saved=(new \App\Services\DefinisiPerubatan(2028))->project($source->data_sumber);
+        $this->assertEmpty(array_intersect(['tarikh_mula', 'tarikh_tamat', 'tempoh'], array_column($response->viewData('columns'), 'key')));
+        $response->assertSee('Butiran Kontrak (Rujukan)')->assertSee('01/02/2028')->assertSee('30/04/2028');
+        unset($saved['tempoh'], $saved['tarikh_mula'], $saved['tarikh_tamat']);$saved+=['tempat_bertugas_id'=>$place->id,'butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan];
         $audit=RekodAudit::count();$this->postJson($url,$this->payload($bid,$estimate,[$saved]))->assertOk();$this->assertSame($audit,RekodAudit::count());
         $saved['kadar']='120.12345';$this->postJson($url,$this->payload($bid,$estimate,[$saved]))->assertOk();$this->assertSame('120.12345',$source->fresh()->data_sumber->kadar);
+        $this->assertSame('2028-02-01', $source->fresh()->data_sumber->tarikh_mula);
+        $this->assertSame('2028-04-30', $source->fresh()->data_sumber->tarikh_tamat);
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['bil_bulan'=>null,'tarikh_tamat'=>null])]))->assertOk();$response=$this->get($url)->assertOk();$this->assertNull($response->viewData('records')->last()['preview']);$this->gridCapture('medical-partial',$response);$this->assertDatabaseCount('hasil_pengiraan',0);
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PemantauBidaan);$response=$this->get($url)->assertOk();$this->assertFalse($response->viewData('editable'));$this->gridCapture('medical-readonly',$response);
     }

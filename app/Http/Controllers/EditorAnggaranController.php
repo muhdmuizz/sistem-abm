@@ -120,6 +120,10 @@ class EditorAnggaranController extends Controller
                 'compatible'=>$valid,...$meta];
         })->values();
         $columns = $definition->displayColumns();
+        if ($definition instanceof \App\Services\DefinisiPerubatan) {
+            $columns = array_values(array_filter($columns,
+                static fn (array $column): bool => !in_array($column['key'], ['tarikh_mula', 'tarikh_tamat', 'tempoh'], true)));
+        }
         if ($standalone) {
             foreach ($columns as &$column) {
                 if (in_array($column['key'], ['tarikh_mula', 'tarikh_tamat', 'tempoh'], true)) {
