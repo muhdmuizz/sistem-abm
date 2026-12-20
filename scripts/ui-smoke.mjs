@@ -1450,6 +1450,7 @@ for (const width of [1440, 390]) {
  const row=page.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field='+key+']');
  const duration=row.locator('[data-output=tempoh]'),preview=row.locator('[data-output=preview]');
  if(await field('bil_bulan').count())throw Error('Rental still exposes editable months');
+ await field('kadar').focus();
  await field('kadar').fill('100');
  await field('tarikh_tamat').fill('2028-08-31');
  if(await duration.textContent()!=='8 bulan'||await preview.textContent()!=='1,600.00')throw Error('Rental whole-month preview');
