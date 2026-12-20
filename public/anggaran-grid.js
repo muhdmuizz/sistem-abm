@@ -10,6 +10,18 @@
  const columns=allColumns.filter(c=>!c.hidden);
  const savedColumns=allColumns.filter(c=>c.type!=='output');
  const inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
+ const mystepFormula=columns.find(c=>c.formula?.operation==='mystepWholeMonths')?.formula;
+ const mystepDates=row=>JSON.stringify([row.tarikh_mula??'',row.tarikh_tamat??'']);
+ const legacyMystepDates=new Map(mystepFormula?rows.filter(row=>row.legacy_mystep_months).map(row=>[row.key,mystepDates(row)]):[]);
+ const keepMystepMonths=row=>legacyMystepDates.get(row.key)===mystepDates(row);
+ const mystepMonths=row=>{
+  if(!row.tarikh_mula?.endsWith('-01'))return null;
+  const limits=inputColumns.find(c=>c.key==='tarikh_mula');
+  if(!row.tarikh_tamat||row.tarikh_mula<limits.min||row.tarikh_tamat>limits.max)return null;
+  const period=calendar.parts(row.tarikh_mula,row.tarikh_tamat);
+  return period&&period.days===0?String(period.years*12+period.months):null;
+ };
+ const invalidMystepPeriod=row=>!keepMystepMonths(row)&&row.tarikh_mula&&row.tarikh_tamat&&mystepMonths(row)===null;
  const rentalFormula=columns.find(c=>c.formula?.operation==='wholeCalendarMonths')?.formula;
  const rentalDuration=!!rentalFormula,sewaanUmum=!!rentalFormula?.monthlyCategory;
  const monthly=row=>!sewaanUmum||row.kategori1===rentalFormula.monthlyCategory;
@@ -113,6 +125,13 @@
     const [start,end]=column.formula.inputs.map(key=>day(row[key]));value=start!==null&&end!==null&&end>=start?String((end-start)/86400000+1):'—';
    }
    if(column.formula?.operation==='inclusiveCalendar')value=calendar.format(calendar.parts(...column.formula.inputs.map(key=>row[key])));
+   if(column.formula?.operation==='mystepWholeMonths'){
+    const months=mystepMonths(row),keep=keepMystepMonths(row);
+    const billed=keep?row.bil_bulan:months;
+    values.bil_bulan=billed??'';
+    value=keep&&billed!==null&&billed!==months?'Kiraan tersimpan: '+billed+' bulan':
+      invalidMystepPeriod(row)?column.formula.partialMessage:billed!=null?billed+' bulan':'—';
+   }
    if(column.formula?.operation==='wholeCalendarMonths'){
     const duration=calendar.parts(...column.formula.inputs.map(key=>row[key]));
     const monthFactor=monthly(row)?(duration&&duration.days===0?String(duration.years*12+duration.months):null):(duration?'1':null);
@@ -278,6 +297,15 @@
   const retained=rows.filter(r=>!r.deleted&&r.editable&&(!rentalDuration||rentalChanged(r))&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
   const buttons=form.querySelectorAll('button[type=submit]');
   function restore(){delete form.dataset.submitting;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});submitting=false;}
+  if(mystepFormula){
+   const index=retained.findIndex(invalidMystepPeriod);
+   if(index!==-1){
+    const row=retained[index],field=row.tarikh_mula.endsWith('-01')?'tarikh_tamat':'tarikh_mula';
+    error.hidden=false;error.textContent=mystepFormula.partialMessage;
+    markGridErrors({['rekod.'+index+'.'+field]:[mystepFormula.partialMessage]},retained);
+    dirty();restore();return;
+   }
+  }
   if(sewaanUmum){
    const index=retained.findIndex(row=>monthly(row)&&!preservesRentalPrice(row)&&calendar.parts(row.tarikh_mula,row.tarikh_tamat)?.days>0);
    if(index!==-1){

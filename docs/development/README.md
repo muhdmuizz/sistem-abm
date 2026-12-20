@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 135](batch-135-mystep-whole-months.md) uses one derived whole-month Tempoh across MySTEP, Guru Ganti and PPM Ganti. CI and Windows UAT pending. Batch 134 was verified on Windows and merged to GitHub dev at `ca776a3`.
+
 [Batch 134](batch-134-medical-contract-reference.md) simplifies OS15000 Bayaran Perubatan without changing its formula. CI and Windows acceptance are pending.
 
 [Batch 133](batch-133-sewaan-programme-alignment.md) refines programme-linked Sewaan Umum layout without changing dates or pricing rules. GitHub CI and local UAT are pending. Batch 132 was verified on Windows UAT port 8001 at `57b21df`.

@@ -108,6 +108,9 @@ class EditorAnggaranController extends Controller
                 $associated = $programChoices->firstWhere('id',$source->program_aktiviti_id);
                 $meta['tujuan'] = $source->program_aktiviti_id ? ($associated['nama'] ?? 'Program #'.$source->program_aktiviti_id) : 'Operasi Pejabat';
             }
+            if ($definition instanceof \App\Services\DefinisiMystep) {
+                $meta['legacy_mystep_months'] = ($source->data_sumber->definition ?? null) === \App\Services\DefinisiMystep::LEGACY_VERSION;
+            }
             $valid=$definition->readable($source->data_sumber);
             $historicLinkedRental = $definition instanceof \App\Services\DefinisiSewaanUmum
                 && $source->program_aktiviti_id && ($source->data_sumber->kategori1 ?? null) === 'Berkontrak';
