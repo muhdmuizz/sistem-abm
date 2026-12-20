@@ -128,7 +128,7 @@ for (const width of [1440, 390]) {
         await page.goto(`http://127.0.0.1:4173/${name}.html`);
         if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error(`${name} search overflow at ${width}`);
         if (!await page.getByRole('searchbox', {name:'Cari PTJ'}).isVisible()) throw Error('Reference search unavailable');
-        if (name === 'references-no-results' && !await page.getByText('Tiada rekod sepadan. Cuba carian lain atau set semula.').isVisible()) throw Error('Filtered empty state missing');
+        if (name === 'references-no-results' && !await page.getByText('Tiada rekod sepadan. Cuba carian atau penapis lain.').isVisible()) throw Error('Filtered empty state missing');
     }
 }
 await page.setViewportSize({width:1440,height:1000});
@@ -144,7 +144,7 @@ await page.goto('http://127.0.0.1:4173/references-filtered.html');
     await search.focus();
     await search.fill('sem');
     await search.fill('semakan terkini');
-    await page.getByText('Tiada rekod sepadan. Cuba carian lain atau set semula.',{exact:true}).waitFor();
+    await page.getByText('Tiada rekod sepadan. Cuba carian atau penapis lain.',{exact:true}).waitFor();
     if (queries.join('|')!=='semakan terkini' || !await search.evaluate(el=>el===document.activeElement) ||
         new URL(page.url()).searchParams.get('q')!=='semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
     await page.unroute(isReferenceFilter);
