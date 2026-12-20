@@ -18,7 +18,7 @@
         <a class="button" href="{{ route('reviews.threads', $bid->id) }}">Lihat Ulasan/ Kuiri</a>
     </section>
 @endif
-<dl class="bid-context-facts">
+<dl class="bid-context-facts bid-summary-context-facts">
     <div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>
     <div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>
     <div><dt>Status Bidaan</dt><dd><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></dd></div>
