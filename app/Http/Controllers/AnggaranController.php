@@ -12,6 +12,7 @@ use App\Services\DefinisiMystep;
 use App\Services\KatalogDefinisiAnggaran;
 use App\Services\RuangAnggaran;
 use App\Services\RumusanMystep;
+use App\Services\RumusanSewaan;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\SkopPeranan;
 use Illuminate\Http\Request;
@@ -82,12 +83,16 @@ class AnggaranController extends Controller
         $os = $navigation[$index]['os'];
         $definition = app(KatalogDefinisiAnggaran::class)->untuk($os, $record);
         $summary = null;
+        $rentalSummary = null;
         $sources = null;
         $scoped = $rows->sources($request->user(), $record, $estimateRecord);
 
         if ($definition instanceof DefinisiMystep && $os->butiran_perbelanjaan === 'MySTEP') {
             $summary = app(RumusanMystep::class)->aggregate($definition,
                 $scoped->without('tempatBertugas')->select(['id', 'data_sumber'])->lazyById());
+        } elseif (app(RumusanSewaan::class)->supports($definition)) {
+            $rentalSummary = app(RumusanSewaan::class)->aggregate($definition,
+                $scoped->addSelect('data_sumber')->lazyById());
         } else {
             $sources = $scoped->orderByDesc('updated_at')->orderByDesc('id')->paginate(25)->withQueryString();
         }
@@ -108,7 +113,7 @@ class AnggaranController extends Controller
 
         return view('abm.estimates.show', ['bid' => $record, 'estimate' => $estimateRecord,
             'os' => $os, 'navigation' => $navForDisplay, 'sources' => $sources, 'history' => $history,
-            'mystepSummary' => $summary,
+            'mystepSummary' => $summary, 'rentalSummary' => $rentalSummary,
             'previous' => $visibleIndex > 0 ? $navForDisplay[$visibleIndex - 1] : null,
             'next' => $navForDisplay->get($visibleIndex + 1),
             'editorAvailable' => $definition !== null,

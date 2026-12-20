@@ -14,6 +14,8 @@
 @if(! $bid->diaktifkan)<p class="small">Bidaan belum aktif.</p>@endif
 @if($mystepSummary !== null)
     @include('abm.estimates.mystep-summary', ['summary' => $mystepSummary])
+@elseif($rentalSummary !== null)
+    @include('abm.estimates.grouped-budget-summary', ['summary' => $rentalSummary])
 @else
 <div class="bid-section-heading"><h2>Senarai Butiran Anggaran</h2><p class="small">{{ $sources->total() }} rekod dalam skop anda</p></div>
 @if($sources->isEmpty())

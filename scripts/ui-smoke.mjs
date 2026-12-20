@@ -1116,6 +1116,22 @@ for(const width of [1440,390]){
  if(await page.locator('.os-reference').filter({hasText:/^OS23000$/}).count()!==1||await page.getByText('Rekod sedia ada',{exact:true}).count())throw Error('Obsolete utility preservation UI remains');
  await page.screenshot({path:'storage/app/ui-qa/utility-clean-card-'+width+'.png',fullPage:true});
 }
+for (const [fixture, total] of [
+ ['rumusan-sewaan-umum','2,040.00'],['rumusan-fotostat','4,320.00'],['rumusan-meter','360.00'],['rumusan-meter-empty',null],
+]) {
+ for (const width of [1440,390]) {
+  await page.setViewportSize({width,height:900});
+  await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+  const summary=page.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+  if(await summary.count()!==1||await page.getByRole('heading',{name:'Senarai Butiran Anggaran'}).count())throw Error('Rental summary heading drift');
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Rental summary overflow');
+  if(total){
+   if(!(await summary.getByRole('row').last().textContent()).includes(total))throw Error('Rental summary total mismatch: '+fixture);
+   if(await summary.getByRole('columnheader',{name:'Subtotal (RM)'}).evaluate(el=>getComputedStyle(el).textAlign)!=='right')throw Error('Rental summary numeric alignment');
+  }else if(!await summary.getByText('1 butiran belum lengkap',{exact:false}).count())throw Error('Missing meter incomplete label');
+  await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+ }
+}
 for (const fixture of ['mystep-summary-empty', 'mystep-summary-populated']) {
  for (const width of [1440,390]) {
   await page.setViewportSize({width,height:900});

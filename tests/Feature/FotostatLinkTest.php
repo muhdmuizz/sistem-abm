@@ -149,6 +149,36 @@ class FotostatLinkTest extends TestCase
         $this->httpFailure(409,fn()=>$service->aktifkanOs($bid->id,$this->meter->id,$rev));
         $this->gridCapture('fotostat-activation',$this->get(route('bids.show',$bid->id))->assertOk());
     }
+    public function test_overviews_keep_rental_and_meter_expenses_separate_by_workplace_and_print_type(): void
+    {
+        [$bid,$rental,$place] = $this->gridContext();
+        $this->postJson($this->gridUrl($bid,$rental), $this->payload($bid,$rental,[$this->row($place)]))->assertOk();
+        $meter = $this->meterEstimate($bid);
+        $meterUrl = route('estimates.show', [$bid->id,$meter->id]);
+        $empty = $this->get($meterUrl)->assertOk()
+            ->assertSee('1 butiran belum lengkap')->assertSee('Tiada butiran lengkap untuk dirumuskan.')
+            ->assertDontSee('Jumlah Anggaran (RM)');
+        $this->workspaceCapture('rumusan-meter-empty',$empty);
+
+        $existing = $meter->butiran()->sole();
+        $payload = $this->row($place,[
+            'butiran_id'=>$existing->id,'semakan_butiran'=>$existing->semakan,
+            'bil_unit'=>'1000','kadar'=>'0.03','bil_bulan'=>'12',
+        ]);
+        $this->postJson($this->gridUrl($bid,$meter), $this->payload($bid,$meter,[$payload]))->assertOk();
+
+        $rentalView = $this->get(route('estimates.show', [$bid->id,$rental->id]))->assertOk()->assertSee('Rumusan Anggaran');
+        $meterView = $this->get($meterUrl)->assertOk()->assertSee('Rumusan Anggaran');
+        foreach ([[$rentalView,'4320','rumusan-fotostat'],[$meterView,'360','rumusan-meter']] as [$view,$total,$fixture]) {
+            $summary = $view->viewData('rentalSummary');
+            $this->assertSame('Tempat Bertugas',$summary['first_label']);
+            $this->assertSame('Jenis Cetakan',$summary['second_label']);
+            $this->assertSame([['first'=>$place->nama,'second'=>'Berwarna','count'=>1,'amount'=>$total]],$summary['rows']);
+            $this->assertSame($total,$summary['total']);
+            $this->workspaceCapture($fixture,$view);
+        }
+    }
+
     public function test_rental_save_creates_one_meter_and_updates_shared_fields_without_copying_financial_inputs(): void {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);
         $this->gridCapture('fotostat-empty',$this->get($url)->assertOk());
