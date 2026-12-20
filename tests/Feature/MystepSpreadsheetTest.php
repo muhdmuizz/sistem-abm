@@ -198,8 +198,12 @@ class MystepSpreadsheetTest extends TestCase
             'status_sumber' => 'Aktif']);
         TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
             'rujukan_os_id' => $ppmOs->id, 'dibenarkan' => true]);
-        $ppm = Anggaran::forceCreate(['bidaan_id' => $bid->id, 'ptj_id' => $bid->ptj_id,
-            'rujukan_os_id' => $ppmOs->id, 'diaktifkan' => true, 'semakan' => 1]);
+        $this->post(route('bids.os-activate', [$bid->id, $ppmOs->id]), ['semakan' => $bid->fresh()->semakan])
+            ->assertRedirect(route('bids.show', $bid->id));
+        $ppm = $bid->anggaran()->where('rujukan_os_id', $ppmOs->id)->sole();
+        $this->assertTrue($ppm->diaktifkan);
+        $this->get(route('mystep.show', [$bid->id, 'audit_page' => 1]))
+            ->assertOk()->assertSee('OS diaktifkan');
 
         $list = $this->get(route('bids.show', $bid->id))->assertOk();
         $this->assertSame(1, substr_count($list->getContent(), 'id="os-mystep"'));
