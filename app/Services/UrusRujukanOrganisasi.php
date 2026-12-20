@@ -18,9 +18,6 @@ final class UrusRujukanOrganisasi
         'tempat-bertugas' => [TempatBertugas::class, 'Tempat Bertugas', ['nama' => 'Nama Tempat Bertugas', 'jenis' => 'Jenis', 'ptj_id' => 'PTJ']],
     ];
 
-    private const CANONICAL_ACTIVITIES = ['Pengurusan Pentadbiran Negeri', 'Pendidikan Awal',
-        'Pendidikan Rendah', 'Pendidikan Menengah', 'Pengurusan Asrama'];
-
     public function __construct(private JejakAudit $audit, private KawalanPenyediaanKewangan $guard) {}
 
     public function model(string $section, int $record, bool $lock = false): Model
@@ -35,9 +32,7 @@ final class UrusRujukanOrganisasi
     {
         return match (true) {
             $record instanceof Ptj, $record instanceof TempatBertugas => ['nama'],
-            $record instanceof AktivitiKewangan => in_array($record->nama, self::CANONICAL_ACTIVITIES, true)
-                || $record->kodAktiviti()->exists() || $record->bidaan()->exists()
-                    ? ['singkatan'] : ['nama', 'singkatan'],
+            $record instanceof AktivitiKewangan => ['nama', 'singkatan'],
         };
     }
 
@@ -59,11 +54,10 @@ final class UrusRujukanOrganisasi
                 'Rekod telah berubah. Muat semula sebelum menyimpan.');
             abort_if(array_diff(array_keys($fields), $this->editable($record)) !== [], 409,
                 'Medan ini kini dikunci. Muat semula sebelum menyimpan.');
-            abort_if($record instanceof AktivitiKewangan && array_key_exists('singkatan', $fields)
-                && $record->nama !== 'Pengurusan Pentadbiran Negeri'
-                && (($fields['singkatan'] === 'PPN') !== ($record->singkatan === 'PPN')),
-                422, 'Singkatan PPN tidak boleh ditambah atau dibuang bagi aktiviti ini.');
-
+            if ($record instanceof AktivitiKewangan && $record->nama_kanonik === null) {
+                // A custom record keeps its original identity on the first display edit.
+                $record->forceFill(['nama_kanonik' => $record->nama, 'singkatan_kanonik' => $record->singkatan]);
+            }
             $record->fill($fields);
             $changed = array_keys($record->getDirty());
             $before = array_intersect_key($record->getOriginal(), array_flip($changed));

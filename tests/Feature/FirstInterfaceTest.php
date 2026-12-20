@@ -218,11 +218,14 @@ class FirstInterfaceTest extends TestCase
 
         foreach ([
             ['ptj', $ptj, ['nama' => 'JPNT · nama paparan ujian']],
-            ['aktiviti', $activity, ['singkatan' => 'PA-UAT']],
+            ['aktiviti', $activity, ['nama' => 'Pendidikan Awal · nama paparan ujian', 'singkatan' => 'PA-UAT']],
             ['tempat-bertugas', $workplace, ['nama' => 'Sektor · nama paparan ujian']],
         ] as [$section, $reference, $values]) {
             $query = ['section' => $section, 'record' => $reference->id, 'q' => $reference->nama, 'page' => 1];
             $form = $this->get(route('organisational-references.edit', $query))->assertOk()->assertSee('Alasan pindaan');
+            if (getenv('ABM_UI_CAPTURE') === '1') {
+                $this->capture('org-edit-'.$section, $form->getContent());
+            }
             $payload = $values + ['semakan' => $form->viewData('revision'), 'alasan' => 'Pembetulan label rujukan ujian'];
             $update = route('organisational-references.update', $query);
             $this->put($update, $payload)->assertRedirect(route('references', Arr::only($query, ['section', 'q', 'page'])));
@@ -236,7 +239,18 @@ class FirstInterfaceTest extends TestCase
         }
 
         $this->assertSame('41620101', $ptj->fresh()->kod_ptj);
-        $this->assertSame('Pendidikan Awal', $activity->fresh()->nama);
+        $this->assertSame('Pendidikan Awal', $activity->fresh()->namaKanonik());
+        $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
+        $bid = new \App\Models\Bidaan;
+        $bid->forceFill(['ptj_id' => $ptj->id, 'aktiviti_kewangan_id' => $activity->id]);
+        $bid->setRelation('kitaran', new Kitaran(['tahun' => 2028]));
+        $bid->setRelation('aktivitiKewangan', $activity->fresh());
+        $os = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
+        $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class,
+            app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid));
+        $this->seed([OrganisationalReferenceSeeder::class, OsReferenceSeeder::class]);
+        $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
+        $this->assertDatabaseHas('pemetaan_os', ['aktiviti_kewangan_id' => $activity->id, 'rujukan_os_id' => $os->id]);
         $this->assertSame($ptj->id, $workplace->fresh()->ptj_id);
     }
 
@@ -248,7 +262,8 @@ class FirstInterfaceTest extends TestCase
         $workplace = $ptj->tempatBertugas()->where('jenis', 'sektor')->firstOrFail();
         foreach ([
             ['ptj', $ptj, ['nama' => $ptj->nama, 'kod_ptj' => '12345678'], 'kod_ptj'],
-            ['aktiviti', $activity, ['nama' => 'Identiti baharu', 'singkatan' => $activity->singkatan], 'nama'],
+            ['aktiviti', $activity, ['nama' => $activity->nama, 'singkatan' => $activity->singkatan,
+                'nama_kanonik' => 'Identiti baharu'], 'nama_kanonik'],
             ['tempat-bertugas', $workplace, ['nama' => $workplace->nama, 'ptj_id' => 99001], 'ptj_id'],
         ] as [$section, $reference, $values, $locked]) {
             $args = ['section' => $section, 'record' => $reference->id];
@@ -287,6 +302,24 @@ class FirstInterfaceTest extends TestCase
         $this->get(route('os-rates.index', ['os' => $managed->id]))->assertOk()->assertSee('Kadar Rujukan');
         if (getenv('ABM_UI_CAPTURE') === '1') {
             $this->capture('os-source-browser', $table->getContent());
+        }
+    }
+
+    public function test_every_seeded_eligible_os_has_a_source_or_managed_rate_route(): void
+    {
+        $this->signedIn($this->registered());
+        $catalogue = app(\App\Services\SumberRujukanOs::class);
+        $eligible = RujukanOs::query()->untukPelaksanaan()->get();
+        $managed = $eligible->filter(fn (RujukanOs $os) => $os->adaKadarTerurus());
+        $readable = $eligible->reject(fn (RujukanOs $os) => $os->adaKadarTerurus());
+        $this->assertCount(4, $managed);
+        $this->assertCount(24, $readable);
+        foreach ($readable as $os) {
+            $sources = $catalogue->sourcesFor($os);
+            $this->assertNotEmpty($sources, $os->butiran_perbelanjaan);
+            foreach (array_keys($sources) as $source) {
+                $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))->assertOk();
+            }
         }
     }
 

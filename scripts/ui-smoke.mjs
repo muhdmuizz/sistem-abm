@@ -357,6 +357,31 @@ if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
 await page.screenshot({ path: 'storage/app/ui-qa/phase-form-mobile.png', fullPage: true });
 
 await page.setViewportSize({ width: 1440, height: 1000 });
+for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('http://127.0.0.1:4173/os-source-browser.html');
+    const source = page.getByRole('region', {name: 'Kategori dan Kadar', exact: true});
+    if (!(await source.getByRole('table').isVisible()) ||
+        !(await page.getByRole('link', {name:'Kembali ke OS',exact:true}).isVisible()) ||
+        !(await page.getByRole('link', {name:'Seterusnya',exact:true}).isVisible()) ||
+        await page.getByRole('button', {name:/terbitkan/i}).count() ||
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+        throw Error('OS source viewer is inaccessible, writable or overflows at ' + width);
+    }
+    await page.screenshot({path:'storage/app/ui-qa/os-source-browser-'+width+'.png', fullPage:true});
+    for (const [section, label] of [['ptj', 'Nama PTJ'], ['aktiviti','Nama Aktiviti Kewangan'], ['tempat-bertugas','Nama Tempat Bertugas']]) {
+        await page.goto('http://127.0.0.1:4173/org-edit-'+section+'.html');
+        const name = page.getByRole('textbox', {name:label,exact:true});
+        const reason = page.getByRole('textbox', {name:'Alasan pindaan',exact:true});
+        if (!(await name.isEditable()) || !(await reason.isEditable()) ||
+            !(await page.getByRole('button', {name:'Simpan Pindaan',exact:true}).isVisible()) ||
+            await page.getByRole('textbox', {name:/Kod PTJ|^PTJ$|^Jenis$/}).count() ||
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+            throw Error('Organisational reference form lost safe edit controls at ' + width + ': ' + section);
+        }
+        await page.screenshot({path:'storage/app/ui-qa/org-edit-'+section+'-'+width+'.png', fullPage:true});
+    }
+}
 for (const name of ['bid-context','bid-list','bid-os','bid-empty','bid-no-results','bid-os-empty','bid-activation','bid-validation']) {
     await page.goto('http://127.0.0.1:4173/' + name + '.html');
     if (await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed'))) await page.locator('#sidebar-toggle').click();

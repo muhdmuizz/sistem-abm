@@ -11,6 +11,18 @@ Verification: PR/CI pending; Windows remains on the accepted Batch 138 review bu
 ## Organisational review and first editing slice
 
 - **PTJ:** Superadmin can correct the displayed name. Kod PTJ, Kategori and Daerah remain protected because they feed access, scope or payroll selection.
-- **Aktiviti Kewangan:** Superadmin can edit the abbreviation without remapping codes, with the PPN safeguard enforced. Only custom, unused names can be changed; canonical names are currently referenced by calculation and activity-routing code.
+- **Aktiviti Kewangan:** Superadmin can edit the display name and abbreviation. An additive migration preserves the original canonical name and abbreviation separately. Calculation, Fotostat pairing, payroll routing and seeders use the canonical identity; a display rename does not remap codes or bids. On fresh test fixtures without canonical values, existing names still work until the first admin label edit establishes their canonical identity.
 - **Tempat Bertugas:** Superadmin can update the display name. Changing the parent PTJ or workplace type requires an explicit reassignment workflow; existing access and financial records stay linked to the original ID.
 - All three use an audited reason, server-side role checks, and stale-form protection. No deletion or new rate publication path is introduced in this slice. A stable activity key and impact-checked organisational reassignment are prerequisites for full structural editing.
+
+### Rate publication dependency review
+
+Only OS21000 has an audited preview/publish workflow by Kitaran. Its selected publication is stored on each submission; the catalogue resolves the submitted revision separately from live draft rates. The same control is not yet present for other prescribed rates.
+
+| Consumer group | Current source and constraint |
+| --- | --- |
+| OS11000, OS12000, OS14000 and parts of OS15000 | Shared grade/median or REF-08 sources. One edit can affect several calculations; publish with a shared source revision and reconcile payroll separately. OS13000 uses entered monthly contributions. |
+| OS22000, OS25000, OS26000, OS27000, OS28000, OS29000 Umum/MySTEP, OS42000 TASKA | Static category/price sources with different calculation keys; some include manual modes or dated fuel planning. Do not turn category labels or no-rate values into publishable money. |
+| OS15000 Medical, OS23000, OS24000, Meter, Pakej, Touch ’n Go, SBK | Existing sources include category and input rules without a general centrally published price. Preserve the existing manual/conditional behavior. |
+
+For a narrow next publication pilot, MySTEP uses a four-row qualification reference shared across its three mapped variants. **Blocker:** both the unified `MystepController` and generic `KatalogDefinisiAnggaran` currently construct `DefinisiMystep` without a rate revision, and `HantarBidaan` pins only OS21000. Publishing new MySTEP rates now would make the unified summary and other reads liable to recompute from a new rate after submission. Before adding publish, use one version resolver for editor, completeness, summary, submission and relevant output; bind the submitted revision or legacy fallback, preview old/new draft totals and test concurrent submission/publication, historical snapshots, rates and audit.

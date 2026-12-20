@@ -41,7 +41,7 @@ final class PindaRujukanOrganisasiController extends Controller
         $this->authorizeAdmin($request);
         $model = $this->service->model($section, $record);
         $editable = $this->service->editable($model);
-        $known = ['nama', 'singkatan', 'kod_ptj', 'kategori', 'daerah', 'jenis', 'ptj_id'];
+        $known = ['nama', 'singkatan', 'kod_ptj', 'kategori', 'daerah', 'jenis', 'ptj_id', 'nama_kanonik', 'singkatan_kanonik'];
         $rules = [
             'semakan' => ['required', 'string', 'size:64'],
             'alasan' => ['required', 'string', 'max:1000'],
@@ -54,6 +54,7 @@ final class PindaRujukanOrganisasiController extends Controller
         }
         if ($section === 'aktiviti' && in_array('nama', $editable, true)) {
             $rules['nama'][] = Rule::unique('aktiviti_kewangans', 'nama')->ignore($model);
+            $rules['nama'][] = Rule::unique('aktiviti_kewangans', 'nama_kanonik')->ignore($model);
         }
         if ($section === 'tempat-bertugas') {
             $rules['nama'][] = Rule::unique('tempat_bertugas', 'nama')->ignore($model)

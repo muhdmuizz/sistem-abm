@@ -224,8 +224,7 @@ class DrafGajiEmolumen
 
     private function isPpn(Bidaan $bid): bool
     {
-        return $bid->aktivitiKewangan->singkatan === 'PPN'
-            || $bid->aktivitiKewangan->nama === 'Pengurusan Pentadbiran Negeri';
+        return $bid->aktivitiKewangan->ialahPpnKanonik();
     }
 
     private function authorise(int $bidId, ?int $workplaceId, ?string $reason, bool $summary = false): array

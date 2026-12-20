@@ -18,7 +18,7 @@ class PautanFotostat
  public function rental(RujukanOs $os): bool {return $os->kod_objek==='24000'&&$os->butiran_perbelanjaan==='Sewaan Mesin Fotostat dan Riso';}
  public function meter(RujukanOs $os): bool {return $os->kod_objek==='29000'&&$os->butiran_perbelanjaan==='Bacaan Meter Mesin Fotostat';}
  public function pair(Bidaan $bid): array {
-  $code=match($bid->aktivitiKewangan->nama){'Pengurusan Pentadbiran Negeri'=>'010807','Pendidikan Rendah'=>'030221','Pendidikan Menengah'=>'030303','Pengurusan Asrama'=>'030315',default=>null};
+  $code=match($bid->aktivitiKewangan->namaKanonik()){'Pengurusan Pentadbiran Negeri'=>'010807','Pendidikan Rendah'=>'030221','Pendidikan Menengah'=>'030303','Pengurusan Asrama'=>'030315',default=>null};
   abort_unless($code,404);
   $find=function($object,$label)use($bid,$code){return RujukanOs::untukPelaksanaan()->where('kod_objek',$object)->where('butiran_perbelanjaan',$label)->whereHas('pemetaan',fn($q)=>$q->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->whereHas('kodAktiviti',fn($k)=>$k->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)))->firstOrFail();};
   return [$find('24000','Sewaan Mesin Fotostat dan Riso'),$find('29000','Bacaan Meter Mesin Fotostat')];

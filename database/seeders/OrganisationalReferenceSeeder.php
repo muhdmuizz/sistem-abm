@@ -63,16 +63,16 @@ class OrganisationalReferenceSeeder extends Seeder
                 );
             }
 
+            $activityIds = [];
             foreach ($activities as $name => $abbreviation) {
-                AktivitiKewangan::updateOrCreate(
-                    ['nama' => $name],
-                    ['singkatan' => $abbreviation],
-                );
+                $activity = AktivitiKewangan::where('nama_kanonik', $name)->first()
+                    ?? AktivitiKewangan::whereNull('nama_kanonik')->where('nama', $name)->first()
+                    ?? new AktivitiKewangan(['nama' => $name, 'singkatan' => $abbreviation]);
+                if ($activity->nama_kanonik === null) {
+                    $activity->forceFill(['nama_kanonik' => $name, 'singkatan_kanonik' => $abbreviation])->save();
+                }
+                $activityIds[$name] = $activity->id;
             }
-
-            $activityIds = AktivitiKewangan::query()
-                ->whereIn('nama', array_keys($activities))
-                ->pluck('id', 'nama');
 
             foreach ($codes as $row) {
                 KodAktiviti::updateOrCreate(
