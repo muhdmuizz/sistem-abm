@@ -8,6 +8,7 @@ The overview summary is read-only and uses the same scoped, complete source amou
 - Utilities show Jenis Bil with Pukal/Bukan Pukal where applicable. Bekalan/Kerja uses its existing category and distinguishes Pukal/Bukan Pukal when present. OS15000 groups by Jenis Faedah/Rawatan without names; TASKA uses Tempat Bertugas.
 - Perjalanan Sara Hidup shows Kategori Tuntutan; Pertukaran groups by claim type, while OS22000 separates Pertukaran/Penempatan from Pengangkutan Barang. No combining unlike quantities.
 - Umum uses Jenis Perkhidmatan with standalone entries separated, and Pakej uses Komponen Pakej. Totals reconcile to the actual component amounts without dividing parent totals.
-- OS14000 displays Bil. Pegawai and Bil. Jam only. Bil. Pegawai uses distinct saved names within each Tempat Bertugas, because the editor does not store a staff ID. Bil. Jam uses the same annual hours inputs as the existing calculation. No names shown.
+- The 21 December UAT refinement removes generic Bil. Butiran columns. Show group labels, subtotals and the overall RM total; keep specific component counts and incomplete-record notices.
+- OS14000 displays Bil. Pegawai, Bil. Jam and Jumlah Anggaran (RM) from the existing complete scoped amounts. Bil. Pegawai uses distinct saved names within each Tempat Bertugas, because the editor does not store a staff ID. Bil. Jam uses the same annual hours inputs as the existing calculation. No names shown.
 
 **Verification:** pending on the rollout head. Document actual CI and separate signed-in UAT results before any merge decision. Cloud, Windows and production remain separate.

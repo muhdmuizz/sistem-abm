@@ -1127,6 +1127,7 @@ for (const [fixture, total] of [
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Rental summary overflow');
   if(total){
    if(!(await summary.getByRole('row').last().textContent()).includes(total))throw Error('Rental summary total mismatch: '+fixture);
+   if(await summary.getByRole('columnheader',{name:'Bil. Butiran',exact:true}).count())throw Error('Generic record count shown: '+fixture);
    if(await summary.getByRole('columnheader',{name:'Subtotal (RM)'}).evaluate(el=>getComputedStyle(el).textAlign)!=='right')throw Error('Rental summary numeric alignment');
   }else if(!await summary.getByText('1 butiran belum lengkap',{exact:false}).count())throw Error('Missing meter incomplete label');
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
@@ -1141,7 +1142,13 @@ for (const [fixture, expected] of [
   const summary=page.getByRole('region',{name:'Rumusan Anggaran',exact:true});
   if(await summary.count()!==1||!(await summary.textContent()).includes(expected))throw Error('Rumusan missing expected total: '+fixture);
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Rumusan overflow: '+fixture);
-  if(fixture==='rumusan-lebih-masa' && (await summary.getByRole('table').count()||!(await summary.textContent()).includes('Bil. Pegawai')))throw Error('Overtime summary must only show the two approved measures');
+  if(fixture==='rumusan-lebih-masa'){
+   const figures=await summary.textContent();
+   if(await summary.getByRole('table').count()||!['Bil. Pegawai','Bil. Jam','Jumlah Anggaran (RM)','4,609.84'].every(value=>figures.includes(value)))throw Error('Overtime summary measures or amount changed');
+  }else{
+   if(await summary.getByRole('columnheader',{name:'Bil. Butiran',exact:true}).count())throw Error('Generic record count shown: '+fixture);
+   if(fixture==='rumusan-pakej' && await summary.getByRole('columnheader',{name:'Bil. Komponen',exact:true}).count()!==1)throw Error('Pakej component count should be retained');
+  }
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
  }
 }

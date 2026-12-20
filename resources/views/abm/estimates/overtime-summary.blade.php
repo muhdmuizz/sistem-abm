@@ -10,6 +10,7 @@
         <dl class="bid-context-facts estimate-context-facts">
             <div><dt>Bil. Pegawai</dt><dd>{{ number_format($summary['officers']) }}</dd></div>
             <div><dt>Bil. Jam</dt><dd>{{ $summary['hours'] }}</dd></div>
+            <div><dt>Jumlah Anggaran (RM)</dt><dd><x-abm-money :amount="$summary['total']" /></dd></div>
         </dl>
         <p class="small">Bil. Pegawai dikira berdasarkan nama dan tempat bertugas. Bil. Jam ialah jumlah jam setahun.</p>
     @endif

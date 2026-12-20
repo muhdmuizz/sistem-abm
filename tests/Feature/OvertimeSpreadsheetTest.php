@@ -359,15 +359,16 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->workspaceCapture($name,$response);
         if(getenv('ABM_UI_CAPTURE')==='1')foreach(['abm-money.js','anggaran-grid.css','anggaran-grid.js'] as $asset)copy(public_path($asset),storage_path('app/ui-qa/'.$asset));
     }
-    public function test_overtime_summary_counts_officers_across_purposes_and_sums_existing_annual_hours(): void
+    public function test_overtime_summary_counts_officers_across_purposes_and_sums_existing_hours_and_amounts(): void
     {
         [$bid,$estimate,$place] = $this->gridContext();
         $this->postJson($this->gridUrl($bid,$estimate), $this->payload($bid,$estimate, [
             $this->row($place), $this->row($place, ['tujuan'=>\App\Services\DefinisiLebihMasa::PURPOSES[1]]),
         ]))->assertOk();
         $view = $this->get(route('estimates.show', [$bid->id,$estimate->id]))->assertOk()
-            ->assertSee('Bil. Pegawai')->assertSee('Bil. Jam')->assertDontSee('AHMAD UJIAN');
-        $this->assertSame(['officers'=>1,'hours'=>'144','incomplete'=>0],$view->viewData('overtimeSummary'));
+            ->assertSee('Bil. Pegawai')->assertSee('Bil. Jam')->assertSee('Jumlah Anggaran (RM)')
+            ->assertSee('4,609.84')->assertDontSee('AHMAD UJIAN');
+        $this->assertSame(['officers'=>1,'hours'=>'144','total'=>'4609.84','incomplete'=>0],$view->viewData('overtimeSummary'));
         $this->workspaceCapture('rumusan-lebih-masa',$view);
     }
 

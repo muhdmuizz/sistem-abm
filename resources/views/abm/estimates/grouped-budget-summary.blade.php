@@ -1,3 +1,4 @@
+@php($showComponentCount = ($summary['count_label'] ?? null) === 'Bil. Komponen')
 <section aria-labelledby="rumusan-anggaran-title">
     <div class="bid-section-heading">
         <h2 id="rumusan-anggaran-title">Rumusan Anggaran</h2>
@@ -15,7 +16,7 @@
                 <thead><tr>
                     <th scope="col">{{ $summary['first_label'] }}</th>
                     @if($summary['second_label'])<th scope="col">{{ $summary['second_label'] }}</th>@endif
-                    <th scope="col" class="numeric">{{ $summary['count_label'] ?? 'Bil. Butiran' }}</th>
+                    @if($showComponentCount)<th scope="col" class="numeric">{{ $summary['count_label'] }}</th>@endif
                     <th scope="col" class="numeric">Subtotal (RM)</th>
                 </tr></thead>
                 <tbody>
@@ -26,14 +27,14 @@
                         @else
                             <th scope="row">{{ $group['first'] }}</th>
                         @endif
-                        <td class="numeric">{{ number_format($group['count']) }}</td>
+                        @if($showComponentCount)<td class="numeric">{{ number_format($group['count']) }}</td>@endif
                         <td class="numeric"><x-abm-money :amount="$group['amount']" /></td>
                     </tr>
                 @endforeach
                 </tbody>
                 <tfoot><tr>
                     <th scope="row" colspan="{{ $summary['second_label'] ? 2 : 1 }}">Jumlah Anggaran (RM)</th>
-                    <td class="numeric">{{ number_format($summary['complete']) }}</td>
+                    @if($showComponentCount)<td class="numeric">{{ number_format($summary['complete']) }}</td>@endif
                     <td class="numeric"><x-abm-money :amount="$summary['total']" /></td>
                 </tr></tfoot>
             </table>
