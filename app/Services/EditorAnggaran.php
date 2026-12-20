@@ -87,6 +87,20 @@ class EditorAnggaran
                     abort_unless(PilihanOsProgram::supports($os) && in_array($estimate->rujukan_os_id,$linked->os_terpilih ?? [],true),422);
                     abort_if($existing && $existing->program_aktiviti_id !== $linked->id,409);
                     $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$linked->tempat_bertugas_id);
+                    if ($definition instanceof DefinisiSewaanUmum) {
+                        $category = $row['kategori1'] ?? null;
+                        if (($existing?->data_sumber->kategori1 ?? null) === 'Berkontrak'
+                            || ($category !== null && $category !== '' && $category !== DefinisiSewaanUmum::PROGRAMME_CATEGORY)) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "rekod.$i.kategori1" => DefinisiSewaanUmum::PROGRAMME_CATEGORY_MESSAGE,
+                            ]);
+                        }
+                        if (!$existing || empty($existing->data_sumber->kategori1)) {
+                            $row = $definition->programmeDefaults($row, $linked);
+                        } else {
+                            $row['kategori1'] = DefinisiSewaanUmum::PROGRAMME_CATEGORY;
+                        }
+                    }
                     $row = JanaButiranProgram::inherit($row,$linked,$definition,$existing?->program_grade === null ? null : (int)$existing->program_grade);
                     $rowPrograms[$i] = $linked->id;
                 }

@@ -15,6 +15,9 @@ class DefinisiSewaanUmum extends DefinisiAnggaran
 {
     public const VERSION = 'os24000.sewaan-umum.v2';
 
+    public const PROGRAMME_CATEGORY = 'Tidak Berkontrak';
+    public const PROGRAMME_CATEGORY_MESSAGE = 'Sewaan Program/ Aktiviti mesti Tidak Berkontrak.';
+
     private const LEGACY_VERSION = 'os24000.sewaan-umum.v1';
 
     private const PRICE_INPUTS = ['kategori1', 'tarikh_mula', 'tarikh_tamat', 'bil_unit', 'kadar'];
@@ -64,6 +67,21 @@ class DefinisiSewaanUmum extends DefinisiAnggaran
                 'formula'=>['operation'=>'multiply','inputs'=>['bil_unit','kadar','bil_bulan'],'requiresReference'=>true],'width'=>210],
         ];
     }
+    public function programmeDefaults(array $row, \App\Models\ProgramAktiviti $program): array
+    {
+        $row['kategori1'] = self::PROGRAMME_CATEGORY;
+        $start = $program->tarikh_mula?->toDateString();
+        $end = $program->tarikh_tamat?->toDateString();
+        $year = sprintf('%04d-', $this->year);
+        if (in_array($row['tarikh_mula'] ?? null, [null, ''], true) && in_array($row['tarikh_tamat'] ?? null, [null, ''], true)
+            && $start && $end && $start <= $end && str_starts_with($start, $year) && str_starts_with($end, $year)) {
+            $row['tarikh_mula'] = $start;
+            $row['tarikh_tamat'] = $end;
+        }
+
+        return $row;
+    }
+
     public function validate(array $rows, array $preservedLegacy = []): array
     {
         return $this->validateRows($rows, $preservedLegacy);
@@ -82,7 +100,7 @@ class DefinisiSewaanUmum extends DefinisiAnggaran
             'rekod.*.tarikh_mula'=>'bail|nullable|string|date_format:Y-m-d','rekod.*.tarikh_tamat'=>'bail|nullable|string|date_format:Y-m-d',
             'rekod.*.bil_unit'=>$decimal,'rekod.*.kadar'=>$decimal,'rekod.*.bil_bulan'=>$stored ? $decimal : 'prohibited',
         ],['in'=>'Pilih Kategori Sewaan yang sah.','date_format'=>'Gunakan tarikh yang sah.','regex'=>'Gunakan nombor perpuluhan biasa tanpa pemisah ribu.','array'=>'Struktur baris tidak sah.']);
-        $validator->after(function($validator) use($rows,$refs,$preservedLegacy){
+        $validator->after(function($validator) use($rows,$refs,$preservedLegacy,$stored){
             foreach($rows as $i=>$row){
                 if(!is_array($row))continue;$prefix='rekod.'.$i.'.';
                 $one=$row['kategori1'] ?? null;$two=$row['kategori2'] ?? null;$three=$row['kategori3'] ?? null;
@@ -91,9 +109,11 @@ class DefinisiSewaanUmum extends DefinisiAnggaran
                 if(is_string($three)&&$three!==''&&(!is_string($one)||!is_string($two)||!isset($refs[$one][$two][$three])))$validator->errors()->add($prefix.'kategori3','Pilih Jenis Peralatan yang sah; Tanah tidak mempunyai kategori ketiga.');
                 $start = $row['tarikh_mula'] ?? null;
                 $end = $row['tarikh_tamat'] ?? null;
+                $unpricedStoredDraft = $stored && $one === self::PROGRAMME_CATEGORY && !$two && !$three
+                    && ($row['bil_unit'] ?? null) === null && ($row['kadar'] ?? null) === null;
                 foreach (['tarikh_mula' => $start, 'tarikh_tamat' => $end] as $field => $value) {
                     $key = $prefix.$field;
-                    if (($value === null || $value === '') && $one && !isset($preservedLegacy[$i])) {
+                    if (($value === null || $value === '') && $one && !$unpricedStoredDraft && !isset($preservedLegacy[$i])) {
                         $validator->errors()->add($key, 'Isi tarikh sewaan.');
                     } elseif (is_string($value) && $value !== '' && !$validator->errors()->has($key)
                         && substr($value, 0, 4) !== sprintf('%04d', $this->year)) {
