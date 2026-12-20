@@ -41,7 +41,7 @@ This specification uses the **30-column Perbelanjaan contract** defined in [AD-0
 | ---: | --- | --- |
 | 05 | TARIKH MULA | Tarikh Mula Kontrak Semasa; input |
 | 06 | TARIKH TAMAT | Tarikh Tamat Kontrak Semasa; input |
-| 07 | TEMPOH | Tempoh Kontrak Semasa; calculated calendar years, months, days, inclusive end date |
+| 07 | TEMPOH | Tempoh Kontrak Semasa; whole calendar years and months with inclusive end date |
 | 08 | TARIKH MULA KONTRAK KESELURUHAN | Input |
 | 09 | TARIKH TAMAT KONTRAK KESELURUHAN | Input |
 | 10 | TEMPOH KONTRAK KESELURUHAN | Calculated calendar years, months, days, inclusive end date |
@@ -49,12 +49,12 @@ This specification uses the **30-column Perbelanjaan contract** defined in [AD-0
 | 19 | BIL. UNIT | Active financial input |
 | 20 | LOKASI URUSAN RASMI | Active; system display label **LOKASI MESIN FOTOSTAT**, canonical export header unchanged |
 | 21 | KADAR | Mandatory manual input |
-| 26 | BILANGAN BULAN | Manually entered, independent of both contract durations |
+| 26 | BILANGAN BULAN | Derived whole months from Kontrak Semasa. Existing field and export column retained |
 | 27 | ANGGARAN JUMLAH SETAHUN | Automatically calculated **BIL. UNIT × KADAR × BILANGAN BULAN** |
 
 Columns 01–03 and 28 retain approved global organisational and sumber peruntukan rules; 29–30 remain deferred to Program/ Aktiviti.
 
-**Contract durations:** Each period is calculated independently from its respective start/end dates, using inclusive end dates, expressed in calendar **tahun, bulan dan hari**. Do not approximate every year as 365 days or month as 30 days. Month-end and leap-year boundary rules must be verified through tests before implementation without overriding the approved concept. Neither duration automatically determines BILANGAN BULAN.
+**Contract durations:** Use inclusive end dates for both independent date pairs. For OS24000 Sewaan Mesin Fotostat dan Riso, the approved UAT-005-01 rule derives column 26 only from the whole calendar months of Kontrak Semasa. Reject ranges with leftover days. Kontrak Keseluruhan remains informational; OS29000 Bacaan Meter keeps its independent manual months. Existing draft and submitted values are preserved on read.
 
 **Boundaries:** No change to the existing two-row category reference, Sewaan (Umum) references, catalogue, application, database, or Excel workbook is made by this documentation commit. The exact 30-column schema, compatibility measures and change-control gates are recorded in AD-008.
 

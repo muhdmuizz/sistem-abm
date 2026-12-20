@@ -46,7 +46,7 @@ class DefinisiAnggaran
 
         return array_map(static function (array $column): array {
             $label = preg_replace('/^Kategori\s*[123](?:\s+—\s+|$)/u', '', $column['label']);
-            $column['label'] = $label === '' ? 'Kategori' : $label;
+            $column['label'] = $label === 'Tempoh (Hari)' ? 'Tempoh' : ($label === '' ? 'Kategori' : $label);
 
             return $column;
         }, $columns);

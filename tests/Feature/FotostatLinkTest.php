@@ -122,7 +122,7 @@ class FotostatLinkTest extends TestCase
     {
         return ['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'rekod'=>$rows,'padam'=>$deleted];
     }
-    private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'kategori1'=>'Berwarna','tarikh_mula'=>'2028-01-01','tarikh_tamat'=>'2028-12-31','tarikh_mula_kontrak'=>'2026-02-01','tarikh_tamat_kontrak'=>'2030-01-31','bil_unit'=>'2','nama'=>'Kontrak Baharu','lokasi'=>'Bilik Cetak','kadar'=>'180','bil_bulan'=>'12'],$extra);}
+    private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'kategori1'=>'Berwarna','tarikh_mula'=>'2028-01-01','tarikh_tamat'=>'2028-12-31','tarikh_mula_kontrak'=>'2026-02-01','tarikh_tamat_kontrak'=>'2030-01-31','bil_unit'=>'2','nama'=>'Kontrak Baharu','lokasi'=>'Bilik Cetak','kadar'=>'180'],$extra);}
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);
@@ -169,6 +169,71 @@ class FotostatLinkTest extends TestCase
             ->assertSee('Buka Bacaan Meter')->assertSee($this->gridUrl($bid,$meter)));
         $this->gridCapture('fotostat-deactivate',$this->get(route('fotostat.deactivate-form',$bid->id))->assertOk());
     }
+
+    public function test_rental_derives_whole_months_and_rejects_partial_ranges_atomically(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $url = $this->gridUrl($bid, $estimate);
+        $definition = new \App\Services\DefinisiSewaanFotostat(2028);
+        $partial = $this->row($place, ['tarikh_tamat' => '2028-09-05', 'kadar' => '100']);
+        $valid = array_replace($partial, ['tarikh_tamat' => '2028-08-31']);
+        $audit = RekodAudit::count();
+        $this->postJson($url, $this->payload($bid, $estimate, [$valid, $partial]))
+            ->assertUnprocessable()->assertJsonValidationErrors('rekod.1.tarikh_tamat')
+            ->assertSee($definition::WHOLE_MONTH_MESSAGE);
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+        $this->assertDatabaseCount('pautan_fotostat', 0);
+        $this->assertSame($audit, RekodAudit::count());
+        $this->postJson($url, $this->payload($bid, $estimate, [$valid + ['bil_bulan' => '9']]))->assertUnprocessable();
+
+        $this->postJson($url, $this->payload($bid, $estimate, [$valid]))->assertOk();
+        $rental = $estimate->butiran()->sole();
+        $this->assertSame('8', $rental->data_sumber->bil_bulan);
+        $this->assertSame('1600', $definition->preview($rental->data_sumber));
+        $this->assertNull($this->meterEstimate($bid)->butiran()->sole()->data_sumber->bil_bulan);
+        $response = $this->get($url)->assertOk();
+        $this->assertSame('1600', $response->viewData('records')[0]['preview']);
+        $this->assertNotContains('bil_bulan', array_column($response->viewData('columns'), 'key'));
+
+        $edit = array_replace($valid, [
+            'butiran_id' => $rental->id, 'semakan_butiran' => $rental->semakan,
+            'tarikh_mula' => '2028-01-31', 'tarikh_tamat' => '2028-02-28',
+        ]);
+        $this->postJson($url, $this->payload($bid, $estimate, [$edit]))->assertOk();
+        $rental->refresh();
+        $this->assertSame('1', $rental->data_sumber->bil_bulan);
+        $this->assertSame('200', $definition->preview($rental->data_sumber));
+        $edit['semakan_butiran'] = $rental->semakan;
+        $edit['tarikh_tamat'] = '2028-02-29';
+        $this->postJson($url, $this->payload($bid, $estimate, [$edit]))
+            ->assertUnprocessable()->assertJsonValidationErrors('rekod.0.tarikh_tamat');
+        $this->assertSame('2028-02-28', $rental->fresh()->data_sumber->tarikh_tamat);
+        $edit['tarikh_mula'] = '2028-02-01';
+        $this->postJson($url, $this->payload($bid, $estimate, [$edit]))->assertOk();
+        $this->assertSame('1', $rental->fresh()->data_sumber->bil_bulan);
+    }
+
+    public function test_historical_rental_keeps_its_saved_factor_and_amount(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $url = $this->gridUrl($bid, $estimate);
+        $definition = new \App\Services\DefinisiSewaanFotostat(2028);
+        $original = $this->row($place, ['tarikh_tamat' => '2028-09-05', 'kadar' => '100']);
+        $stored = $definition->source($original);
+        $stored->bil_bulan = '7';
+        $source = \App\Models\ButiranAnggaran::forceCreate([
+            'anggaran_id' => $estimate->id, 'ptj_id' => $estimate->ptj_id, 'tempat_bertugas_id' => $place->id,
+            'semakan' => 1, 'data_sumber' => $stored,
+        ]);
+        $response = $this->get($url)->assertOk();
+        $this->assertSame('1400', $response->viewData('records')[0]['preview']);
+        $this->gridCapture('fotostat-historical', $response);
+        $this->postJson($url, $this->payload($bid, $estimate, [$this->row($place)]))->assertOk();
+        $this->assertSame('7', $source->fresh()->data_sumber->bil_bulan);
+        $this->assertEquals($stored, $source->fresh()->data_sumber);
+        $this->assertSame(1, $source->fresh()->semakan);
+    }
+
     public function test_linked_shared_field_overrides_and_direct_copy_delete_are_rejected(): void {
         [$bid,$estimate,$place]=$this->gridContext();$this->postJson($this->gridUrl($bid,$estimate),$this->payload($bid,$estimate,[$this->row($place)]))->assertOk();
         $m=$this->meterEstimate($bid)->butiran()->sole();$meter=$m->anggaran;$row=$this->row($place,['butiran_id'=>$m->id,'semakan_butiran'=>$m->semakan,'lokasi'=>'Override']);

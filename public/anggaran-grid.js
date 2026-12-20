@@ -10,6 +10,10 @@
  const columns=allColumns.filter(c=>!c.hidden);
  const savedColumns=allColumns.filter(c=>c.type!=='output');
  const inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
+ const rentalDuration=columns.some(c=>c.formula?.operation==='wholeCalendarMonths');
+ const rentalInputs=row=>JSON.stringify(savedColumns.map(({key})=>String(row[key]??'')));
+ const originalRentalInputs=new Map(rentalDuration?rows.map(row=>[row.key,rentalInputs(row)]):[]);
+ const rentalChanged=row=>originalRentalInputs.get(row.key)!==rentalInputs(row);
  function applyProgram(row,id){
   const p=programs.find(p=>String(p.id)===String(id));if(!p)return;
   row.program_choice=p.id;row.tempat_bertugas_id=p.place;row.tempat_bertugas=places.find(x=>String(x.id)===String(p.place))?.nama;
@@ -34,21 +38,12 @@
  const notice=(cell,row,name)=>{const message=row.notices?.[name];if(typeof message!=='string')return;const p=document.createElement('p');p.className='small grid-cell-notice';p.textContent=message;cell.append(p);};
  const dirty=()=>{if(status)status.textContent='Perubahan belum disimpan.';form.dispatchEvent(new Event('input',{bubbles:true}));};
  const plain=value=>value===null||value===undefined?'':String(value);
- const decimalMultiply=money.multiply;
+ const decimalMultiply=money.multiply,calendar=globalThis.AbmCalendarDuration;
  function overtime(value,inputs){
   let product=value;for(const input of inputs)product=decimalMultiply(product,plain(input));if(product==='—'||!value)return '—';
   const negative=product.startsWith('-'),digits=product.replace('-','').replace('.',''),scale=product.split('.')[1]?.length||0;
   const n=BigInt(digits)*100n,d=2504n*10n**BigInt(scale);let cents=n/d;if((n%d)*2n>=d)cents++;
   const raw=cents.toString().padStart(3,'0');return (negative&&cents!==0n?'-':'')+raw.slice(0,-2)+'.'+raw.slice(-2);
- }
- function inclusiveCalendar(start,end){
-  const date=value=>{const m=plain(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m||+m[1]<1)return null;const d=new Date(0);d.setUTCHours(0,0,0,0);d.setUTCFullYear(+m[1],+m[2]-1,+m[3]);return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3]?d:null;};
-  const a=date(start),b=date(end);if(!a||!b||b<a)return '—';
-  const limit=new Date(b);limit.setUTCDate(limit.getUTCDate()+1);
-  const shift=(d,months)=>{const first=new Date(d);first.setUTCDate(1);first.setUTCMonth(first.getUTCMonth()+months);const last=new Date(first);last.setUTCMonth(last.getUTCMonth()+1);last.setUTCDate(0);first.setUTCDate(Math.min(d.getUTCDate(),last.getUTCDate()));return first;};
-  let years=limit.getUTCFullYear()-a.getUTCFullYear();if(shift(a,years*12)>limit)years--;
-  const anchor=shift(a,years*12);let months=(limit.getUTCFullYear()-anchor.getUTCFullYear())*12+limit.getUTCMonth()-anchor.getUTCMonth();if(shift(anchor,months)>limit)months--;
-  const days=(limit-shift(anchor,months))/86400000;return years+' tahun, '+months+' bulan, '+days+' hari';
  }
  function option(select,value,label){const o=document.createElement('option');o.value=plain(value);o.textContent=label;select.append(o);}
  function lookupMessage(row, ref) {
@@ -89,7 +84,17 @@
     const day=value=>{const match=plain(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!match)return null;const d=new Date(0);d.setUTCHours(0,0,0,0);d.setUTCFullYear(Number(match[1]),Number(match[2])-1,Number(match[3]));return d.getUTCFullYear()===Number(match[1])&&d.getUTCMonth()===Number(match[2])-1&&d.getUTCDate()===Number(match[3])?d.getTime():null;};
     const [start,end]=column.formula.inputs.map(key=>day(row[key]));value=start!==null&&end!==null&&end>=start?String((end-start)/86400000+1):'—';
    }
-   if(column.formula?.operation==='inclusiveCalendar')value=inclusiveCalendar(...column.formula.inputs.map(key=>row[key]));
+   if(column.formula?.operation==='inclusiveCalendar')value=calendar.format(calendar.parts(...column.formula.inputs.map(key=>row[key])));
+   if(column.formula?.operation==='wholeCalendarMonths'){
+    const duration=calendar.parts(...column.formula.inputs.map(key=>row[key]));
+    const months=duration&&duration.days===0?String(duration.years*12+duration.months):null;
+    const saved=!rentalChanged(row);
+    values.bil_bulan=saved?row.rental_months:months;
+    value=duration?.days&&!saved?'Kontrak Semasa mesti meliputi bulan kalendar penuh.':calendar.format(duration);
+    if(saved&&row.rental_months!==null&&row.rental_months!==months){
+     value+=' · Kiraan tersimpan: '+row.rental_months+' bulan';
+    }
+   }
    if(column.formula?.operation==='multiply'){
     const keys=[...(ref?.[column.formula.inputsReference]||column.formula.inputs)];if(column.formula.factorWhenReference&&ref?.[column.formula.factorWhenReference])keys.push(column.formula.factor);const inputs=keys.map(key=>plain(values[key]));
     value=(!column.formula.requiresReference||ref)&&(!column.formula.requiresMatched||ref?.matched)&&(!column.formula.requiresPurpose||!ref?.requires_purpose||plain(row.tujuan).trim()!=='')&&(!column.formula.requiresPersonnel||!ref?.personnel||(['nama','jawatan','gred'].every(k=>plain(row[k]).trim()!=='')&&(columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[]).includes(row.gred)))&&inputs.every(v=>v!=='')?inputs.reduce((a,b)=>a==='—'?'—':decimalMultiply(a,b),'1'):'—';
@@ -98,7 +103,8 @@
    if(column.formula?.operation==='overtimeAmount')value=ref?.median&&plain(row.nama).trim()!==''&&(columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[]).includes(row.gred)&&column.formula.inputs.every(k=>plain(row[k])!=='')?overtime(ref.median,['12',...column.formula.inputs.map(k=>row[k])]):'—';
    if(!active(row,column))value='Tidak berkenaan';
    values[column.key]=value??'';
-   const el=tr.querySelector('[data-output="'+column.key+'"]');el.dataset.exact=plain(value);el.textContent=column.money?money.format(value):value??'—';if(column.money)exactHelp(el.parentElement,value);
+   const el=tr.querySelector('[data-output="'+column.key+'"]');el.dataset.exact=plain(value);el.textContent=column.money?money.format(value):column.formula?.operation==='inclusiveDays'&&value!=='Tidak berkenaan'?
+    calendar.format(calendar.parts(...column.formula.inputs.map(key=>row[key]))):value??'—';if(column.money)exactHelp(el.parentElement,value);
    if(ref?.provisional&&column.money&&['kadar','preview'].includes(column.key)&&value!==null&&value!==undefined&&value!=='—')el.textContent+=' (Sementara)';
    if(column.reference==='kadar'&&childSelector&&!column.mixed){el.parentElement.querySelector('.rate-missing')?.remove();if(columnReference?.kadar==null && active(row,column)){const note=document.createElement('p');note.className='small rate-missing';note.textContent=lookupMessage(row,columnReference);el.parentElement.append(note);}}
   }
@@ -206,7 +212,7 @@
  function clearErrors(){error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('grid-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});}
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(submitting)return;clearErrors();
-  const retained=rows.filter(r=>!r.deleted&&r.editable&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
+  const retained=rows.filter(r=>!r.deleted&&r.editable&&(!rentalDuration||rentalChanged(r))&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
   const deleted=rows.filter(r=>r.deleted),payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
    rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,(!active(r,column)||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
    padam:deleted.map(r=>({butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran,...r.linked_meter?{sahkan_meter:true,semakan_meter:r.linked_meter.revision}:{}}))};

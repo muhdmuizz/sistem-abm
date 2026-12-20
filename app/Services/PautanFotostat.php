@@ -39,6 +39,9 @@ class PautanFotostat
   if($source&&$source->tempat_bertugas_id!==$place)$this->authority($bid,$reason,$source->tempat_bertugas_id);
   $def=$this->rental($os)?new DefinisiSewaanFotostat($bid->kitaran->tahun):new DefinisiBacaanMeter($bid->kitaran->tahun);
   abort_unless($def->readable($data),422,'Data Fotostat tidak sah.');
+  if ($def instanceof DefinisiSewaanFotostat) {
+   abort_unless($def->hasDerivedMonths($data),422,DefinisiSewaanFotostat::WHOLE_MONTH_MESSAGE);
+  }
   if(!$this->internal&&$source&&$this->meter($os)){
    $link=DB::table('pautan_fotostat')->where('meter_id',$source->id)->first();
    if($link){$parent=ButiranAnggaran::findOrFail($link->sewaan_id);$this->sameContext($bid,$parent,$source);
@@ -77,6 +80,9 @@ class PautanFotostat
   $os=$estimate->rujukanOs;if(!$this->rental($os)&&!$this->meter($os))return;
   $this->active($bid);$this->authority($bid,$reason,$source->tempat_bertugas_id);
   abort_if($this->meter($os),409,'Salin butiran melalui Sewaan Fotostat.');
+  $definition = new DefinisiSewaanFotostat($bid->kitaran->tahun);
+  abort_unless($definition->readable($source->data_sumber) && $definition->hasDerivedMonths($source->data_sumber),
+   422, 'Semak tarikh dan simpan semula butiran sewaan sebelum disalin.');
  }
  public function beforeDelete(Bidaan $bid,Anggaran $estimate,ButiranAnggaran $source,array $input): void {
   $os=$estimate->rujukanOs;if(!$this->rental($os)&&!$this->meter($os))return;
