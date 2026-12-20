@@ -74,6 +74,16 @@ class EditorAnggaran
                 unset($row['program_choice']);
                 $existing = isset($row['butiran_id']) ? $estimate->butiran()->whereKey($row['butiran_id'])->firstOrFail() : null;
                 $linkedId = $program?->id ?? $existing?->program_aktiviti_id ?? $choice;
+                // The medical grid omits contract dates. Do not erase stored details on a same-category edit.
+                if ($definition instanceof DefinisiPerubatan && $existing
+                    && ($row['kategori1'] ?? null) === DefinisiPerubatan::KIDNEY
+                    && ($existing->data_sumber->kategori1 ?? null) === DefinisiPerubatan::KIDNEY) {
+                    foreach (['tarikh_mula', 'tarikh_tamat'] as $dateField) {
+                        if (!array_key_exists($dateField, $row)) {
+                            $row[$dateField] = $existing->data_sumber->{$dateField} ?? null;
+                        }
+                    }
+                }
                 if ($definition instanceof DefinisiAlatPejabat && ($linkedId === null || $linkedId === '')) {
                     abort_if(isset($row['tujuan']) && $row['tujuan'] !== 'Operasi Pejabat',422,'Pilih Operasi Pejabat atau Program/ Aktiviti yang sah.');
                     $row['tujuan'] = 'Operasi Pejabat';
