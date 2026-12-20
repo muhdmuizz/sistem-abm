@@ -175,10 +175,11 @@
       const key=row.key;render();body.querySelector('tr[data-key="'+key+'"] [data-field="'+name+'"]')?.focus();dirty();
      }else output(row,tr);
     });
-    if(monthly(row)&&column.monthlyLabel){
-     const caption=document.createElement('span');caption.className='small';caption.textContent=label;cell.append(caption);
-    }
     cell.append(input);
+    if(monthly(row)&&column.monthlyLabel){
+     const caption=document.createElement('span');caption.className='small grid-field-context';caption.textContent=label;
+     caption.setAttribute('aria-hidden','true');cell.append(caption);
+    }
     if(sewaanUmum&&name==='tarikh_tamat'&&row.program_choice){
      const programme=programs.find(p=>String(p.id)===String(row.program_choice));
      if(programme?.tarikh_mula&&programme.tarikh_tamat){

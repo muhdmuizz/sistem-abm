@@ -175,6 +175,7 @@ The owner reaffirmed tabular numbers and made the expected monetary presentation
 
 1. **Table structure:** Compact rows, distinguished headers and subtle horizontal dividers; avoid unnecessary gridlines and zebra striping.
 2. **Column alignment:** Text left; numbers, financial amounts and percentages right; consistent decimal precision and tabular numerals.
+   - **Editable-row alignment:** All primary field controls in the same visual row must share the same top edge. Put row-specific notes, contextual captions and validation messages below the relevant control or in a clearly associated area that cannot shift it. Keep meaningful accessible field names and associate errors with their controls. Check the rendered alignment on desktop and narrow screens, including when text wraps or errors are shown.
 3. **Sorting:** Controls only on sortable columns; clearly show active sort direction.
 4. **Filtering and search:** Controls appear above the relevant results. Apply dropdown changes immediately and search text after a short typing pause. Keep the results and URL in sync and preserve filters across pagination and sorting. Provide the existing submit action as a fallback when JavaScript is unavailable. Saving, approval and other changes retain explicit user action.
 5. **Pagination:** Compact navigation with record counts and previous/next controls; avoid long page-number lists.

@@ -1375,6 +1375,22 @@ for (const width of [1440,390]) {
  await page.locator('[data-grid-add]').click();
  const row=page.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field='+key+']');
  const amount=row.locator('[data-output=preview]'),duration=row.locator('[data-output=tempoh]');
+ async function assertRentalRowAlignment(contracted) {
+  const layout=await row.evaluate(tr=>{
+   const controls=[...tr.querySelectorAll('[data-field]')].filter(field=>field.getClientRects().length);
+   return {
+    tops: controls.map(field=>field.getBoundingClientRect().top),
+    notes: [...tr.querySelectorAll('.grid-field-context')].map(note=>({
+     field:note.previousElementSibling?.dataset.field,
+     below:note.previousElementSibling && note.getBoundingClientRect().top>=note.previousElementSibling.getBoundingClientRect().bottom
+    }))
+   };
+  });
+  if(layout.tops.length<4||Math.max(...layout.tops)-Math.min(...layout.tops)>1)
+   throw Error('Sewaan Umum input row is not top-aligned at '+width+'px');
+  if(contracted ? layout.notes.map(note=>note.field).join(',')!=='tarikh_mula,tarikh_tamat,kadar'||layout.notes.some(note=>!note.below) : layout.notes.length!==0)
+   throw Error('Sewaan Umum contextual notes are misplaced at '+width+'px');
+ }
  await field('tempat_bertugas_id').selectOption({index:1});
  await field('tujuan').fill('Sewaan Dewan Mesyuarat');
  await field('kategori1').selectOption('Berkontrak');
@@ -1389,6 +1405,7 @@ for (const width of [1440,390]) {
   throw Error('Sewaan Umum monthly calculation');
  if(!(await field('tarikh_mula').getAttribute('aria-label')).startsWith('Tarikh Mula Kontrak')
     ||!(await field('kadar').getAttribute('aria-label')).startsWith('Kadar Bulanan'))throw Error('Monthly labels missing');
+ await assertRentalRowAlignment(true);
  await field('tarikh_tamat').fill('2028-09-05');
  const action='**/bida-peruntukan/**/anggaran/**/jadual';
  let writes=0,payload;
@@ -1400,6 +1417,7 @@ for (const width of [1440,390]) {
  await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();
  if(writes!==0||await field('tarikh_tamat').getAttribute('aria-invalid')!=='true'||await amount.textContent()!=='—')
   throw Error('Partial contract accepted by browser');
+ await assertRentalRowAlignment(true);
  await field('kategori1').selectOption('Tidak Berkontrak');
  if(await field('kategori2').inputValue()!==''||await field('kategori3').inputValue()!==''
     ||!(await field('tarikh_mula').getAttribute('aria-label')).startsWith('Tarikh Mula baris'))
@@ -1409,6 +1427,7 @@ for (const width of [1440,390]) {
  for(const [end,length] of [['2028-01-03','3 hari'],['2028-01-05','5 hari']]){
   await field('tarikh_tamat').fill(end);
   if(await amount.textContent()!=='200.00'||await duration.textContent()!==length)throw Error('Quote changed with rental duration');
+  await assertRentalRowAlignment(false);
  }
  await field('kategori2').selectOption('Alat Kelengkapan Penyiaran');
  await field('kategori3').selectOption('Alat Kelengkapan Penyiaran');

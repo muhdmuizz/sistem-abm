@@ -342,3 +342,10 @@
 [data-gaji-preview] :is([data-save-retry], [data-editor-reload])[hidden] {
     display: none;
 }
+
+/* Keep row context below the control, even when the text wraps. */
+.anggaran-grid .grid-field-context {
+    display: block;
+    margin-block-start: var(--space-2);
+    overflow-wrap: anywhere;
+}

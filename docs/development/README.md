@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 132](batch-132-sewaan-umum.md) applies the approved UAT-020-01 rules to OS24000 Sewaan Umum. Targeted PostgreSQL and Chrome checks passed. Review CI and owner UAT are pending.
+[Batch 132](batch-132-sewaan-umum.md) applies the approved UAT-020-01 rules to OS24000 Sewaan Umum. Targeted PostgreSQL and isolated Windows Chrome checks passed on the original implementation. The owner reported a row-alignment defect; the follow-up moves the contextual captions below the inputs and adds rendered layout checks. Follow-up CI, merge and local synchronisation are pending.
 
 [Batch 131](batch-131-tempoh-fotostat.md) standardises date-derived Tempoh displays and applies the approved whole-month Kontrak Semasa rule to OS24000 Fotostat/Riso. Review CI and owner UAT pending.
 
