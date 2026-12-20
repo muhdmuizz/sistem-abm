@@ -119,7 +119,7 @@ class RentalSpreadsheetTest extends TestCase
     {
         return ['semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'rekod'=>$rows,'padam'=>$deleted];
     }
-    private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'tujuan'=>'Sewaan Dewan Mesyuarat','kategori1'=>'Berkontrak','kategori2'=>'Pelbagai','kategori3'=>'Dewan (Venue)','tarikh_mula'=>'2028-02-28','tarikh_tamat'=>'2028-03-01','bil_unit'=>'2','kadar'=>'180','bil_bulan'=>'12'],$extra);}
+    private function row($place,array $extra=[]): array {return array_replace(['tempat_bertugas_id'=>$place->id,'tujuan'=>'Sewaan Dewan Mesyuarat','kategori1'=>'Berkontrak','kategori2'=>'Pelbagai','kategori3'=>'Dewan (Venue)','tarikh_mula'=>'2028-01-01','tarikh_tamat'=>'2028-08-31','bil_unit'=>'2','kadar'=>'180'],$extra);}
     private function gridCapture(string $name,$response): void
     {
         $this->workspaceCapture($name,$response);
@@ -132,7 +132,9 @@ class RentalSpreadsheetTest extends TestCase
         $this->assertSame(['Berkontrak','Tidak Berkontrak'],array_keys($refs));
         foreach($refs as $branches){$this->assertSame(32,array_sum(array_map('count',$branches)));$this->assertSame([''],array_keys($branches['Tanah']));}
         $this->assertSame(['kategori1','kategori2'],$columns['kategori3']['referenceParents']);$this->assertTrue($columns['kategori3']['referenceLeaf']);
-        $this->assertSame(['field'=>'kategori1','value'=>'Berkontrak'],$columns['tarikh_mula']['activeWhen']);
+        $this->assertArrayNotHasKey('activeWhen',$columns['tarikh_mula']);
+        $this->assertSame('Tarikh Mula Kontrak',$columns['tarikh_mula']['monthlyLabel']);
+        $this->assertFalse($columns->has('bil_bulan'));
         $this->assertSame('2028-01-01',$columns['tarikh_mula']['min']);$this->assertSame('2028-12-31',$columns['tarikh_tamat']['max']);
         foreach(['nama','jawatan','gred','unit','lokasi','tarikh_mula_kontrak','tarikh_tamat_kontrak'] as $key)$this->assertFalse($columns->has($key));
         $this->gridCapture('rental-empty',$response);$this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
@@ -143,10 +145,10 @@ class RentalSpreadsheetTest extends TestCase
         [$bid,$estimate,$place]=$this->gridContext();$definition=new \App\Services\DefinisiSewaanUmum(2028);$rows=[];
         foreach($definition->references() as $one=>$branches)foreach($branches as $two=>$types)foreach($types as $three=>$reference){
             $rows[]=$this->row($place,['kategori1'=>$one,'kategori2'=>$two,'kategori3'=>$three===''?null:$three,
-                'tarikh_mula'=>$one==='Berkontrak'?'2028-02-28':null,'tarikh_tamat'=>$one==='Berkontrak'?'2028-03-01':null]);
+                'tarikh_mula'=>'2028-01-01','tarikh_tamat'=>$one==='Berkontrak'?'2028-01-31':'2028-01-03']);
         }
         $this->assertCount(64,$rows);$this->postJson($this->gridUrl($bid,$estimate),$this->payload($bid,$estimate,$rows))->assertOk();$this->assertDatabaseCount('butiran_anggaran',64);
-        foreach($estimate->butiran()->get() as $source){$this->assertTrue($definition->readable($source->data_sumber));$this->assertSame('4320',$definition->preview($source->data_sumber));if($source->data_sumber->kategori2==='Tanah')$this->assertNull($source->data_sumber->kategori3);}
+        foreach($estimate->butiran()->get() as $source){$this->assertTrue($definition->readable($source->data_sumber));$this->assertSame('360',$definition->preview($source->data_sumber));if($source->data_sumber->kategori2==='Tanah')$this->assertNull($source->data_sumber->kategori3);}
         $this->assertArrayHasKey('Sewa Alat Kelengkapan Penyiaran',$definition->references()['Berkontrak']);
         $this->assertArrayHasKey('Alat Kelengkapan Penyiaran',$definition->references()['Tidak Berkontrak']);
         $first=$this->get($this->gridUrl($bid,$estimate))->assertOk();$this->assertCount(25,$first->viewData('records'));
@@ -154,22 +156,116 @@ class RentalSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('hasil_pengiraan',0);
     }
 
-    public function test_rental_source_save_reopen_edit_noop_and_exact_manual_precision(): void
+    public function test_category_pricing_boundaries_and_save_reopen(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$definition=new \App\Services\DefinisiSewaanUmum(2028);
-        $rows=[$this->row($place),$this->row($place,['kategori1'=>'Tidak Berkontrak','kategori2'=>'Tanah','kategori3'=>null,'tarikh_mula'=>null,'tarikh_tamat'=>null,'kadar'=>'1234.567','bil_bulan'=>'3'])];
-        $this->postJson($url,$this->payload($bid,$estimate,$rows))->assertOk();$sources=$estimate->butiran()->orderBy('id')->get();$first=$sources[0];
-        $this->assertSame('4320',$definition->preview($first->data_sumber));$this->assertSame(3,$definition->duration($first->data_sumber));
-        $this->assertSame('7407.402',$definition->preview($sources[1]->data_sumber));$this->assertNull($definition->duration($sources[1]->data_sumber));$this->assertSame('1234.567',$sources[1]->data_sumber->kadar);
-        $this->gridCapture('rental-populated',$this->get($url)->assertOk());
-        $row=$this->row($place,['butiran_id'=>$first->id,'semakan_butiran'=>$first->semakan,'bil_bulan'=>'5','tarikh_mula'=>'2028-01-01','tarikh_tamat'=>'2028-12-31']);
-        $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$fresh=$first->fresh();
-        $this->assertSame('1800',$definition->preview($fresh->data_sumber));$this->assertSame(366,$definition->duration($fresh->data_sumber));$this->assertSame('5',$fresh->data_sumber->bil_bulan);
-        $row['semakan_butiran']=$fresh->semakan;$audit=RekodAudit::count();$this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$this->assertSame($audit,RekodAudit::count());
-        $row=array_replace($row,['semakan_butiran'=>$first->fresh()->semakan,'kategori1'=>'Tidak Berkontrak','tarikh_mula'=>null,'tarikh_tamat'=>null]);
-        $this->postJson($url,$this->payload($bid,$estimate,[$row]))->assertOk();$this->assertNull($first->fresh()->data_sumber->tarikh_mula);
-        $this->assertEqualsCanonicalizing(['definition','tujuan','kategori1','kategori2','kategori3','tarikh_mula','tarikh_tamat','bil_unit','kadar','bil_bulan'],array_keys(get_object_vars($fresh->data_sumber)));
-        $bad=clone $fresh->data_sumber;$bad->tempoh=366;$this->assertFalse($definition->readable($bad));
+        [$bid, $estimate, $place] = $this->gridContext();
+        $url = $this->gridUrl($bid, $estimate);
+        $definition = new \App\Services\DefinisiSewaanUmum(2028);
+        $contract = $this->row($place, ['kadar'=>'100']);
+        $partial = array_replace($contract, ['tarikh_tamat'=>'2028-09-05']);
+        $this->postJson($url, $this->payload($bid, $estimate, [$contract, $partial]))
+            ->assertUnprocessable()->assertJsonValidationErrors('rekod.1.tarikh_tamat');
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+        $this->assertDatabaseCount('rekod_audit', 0);
+
+        $oneMonth = array_replace($contract, ['tarikh_mula'=>'2028-01-15', 'tarikh_tamat'=>'2028-02-14']);
+        $quote = array_replace($contract, ['kategori1'=>'Tidak Berkontrak','tarikh_tamat'=>'2028-01-03']);
+        $this->postJson($url, $this->payload($bid, $estimate, [$contract, $oneMonth, $quote]))
+            ->assertOk();
+        [$first, $second, $quoted] = $estimate->butiran()->orderBy('id')->get();
+        $this->assertSame('8', $first->data_sumber->bil_bulan);
+        $this->assertSame('1600', $definition->preview($first->data_sumber));
+        $this->assertSame('1', $second->data_sumber->bil_bulan);
+        $this->assertSame('200', $definition->preview($second->data_sumber));
+        $this->assertNull($quoted->data_sumber->bil_bulan);
+        $this->assertSame('200', $definition->preview($quoted->data_sumber));
+        $reopened = $this->get($url)->assertOk();
+        $amounts = $reopened->viewData('records')->pluck('preview', 'butiran_id');
+        $this->assertSame('1600', $amounts[$first->id]);
+        $this->assertSame('200', $amounts[$quoted->id]);
+
+        $quote = array_replace($quote, [
+            'butiran_id'=>$quoted->id, 'semakan_butiran'=>$quoted->semakan, 'tarikh_tamat'=>'2028-01-05',
+        ]);
+        $this->postJson($url, $this->payload($bid, $estimate, [$quote]))->assertOk();
+        $this->assertSame('200', $definition->preview($quoted->fresh()->data_sumber));
+        $quote['semakan_butiran'] = $quoted->fresh()->semakan;
+        $quote['kategori1'] = 'Berkontrak';
+        $this->postJson($url, $this->payload($bid, $estimate, [$quote]))->assertUnprocessable();
+        $this->assertSame('Tidak Berkontrak', $quoted->fresh()->data_sumber->kategori1);
+        $quote['tarikh_tamat'] = '2028-01-31';
+        $this->postJson($url, $this->payload($bid, $estimate, [$quote]))->assertOk();
+        $this->assertSame('1', $quoted->fresh()->data_sumber->bil_bulan);
+
+        $edit = array_replace($contract, [
+            'butiran_id'=>$first->id, 'semakan_butiran'=>$first->semakan,
+            'tarikh_tamat'=>'2028-03-31', 'kadar'=>'1234.567',
+        ]);
+        $this->postJson($url, $this->payload($bid, $estimate, [$edit]))->assertOk();
+        $first->refresh();
+        $this->assertSame('7407.402', $definition->preview($first->data_sumber));
+        $edit['semakan_butiran'] = $first->semakan;
+        $audit = RekodAudit::count();
+        $this->postJson($url, $this->payload($bid, $estimate, [$edit]))->assertOk();
+        $this->assertSame($audit, RekodAudit::count());
+        $this->gridCapture('rental-populated', $this->get($url)->assertOk());
+    }
+
+    public function test_historical_amounts_survive_reads_and_unrelated_edits(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $url = $this->gridUrl($bid, $estimate);
+        $definition = new \App\Services\DefinisiSewaanUmum(2028);
+        $input = $this->row($place, ['kategori1'=>'Tidak Berkontrak','tarikh_mula'=>null,'tarikh_tamat'=>null,'kadar'=>'100']);
+        $stored = $definition->source($input);
+        $stored->definition = 'os24000.sewaan-umum.v1';
+        $stored->bil_bulan = '6';
+        $record = \App\Models\ButiranAnggaran::forceCreate([
+            'anggaran_id'=>$estimate->id,'ptj_id'=>$estimate->ptj_id,'tempat_bertugas_id'=>$place->id,
+            'semakan'=>1,'data_sumber'=>$stored,
+        ]);
+        $response = $this->get($url)->assertOk();
+        $this->assertSame('1200', $response->viewData('records')[0]['preview']);
+        $this->assertEquals($stored, $record->fresh()->data_sumber);
+        $this->gridCapture('rental-history', $response);
+
+        $input += ['butiran_id'=>$record->id,'semakan_butiran'=>$record->semakan];
+        $input['tujuan'] = 'Tajuk disunting';
+        $this->postJson($url, $this->payload($bid, $estimate, [$input]))->assertOk();
+        $record->refresh();
+        $this->assertSame('6', $record->data_sumber->bil_bulan);
+        $this->assertSame('1200', $definition->preview($record->data_sumber));
+        $this->assertSame('os24000.sewaan-umum.v1', $record->data_sumber->definition);
+    }
+
+    public function test_programme_link_keeps_rental_dates_and_prices_independent(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $this->seed(\Database\Seeders\RpmReferenceSeeder::class);
+        $initiative = \App\Models\PrakarsaRpm::firstOrFail();
+        $strategy = \App\Models\StrategiRpm::findOrFail($initiative->strategi_id);
+        $program = \App\Models\ProgramAktiviti::forceCreate([
+            'bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'kitaran_id'=>$bid->kitaran_id,'tahun_kitaran'=>2028,
+            'tempat_bertugas_id'=>$place->id,'teras_strategik_id'=>$strategy->teras_strategik_id,
+            'strategi_id'=>$strategy->id,'prakarsa_id'=>$initiative->id,'created_by'=>$this->operator->id,
+            'nama'=>'Program Ujian Sewaan','jenis'=>'Umum','kategori'=>'Mesyuarat','peringkat'=>'Negeri',
+            'kaedah'=>'Bukan Pakej','tarikh_mula'=>'2028-02-28','tarikh_tamat'=>'2028-03-01','os_terpilih'=>[$this->os->id],
+        ]);
+        $generator = app(\App\Services\JanaButiranProgram::class);
+        $generator->sync($bid, $program, null);
+        $source = $estimate->butiran()->sole();
+        $this->assertNull($source->data_sumber->tarikh_mula);
+        $url = $this->gridUrl($bid, $estimate).'?program='.$program->id;
+        $this->gridCapture('rental-programme', $this->get($url)->assertOk());
+        $input = $this->row($place, ['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan,'kadar'=>'100']);
+        $this->postJson($url, $this->payload($bid, $estimate, [$input]))->assertOk();
+        $program->forceFill(['nama'=>'Nama Baharu','tarikh_tamat'=>'2028-03-05'])->save();
+        $generator->sync($bid->fresh(), $program->fresh(), null);
+        $source->refresh();
+        $this->assertSame('2028-01-01', $source->data_sumber->tarikh_mula);
+        $this->assertSame('2028-08-31', $source->data_sumber->tarikh_tamat);
+        $this->assertSame('8', $source->data_sumber->bil_bulan);
+        $this->assertSame('Nama Baharu', $source->data_sumber->tujuan);
     }
 
     public function test_five_existing_general_rental_mappings_are_separate_from_machine_rental(): void
@@ -191,25 +287,33 @@ class RentalSpreadsheetTest extends TestCase
         foreach([['kategori1'=>'Other'],['kategori2'=>'Other'],['kategori2'=>'Kenderaan','kategori3'=>'Dewan (Venue)'],
             ['kategori2'=>'Tanah','kategori3'=>'Tanah'],['kategori1'=>'Berkontrak','kategori2'=>'Alat Kelengkapan Penyiaran','kategori3'=>'Alat Kelengkapan Penyiaran'],
             ['kategori1'=>'Tidak Berkontrak','kategori2'=>'Sewa Alat Kelengkapan Penyiaran','kategori3'=>'Alat Kelengkapan Penyiaran','tarikh_mula'=>null,'tarikh_tamat'=>null],
-            ['kategori1'=>'Tidak Berkontrak'],['kategori1'=>null],['tarikh_mula'=>'2027-12-31'],['tarikh_tamat'=>'2029-01-01'],['tarikh_mula'=>'2028-02-30'],['tarikh_tamat'=>'2028-02-27'],
-            ['nama'=>'Someone'],['unit'=>'Unit'],['lokasi'=>'Office'],['tempoh'=>'3'],['preview'=>'4320'],['bil_unit'=>'1,000'],['kadar'=>'1e2'],['bil_bulan'=>'12x'],['tujuan'=>str_repeat('x',1001)],
+            ['kategori1'=>null,'kategori2'=>'Pelbagai'],['tarikh_mula'=>'2027-12-31'],['tarikh_tamat'=>'2029-01-01'],['tarikh_mula'=>'2028-02-30'],['tarikh_tamat'=>'2028-02-27'],
+            ['nama'=>'Someone'],['unit'=>'Unit'],['lokasi'=>'Office'],['tempoh'=>'3'],['preview'=>'4320'],['bil_unit'=>'1,000'],['kadar'=>'1e2'],['bil_bulan'=>'9'],['tujuan'=>str_repeat('x',1001)],
             ['kategori1'=>[]],['kategori2'=>[]],['kategori3'=>[]]] as $extra){
             $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place),$this->row($place,$extra)]))->assertUnprocessable();
             $this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
         }
     }
 
-    public function test_partial_paths_missing_money_and_inactive_dates_do_not_invent_values(): void
+    public function test_incomplete_drafts_never_invent_required_rates_or_dates(): void
     {
-        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);$definition=new \App\Services\DefinisiSewaanUmum(2028);
-        $keys=['tujuan','kategori1','kategori2','kategori3','tarikh_mula','tarikh_tamat','bil_unit','kadar','bil_bulan'];
-        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,array_fill_keys($keys,null))]))->assertOk();$this->assertDatabaseCount('butiran_anggaran',0);
-        foreach(['kategori3','bil_unit','kadar','bil_bulan'] as $missing)$this->assertNull($definition->preview($definition->source($this->row($place,[$missing=>null]))));
-        $partial=$this->row($place,['kategori3'=>null,'tarikh_tamat'=>null,'kadar'=>null,'bil_bulan'=>null]);
-        $this->postJson($url,$this->payload($bid,$estimate,[$partial]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
-        $this->assertNull($source->kadar);$this->assertNull($source->bil_bulan);$this->assertNull($definition->duration($source));$this->gridCapture('rental-partial',$this->get($url)->assertOk());
-        $this->assertSame(1,$definition->duration($definition->source($this->row($place,['tarikh_mula'=>'2028-02-29','tarikh_tamat'=>'2028-02-29']))));
-        $this->assertSame('0',$definition->preview($definition->source($this->row($place,['kadar'=>'0']))));
+        [$bid,$estimate,$place] = $this->gridContext();
+        $url = $this->gridUrl($bid,$estimate);
+        $definition = new \App\Services\DefinisiSewaanUmum(2028);
+        $empty = array_fill_keys(['tujuan','kategori1','kategori2','kategori3','tarikh_mula','tarikh_tamat','bil_unit','kadar'], null);
+        $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,$empty)]))->assertOk();
+        $this->assertDatabaseCount('butiran_anggaran',0);
+        foreach (['Berkontrak', 'Tidak Berkontrak'] as $category) {
+            $missing = $this->row($place, ['kategori1'=>$category,'tarikh_tamat'=>null]);
+            $this->postJson($url,$this->payload($bid,$estimate,[$missing]))
+                ->assertUnprocessable()->assertJsonValidationErrors('rekod.0.tarikh_tamat');
+        }
+        $draft = $this->row($place,['kategori3'=>null,'kadar'=>null]);
+        $this->postJson($url,$this->payload($bid,$estimate,[$draft]))->assertOk();
+        $source = $estimate->butiran()->sole()->data_sumber;
+        $this->assertNull($source->kadar);
+        $this->assertNull($definition->preview($source));
+        $this->gridCapture('rental-partial',$this->get($url)->assertOk());
     }
 
     public function test_live_guards_readonly_cross_ptj_and_audited_removal_are_preserved(): void

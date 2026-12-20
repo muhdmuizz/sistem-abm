@@ -67,6 +67,7 @@ class EditorAnggaran
                 $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$program->tempat_bertugas_id);
             }
             $rowPrograms = [];
+            $preservedRentalPrices = [];
             foreach ($data['rekod'] as $i => &$row) {
                 if (!is_array($row)) continue;
                 $choice = $row['program_choice'] ?? null;
@@ -89,9 +90,14 @@ class EditorAnggaran
                     $row = JanaButiranProgram::inherit($row,$linked,$definition,$existing?->program_grade === null ? null : (int)$existing->program_grade);
                     $rowPrograms[$i] = $linked->id;
                 }
+                if ($definition instanceof DefinisiSewaanUmum && $definition->preservesPrice($existing?->data_sumber, $row)) {
+                    $preservedRentalPrices[$i] = $existing->data_sumber;
+                }
             }
             unset($row);
-            $rows=$definition->validate($data['rekod']);
+            $rows = $definition instanceof DefinisiSewaanUmum
+                ? $definition->validate($data['rekod'], $preservedRentalPrices)
+                : $definition->validate($data['rekod']);
             $ids=array_map('intval',array_column($rows,'butiran_id'));
             abort_if(array_intersect($ids,array_map('intval',array_column($data['padam'],'butiran_id'))),422);
             // Exact role/OS/Fasa checks also apply to an empty or no-op request.
@@ -107,7 +113,10 @@ class EditorAnggaran
             }
             $save=[];
             foreach($rows as $i => $row) {
-                $entry=['tempat_bertugas_id'=>$row['tempat_bertugas_id'],'data_sumber'=>$definition->source($row)];
+                $source = $definition instanceof DefinisiSewaanUmum
+                    ? $definition->source($row, $preservedRentalPrices[$i] ?? null)
+                    : $definition->source($row);
+                $entry=['tempat_bertugas_id'=>$row['tempat_bertugas_id'],'data_sumber'=>$source];
                 if(isset($row['butiran_id'])) {
                     $entry['butiran_id']=$row['butiran_id'];
                     $entry['semakan_butiran']=$row['semakan_butiran'] ?? -1;

@@ -10,16 +10,24 @@
  const columns=allColumns.filter(c=>!c.hidden);
  const savedColumns=allColumns.filter(c=>c.type!=='output');
  const inputColumns=columns.filter(c=>c.type!=='output'),fieldNames=inputColumns.map(c=>c.key);
- const rentalDuration=columns.some(c=>c.formula?.operation==='wholeCalendarMonths');
+ const rentalFormula=columns.find(c=>c.formula?.operation==='wholeCalendarMonths')?.formula;
+ const rentalDuration=!!rentalFormula,sewaanUmum=!!rentalFormula?.monthlyCategory;
+ const monthly=row=>!sewaanUmum||row.kategori1===rentalFormula.monthlyCategory;
+ const rentalPriceInputs=row=>JSON.stringify(['kategori1','tarikh_mula','tarikh_tamat','bil_unit','kadar'].map(key=>String(row[key]??'')));
+ const originalRentalPrices=new Map(sewaanUmum?rows.filter(row=>row.legacy_rental_price).map(row=>[row.key,rentalPriceInputs(row)]):[]);
  const rentalInputs=row=>JSON.stringify(savedColumns.map(({key})=>String(row[key]??'')));
  const originalRentalInputs=new Map(rentalDuration?rows.map(row=>[row.key,rentalInputs(row)]):[]);
+ const preservesRentalPrice=row=>originalRentalPrices.get(row.key)===rentalPriceInputs(row);
  const rentalChanged=row=>originalRentalInputs.get(row.key)!==rentalInputs(row);
  function applyProgram(row,id){
   const p=programs.find(p=>String(p.id)===String(id));if(!p)return;
   row.program_choice=p.id;row.tempat_bertugas_id=p.place;row.tempat_bertugas=places.find(x=>String(x.id)===String(p.place))?.nama;
   if(fieldNames.includes('tujuan'))row.tujuan=p.tujuan;
-  for(const k of ['tarikh_mula','tarikh_tamat'])if(fieldNames.includes(k))row[k]=p[k];
-  row.readonly_fields=['tempat_bertugas_id','tujuan','tarikh_mula','tarikh_tamat'];
+  row.readonly_fields=['tempat_bertugas_id','tujuan'];
+  if(!sewaanUmum){
+   for(const k of ['tarikh_mula','tarikh_tamat'])if(fieldNames.includes(k))row[k]=p[k];
+   row.readonly_fields.push('tarikh_mula','tarikh_tamat');
+  }
  }
  function gradeMatches(code,row){return row.program_grade==null|| (code!=='VU7'&&Number(code.match(/^[A-Z]+([1-9]|1[0-5])$/)?.[1])===Number(row.program_grade));}
  const selector=form.dataset.referenceSelector,childSelector=form.dataset.referenceChildSelector,money=globalThis.AbmMoney;
@@ -87,11 +95,11 @@
    if(column.formula?.operation==='inclusiveCalendar')value=calendar.format(calendar.parts(...column.formula.inputs.map(key=>row[key])));
    if(column.formula?.operation==='wholeCalendarMonths'){
     const duration=calendar.parts(...column.formula.inputs.map(key=>row[key]));
-    const months=duration&&duration.days===0?String(duration.years*12+duration.months):null;
-    const saved=!rentalChanged(row);
-    values.bil_bulan=saved?row.rental_months:months;
-    value=duration?.days&&!saved?'Kontrak Semasa mesti meliputi bulan kalendar penuh.':calendar.format(duration);
-    if(saved&&row.rental_months!==null&&row.rental_months!==months){
+    const monthFactor=monthly(row)?(duration&&duration.days===0?String(duration.years*12+duration.months):null):(duration?'1':null);
+    const saved=!rentalChanged(row)||preservesRentalPrice(row);
+    values.bil_bulan=saved?row.rental_months:monthFactor;
+    value=monthly(row)&&duration?.days&&!saved?(column.formula.partialMessage??'Kontrak Semasa mesti meliputi bulan kalendar penuh.'):calendar.format(duration);
+    if(saved&&row.rental_months!==null&&row.rental_months!==monthFactor&&(!sewaanUmum||row.legacy_rental_price)){
      value+=' · Kiraan tersimpan: '+row.rental_months+' bulan';
     }
    }
@@ -139,7 +147,8 @@
     if(!active(row,column)){cell.textContent='Tidak berkenaan';return;}
     if(!editable||!row.editable||(row.readonly_fields?.includes(name)&&!(column.options==='programmePurpose'&&!row.butiran_id&&!scopedProgram))){const value=fixedValue(row,column)??row[name];cell.textContent=name==='tempat_bertugas_id'?row.tempat_bertugas:column.money?money.format(value):column.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(plain(value))?plain(value).split('-').reverse().join('/'):choiceLabel(column,value,choiceReference(row,column));if(column.money)exactHelp(cell,value);notice(cell,row,name);return;}
     const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=name;input.id='grid-'+row.key+'-'+name;
-    input.setAttribute('aria-label',column.label+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
+    const label=monthly(row)&&column.monthlyLabel ? column.monthlyLabel : column.label;
+    input.setAttribute('aria-label',label+' '+(row.butiran_id?'Butiran #'+row.butiran_id:'baris baharu '+row.key));
     if(column.type==='decimal'||column.type==='text'||column.type==='date'){
      input.type=column.type==='date'?'date':'text';if(column.type==='date'){input.min=column.min;input.max=column.max;}if(column.type==='decimal')input.inputMode=column.integerRange?'numeric':'decimal';
      input.maxLength=column.maxLength??(column.money?180:128);
@@ -166,7 +175,24 @@
       const key=row.key;render();body.querySelector('tr[data-key="'+key+'"] [data-field="'+name+'"]')?.focus();dirty();
      }else output(row,tr);
     });
-    cell.append(input);notice(cell,row,name);if(column.money)exactHelp(cell,fixedValue(row,column)??row[name]);
+    cell.append(input);
+    if(monthly(row)&&column.monthlyLabel){
+     const caption=document.createElement('span');caption.className='small grid-field-context';caption.textContent=label;
+     caption.setAttribute('aria-hidden','true');cell.append(caption);
+    }
+    if(sewaanUmum&&name==='tarikh_tamat'&&row.program_choice){
+     const programme=programs.find(p=>String(p.id)===String(row.program_choice));
+     if(programme?.tarikh_mula&&programme.tarikh_tamat){
+      const useDates=document.createElement('button');useDates.type='button';useDates.className='button subtle';
+      useDates.textContent='Guna Tarikh Program';
+      useDates.addEventListener('click',()=>{
+       row.tarikh_mula=programme.tarikh_mula;row.tarikh_tamat=programme.tarikh_tamat;
+       render();body.querySelector('tr[data-key="'+row.key+'"] [data-field="tarikh_mula"]')?.focus();dirty();
+      });
+      cell.append(useDates);
+     }
+    }
+    notice(cell,row,name);if(column.money)exactHelp(cell,fixedValue(row,column)??row[name]);
    });
    columns.forEach((column,index)=>{if(column.type!=='output')return;const el=document.createElement('output');el.dataset.output=column.key;cells[index+2].append(el);});
    output(row,tr);fragment.append(tr);
@@ -210,25 +236,9 @@
   render();dirty();
  });
  function clearErrors(){error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('grid-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});}
- form.addEventListener('submit',async event=>{
-  event.preventDefault();if(submitting)return;clearErrors();
-  const retained=rows.filter(r=>!r.deleted&&r.editable&&(!rentalDuration||rentalChanged(r))&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
-  const deleted=rows.filter(r=>r.deleted),payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
-   rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,(!active(r,column)||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
-   padam:deleted.map(r=>({butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran,...r.linked_meter?{sahkan_meter:true,semakan_meter:r.linked_meter.revision}:{}}))};
-  const buttons=form.querySelectorAll('button[type=submit]');
-  function restore(){delete form.dataset.submitting;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});submitting=false;}
-  if(!retained.length&&!deleted.length){if(status)status.textContent='Tiada perubahan untuk disimpan.';restore();return;}
-  if(deleted.length&&!window.confirm('Padam '+deleted.length+' Butiran tersimpan dan simpan perubahan lain?'+deleted.filter(r=>r.linked_meter).map(r=>'\nPadam juga '+r.linked_meter.summary).join(''))){dirty();restore();return;}
-  submitting=true;if(status)status.textContent='Menyimpan draf…';
-  try{
-   const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(payload)});
-   const data=await response.json().catch(()=>({}));
-   if(response.ok&&data.url){window.location.assign(data.url);return;}
-   const messages=response.status===409?['Bidaan, OS atau Butiran telah berubah. Salin perubahan anda sebelum memuat semula.']:Object.values(data.errors||{}).flat();
-   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk dan memuat semula halaman.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan anda dikekalkan.':messages.join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Semak akses dan cuba lagi.';
+ function markGridErrors(errors,retained){
    let firstInvalid;
-   for(const [key,values] of Object.entries(data.errors||{})){
+   for(const [key,values] of Object.entries(errors)){
     const match=key.match(/(?:^|\.)rekod\.(\d+)\.(\w+)$/);
     const row=match&&retained[Number(match[1])];
     const field=key==='reason'||key==='editor.reason'?form.querySelector('[name=reason]'):
@@ -238,7 +248,34 @@
     firstInvalid??=field;
    }
    if(firstInvalid?.name==='reason')firstInvalid.closest('details').open=true;
-   (firstInvalid||error).focus();dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
+   (firstInvalid||error).focus();
+ }
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(submitting)return;clearErrors();
+  const retained=rows.filter(r=>!r.deleted&&r.editable&&(!rentalDuration||rentalChanged(r))&&(r.butiran_id||r.program_choice||fieldNames.some(key=>key!=='tempat_bertugas_id'&&plain(r[key])!=='')));
+  const buttons=form.querySelectorAll('button[type=submit]');
+  function restore(){delete form.dataset.submitting;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});submitting=false;}
+  if(sewaanUmum){
+   const index=retained.findIndex(row=>monthly(row)&&!preservesRentalPrice(row)&&calendar.parts(row.tarikh_mula,row.tarikh_tamat)?.days>0);
+   if(index!==-1){
+    error.hidden=false;error.textContent=rentalFormula.partialMessage;
+    markGridErrors({['rekod.'+index+'.tarikh_tamat']:[rentalFormula.partialMessage]},retained);
+    dirty();restore();return;
+   }
+  }
+  const deleted=rows.filter(r=>r.deleted),payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
+   rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,(!active(r,column)||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
+   padam:deleted.map(r=>({butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran,...r.linked_meter?{sahkan_meter:true,semakan_meter:r.linked_meter.revision}:{}}))};
+  if(!retained.length&&!deleted.length){if(status)status.textContent='Tiada perubahan untuk disimpan.';restore();return;}
+  if(deleted.length&&!window.confirm('Padam '+deleted.length+' Butiran tersimpan dan simpan perubahan lain?'+deleted.filter(r=>r.linked_meter).map(r=>'\nPadam juga '+r.linked_meter.summary).join(''))){dirty();restore();return;}
+  submitting=true;if(status)status.textContent='Menyimpan draf…';
+  try{
+   const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(payload)});
+   const data=await response.json().catch(()=>({}));
+   if(response.ok&&data.url){window.location.assign(data.url);return;}
+   const messages=response.status===409?['Bidaan, OS atau Butiran telah berubah. Salin perubahan anda sebelum memuat semula.']:Object.values(data.errors||{}).flat();
+   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk dan memuat semula halaman.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan anda dikekalkan.':messages.join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Semak akses dan cuba lagi.';
+   markGridErrors(data.errors||{},retained);dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
   }catch{error.hidden=false;error.textContent='Sambungan gagal. Perubahan anda dikekalkan; cuba lagi.';error.focus();dirty();if(status)status.textContent='Gagal disimpan.';}
   restore();
  });

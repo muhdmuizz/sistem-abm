@@ -47,7 +47,7 @@ class DefinisiSewaanFotostat extends DefinisiBacaanMeter
         $rows = $this->validateRows($rows, inputMonths: false);
         $errors = [];
         foreach ($rows as $index => $row) {
-            $duration = $this->calendarDuration($row['tarikh_mula'] ?? null, $row['tarikh_tamat'] ?? null);
+            $duration = TempohKalendar::parts($row['tarikh_mula'] ?? null, $row['tarikh_tamat'] ?? null);
             if (($duration['days'] ?? 0) > 0) {
                 $errors['rekod.'.$index.'.tarikh_tamat'] = self::WHOLE_MONTH_MESSAGE;
             }
@@ -63,7 +63,7 @@ class DefinisiSewaanFotostat extends DefinisiBacaanMeter
         $source = parent::source($row);
         $source->definition = self::VERSION;
         // Keep the saved factor in the existing source field for calculation and export consumers.
-        $source->bil_bulan = $this->wholeMonths($this->calendarDuration($source->tarikh_mula, $source->tarikh_tamat));
+        $source->bil_bulan = $this->wholeMonths(TempohKalendar::parts($source->tarikh_mula, $source->tarikh_tamat));
         return $source;
     }
 
@@ -84,7 +84,7 @@ class DefinisiSewaanFotostat extends DefinisiBacaanMeter
 
     public function hasDerivedMonths(stdClass $source): bool
     {
-        $duration = $this->calendarDuration($source->tarikh_mula ?? null, $source->tarikh_tamat ?? null);
+        $duration = TempohKalendar::parts($source->tarikh_mula ?? null, $source->tarikh_tamat ?? null);
         return ($duration['days'] ?? 0) === 0 && ($source->bil_bulan ?? null) === $this->wholeMonths($duration);
     }
 

@@ -81,7 +81,7 @@ class KelengkapanProgram
                 if (in_array('tujuan',$fields,true) && !$definition instanceof DefinisiAlatPejabat
                     && (trim($program->nama??'')==='' || ($source->tujuan??null)!==JanaButiranProgram::purpose($program,$definition))) $issue='Semak Tujuan Program/ Aktiviti.';
                 foreach (['tarikh_mula','tarikh_tamat'] as $field) {
-                    if (!in_array($field,$fields,true) || ($definition instanceof DefinisiSewaanUmum && ($source->kategori1??null)!=='Berkontrak')) continue;
+                    if (!in_array($field,$fields,true) || $definition instanceof DefinisiSewaanUmum) continue;
                     if (($source->{$field}??null)!==$program->{$field}?->toDateString() || $program->{$field}===null) $issue='Semak tarikh Program/ Aktiviti.';
                 }
                 if ($issue===null && ($definition instanceof DefinisiPakejBerkumpulan || $definition instanceof DefinisiUmumBerkumpulan)) {

@@ -32,7 +32,18 @@ The owner's **universal decision** is recorded separately in [the shared Kadar r
 
 This file documents the 64 supplied category paths, with no change to the source's actual options. Sewaan (Umum) and Sewaan (Mesin Fotostat) are handled as **separate Anggaran entries because their Kod Aktiviti differ**, notwithstanding their shared Kod Objek; do not merge them or their category references. Master OS catalogue, Kod Aktiviti mapping, ADs, Laravel and PostgreSQL are unchanged.
 
-## Approved 27-column applicability — 14 November 2026
+## Current owner-approved rule — UAT-020-01
+
+This decision supersedes the historical shared Bilangan Bulan multiplier and category-specific date applicability recorded below and in [issue #237](https://github.com/muhdmuizz/sistem-abm/issues/237). It applies only to OS24000 Sewaan Umum.
+
+| Kategori Sewaan | Tarikh dan Tempoh | Kadar dan Anggaran |
+| --- | --- | --- |
+| Berkontrak | **Tarikh Mula Kontrak** and **Tarikh Tamat Kontrak** are required. Read-only Tempoh follows the inclusive start-date-based, month-end-clamped convention used by Batch 131. Reject leftover days without rounding or proration. | Kadar Bulanan is RM per unit per month. Anggaran = Bil. Unit × Kadar Bulanan × derived whole months. |
+| Tidak Berkontrak | **Tarikh Mula** and **Tarikh Tamat** are required. Partial ranges are valid. Read-only Tempoh is informational. | Kadar is the quoted rental price per unit. Anggaran = Bil. Unit × Kadar. |
+
+Dates stay in the Kitaran year. The direct and Program/ Aktiviti entry pathways remain available. Use the programme dates only when they describe the rental itself. Neither category has an editable Bilangan Bulan, Kekerapan or daily/weekly rate selector. Equipment mappings, mandatory Kadar and canonical export columns remain in place. The existing Bilangan Bulan export field carries the derived factor for Berkontrak and is blank for new Tidak Berkontrak entries. Existing draft values and submitted snapshots are preserved on read and through unrelated changes.
+
+## Historical approved 27-column applicability — 14 November 2026
 
 Applies to OS24000 **Sewaan (Umum)** only, for the 64 approved combinations. The 27 canonical Excel headers and global rules remain unchanged.
 

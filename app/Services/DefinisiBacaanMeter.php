@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\RujukanOs;
 use Brick\Math\BigDecimal;
-use DateTimeImmutable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -125,26 +124,8 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
     /** Inclusive interval: clamped complete calendar years, then months, then remaining days. */
     public function duration(?string $start, ?string $end): ?string
     {
-        $duration = $this->calendarDuration($start, $end);
+        $duration = TempohKalendar::parts($start, $end);
         return $duration ? $duration['years'].' tahun, '.$duration['months'].' bulan, '.$duration['days'].' hari' : null;
-    }
-
-    protected function calendarDuration(?string $start, ?string $end): ?array
-    {
-        if(!$start||!$end)return null;
-        $a=DateTimeImmutable::createFromFormat('!Y-m-d',$start);$b=DateTimeImmutable::createFromFormat('!Y-m-d',$end);
-        if(!$a||!$b||$a->format('Y-m-d')!==$start||$b->format('Y-m-d')!==$end||$b<$a)return null;
-        $limit=$b->modify('+1 day');
-        $shift=static function(DateTimeImmutable $date,int $months): DateTimeImmutable {
-            $first=$date->modify('first day of this month')->modify('+'.$months.' months');
-            return $first->setDate((int)$first->format('Y'),(int)$first->format('n'),min((int)$date->format('j'),(int)$first->format('t')));
-        };
-        $years=(int)$limit->format('Y')-(int)$a->format('Y');
-        if($shift($a,$years*12)>$limit)$years--;
-        $anchor=$shift($a,$years*12);$months=((int)$limit->format('Y')-(int)$anchor->format('Y'))*12+(int)$limit->format('n')-(int)$anchor->format('n');
-        if($shift($anchor,$months)>$limit)$months--;
-        $days=$shift($anchor,$months)->diff($limit)->days;
-        return compact('years', 'months', 'days');
     }
 
     public function project(stdClass $source): array
