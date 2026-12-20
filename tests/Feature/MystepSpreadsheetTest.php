@@ -200,7 +200,11 @@ class MystepSpreadsheetTest extends TestCase
         TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
             'rujukan_os_id' => $this->unconfigured->id, 'dibenarkan' => true]);
 
+        Anggaran::forceCreate(['bidaan_id' => $bid->id, 'ptj_id' => $bid->ptj_id,
+            'rujukan_os_id' => $this->unconfigured->id, 'diaktifkan' => true, 'semakan' => 1]);
+
         $view = $this->get(route('bids.show', $bid->id))->assertOk();
+        $this->workspaceCapture('bid-os-catalogue-layout', $view);
         $view->assertSeeInOrder([
             '<h3>Penyelenggaraan</h3>',
             '<h3>MySTEP</h3>',

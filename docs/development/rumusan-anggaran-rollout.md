@@ -12,4 +12,6 @@ The overview summary is read-only and uses the same scoped, complete source amou
 - OS14000 displays Bil. Pegawai, Bil. Jam and Jumlah Anggaran (RM) from the existing complete scoped amounts. Bil. Pegawai uses distinct saved names within each Tempat Bertugas, because the editor does not store a staff ID. Bil. Jam uses the same annual hours inputs as the existing calculation. No names shown.
 - The single MySTEP card is listed with OS29000 in Bida Peruntukan (before OS42000 if no other OS29000 card is present). The card exposes the standard activation and deactivation controls for each mapped category, with Pintasan Superadmin only when a bypass reason is required. It keeps the same forms, authorization, workspace, and financial codes.
 
+- JDS-16/17/19: Bida Peruntukan catalogue helper-to-action spacing uses the existing 16 px card gap without extra anchor spacing or bottom-pinning. Phase status and period use an 8 px inline gap and wrap the date pair together when space is limited. The Windows 80% zoom baseline showed more visible space on MySTEP than Pakej, and a forced phase-date line break. CI checks rendered geometry at 1440, 390, and 320 CSS px.
+
 **Verification:** pending on the rollout head. Document actual CI and separate signed-in UAT results before any merge decision. Cloud, Windows and production remain separate.

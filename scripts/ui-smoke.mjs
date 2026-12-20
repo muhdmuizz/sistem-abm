@@ -1152,6 +1152,36 @@ for (const [fixture, expected] of [
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
  }
 }
+for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('http://127.0.0.1:4173/bid-os-catalogue-layout.html');
+    const catalogue = page.locator('.os-catalogue');
+    const mystep = catalogue.locator('#os-mystep');
+    const pakej = catalogue.getByRole('article').filter({has: page.getByRole('heading', {name: 'Pakej (Mesyuarat/ Bengkel/ Kursus)', exact: true})});
+    const measureGap = (card) => card.evaluate((element) => {
+        const helper = element.querySelector(':scope > p.small');
+        const open = element.querySelector(':scope > .bid-card-actions > a.button');
+        return open.getBoundingClientRect().top - helper.getBoundingClientRect().bottom;
+    });
+    const gaps = await Promise.all([measureGap(mystep), measureGap(pakej)]);
+    if (gaps.some(gap => Math.abs(gap - 16) > 0.5)) throw Error('Bida Peruntukan helper-to-Buka gaps at ' + width + ': ' + gaps);
+    const phase = await page.locator('.bid-phase-window').first().evaluate(element => {
+        const label = element.querySelector('.bid-phase-label').getBoundingClientRect();
+        const dates = element.querySelector('.bid-phase-dates').getBoundingClientRect();
+        const times = [...element.querySelectorAll('time')].map(time => time.getBoundingClientRect().top);
+        return {labelY: label.top, datesY: dates.top, labelRight: label.right, datesLeft: dates.left, times};
+    });
+    if (width === 1440 && (Math.abs(phase.labelY - phase.datesY) > 1 || Math.abs(phase.datesLeft - phase.labelRight - 8) > 0.5)) {
+        throw Error('Bida Peruntukan phase dates did not stay inline with 8px gap on desktop');
+    }
+    if (phase.times.length !== 2 || Math.abs(phase.times[0] - phase.times[1]) > 0.5 ||
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+        throw Error('Bida Peruntukan dates split or the page overflowed at ' + width);
+    }
+    console.log('Bida Peruntukan JDS geometry at ' + width + 'px: helper-to-Buka gaps ' + gaps.join('/') +
+        'px, phase dates ' + (Math.abs(phase.labelY - phase.datesY) <= 1 ? 'inline' : 'wrapped together'));
+    await page.screenshot({path: 'storage/app/ui-qa/bid-os-catalogue-layout-' + width + '.png', fullPage: true});
+}
 for (const fixture of ['mystep-summary-empty', 'mystep-summary-populated']) {
  for (const width of [1440,390]) {
   await page.setViewportSize({width,height:900});

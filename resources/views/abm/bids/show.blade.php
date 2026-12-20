@@ -25,10 +25,10 @@
     <div>
         <dt>Fasa &amp; Tempoh</dt>
         @forelse($phaseWindows as $phase)
-            <dd>
-                <strong>{{ $phase->label() }}</strong> · {{ $phase->dalamTempoh() ? ($phase->dibuka ? 'Dibuka' : 'Ditutup') : 'Di luar tempoh' }}<br>
-                <time datetime="{{ $phase->tarikh_mula->toDateString() }}">{{ $phase->tarikh_mula->format('d/m/Y') }}</time>
-                hingga <time datetime="{{ $phase->tarikh_tamat->toDateString() }}">{{ $phase->tarikh_tamat->format('d/m/Y') }}</time>
+            <dd class="bid-phase-window">
+                <span class="bid-phase-label"><strong>{{ $phase->label() }}</strong> · {{ $phase->dalamTempoh() ? ($phase->dibuka ? 'Dibuka' : 'Ditutup') : 'Di luar tempoh' }}</span>
+                <span class="bid-phase-dates"><time datetime="{{ $phase->tarikh_mula->toDateString() }}">{{ $phase->tarikh_mula->format('d/m/Y') }}</time>
+                    hingga <time datetime="{{ $phase->tarikh_tamat->toDateString() }}">{{ $phase->tarikh_tamat->format('d/m/Y') }}</time></span>
             </dd>
         @empty
             <dd>Tiada Fasa untuk skop ini</dd>
@@ -149,12 +149,14 @@
 @if($card === null)
 <article class="bid-card" id="os-mystep">
     <div class="bid-card-heading">
-        <div><p class="os-reference">OS29000</p><h3>MySTEP</h3></div>
+        <div>
+            @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
+            <p class="os-reference">OS29000</p><h3>MySTEP</h3>
+        </div>
     </div>
     @if($mystepCards->contains(fn ($mapped) => $mapped['estimate']?->diaktifkan))
         <p class="small">Sediakan butiran melalui jadual draf.</p>
     @endif
-    @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
     <div class="bid-card-actions">
         <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
         @foreach($mystepCards as $mapped)
