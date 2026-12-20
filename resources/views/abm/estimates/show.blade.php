@@ -12,6 +12,9 @@
 @if($editorAvailable)<p class="notice">Sediakan Butiran Anggaran melalui jadual draf.</p><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$estimate->id]) }}">Buka Jadual Butiran<x-abm-icon name="chevron"/></a>@else<p class="notice">Penyediaan butiran OS ini belum dibuka.</p>@endif
 @if(! $open)<p class="small">Tiada Fasa dibuka dalam tempoh. Rekod tersimpan boleh dilihat mengikut skop akses anda.</p>@endif
 @if(! $bid->diaktifkan)<p class="small">Bidaan belum aktif.</p>@endif
+@if($mystepSummary !== null)
+    @include('abm.estimates.mystep-summary', ['summary' => $mystepSummary])
+@else
 <div class="bid-section-heading"><h2>Senarai Butiran Anggaran</h2><p class="small">{{ $sources->total() }} rekod dalam skop anda</p></div>
 @if($sources->isEmpty())
 <section class="empty-state"><h2>Tiada Butiran Anggaran dalam skop anda.</h2><p>Butiran yang telah disimpan akan dipaparkan di sini.</p></section>
@@ -21,6 +24,8 @@
 </tbody></table></div>
 @endif
 @if($sources->hasPages())<nav class="pagination" aria-label="Halaman Butiran"><span>Halaman {{ $sources->currentPage() }} daripada {{ $sources->lastPage() }}</span><div>@if($sources->previousPageUrl())<a href="{{ $sources->previousPageUrl() }}">Sebelumnya</a>@endif @if($sources->nextPageUrl())<a href="{{ $sources->nextPageUrl() }}">Seterusnya</a>@endif</div></nav>@endif
+
+@endif
 
 <details class="section estimate-history" id="estimate-history" @if(request()->has('audit_page')) open @endif>
 <summary><x-abm-icon name="chevron"/><span>Log Tindakan</span><span class="small">{{ $history->total() }} rekod dalam skop anda</span></summary>

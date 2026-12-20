@@ -1116,6 +1116,21 @@ for(const width of [1440,390]){
  if(await page.locator('.os-reference').filter({hasText:/^OS23000$/}).count()!==1||await page.getByText('Rekod sedia ada',{exact:true}).count())throw Error('Obsolete utility preservation UI remains');
  await page.screenshot({path:'storage/app/ui-qa/utility-clean-card-'+width+'.png',fullPage:true});
 }
+for (const fixture of ['mystep-summary-empty', 'mystep-summary-populated']) {
+ for (const width of [1440,390]) {
+  await page.setViewportSize({width,height:900});
+  await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+  const summary = page.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+  if(await summary.count()!==1||await page.getByRole('heading',{name:'Senarai Butiran Anggaran'}).count())throw Error('MySTEP overview heading drift');
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('MySTEP summary outer overflow');
+  if(fixture.endsWith('populated')){
+   if(await summary.getByRole('row').count()!==4||!(await summary.getByRole('row').last().textContent()).includes('23,286.15'))throw Error('MySTEP grouped summary reconciliation');
+   if(!await summary.getByText('1 butiran belum lengkap',{exact:false}).count())throw Error('Incomplete MySTEP figures are not explained');
+   if(await summary.getByRole('columnheader',{name:'Subtotal (RM)'}).evaluate(el=>getComputedStyle(el).textAlign)!=='right')throw Error('MySTEP summary money alignment');
+  }else if(!await summary.getByText('Tiada butiran lengkap untuk dirumuskan.').count())throw Error('MySTEP summary empty state');
+  await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+ }
+}
 for(const fixture of ['mystep-empty','mystep-populated','mystep-partial','mystep-readonly','mystep-legacy']){
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');

@@ -1,0 +1,11 @@
+# Batch 136 — Rumusan Anggaran MySTEP pilot
+
+**Baseline:** GitHub `dev` `9bb58b94ac5d767398548ffcbabada5aeb28c7a8` (Batch 135, PR #288); Windows UAT reviewed on `21133a7`, Cloud preview verified on the merge SHA. Batch 136 verification and local acceptance are pending.
+
+**Decision:** [UAT-011-02](https://github.com/muhdmuizz/sistem-abm/issues/237); the owner selected Kategori MySTEP → Taraf Akademik on 20 December. This pilot replaces only the standard OS29000 MySTEP overview list. It does not change the separate Guru Ganti and PPM Ganti variant pages or other OS.
+
+- Show one aggregate per Kategori and Taraf with Orang-Bulan, exact RM subtotal and a grand total. Orang-Bulan is the sum of each included row's Bil. Unit × saved Bilangan Bulan, not unique headcount. An otherwise complete amount without a category remains reconcilable under Belum dikategorikan.
+- Use the same scoped records and completeness calculation as existing editor totals; display incomplete counts separately and never display a zero total in place of an empty estimate. Read approved v1 and v2 factors without repricing or writing.
+- Preserve the detailed editor and Log Tindakan. No change to dispatch, submission, calculation rules, reference data, database schema, exports or other OS. UAT-011-02 stays open for the remaining OS.
+
+**Validation pending:** PostgreSQL grouping/reconciliation and route coverage, Chromium empty/populated states at desktop and narrow widths, owner review on port 8001. No runtime promotion or production deployment in this batch checkpoint.
