@@ -183,6 +183,40 @@ class MystepSpreadsheetTest extends TestCase
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tarikh_tamat'=>null])]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
         $definition=new \App\Services\DefinisiMystep(2028);$this->assertNull($definition->preview($source));$this->assertNull($definition->duration($source));$this->assertNull($source->bil_bulan);$this->gridCapture('mystep-partial',$this->get($url)->assertOk());
     }
+    public function test_mystep_overview_groups_complete_rows_and_separates_incomplete_rows(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $overview = route('estimates.show', [$bid->id, $estimate->id]);
+        $empty = $this->get($overview)->assertOk()
+            ->assertSee('Rumusan Anggaran')->assertSee('Tiada butiran lengkap untuk dirumuskan.')
+            ->assertDontSee('Senarai Butiran Anggaran');
+        $this->workspaceCapture('mystep-summary-empty', $empty);
+
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
+            $this->row($place, ['tarikh_tamat' => '2028-03-31']),
+            $this->row($place, ['tarikh_tamat' => '2028-01-31', 'bil_unit' => '1']),
+            $this->row($place, ['kategori1' => 'Pengurusan', 'kategori2' => 'Setaraf Diploma/ Sijil Tinggi Pelajaran Malaysia',
+                'tarikh_tamat' => '2028-02-29', 'bil_unit' => '1']),
+            $this->row($place, ['tarikh_tamat' => null]),
+        ]))->assertOk();
+
+        $response = $this->get($overview.'?page=99')->assertOk()
+            ->assertSee('1 butiran belum lengkap')
+            ->assertSee('Buka Jadual Butiran')
+            ->assertSee('Log Tindakan')
+            ->assertDontSee('Rujukan Butiran')
+            ->assertDontSee('Disimpan Pada');
+        $summary = $response->viewData('mystepSummary');
+        $this->assertCount(2, $summary['rows']);
+        $this->assertEquals(['Guru Ganti', 'Pengurusan'], array_column($summary['rows'], 'category'));
+        $this->assertSame(['7', '2'], array_column($summary['rows'], 'person_months'));
+        $this->assertTrue(\Brick\Math\BigDecimal::of($summary['total'])->isEqualTo('23286.15'));
+        $this->assertSame('9', $summary['person_months']);
+        $this->assertSame(1, $summary['incomplete']);
+        $this->assertSame(4, $estimate->butiran()->count());
+        $this->workspaceCapture('mystep-summary-populated', $response);
+    }
+
     public function test_legacy_months_are_preserved_until_dates_change(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);

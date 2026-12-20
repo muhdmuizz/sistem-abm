@@ -8,7 +8,10 @@ use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Services\PakaianSeragamJik;
 use App\Services\PengaktifanKewangan;
+use App\Services\DefinisiMystep;
+use App\Services\KatalogDefinisiAnggaran;
 use App\Services\RuangAnggaran;
+use App\Services\RumusanMystep;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\SkopPeranan;
 use Illuminate\Http\Request;
@@ -71,9 +74,20 @@ class AnggaranController extends Controller
                 'previous' => $index > 0 ? $navigation[$index - 1] : null, 'next' => $navigation->get($index + 1),
             ])->header('Cache-Control', 'private, no-store');
         }
-        $sources = $rows->sources($request->user(), $record, $estimateRecord)
-            ->orderByDesc('updated_at')->orderByDesc('id')->paginate(25)->withQueryString();
-        if ($sources->isEmpty() && $sources->total() > 0) {
+        $os = $navigation[$index]['os'];
+        $definition = app(KatalogDefinisiAnggaran::class)->untuk($os, $record);
+        $summary = null;
+        $sources = null;
+        $scoped = $rows->sources($request->user(), $record, $estimateRecord);
+
+        if ($definition instanceof DefinisiMystep && $os->butiran_perbelanjaan === 'MySTEP') {
+            $summary = app(RumusanMystep::class)->aggregate($definition,
+                $scoped->without('tempatBertugas')->select(['id', 'data_sumber'])->lazyById());
+        } else {
+            $sources = $scoped->orderByDesc('updated_at')->orderByDesc('id')->paginate(25)->withQueryString();
+        }
+
+        if ($sources?->isEmpty() && $sources->total() > 0) {
             $parameters = [$record->id, $estimateRecord->id, 'page' => $sources->lastPage()];
             if ($request->filled('audit_page')) { $parameters['audit_page'] = $request->integer('audit_page'); }
             return redirect()->route('estimates.show', $parameters);
@@ -82,13 +96,14 @@ class AnggaranController extends Controller
             ->orderByDesc('berlaku_pada')->orderByDesc('id')->paginate(25, ['*'], 'audit_page')->withQueryString();
         if ($history->isEmpty() && $history->total() > 0) {
             return redirect()->route('estimates.show', [$record->id, $estimateRecord->id,
-                'page' => $sources->currentPage(), 'audit_page' => $history->lastPage()]);
+                'page' => $sources?->currentPage(), 'audit_page' => $history->lastPage()]);
         }
         return view('abm.estimates.show', ['bid' => $record, 'estimate' => $estimateRecord,
-            'os' => $navigation[$index]['os'], 'navigation' => $navigation, 'sources' => $sources, 'history' => $history,
+            'os' => $os, 'navigation' => $navigation, 'sources' => $sources, 'history' => $history,
+            'mystepSummary' => $summary,
             'previous' => $index > 0 ? $navigation[$index - 1] : null,
             'next' => $navigation->get($index + 1),
-            'editorAvailable' => app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($navigation[$index]['os'],$record) !== null,
+            'editorAvailable' => $definition !== null,
             'open' => $workspace->open($record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id)]);
     }
 

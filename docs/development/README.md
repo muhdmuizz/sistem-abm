@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 136](batch-136-mystep-rumusan-anggaran.md) pilots Rumusan Anggaran on the standard OS29000 MySTEP page for UAT-011-02. GitHub verification and local acceptance are pending; other OS, the editor and Excel are unchanged.
+
 [Batch 135](batch-135-mystep-whole-months.md) uses one derived whole-month Tempoh across MySTEP, Guru Ganti and PPM Ganti. CI and Windows UAT pending. Batch 134 was verified on Windows and merged to GitHub dev at `ca776a3`.
 
 [Batch 134](batch-134-medical-contract-reference.md) simplifies OS15000 Bayaran Perubatan without changing its formula. CI and Windows acceptance are pending.
