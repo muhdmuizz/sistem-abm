@@ -64,7 +64,7 @@
                     @foreach($blockedRows as $row)
                         <li>
                             @if(isset($row['estimate_id']))
-                                <a href="{{ route('estimates.show', [$bid->id,$row['estimate_id']]) }}">{{ $row['label'] }}</a>
+                                <a href="{{ $mystepCards->contains(fn ($card) => $card['estimate']?->id === $row['estimate_id']) ? route('mystep.show', $bid->id) : route('estimates.show', [$bid->id,$row['estimate_id']]) }}">{{ $row['label'] }}</a>
                             @else
                                 <strong>{{ $row['label'] }}</strong>
                             @endif
@@ -79,7 +79,7 @@
                 <summary>Lihat OS lengkap ({{ $readyRows->count() }})</summary>
                 <ul class="bid-readiness-list">
                     @foreach($readyRows as $row)
-                        <li><a href="{{ route('estimates.show', [$bid->id,$row['estimate_id']]) }}">{{ $row['label'] }}</a></li>
+                        <li><a href="{{ $mystepCards->contains(fn ($card) => $card['estimate']?->id === $row['estimate_id']) ? route('mystep.show', $bid->id) : route('estimates.show', [$bid->id,$row['estimate_id']]) }}">{{ $row['label'] }}</a></li>
                     @endforeach
                 </ul>
             </details>
@@ -137,6 +137,17 @@
             <p class="small">{{ $payrollActivation['explanation'] }}</p>
         @endif
     </article>
+@endif
+@if($mystepCards->isNotEmpty())
+<article class="bid-card" id="os-mystep">
+    <div class="bid-card-heading">
+        <div><p class="os-reference">OS29000</p><h3>MySTEP</h3></div>
+    </div>
+    @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
+    <div class="bid-card-actions">
+        <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
+    </div>
+</article>
 @endif
 @foreach($otherCards as $card)
 @php($estimate=$card['estimate'])

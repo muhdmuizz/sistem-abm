@@ -1131,6 +1131,22 @@ for (const fixture of ['mystep-summary-empty', 'mystep-summary-populated']) {
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
  }
 }
+{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('http://127.0.0.1:4173/mystep-unified-editor.html');
+ if(await page.getByRole('heading',{name:'OS29000 — MySTEP',exact:true}).count()!==1)throw Error('Unified MySTEP title missing');
+ await page.locator('[data-grid-add-count]').fill('1');
+ await page.locator('[data-grid-add]').click();
+ const options=await page.locator('[data-field=kategori1] option').allTextContents();
+ if(!options.includes('Guru Ganti')||!options.includes('Pembantu Pengurusan Murid')||options.includes('Pengurusan'))throw Error('Unified MySTEP category routes drift');
+ await page.locator('[data-field=kategori1]').selectOption('Pembantu Pengurusan Murid');
+ if(!String(await page.locator('form[data-anggaran-grid]').getAttribute('action')).endsWith('/mystep/jadual'))throw Error('Unified MySTEP save endpoint missing');
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:900});
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Unified MySTEP editor outer overflow');
+  await page.screenshot({path:'storage/app/ui-qa/mystep-unified-editor-'+width+'.png',fullPage:true});
+ }
+}
 for(const fixture of ['mystep-empty','mystep-populated','mystep-partial','mystep-readonly','mystep-legacy']){
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');

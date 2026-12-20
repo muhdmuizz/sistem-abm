@@ -63,6 +63,9 @@ class BidaPeruntukanController extends Controller
             && $request->user()->penugasanPeranan()->where('peranan', Peranan::PenyediaBidaan->value)
                 ->where('ptj_id', $record->ptj_id)->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)->exists();
 
+        $mystepIds = app(\App\Services\RuangMystep::class)->options($request->user(), $record)->pluck('os.id');
+        [$mystepCards, $otherCards] = $otherCards->partition(fn ($card) => $mystepIds->contains($card['os']->id));
+
         $previouslySubmitted = $canSubmit && DB::table('penghantaran_bidaan')->where('bidaan_id', $record->id)->exists();
         $submissionReadiness = app(SkopPeranan::class)->meliputi(
             $request->user()->id, Peranan::PenyediaBidaan, $record->ptj_id, $record->aktiviti_kewangan_id,
@@ -85,7 +88,7 @@ class BidaPeruntukanController extends Controller
                 && $role->ptj_id === $record->ptj_id && $role->aktiviti_kewangan_id === $record->aktiviti_kewangan_id),
             'submissionReadiness' => $submissionReadiness,
             'bid' => $record, 'cards' => $cards, 'open' => $open,
-            'payrollCards' => $payrollCards, 'otherCards' => $otherCards,
+            'payrollCards' => $payrollCards, 'otherCards' => $otherCards, 'mystepCards' => $mystepCards,
             'payrollActivation' => $this->payrollActivation($payrollCards),
         ]);
     }

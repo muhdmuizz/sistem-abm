@@ -183,6 +183,62 @@ class MystepSpreadsheetTest extends TestCase
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tarikh_tamat'=>null])]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
         $definition=new \App\Services\DefinisiMystep(2028);$this->assertNull($definition->preview($source));$this->assertNull($definition->duration($source));$this->assertNull($source->bil_bulan);$this->gridCapture('mystep-partial',$this->get($url)->assertOk());
     }
+    public function test_unified_mystep_routes_new_rows_atomically_and_keeps_saved_rows_on_their_code(): void
+    {
+        [$bid, $guru, $place] = $this->gridContext();
+        $this->activity->update(['nama' => 'Pendidikan Rendah']);
+        $this->os->update(['butiran_perbelanjaan' => 'MySTEP - Guru Ganti']);
+        \App\Models\KodAktiviti::where('aktiviti_kewangan_id', $this->activity->id)->sole()
+            ->update(['kod_aktiviti' => '030223']);
+        $ppmOs = RujukanOs::create(['kod_objek' => '29000',
+            'butiran_perbelanjaan' => 'MySTEP - Pembantu Pengurusan Murid (PPM) Ganti']);
+        $ppmCode = \App\Models\KodAktiviti::create(['aktiviti_kewangan_id' => $this->activity->id, 'kod_aktiviti' => '030226']);
+        PemetaanOs::create(['aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $ppmOs->id,
+            'kod_aktiviti_id' => $ppmCode->id, 'singkatan_sumber' => 'PPN', 'butiran_asal' => $ppmOs->butiran_perbelanjaan,
+            'status_sumber' => 'Aktif']);
+        TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+            'rujukan_os_id' => $ppmOs->id, 'dibenarkan' => true]);
+        $this->post(route('bids.os-activate', [$bid->id, $ppmOs->id]), ['semakan' => $bid->fresh()->semakan])
+            ->assertRedirect(route('bids.show', $bid->id));
+        $ppm = $bid->anggaran()->where('rujukan_os_id', $ppmOs->id)->sole();
+        $this->assertTrue($ppm->diaktifkan);
+        $this->get(route('mystep.show', [$bid->id, 'audit_page' => 1]))
+            ->assertOk()->assertSee('OS diaktifkan');
+
+        $list = $this->get(route('bids.show', $bid->id))->assertOk();
+        $this->assertSame(1, substr_count($list->getContent(), 'id="os-mystep"'));
+        $list->assertSee(route('mystep.show', $bid->id))->assertDontSee('<h3>MySTEP - Pembantu Pengurusan Murid (PPM) Ganti</h3>', false);
+
+        $editor = $this->get(route('mystep.editor', $bid->id))->assertOk();
+        $this->gridCapture('mystep-unified-editor', $editor);
+        $this->assertSame(['Guru Ganti', 'Pembantu Pengurusan Murid'],
+            array_column($editor->viewData('columns'), null, 'key')['kategori1']['values']);
+        $url = route('mystep.save', $bid->id);
+        $first = $this->row($place, ['tarikh_tamat' => '2028-03-31']);
+        $second = $this->row($place, ['kategori1' => 'Pembantu Pengurusan Murid', 'tarikh_tamat' => '2028-02-29']);
+        $this->postJson($url, $this->payload($bid, $guru, [$first, ['tarikh_tamat' => '2028-02-15'] + $second]))
+            ->assertUnprocessable()->assertJsonValidationErrors('rekod.1.tarikh_tamat');
+        $this->assertDatabaseCount('butiran_anggaran', 0);
+        $this->postJson($url, $this->payload($bid, $guru, [
+            ['kategori1' => 'Pengurusan'] + $first,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('rekod.0.kategori1');
+        $this->postJson($url, $this->payload($bid, $guru, [$first, $second]))->assertOk();
+
+        $original = $guru->butiran()->sole();
+        $this->assertSame('Guru Ganti', $original->data_sumber->kategori1);
+        $this->assertSame('Pembantu Pengurusan Murid', $ppm->butiran()->sole()->data_sumber->kategori1);
+        $summary = $this->get(route('mystep.show', $bid->id))->assertOk()
+            ->assertSee('Rumusan Anggaran')->assertSee('Log Tindakan')->viewData('summary');
+        $this->assertSame('10', $summary['person_months']);
+        $this->assertTrue(\Brick\Math\BigDecimal::of($summary['total'])->isEqualTo('26383.50'));
+
+        $this->postJson($url, $this->payload($bid, $guru, [
+            ['butiran_id' => $original->id, 'semakan_butiran' => $original->semakan] + $second,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('rekod.0.kategori1');
+        $this->assertSame($guru->id, $original->fresh()->anggaran_id);
+        $this->assertDatabaseCount('butiran_anggaran', 2);
+    }
+
     public function test_mystep_overview_groups_complete_rows_and_separates_incomplete_rows(): void
     {
         [$bid, $estimate, $place] = $this->gridContext();

@@ -1,12 +1,12 @@
 @extends('abm.layout')
-@section('title','OS'.$os->kod_objek.' — '.$os->butiran_perbelanjaan)
+@section('title','OS'.$os->kod_objek.' — '.(($mystepFamily ?? false) ? 'MySTEP' : $os->butiran_perbelanjaan))
 @section('cycle-context','Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('anggaran-grid.js').'?v=132' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<script src="{{ asset('anggaran-grid.js').'?v=137' }}" defer></script>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : (($mystepFamily ?? false) ? route('mystep.show',$bid->id) : route('estimates.show',[$bid->id,$estimate->id])) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($standaloneUmum ?? false)
 <section class="grid-toolbar" aria-label="Paparan Anggaran Umum">
     <h2>Butiran Bebas</h2>
@@ -34,8 +34,8 @@
 @if($editable)<div class="grid-toolbar"><a class="button" href="{{ route('fotostat.links',$bid->id) }}">Pautan Bacaan Meter</a><a class="button caution" href="{{ route('fotostat.deactivate-form',$bid->id) }}">Nyahaktifkan Pasangan</a></div>@endif
 @endif
 @if(($dependentMeter ?? false) && !($pairActive ?? true))<p class="notice">Aktifkan pasangan melalui OS24000 Sewaan Mesin Fotostat dan Riso sebelum menyediakan Bacaan Meter.</p>@endif
-<form data-anggaran-grid data-track-unsaved method="post" action="{{ route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] + $origin : (($standaloneUmum ?? false) ? ['bebas'=>1] : []))) }}"
- data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-headcount-driven="{{ in_array($os->kod_objek,['14000','21000'],true) ? 'yes' : 'no' }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}"
+<form data-anggaran-grid data-track-unsaved method="post" action="{{ ($mystepFamily ?? false) ? route('mystep.save',$bid->id) : route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] + $origin : (($standaloneUmum ?? false) ? ['bebas'=>1] : []))) }}"
+ data-mystep-family="{{ ($mystepFamily ?? false) ? 'yes' : 'no' }}" data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-headcount-driven="{{ in_array($os->kod_objek,['14000','21000'],true) ? 'yes' : 'no' }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}"
  data-columns="{{ json_encode($columns) }}" data-reference-selector="{{ $referenceSelector }}" data-reference-child-selector="{{ $referenceChildSelector }}"
  data-editable="{{ $editable ? 'yes' : 'no' }}" data-bid-revision="{{ $bid->semakan }}" data-estimate-revision="{{ $estimate->semakan }}">
 @csrf

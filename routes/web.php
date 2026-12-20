@@ -38,6 +38,9 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual/kategori', [\App\Http\Controllers\EditorAnggaranController::class, 'kategoriProgram'])->whereNumber(['bid','estimate'])->middleware('throttle:30,1')->name('estimates.program-category');
     Route::post('/bida-peruntukan/{bid}/anggaran/{estimate}/jadual', [\App\Http\Controllers\EditorAnggaranController::class, 'save'])->whereNumber(['bid','estimate'])->middleware('throttle:30,1')->name('estimates.editor-save');
     Route::get('/bida-peruntukan/{bid}/anggaran/{estimate}', [AnggaranController::class, 'show'])->whereNumber(['bid','estimate'])->name('estimates.show');
+    Route::get('/bida-peruntukan/{bid}/mystep', [\App\Http\Controllers\MystepController::class, 'show'])->whereNumber('bid')->name('mystep.show');
+    Route::get('/bida-peruntukan/{bid}/mystep/jadual', [\App\Http\Controllers\MystepController::class, 'editor'])->whereNumber('bid')->name('mystep.editor');
+    Route::post('/bida-peruntukan/{bid}/mystep/jadual', [\App\Http\Controllers\MystepController::class, 'save'])->whereNumber('bid')->middleware('throttle:30,1')->name('mystep.save');
     Route::get('/bida-peruntukan/{bid}/pilih-os', [AnggaranController::class, 'navigate'])->whereNumber('bid')->name('estimates.navigate');
     Route::get('/bida-peruntukan/{bid}/gaji-emolumen/draf', [\App\Http\Controllers\DrafGajiEmolumenController::class, 'show'])
         ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.draft-show');
