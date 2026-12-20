@@ -145,7 +145,11 @@ class PakejSpreadsheetTest extends TestCase
         $summary = $summaryView->viewData('expenseSummary');
         $this->assertSame('7200',$summary['total']);
         $this->assertSame(3,$summary['complete']);
-        $this->assertSame(['3600','2100','1500'],array_column($summary['rows'],'amount'));
+        $this->assertSame([
+            'Makan Minum' => '2100',
+            'Penginapan' => '3600',
+            'Sewaan Dewan' => '1500',
+        ], array_column($summary['rows'], 'amount', 'first'));
         $this->workspaceCapture('rumusan-pakej',$summaryView);
 
         $this->assertSame(array_column($row['komponen'], 'id'), array_column(array_column($results, 'data_output'), 'komponen_id'));
