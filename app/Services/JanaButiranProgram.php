@@ -127,6 +127,9 @@ class JanaButiranProgram
                 $row=array_intersect_key($row,array_flip([...$fields,'komponen']));
                 if (isset($row['komponen'])) $row=array_intersect_key($row,array_flip(['tujuan','tarikh_mula','tarikh_tamat','komponen']));
                 $row=self::inherit($row,$program,$definition,$grade);
+                if ($definition instanceof DefinisiSewaanUmum && !$source) {
+                    $row = $definition->programmeDefaults($row, $program);
+                }
                 $data = $this->syncSource($definition, $row, $source);
                 $payload=['tempat_bertugas_id'=>$program->tempat_bertugas_id,'program_aktiviti_id'=>$program->id,
                     'data_sumber'=>$data,'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,'reason'=>$reason];
@@ -155,6 +158,10 @@ class JanaButiranProgram
             $data = clone $source->data_sumber;
             $data->tujuan = $row['tujuan'];
             return $data;
+        }
+        if ($definition instanceof DefinisiSewaanUmum && empty($row['tarikh_mula']) && empty($row['tarikh_tamat'])) {
+            // The generated row is an unpriced draft; out-of-year programme dates are not copied.
+            return $definition->source($row);
         }
 
         return $definition->source($definition->validate([$row])[0]);

@@ -109,11 +109,14 @@ class EditorAnggaranController extends Controller
                 $meta['tujuan'] = $source->program_aktiviti_id ? ($associated['nama'] ?? 'Program #'.$source->program_aktiviti_id) : 'Operasi Pejabat';
             }
             $valid=$definition->readable($source->data_sumber);
+            $historicLinkedRental = $definition instanceof \App\Services\DefinisiSewaanUmum
+                && $source->program_aktiviti_id && ($source->data_sumber->kategori1 ?? null) === 'Berkontrak';
             return ['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan,
                 'tempat_bertugas_id'=>$source->tempat_bertugas_id,'tempat_bertugas'=>$source->tempatBertugas->nama,
                 ...($valid ? ($standalone ? $definition->projectStandalone($source->data_sumber) : $definition->project($source->data_sumber)) : []),
                 'preview'=>$valid ? $definition->preview($source->data_sumber) : null,
-                'editable'=>$valid && $access['editable'] && $access['places']->contains('id',$source->tempat_bertugas_id),
+                'editable'=>$valid && !$historicLinkedRental && $access['editable'] && $access['places']->contains('id',$source->tempat_bertugas_id),
+                'historical_linked_rental'=>$historicLinkedRental,
                 'compatible'=>$valid,...$meta];
         })->values();
         $columns = $definition->displayColumns();

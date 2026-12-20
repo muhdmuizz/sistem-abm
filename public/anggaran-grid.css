@@ -331,7 +331,7 @@
 
 
 /* Preserve readable values in narrow spreadsheet columns. */
-.anggaran-grid td:not(:has(input, select, textarea, button)) {
+.anggaran-grid td:not(:has(input, select, textarea, button, > .grid-linked-value)) {
     padding-inline: var(--space-2);
 }
 @media (min-width: 768px) {
@@ -349,3 +349,19 @@
     margin-block-start: var(--space-2);
     overflow-wrap: anywhere;
 }
+
+/* Keep linked text on the same content edge as the grid's standard controls. */
+.anggaran-grid .grid-linked-value {
+    display: block;
+    min-block-size: var(--control-height);
+    padding: var(--space-2) 10px;
+    border: 1px solid transparent;
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.anggaran-grid .grid-programme-picker {
+    margin-block-start: var(--space-2);
+}
+

@@ -238,7 +238,7 @@ class RentalSpreadsheetTest extends TestCase
         $this->assertSame('os24000.sewaan-umum.v1', $record->data_sumber->definition);
     }
 
-    public function test_programme_link_keeps_rental_dates_and_prices_independent(): void
+    public function test_programme_rental_defaults_to_non_contract_and_keeps_edited_dates(): void
     {
         [$bid, $estimate, $place] = $this->gridContext();
         $this->seed(\Database\Seeders\RpmReferenceSeeder::class);
@@ -254,18 +254,41 @@ class RentalSpreadsheetTest extends TestCase
         $generator = app(\App\Services\JanaButiranProgram::class);
         $generator->sync($bid, $program, null);
         $source = $estimate->butiran()->sole();
-        $this->assertNull($source->data_sumber->tarikh_mula);
+        $this->assertSame('Tidak Berkontrak', $source->data_sumber->kategori1);
+        $this->assertSame('2028-02-28', $source->data_sumber->tarikh_mula);
+        $this->assertSame('2028-03-01', $source->data_sumber->tarikh_tamat);
         $url = $this->gridUrl($bid, $estimate).'?program='.$program->id;
         $this->gridCapture('rental-programme', $this->get($url)->assertOk());
+        $this->gridCapture('rental-programme-mixed', $this->get($this->gridUrl($bid, $estimate))->assertOk());
         $input = $this->row($place, ['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan,'kadar'=>'100']);
+        $this->postJson($url, $this->payload($bid, $estimate, [$input]))->assertUnprocessable()->assertJsonValidationErrors('rekod.0.kategori1');
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [
+            $this->row($place, ['program_choice'=>$program->id]),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('rekod.0.kategori1');
+        $this->assertDatabaseCount('butiran_anggaran', 1);
+        $input['kategori1'] = 'Tidak Berkontrak';
         $this->postJson($url, $this->payload($bid, $estimate, [$input]))->assertOk();
         $program->forceFill(['nama'=>'Nama Baharu','tarikh_tamat'=>'2028-03-05'])->save();
         $generator->sync($bid->fresh(), $program->fresh(), null);
         $source->refresh();
         $this->assertSame('2028-01-01', $source->data_sumber->tarikh_mula);
         $this->assertSame('2028-08-31', $source->data_sumber->tarikh_tamat);
-        $this->assertSame('8', $source->data_sumber->bil_bulan);
+        $this->assertNull($source->data_sumber->bil_bulan);
         $this->assertSame('Nama Baharu', $source->data_sumber->tujuan);
+        $this->assertSame('200', (new \App\Services\DefinisiSewaanUmum(2028))->preview($source->data_sumber));
+
+        // Preserve old linked contract rows during programme metadata edits, but do not allow new ones.
+        $historic = clone $source->data_sumber;
+        $historic->kategori1 = 'Berkontrak';
+        $historic->bil_bulan = '8';
+        $source->forceFill(['data_sumber'=>$historic])->save();
+        $program->forceFill(['nama'=>'Nama Sejarah'])->save();
+        $generator->sync($bid->fresh(), $program->fresh(), null);
+        $source->refresh();
+        $this->assertSame('Berkontrak', $source->data_sumber->kategori1);
+        $this->assertSame('8', $source->data_sumber->bil_bulan);
+        $this->assertSame($program->id, $source->program_aktiviti_id);
+        $this->assertFalse(collect($this->get($url)->assertOk()->viewData('records'))->firstWhere('butiran_id', $source->id)['editable']);
     }
 
     public function test_five_existing_general_rental_mappings_are_separate_from_machine_rental(): void

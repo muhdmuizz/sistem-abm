@@ -1462,12 +1462,50 @@ for (const width of [1440,390]) {
   throw Error('Historical rental was silently repriced');
  await field('tujuan').fill('Tajuk baharu sahaja');
  if(await amount.textContent()!=='1,200.00')throw Error('Historical rental metadata edit repriced row');
+ await page.goto('http://127.0.0.1:4173/rental-programme-mixed.html');
+ await page.locator('[data-grid-add-count]').fill('1');
+ await page.locator('[data-grid-add]').click();
+ const blankRental=page.locator('[data-grid-body] tr').nth(1);
+ const chooser=blankRental.getByRole('combobox',{name:'Pilih Program/ Aktiviti',exact:true});
+ const manualPurpose=blankRental.locator('[data-field=tujuan]');
+ await manualPurpose.fill('Tujuan ujian manual');
+ if(await manualPurpose.inputValue()!=='Tujuan ujian manual')throw Error('Manual rental purpose lost');
+ const geometry=await row.evaluate(tr=>{
+  const contentBox=el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   return {
+    left:r.left+parseFloat(s.paddingLeft)+parseFloat(s.borderLeftWidth),
+    inset:r.top-el.closest('td').getBoundingClientRect().top+parseFloat(s.paddingTop)+parseFloat(s.borderTopWidth)
+   };
+  };
+  const blank=tr.nextElementSibling,origins=['tempat_bertugas_id','tujuan'].map(key=>[
+   contentBox(tr.querySelector('[data-linked-field='+key+']')),contentBox(blank.querySelector('[data-field='+key+']'))
+  ]);
+  const box=(parent,selector)=>parent.querySelector(selector).getBoundingClientRect();
+  const start=box(tr,'[data-field=tarikh_mula]'),end=box(tr,'[data-field=tarikh_tamat]');
+  return {origins,dates:[start.top,end.top],
+   purpose:box(blank,'[data-field=tujuan]').top,peer:box(blank,'[data-field=tempat_bertugas_id]').top,
+   chooser:box(blank,'.grid-programme-picker').top,purposeBottom:box(blank,'[data-field=tujuan]').bottom};
+ });
+ if(geometry.origins.some(([linked,input])=>Math.abs(linked.left-input.left)>1||Math.abs(linked.inset-input.inset)>1)
+    ||Math.abs(geometry.dates[0]-geometry.dates[1])>1
+    ||Math.abs(geometry.purpose-geometry.peer)>1||geometry.chooser<=geometry.purposeBottom)
+  throw Error('Programme-linked rental alignment at '+width+'px: '+JSON.stringify(geometry));
+ await chooser.selectOption({label:'Program Ujian Sewaan'});
+ if(await blankRental.locator('[data-linked-field=tujuan]').textContent()!=='Program Ujian Sewaan'
+    ||await blankRental.locator('[data-field=tujuan]').count()||await blankRental.locator('[data-field=tempat_bertugas_id]').count()
+    ||await blankRental.locator('[data-linked-field=kategori1]').textContent()!=='Tidak Berkontrak'
+    ||await blankRental.locator('[data-field=kategori1]').count()
+    ||await blankRental.locator('[data-field=tarikh_mula]').inputValue()!=='2028-02-28'
+    ||await blankRental.locator('[data-field=tarikh_tamat]').inputValue()!=='2028-03-01')
+  throw Error('Programme selection did not initialise a locked non-contract rental');
  await page.goto('http://127.0.0.1:4173/rental-programme.html');
- if(await field('tarikh_mula').inputValue()!==''||await field('tarikh_tamat').inputValue()!=='')
-  throw Error('Programme dates were inherited without a choice');
- await row.getByRole('button',{name:'Guna Tarikh Program'}).click();
- if(await field('tarikh_mula').inputValue()!=='2028-02-28'||await field('tarikh_tamat').inputValue()!=='2028-03-01')
-  throw Error('Explicit programme date copy failed');
+ if(await row.locator('[data-linked-field=kategori1]').textContent()!=='Tidak Berkontrak'
+    ||await field('tarikh_mula').inputValue()!=='2028-02-28'||await field('tarikh_tamat').inputValue()!=='2028-03-01'
+    ||await row.getByRole('button',{name:'Guna Tarikh Program'}).count())
+  throw Error('Generated programme rental does not show the non-contract default and editable dates');
+ await field('tarikh_tamat').fill('2028-03-02');
+ if(await field('tarikh_tamat').inputValue()!=='2028-03-02')throw Error('Programme rental dates became read-only');
 }
 
 for(const fixture of ['fotostat-empty','fotostat-populated','fotostat-linked-meter','fotostat-readonly']){

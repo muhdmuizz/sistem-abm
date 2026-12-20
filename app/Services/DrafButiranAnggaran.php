@@ -80,7 +80,7 @@ class DrafButiranAnggaran
                     $source->tempat_bertugas_id);
             }
             $this->currentSource($bid, $estimate, $source, $data);
-            $this->validateUmumContext($os, $data['data_sumber'], $programId !== null, $source?->data_sumber);
+            $this->validateProgrammeContext($os, $data['data_sumber'], $programId !== null, $source?->data_sumber);
             // Explicit parent and concrete workplace; IDs in opaque data cannot affect ownership.
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             app(PautanFotostat::class)->beforeSave($bid,$estimate,$source,$data['data_sumber'],$workplaceId,$data['reason'] ?? null);
@@ -207,7 +207,7 @@ class DrafButiranAnggaran
                 throw ValidationException::withMessages(['rekod.data_sumber' => 'Data sumber draf tidak sah untuk disalin.']);
             }
             $encoded = $this->sourceJson($payload);
-            $this->validateUmumContext($copyOs, $payload, $source->program_aktiviti_id !== null);
+            $this->validateProgrammeContext($copyOs, $payload, $source->program_aktiviti_id !== null);
             $before = ['exists' => false, 'disalin_daripada' => $source->id, 'semakan_sumber_asal' => $source->semakan,
                 'tempat_bertugas_id' => $workplaceId, 'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan];
             $copy = null;
@@ -236,8 +236,18 @@ class DrafButiranAnggaran
 
 
     /** Authorised removal of a source-only draft. Calculated records require the later deletion/recalculation workflow. */
-    private function validateUmumContext(\App\Models\RujukanOs $os, stdClass $payload, bool $linked, ?stdClass $previous = null): void
+    private function validateProgrammeContext(\App\Models\RujukanOs $os, stdClass $payload, bool $linked, ?stdClass $previous = null): void
     {
+        if ($linked && $os->kod_objek === '24000' && $os->butiran_perbelanjaan === 'Sewaan'
+            && ($payload->kategori1 ?? null) !== DefinisiSewaanUmum::PROGRAMME_CATEGORY) {
+            // Existing exceptions can retain their original values during programme metadata sync only.
+            $payloadValues = get_object_vars($payload);
+            $previousValues = $previous ? get_object_vars($previous) : [];
+            unset($payloadValues['tujuan'], $previousValues['tujuan']);
+            if (!$previous || $this->sourceJson((object) $payloadValues) !== $this->sourceJson((object) $previousValues)) {
+                throw ValidationException::withMessages(['rekod.kategori1' => DefinisiSewaanUmum::PROGRAMME_CATEGORY_MESSAGE]);
+            }
+        }
         if ($os->kod_objek === '29000' && $os->butiran_perbelanjaan === PilihanOsProgram::IKTISAS
             && in_array($payload->definition ?? null, [DefinisiUmum::VERSION, DefinisiUmumBerkumpulan::GROUP_VERSION], true)) {
             DefinisiUmumBerkumpulan::validateContext($payload, $linked, $previous);
