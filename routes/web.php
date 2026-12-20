@@ -129,6 +129,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('os')->name('os-catalogue.delete-form');
     Route::delete('/pentadbiran/rujukan/os/{os}', [RujukanOsController::class, 'delete'])
         ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
+    Route::get('/pentadbiran/rujukan/os/{os}/sumber', [\App\Http\Controllers\SumberRujukanOsController::class, 'show'])
+        ->whereNumber('os')->name('os-catalogue.source');
     Route::get('/pentadbiran/rujukan/os/kadar', [KadarOsController::class, 'index'])->name('os-rates.index');
     Route::get('/pentadbiran/rujukan/os/kadar/{kitaran}/pinda', [KadarOsController::class, 'edit'])
         ->whereNumber('kitaran')->name('os-rates.edit');

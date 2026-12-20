@@ -199,10 +199,41 @@ class FirstInterfaceTest extends TestCase
         $this->get('/pentadbiran/rujukan/ptj')->assertForbidden();
         $os = RujukanOs::firstOrFail();
         $this->get(route('os-catalogue.create'))->assertForbidden();
+        $this->get(route('os-catalogue.source', $os))->assertForbidden();
         $this->post(route('os-catalogue.store'), ['kod_objek' => '99001', 'butiran_perbelanjaan' => 'Ujian'])->assertForbidden();
         $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertForbidden();
         $user->penugasanPeranan()->delete();
         $this->get('/utama')->assertRedirect('/login');
+    }
+
+    public function test_source_browser_distinguishes_managed_manual_and_reference_only_os(): void
+    {
+        $this->signedIn($this->registered());
+        $manual = RujukanOs::where('butiran_perbelanjaan', 'Bekalan dan Bahan-bahan Lain')->sole();
+        $fixed = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
+        $managed = RujukanOs::where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Umum)')->sole();
+        $excluded = RujukanOs::where('butiran_perbelanjaan', 'Pengajaran Bahasa Yang Diluluskan (POL)')->sole();
+        $custom = RujukanOs::create(['kod_objek' => '27000', 'butiran_perbelanjaan' => 'Rujukan Baharu']);
+        $context = ['q' => 'Bekalan Alat Pejabat', 'page' => 1];
+
+        $this->get(route('references', ['section' => 'os', 'q' => $fixed->butiran_perbelanjaan]))
+            ->assertOk()->assertSee('Lihat Rujukan')
+            ->assertSee(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]));
+        $table = $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]))
+            ->assertOk()->assertSee('Kategori dan Kadar')->assertSee('Paparan baca sahaja')
+            ->assertSee(route('references', ['section' => 'os'] + $context))->assertDontSee('Terbitkan Kadar');
+        $this->assertSame(194, $table->viewData('rows')->total());
+        $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'q' => 'TIADA-REKOD-UJIAN']))
+            ->assertOk()->assertSee('Tiada rekod sumber sepadan.');
+        $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'sumber' => '../../.env']))->assertNotFound();
+        $this->get(route('os-catalogue.source', $manual))->assertOk()->assertSee('Panduan Touch ’n Go dan Kadar Manual');
+        foreach ([$managed, $excluded, $custom] as $unavailable) {
+            $this->get(route('os-catalogue.source', $unavailable))->assertNotFound();
+        }
+        $this->get(route('os-rates.index', ['os' => $managed->id]))->assertOk()->assertSee('Kadar Rujukan');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $this->capture('os-source-browser', $table->getContent());
+        }
     }
 
     public function test_os_reference_pager_recovers_from_page_outside_current_results(): void
