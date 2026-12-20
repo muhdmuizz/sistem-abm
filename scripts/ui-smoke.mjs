@@ -1133,7 +1133,7 @@ await first.locator('[data-field=kategori1]').selectOption('Guru Ganti');await f
 await first.locator('[data-field=kategori1]').selectOption('Pengurusan');if(await first.locator('[data-field=tujuan]').inputValue()!=='Projek/ Program/ Ad Hoc/ Tugas Bermusim (Seasonal)')throw Error('MySTEP inferred purpose filtering');
 await first.locator('[data-field=kategori2]').selectOption('Setaraf Ijazah Sarjana Muda');await first.locator('[data-field=bil_unit]').fill('2');await first.locator('[data-field=bil_bulan]').fill('12');
 await first.locator('[data-field=tarikh_mula]').fill('2028-02-28');await first.locator('[data-field=tarikh_tamat]').fill('2028-03-01');
-if(await first.locator('[data-output=kadar]').textContent()!=='2,638.35'||await first.locator('[data-output=preview]').textContent()!=='63,320.40'||await first.locator('[data-output=tempoh]').textContent()!=='3')throw Error('MySTEP formula/duration/accounting');
+if(await first.locator('[data-output=kadar]').textContent()!=='2,638.35'||await first.locator('[data-output=preview]').textContent()!=='63,320.40'||await first.locator('[data-output=tempoh]').textContent()!=='3 hari')throw Error('MySTEP formula/duration/accounting');
 if(await first.locator('[data-field=tarikh_mula]').getAttribute('min')!=='2028-01-01'||await first.locator('[data-field=tarikh_tamat]').getAttribute('max')!=='2028-12-31')throw Error('MySTEP date year bounds');
 await first.locator('[data-field=tarikh_tamat]').fill('2028-12-31');if(await first.locator('[data-field=bil_bulan]').inputValue()!=='12')throw Error('MySTEP dates overwrote budget months');
 await first.locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();if(await page.locator('[data-grid-body] tr').count()!==2)throw Error('MySTEP duplicate');
@@ -1161,7 +1161,7 @@ const programmeLink=page.locator('[data-create-programme]');
 const programmeDestination=new URL(await programmeLink.getAttribute('href'),page.url());
 if(!programmeDestination.pathname.endsWith('/program/tambah') || programmeDestination.searchParams.get('pakej')!=='1' || !programmeDestination.searchParams.has('asal_anggaran'))throw Error('Pakej programme entry lost context');
 await page.goto('http://127.0.0.1:4173/pakej-grouped-populated.html');const group=page.locator('.pakej-activity').first();
-if(await group.locator('[data-calendar-days]').textContent()!=='3')throw Error('Pakej calendar duration');
+if(await group.locator('[data-calendar-days]').textContent()!=='3 hari')throw Error('Pakej calendar duration');
 if(await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Grouped Pakej subtotal');
 const first=group.locator('tbody tr').first();if(!(await first.locator('[data-field=bil_hari]').getAttribute('aria-label')).startsWith('Bil. Malam')||await first.locator('[data-basis]').textContent()!=='RM sebilik semalam')throw Error('Pakej night basis');
 await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await first.locator('[data-field=bil_hari]').inputValue()!=='2'||await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Dates overwrote charged duration');
@@ -1227,7 +1227,7 @@ await page.goto('http://127.0.0.1:4173/umum-grouped-populated.html');
 const group=page.locator('.pakej-activity').first(),first=group.locator('tbody tr').first(),second=group.locator('tbody tr').nth(1),manual=group.locator('tbody tr').nth(2);
 if(await first.locator('[data-component-amount]').textContent()!=='600.00'||await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan P&P Gred 14'||!await first.locator('[data-field=kadar]').evaluate(el=>el.readOnly))throw Error('Grouped Umum speaker rate');
 if(await second.locator('[data-field=nama]').count()||await second.locator('[data-component-amount]').textContent()!=='160.00'||await group.getByRole('button',{name:'Tambah Komponen',exact:true}).count()||await group.getByRole('button',{name:'Salin Aktiviti',exact:true}).count())throw Error('Legacy Umum controls');
-await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await group.locator('[data-calendar-days]').textContent()!=='308'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3229.134')throw Error('Grouped Umum date/quantity independence');
+await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await group.locator('[data-calendar-days]').textContent()!=='10 bulan, 4 hari'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3229.134')throw Error('Grouped Umum date/quantity independence');
 await first.locator('[data-field=jawatan]').selectOption('PENGARAH PENDIDIKAN NEGERI');if(await first.locator('[data-field=gred]').inputValue()!==''||await group.locator('[data-subtotal]').textContent()!=='—')throw Error('Grouped Umum stale grade');
 await first.locator('[data-field=gred]').selectOption('VU7');if(await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan Pengurusan Tertinggi'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3529.134')throw Error('Grouped VU7 rate');
 await first.locator('[data-field=jawatan]').selectOption('JURUTERA');await first.locator('[data-field=gred]').selectOption('J14');
@@ -1282,15 +1282,15 @@ await page.goto('http://127.0.0.1:4173/meter-populated.html');
  await field('tarikh_mula').fill('2028-01-01');await field('tarikh_tamat').fill('2028-12-31');
  await field('tarikh_mula_kontrak').fill('2026-02-01');await field('tarikh_tamat_kontrak').fill('2030-01-31');
  await field('bil_unit').fill('12000');await field('kadar').focus();await field('kadar').fill('0.03');await field('bil_bulan').fill('12');
- if(await row.locator('[data-output=tempoh]').textContent()!=='1 tahun, 0 bulan, 0 hari'||await row.locator('[data-output=tempoh_kontrak]').textContent()!=='4 tahun, 0 bulan, 0 hari')throw Error('Meter contract duration mismatch');
+ if(await row.locator('[data-output=tempoh]').textContent()!=='1 tahun'||await row.locator('[data-output=tempoh_kontrak]').textContent()!=='4 tahun')throw Error('Meter contract duration mismatch');
  if(await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Meter monthly copy formula');
  for(const [start,end,expected] of [
- ['2028-02-29','2028-02-29','0 tahun, 0 bulan, 1 hari'],
- ['2028-02-01','2028-02-29','0 tahun, 1 bulan, 0 hari'],
- ['2028-01-31','2028-02-28','0 tahun, 1 bulan, 0 hari'],
- ['2028-01-31','2028-02-29','0 tahun, 1 bulan, 1 hari'],
- ['2028-02-29','2029-02-28','1 tahun, 0 bulan, 1 hari'],
- ['9999-12-31','9999-12-31','0 tahun, 0 bulan, 1 hari']
+ ['2028-02-29','2028-02-29','1 hari'],
+ ['2028-02-01','2028-02-29','1 bulan'],
+ ['2028-01-31','2028-02-28','1 bulan'],
+ ['2028-01-31','2028-02-29','1 bulan, 1 hari'],
+ ['2028-02-29','2029-02-28','1 tahun, 1 hari'],
+ ['9999-12-31','9999-12-31','1 hari']
  ]){
   await field('tarikh_mula_kontrak').fill(start);await field('tarikh_tamat_kontrak').fill(end);
   if(await row.locator('[data-output=tempoh_kontrak]').textContent()!==expected)throw Error('Meter calendar boundary '+start+' / '+end);
@@ -1376,9 +1376,9 @@ await page.locator('[data-grid-add-count]').fill('1');await page.locator('[data-
  await field('kategori2').selectOption('Pelbagai');await field('kategori3').selectOption('Dewan (Venue)');
  await field('tarikh_mula').fill('2028-02-28');await field('tarikh_tamat').fill('2028-03-01');
  await field('bil_unit').fill('2');await field('kadar').focus();await field('kadar').fill('180');await field('bil_bulan').fill('12');
- if(await row.locator('[data-output=preview]').textContent()!=='4,320.00'||await row.locator('[data-output=tempoh]').textContent()!=='3')throw Error('Rental formula or leap duration');
+ if(await row.locator('[data-output=preview]').textContent()!=='4,320.00'||await row.locator('[data-output=tempoh]').textContent()!=='3 hari')throw Error('Rental formula or leap duration');
  await field('tarikh_mula').fill('2028-01-01');await field('tarikh_tamat').fill('2028-12-31');
- if(await row.locator('[data-output=tempoh]').textContent()!=='366'||await field('bil_bulan').inputValue()!=='12'||await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Rental duration sets chargeable months');
+ if(await row.locator('[data-output=tempoh]').textContent()!=='1 tahun'||await field('bil_bulan').inputValue()!=='12'||await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Rental duration sets chargeable months');
  await field('kategori2').selectOption('Kenderaan');
  if(await field('kategori3').inputValue()!==''||await row.locator('[data-output=preview]').textContent()!=='—')throw Error('Rental stale third category after equipment change');
  await field('kategori3').selectOption('Van');
@@ -1646,10 +1646,10 @@ for(const fixture of ['medical-empty','medical-populated','medical-partial','med
 await page.setViewportSize({width:1440,height:900});await page.goto('http://127.0.0.1:4173/medical-populated.html');
 {
  const row=()=>page.locator('[data-grid-body] tr').first(),field=k=>row().locator('[data-field='+k+']');
- if(await row().locator('[data-output=preview]').textContent()!=='4,320.00'||await row().locator('[data-output=tempoh]').textContent()!=='0 tahun, 3 bulan, 0 hari'||await field('kategori1').locator('option').count()!==10)throw Error('Medical category/formula/calendar baseline');
+ if(await row().locator('[data-output=preview]').textContent()!=='4,320.00'||await row().locator('[data-output=tempoh]').textContent()!=='3 bulan'||await field('kategori1').locator('option').count()!==10)throw Error('Medical category/formula/calendar baseline');
  for(const k of ['tujuan','kategori2','kategori3','unit','tarikh_mula_kontrak','tarikh_tamat_kontrak'])if(await row().locator('[data-field='+k+']').count())throw Error('Medical inactive field '+k);
  if(await field('tarikh_mula').getAttribute('min')!=='2028-01-01'||await field('tarikh_tamat').getAttribute('max')!=='2028-12-31')throw Error('Medical Kitaran date limits');
- for(const [start,end,text] of [['2028-02-29','2028-02-29','0 tahun, 0 bulan, 1 hari'],['2028-01-31','2028-02-29','0 tahun, 1 bulan, 1 hari'],['2028-01-01','2028-12-31','1 tahun, 0 bulan, 0 hari']]){
+ for(const [start,end,text] of [['2028-02-29','2028-02-29','1 hari'],['2028-01-31','2028-02-29','1 bulan, 1 hari'],['2028-01-01','2028-12-31','1 tahun']]){
   await field('tarikh_mula').fill(start);await field('tarikh_tamat').fill(end);if(await row().locator('[data-output=tempoh]').textContent()!==text||await field('bil_bulan').inputValue()!=='12'||await row().locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Medical calendar/chargeable-month independence');
  }
  await field('bil_bulan').fill('');if(await row().locator('[data-output=preview]').textContent()!=='—')throw Error('Medical missing factor assumed');await field('bil_bulan').fill('12');

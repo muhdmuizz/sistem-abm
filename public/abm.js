@@ -1,4 +1,48 @@
 (() => {
+
+    function calendarDate(value) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+        if (!match || Number(match[1]) < 1) return null;
+        const [, year, month, day] = match.map(Number);
+        const date = new Date(0);
+        date.setUTCFullYear(year, month - 1, day);
+        return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 &&
+            date.getUTCDate() === day ? date : null;
+    }
+
+    function shiftCalendarMonth(date, months) {
+        const first = new Date(date);
+        first.setUTCDate(1);
+        first.setUTCMonth(first.getUTCMonth() + months);
+        const last = new Date(first);
+        last.setUTCMonth(last.getUTCMonth() + 1, 0);
+        first.setUTCDate(Math.min(date.getUTCDate(), last.getUTCDate()));
+        return first;
+    }
+
+    function calendarDuration(start, end) {
+        const from = calendarDate(start);
+        const limit = calendarDate(end);
+        if (!from || !limit || limit < from) return null;
+        limit.setUTCDate(limit.getUTCDate() + 1);
+        let years = limit.getUTCFullYear() - from.getUTCFullYear();
+        if (shiftCalendarMonth(from, years * 12) > limit) years--;
+        const anchor = shiftCalendarMonth(from, years * 12);
+        let months = (limit.getUTCFullYear() - anchor.getUTCFullYear()) * 12 +
+            limit.getUTCMonth() - anchor.getUTCMonth();
+        if (shiftCalendarMonth(anchor, months) > limit) months--;
+        const days = (limit - shiftCalendarMonth(anchor, months)) / 86400000;
+        return {years, months, days};
+    }
+
+    function formatCalendarDuration(duration) {
+        if (!duration) return '—';
+        return [[duration.years, 'tahun'], [duration.months, 'bulan'], [duration.days, 'hari']]
+            .filter(([value]) => value !== 0).map(([value, unit]) => value + ' ' + unit).join(', ');
+    }
+
+    globalThis.AbmCalendarDuration = {parts: calendarDuration, format: formatCalendarDuration};
+
     // Reveal the required field before the browser moves focus to it.
     document.addEventListener('invalid', event => {
         const panel = event.target.closest('details.abm-override');
