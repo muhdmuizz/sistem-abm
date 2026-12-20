@@ -204,6 +204,7 @@ class MystepSpreadsheetTest extends TestCase
         $view->assertSeeInOrder([
             '<h3>Penyelenggaraan</h3>',
             '<h3>MySTEP</h3>',
+            '<p class="small">Sediakan butiran melalui jadual draf.</p>',
             '<h3>Pakej (Mesyuarat/ Bengkel/ Kursus)</h3>',
             '<h3>Subsidi Yuran TASKA</h3>',
         ], false);

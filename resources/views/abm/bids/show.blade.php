@@ -151,6 +151,9 @@
     <div class="bid-card-heading">
         <div><p class="os-reference">OS29000</p><h3>MySTEP</h3></div>
     </div>
+    @if($mystepCards->contains(fn ($mapped) => $mapped['estimate']?->diaktifkan))
+        <p class="small">Sediakan butiran melalui jadual draf.</p>
+    @endif
     @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
     <div class="bid-card-actions">
         <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
