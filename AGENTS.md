@@ -28,7 +28,7 @@ Escalate unresolved or conflicting business decisions, financial rules, referenc
 
 ## Pinned JPNT standards
 
-- Design: [JDS v1.3.0 baseline plus merged refinements (including keyboard-first search)](https://github.com/muhdmuizz/jpnt-design-system/tree/6c42f33224b2ce5b8cc5506c29f8be7446ad2123) (`6c42f33224b2ce5b8cc5506c29f8be7446ad2123`).
+- Design: [JDS v1.3.0 baseline plus merged refinements (including keyboard-first search)](https://github.com/muhdmuizz/jpnt-design-system/tree/4d2535a7ef07cba6bcd7bb09767133b39f2ef3ff) (`4d2535a7ef07cba6bcd7bb09767133b39f2ef3ff`).
 - Engineering: [JES v1.3.0](https://github.com/muhdmuizz/jpnt-engineering-standard/tree/d11d8c936ec0943aae1397900ab4a417552a70a5) (`d11d8c936ec0943aae1397900ab4a417552a70a5`).
 
 Use these exact revisions for applicable work, together with [AD-013](docs/architecture/AD-013-system-ui-ux-interaction-design.md) and the JES Laravel/PostgreSQL profile. Treat newer commits and unmerged PRs as outside the pinned baseline unless the owner approves a pin update. If a standards repository cannot be read, report which pin is inaccessible; do not silently fall back to Batch 062 or claim standards compliance without reviewing the source. Continue only independent work that does not depend on the unavailable guidance. Do not copy private standards into this repository.
