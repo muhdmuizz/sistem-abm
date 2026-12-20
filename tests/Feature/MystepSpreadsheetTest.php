@@ -183,6 +183,34 @@ class MystepSpreadsheetTest extends TestCase
         $this->postJson($url,$this->payload($bid,$estimate,[$this->row($place,['tarikh_tamat'=>null])]))->assertOk();$source=$estimate->butiran()->sole()->data_sumber;
         $definition=new \App\Services\DefinisiMystep(2028);$this->assertNull($definition->preview($source));$this->assertNull($definition->duration($source));$this->assertNull($source->bil_bulan);$this->gridCapture('mystep-partial',$this->get($url)->assertOk());
     }
+    public function test_unified_mystep_card_is_listed_with_os29000_in_the_bid_catalogue(): void
+    {
+        [$bid] = $this->gridContext();
+        $code = \App\Models\KodAktiviti::where('aktiviti_kewangan_id', $this->activity->id)->sole();
+
+        foreach ([28000 => 'Penyelenggaraan', 42000 => 'Subsidi Yuran TASKA'] as $objectCode => $label) {
+            $os = RujukanOs::create(['kod_objek' => (string) $objectCode, 'butiran_perbelanjaan' => $label]);
+            PemetaanOs::create(['aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $os->id,
+                'kod_aktiviti_id' => $code->id, 'singkatan_sumber' => 'PPN', 'butiran_asal' => $label,
+                'status_sumber' => 'Aktif']);
+            TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+                'rujukan_os_id' => $os->id, 'dibenarkan' => true]);
+        }
+
+        TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+            'rujukan_os_id' => $this->unconfigured->id, 'dibenarkan' => true]);
+
+        $view = $this->get(route('bids.show', $bid->id))->assertOk();
+        $view->assertSeeInOrder([
+            '<h3>Penyelenggaraan</h3>',
+            '<h3>MySTEP</h3>',
+            '<h3>Pakej (Mesyuarat/ Bengkel/ Kursus)</h3>',
+            '<h3>Subsidi Yuran TASKA</h3>',
+        ], false);
+        $this->assertSame(1, substr_count($view->getContent(), 'id="os-mystep"'));
+        $view->assertSee(route('mystep.show', $bid->id));
+    }
+
     public function test_unified_mystep_routes_new_rows_atomically_and_keeps_saved_rows_on_their_code(): void
     {
         [$bid, $guru, $place] = $this->gridContext();

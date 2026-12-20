@@ -138,7 +138,15 @@
         @endif
     </article>
 @endif
-@if($mystepCards->isNotEmpty())
+@php
+    $catalogueCards = $otherCards->values();
+    if ($mystepCards->isNotEmpty()) {
+        $mystepPosition = $catalogueCards->search(fn ($card) => (int) $card['os']->kod_objek >= 29000);
+        $catalogueCards->splice($mystepPosition === false ? $catalogueCards->count() : $mystepPosition, 0, [null]);
+    }
+@endphp
+@foreach($catalogueCards as $card)
+@if($card === null)
 <article class="bid-card" id="os-mystep">
     <div class="bid-card-heading">
         <div><p class="os-reference">OS29000</p><h3>MySTEP</h3></div>
@@ -148,12 +156,12 @@
         <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
     </div>
 </article>
-@endif
-@foreach($otherCards as $card)
+@else
 @php($estimate=$card['estimate'])
 <article id="os-{{ $card['os']->id }}" @class(['bid-card','inactive'=>!$estimate?->diaktifkan])>
 @include('abm.bids.os-card-details', ['card' => $card])
 </article>
+@endif
 @endforeach
 </div>
 @endif
