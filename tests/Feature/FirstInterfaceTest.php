@@ -588,15 +588,45 @@ class FirstInterfaceTest extends TestCase
         $this->signedIn($this->registered());
         $catalogue = app(\App\Services\SumberRujukanOs::class);
         $eligible = RujukanOs::query()->untukPelaksanaan()->get();
-        $managed = $eligible->filter(fn (RujukanOs $os) => $os->adaKadarTerurus());
-        $readable = $eligible->reject(fn (RujukanOs $os) => $os->adaKadarTerurus());
-        $this->assertCount(4, $managed);
-        $this->assertCount(24, $readable);
-        foreach ($readable as $os) {
+        $capture = getenv('ABM_UI_CAPTURE') === '1';
+        $this->assertCount(28, $eligible);
+        $ratePages = $sourcePages = 0;
+        foreach ($eligible as $os) {
+            $label = $os->butiran_perbelanjaan;
+            $managed = $os->adaKadarTerurus()
+                || \App\Services\RujukanKadarUmum::supports($os)
+                || \App\Services\RujukanKadarBerkongsi::family($os) !== null;
             $sources = $catalogue->sourcesFor($os);
-            $this->assertNotEmpty($sources, $os->butiran_perbelanjaan);
+            $this->assertTrue($managed || $sources !== [], $label);
+            if ($managed) {
+                $page = $this->get(route('os-rates.index', ['os' => $os->id]))
+                    ->assertOk()->assertSee('os-rate-table', false);
+                $ratePages++;
+                if ($capture) {
+                    $this->capture('os-inset-audit-rate-'.$os->kod_objek.'-'.$os->id, $page->getContent());
+                }
+            }
             foreach (array_keys($sources) as $source) {
-                $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))->assertOk();
+                $page = $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))
+                    ->assertOk()->assertSee('Paparan baca sahaja bagi sumber asal');
+                $sourcePages++;
+                if ($capture) {
+                    $this->capture('os-inset-audit-source-'.$os->kod_objek.'-'.$os->id.'-'.$source, $page->getContent());
+                }
+            }
+        }
+        $this->assertSame(12, $ratePages);
+        $this->assertSame(35, $sourcePages);
+        $excluded = RujukanOs::query()->where('dikecualikan', true)->get();
+        $this->assertCount(2, $excluded);
+        foreach ($excluded as $os) {
+            $this->get(route('os-catalogue.source', ['os' => $os->id]))->assertNotFound();
+            $this->get(route('os-rates.index', ['os' => $os->id]))->assertNotFound();
+        }
+        if ($capture) {
+            foreach ([1, 2] as $offset) {
+                $page = $this->get(route('references', ['section' => 'os', 'page' => $offset]))->assertOk();
+                $this->capture('os-inset-audit-list-'.$offset, $page->getContent());
             }
         }
     }

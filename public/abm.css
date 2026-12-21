@@ -932,10 +932,10 @@ input[type=number],output{font-variant-numeric:tabular-nums}
         white-space: nowrap;
     }
     .proposal-list :is(td, th) { padding-inline: var(--space-2); }
-    /* Preserve the reference table content anchors without widening proposal tables. */
-    .os-rate-table :is(td, th) { padding-inline: var(--space-3); }
-    .os-rate-table tr > :first-child { padding-inline-start: var(--space-4); }
-    .os-rate-table tr > :last-child { padding-inline-end: var(--space-4); }
+    /* Keep the same content anchors on the OS list, rate tables and original-source tables. */
+    :is(.os-rate-table, .os-reference-table, .reference-source-table) :is(td, th) { padding-inline: var(--space-3); }
+    :is(.os-rate-table, .os-reference-table, .reference-source-table) tr > :first-child { padding-inline-start: var(--space-4); }
+    :is(.os-rate-table, .os-reference-table, .reference-source-table) tr > :last-child { padding-inline-end: var(--space-4); }
     :is(#reference-results, #permission-results) td[data-label="Kategori"],
     .proposal-list .numeric, .estimate-audit td:first-child { white-space: nowrap; }
     .proposal-list [data-label="Nama Item"] { white-space: normal; min-width: 13rem; }
