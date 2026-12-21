@@ -359,6 +359,32 @@ await page.screenshot({ path: 'storage/app/ui-qa/phase-form-mobile.png', fullPag
 await page.setViewportSize({ width: 1440, height: 1000 });
 for (const width of [1440, 390]) {
     await page.setViewportSize({width, height: 900});
+    for (const fixture of ['os', 'ptj', 'workplace-references']) {
+        await page.goto('http://127.0.0.1:4173/' + fixture + '.html');
+        const alignment = await page.locator('#reference-results').evaluate((results, viewport) => {
+            const heading = results.querySelector('.reference-action-heading');
+            const firstAction = results.querySelector('.reference-action-cell :is(a, button)');
+            const actionCell = firstAction?.closest('.reference-action-cell');
+            if (!heading || !firstAction || !actionCell) return false;
+            const anchor = actionCell.getBoundingClientRect().left + parseFloat(getComputedStyle(actionCell).paddingLeft);
+            if (Math.abs(firstAction.getBoundingClientRect().left - anchor) > 1) return false;
+            const left = element => ['left', 'start'].includes(getComputedStyle(element).textAlign);
+            const right = element => ['right', 'end'].includes(getComputedStyle(element).textAlign);
+            const code = results.querySelector('td[data-label="Kod Objek"],td[data-label="Kod PTJ"]');
+            if (code && !left(code)) return false;
+            const count = results.querySelector('td.os-mapping-count');
+            if (count && !right(count)) return false;
+            if (viewport >= 768) {
+                const countHeading = results.querySelector('th.os-mapping-count');
+                if (!left(heading) || (countHeading && !right(countHeading))) return false;
+                const label = document.createRange();
+                label.selectNodeContents(heading);
+                if (Math.abs(label.getBoundingClientRect().left - anchor) > 1) return false;
+            } else if (getComputedStyle(actionCell, '::before').display !== 'block') return false;
+            return document.documentElement.scrollWidth <= innerWidth + 1;
+        }, width);
+        if (!alignment) throw Error('Reference column alignment differs at ' + width + ': ' + fixture);
+    }
     await page.goto('http://127.0.0.1:4173/os-source-browser.html');
     const source = page.getByRole('region', {name: 'Kategori dan Kadar', exact: true});
     if (!(await source.getByRole('table').isVisible()) ||

@@ -43,7 +43,7 @@
     <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
 @endif
 <div @class(['data-table', 'os-reference-table' => $section === 'os', 'reference-list-table' => $section !== 'os'])><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col" @class(['os-mapping-count' => $section === 'os' && $loop->index === 2, 'reference-number' => $section === 'aktiviti' && $loop->index === 2])>{{ $header }}</th>@endforeach
-<th class="os-action-heading" scope="col">Tindakan</th>
+<th class="reference-action-heading" scope="col">Tindakan</th>
 </tr></thead><tbody>
 @forelse($rows as $row)
     <tr>
@@ -52,7 +52,7 @@
             @include('abm.os-catalogue.actions', ['os' => $records[$loop->index], 'context' => $filters + ['page' => $records->currentPage()]])
         @else
             @php($reference = $records[$loop->index])
-            <td data-label="Tindakan"><x-abm-reference-edit-action :href="route('organisational-references.edit',
+            <td class="reference-action-cell" data-label="Tindakan"><x-abm-reference-edit-action :href="route('organisational-references.edit',
                 ['section' => $section, 'record' => $reference->id, 'q' => $search, 'page' => $records->currentPage()])"
                 :label="'Pinda '.$reference->nama"/></td>
         @endif

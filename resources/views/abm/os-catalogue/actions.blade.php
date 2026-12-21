@@ -1,4 +1,4 @@
-<td data-label="Tindakan">
+<td class="reference-action-cell" data-label="Tindakan">
     <div class="os-row-actions">
         @if($os->adaKadarTerurus())
             <a class="button os-rate-action" href="{{ route('os-rates.index', ['os' => $os->id, 'senarai' => $context]) }}"
