@@ -58,9 +58,12 @@ final class RujukanKadarBerkongsi
     }
 
     public function forCycle(
-        string $family, int $year, int $cycleId, ?int $ptj = null, array $branches = ['Bukan Pukal', 'Pukal'],
+        string $family, int $year, ?int $cycleId, ?int $ptj = null, array $branches = ['Bukan Pukal', 'Pukal'],
     ): DefinisiAnggaran {
-        return $this->definition($family, $year, $this->overrides($family, $cycleId), $ptj, $branches, true);
+        // An unsaved bidding context has only the source baseline, never another Kitaran's rates.
+        $overrides = $cycleId === null ? [] : $this->overrides($family, $cycleId);
+
+        return $this->definition($family, $year, $overrides, $ptj, $branches, true);
     }
 
     public function overrides(string $family, int $cycleId): array

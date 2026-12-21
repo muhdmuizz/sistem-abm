@@ -447,8 +447,9 @@ class FirstInterfaceTest extends TestCase
         $bid->setRelation('kitaran', new Kitaran(['tahun' => 2028]));
         $bid->setRelation('aktivitiKewangan', $activity->fresh());
         $os = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
-        $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class,
-            app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid));
+        $definition = app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid);
+        $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class, $definition);
+        $this->assertSame('140.00', $definition->references()['Dakwat/ Toner Mesin Pencetak']['Canon (Black)']['kadar']);
         $this->seed([OrganisationalReferenceSeeder::class, TempatBertugasReferenceSeeder::class, OsReferenceSeeder::class]);
         $this->assertSame('JPNT · nama paparan ujian', $ptj->fresh()->nama);
         $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
@@ -560,7 +561,10 @@ class FirstInterfaceTest extends TestCase
         $context = ['q' => 'Bekalan Alat Pejabat', 'page' => 1];
 
         $this->get(route('references', ['section' => 'os', 'q' => $fixed->butiran_perbelanjaan]))
-            ->assertOk()->assertSee('Lihat Rujukan')
+            ->assertOk()->assertSee('Kadar Rujukan Bekalan Alat Pejabat')
+            ->assertSee(route('os-rates.index', ['os' => $fixed->id, 'senarai' => $context]));
+        $this->get(route('os-rates.index', ['os' => $fixed->id, 'senarai' => $context]))
+            ->assertOk()->assertSee('Lihat Sumber Asal')
             ->assertSee(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]));
         $table = $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]))
             ->assertOk()->assertSee('Kategori dan Kadar')->assertSee('Paparan baca sahaja')
