@@ -21,7 +21,7 @@ final class PindaRujukanOrganisasiController extends Controller
 
     private function context(Request $request): array
     {
-        return array_filter(Arr::only($request->query(), ['q', 'page']), 'is_string');
+        return array_filter(Arr::only($request->query(), ['q', 'page', 'kategori', 'daerah', 'jenis', 'ptj']), 'is_string');
     }
 
     public function edit(Request $request, string $section, int $record)

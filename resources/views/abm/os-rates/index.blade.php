@@ -63,7 +63,7 @@
                     @if($cycle)
                         <td class="reference-action-cell" data-label="Tindakan">
                             @if(\App\Services\RujukanKadarPerjalanan::publishable($row))
-                                <x-abm-reference-edit-action :href="route('os-rates.edit', [$cycle, 'padanan' => \App\Services\RujukanKadarPerjalanan::key($row)] + $osContext + $filters + ['page' => $records->currentPage()])"
+                                <x-abm-reference-row-action :href="route('os-rates.edit', [$cycle, 'padanan' => \App\Services\RujukanKadarPerjalanan::key($row)] + $osContext + $filters + ['page' => $records->currentPage()])"
                                     :label="'Pinda kadar '.\App\Services\LabelTuntutanOs21000::display($category).', '.$location.', gred '.$grade" tip="Pinda kadar"/>
                             @elseif($grade === 'C')
                                 <span class="small">Padanan gred belum ditetapkan</span>

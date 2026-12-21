@@ -191,6 +191,48 @@ class FirstInterfaceTest extends TestCase
         }
     }
 
+    public function test_reference_dropdowns_combine_and_preserve_the_list_context(): void
+    {
+        $this->signedIn($this->registered());
+
+        $ptj = \App\Models\Ptj::where('kod_ptj', '41620201')->sole();
+        $ptjFilters = ['kategori' => $ptj->kategori, 'daerah' => $ptj->daerah];
+        $ptjUrl = route('references', ['section' => 'ptj'] + $ptjFilters);
+        $ptjList = $this->get($ptjUrl)->assertOk()
+            ->assertSee('id="reference-filter-kategori"', false)->assertSee('id="reference-filter-daerah"', false);
+        $ptjRows = $ptjList->viewData('records');
+        $this->assertGreaterThan(0, $ptjRows->total());
+        foreach ($ptjRows as $row) {
+            $this->assertSame($ptj->kategori, $row->kategori);
+            $this->assertSame($ptj->daerah, $row->daerah);
+        }
+        $this->assertSame($ptjFilters, $ptjList->viewData('filters'));
+        $this->get(route('references', ['section' => 'ptj'] + $ptjFilters + ['page' => 999]))->assertRedirect($ptjUrl);
+
+        $workplace = \App\Models\TempatBertugas::where('jenis', 'sekolah_non_ptj')->firstOrFail();
+        $workplaceFilters = ['jenis' => $workplace->jenis, 'ptj' => (string) $workplace->ptj_id];
+        $workplaceList = $this->get(route('references', ['section' => 'tempat-bertugas'] + $workplaceFilters))
+            ->assertOk()->assertSee('id="reference-filter-jenis"', false)->assertSee('id="reference-filter-ptj"', false)
+            ->assertSee('Sekolah Bukan PTJ');
+        $workplaceRows = $workplaceList->viewData('records');
+        $this->assertGreaterThan(0, $workplaceRows->total());
+        foreach ($workplaceRows as $row) {
+            $this->assertSame($workplace->jenis, $row->jenis);
+            $this->assertSame((int) $workplace->ptj_id, (int) $row->ptj_id);
+        }
+        if ($workplaceRows->hasMorePages()) {
+            $this->assertStringContainsString('jenis=sekolah_non_ptj', $workplaceRows->nextPageUrl());
+            $this->assertStringContainsString('ptj='.$workplace->ptj_id, $workplaceRows->nextPageUrl());
+        }
+
+        $edit = route('organisational-references.edit', ['section' => 'tempat-bertugas', 'record' => $workplaceRows->first()->id]
+            + $workplaceFilters + ['page' => 1]);
+        $workplaceList->assertSee($edit);
+        $this->get($edit)->assertOk()->assertSee(route('references', ['section' => 'tempat-bertugas'] + $workplaceFilters + ['page' => 1]));
+        $this->assertSame([], $this->get(route('references', ['section' => 'tempat-bertugas', 'jenis' => ['sektor'], 'ptj' => '99999']))
+            ->assertOk()->viewData('filters'));
+    }
+
     public function test_non_admin_and_revoked_role_cannot_read_global_reference_data(): void
     {
         $user = $this->registered(Peranan::PemantauBidaan);

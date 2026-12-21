@@ -384,6 +384,22 @@ for (const width of [1440, 390]) {
             return document.documentElement.scrollWidth <= innerWidth + 1;
         }, width);
         if (!alignment) throw Error('Reference column alignment differs at ' + width + ': ' + fixture);
+        const filterLabels = {ptj: ['Kategori', 'Daerah'], 'workplace-references': ['Jenis', 'PTJ']};
+        for (const label of filterLabels[fixture] ?? []) {
+            const input = page.getByRole('combobox', {name: label, exact: true});
+            if (!await input.isVisible() || await input.locator('option').count() < 2) {
+                throw Error('Reference filter options missing at ' + width + ': ' + fixture + '/' + label);
+            }
+        }
+        const actionName = fixture === 'os' ? /^Lihat Rujukan / : /^Pinda /;
+        const rowAction = page.getByRole('link', {name: actionName}).first();
+        if (!await rowAction.locator('svg').isVisible() || (await rowAction.innerText()).trim() !== '') {
+            throw Error('Reference row action is not an accessible icon: ' + fixture);
+        }
+        await rowAction.focus();
+        if (!await rowAction.locator('xpath=following-sibling::*').isVisible()) {
+            throw Error('Reference row action tooltip is missing on keyboard focus: ' + fixture);
+        }
     }
     await page.goto('http://127.0.0.1:4173/os-source-browser.html');
     const source = page.getByRole('region', {name: 'Kategori dan Kadar', exact: true});

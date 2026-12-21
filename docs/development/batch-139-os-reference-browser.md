@@ -42,3 +42,7 @@ Muizz reported that Superadmin could not modify the rates. Windows UAT confirmed
 ### Reference-table column alignment follow-up
 
 Tindakan now uses a common leading edge for headings and controls on the reference lists, including the OS21000 rates list. The OS action grid retains its existing slots so missing actions do not move another action. Text and codes keep their leading edge and exact identities; counts and amounts use their trailing edge. Mobile action labels sit above their controls. This is presentation only; no rates, schema, permissions or data changed. Rendered Chromium checks on OS, PTJ and Tempat Bertugas passed at 1440 and 390 CSS px, and the isolated fixture test passed (1 test, 18 assertions).
+
+### Reference-list filters and icon actions
+
+PTJ filters by Kategori and Daerah; Tempat Bertugas filters by Jenis and PTJ. Choices come from the existing references and can be combined with search. Filters are allowlisted server-side, are kept across pagination and edit-return navigation, and recover from an out-of-range page. Reference row actions use the eye for viewing, pencil for editing, and an accessible overflow button for secondary actions; the destructive menu item retains a text label. Current authority and rate workflows are unchanged. Isolated reference tests passed (10 tests, 218 assertions). Chromium confirmed filters, icon controls, keyboard tooltips and aligned columns on the reference fixtures at 1440 and 390 CSS px.

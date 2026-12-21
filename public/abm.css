@@ -742,7 +742,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     align-items: center;
     gap: var(--space-2);
 }
-.os-row-actions .button { width: max-content; min-height: var(--control-height); }
+.os-row-actions .button.icon-button { width: var(--control-height); min-height: var(--control-height); }
 .os-row-actions .os-rate-action { grid-column: 1; }
 .os-row-actions .os-edit-action { grid-column: 2; }
 .os-row-actions .os-other-actions { grid-column: 3; }
@@ -767,7 +767,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     }
 }
 @media (min-width: 768px) {
-    .os-row-actions { grid-template-columns: 8.5rem 4.5rem 7rem; }
+    .os-row-actions { grid-template-columns: repeat(3, var(--control-height)); }
 }
 @media (max-width: 767px) {
     .data-table td.reference-action-cell { display: block; }
@@ -917,7 +917,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .reference-search-control input[type=search] { padding-inline-start: 38px; }
 .reference-action { display: inline-flex; position: relative; align-items: center; max-width: 100%; }
 .reference-action-tip { position: absolute; inset-inline-end: calc(100% + var(--space-2)); top: 50%; transform: translateY(-50%); z-index: 3; pointer-events: none; visibility: hidden; background: var(--brand-ink); color: #fff; border-radius: 6px; padding: var(--space-1) var(--space-2); font-size: 12px; white-space: nowrap; }
-.reference-action:hover .reference-action-tip, .reference-action > a:focus-visible + .reference-action-tip { visibility: visible; }
+.reference-action:hover .reference-action-tip, .reference-action > :is(a, button):focus-visible + .reference-action-tip { visibility: visible; }
 .reference-list-table td, .os-reference-table td { vertical-align: middle; }
 .reference-list-table .reference-number, .reference-source-table .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 .reference-source-table td.numeric { white-space: nowrap; }

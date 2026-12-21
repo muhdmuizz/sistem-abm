@@ -38,7 +38,26 @@ class ReferenceController extends Controller
                 };
             });
         }
-        $filters = [];
+        $filters = $section === 'os' || $search === '' ? [] : ['q' => $search];
+        $filterOptions = match ($section) {
+            'ptj' => [
+                'kategori' => ['Kategori', 'kategori', $this->ptjLabels('kategori')],
+                'daerah' => ['Daerah', 'daerah', $this->ptjLabels('daerah')],
+            ],
+            'tempat-bertugas' => [
+                'jenis' => ['Jenis', 'jenis', TempatBertugas::query()->select('jenis')->distinct()->orderBy('jenis')->get()
+                    ->mapWithKeys(fn (TempatBertugas $row) => [$row->jenis => $row->labelJenis()])->sort(SORT_NATURAL)->all()],
+                'ptj' => ['PTJ', 'ptj_id', Ptj::query()->whereHas('tempatBertugas')->orderBy('nama')->pluck('nama', 'id')->all()],
+            ],
+            default => [],
+        };
+        foreach ($filterOptions as $field => [, $column, $choices]) {
+            $value = $request->query($field);
+            if (is_string($value) && array_key_exists($value, $choices)) {
+                $query->where($column, $value);
+                $filters[$field] = $value;
+            }
+        }
         if ($section === 'os') {
             $status = $request->query('status');
             $sort = $request->query('susun');
@@ -49,21 +68,21 @@ class ReferenceController extends Controller
             if ($sort === 'kod-turun') {
                 $filters['susun'] = $sort;
             }
+
             if ($search !== '') {
                 $filters['q'] = $search;
             }
             $query->orderBy('kod_objek', $sort === 'kod-turun' ? 'desc' : 'asc')
                 ->orderBy('butiran_perbelanjaan')->orderBy('id');
-            $count = $query->toBase()->getCountForPagination();
-            $last = max(1, (int) ceil($count / 25));
-            if (LengthAwarePaginator::resolveCurrentPage() > $last) {
-                $request->session()->keep('status');
-                return redirect()->route('references', ['section' => 'os'] + $filters + ($last > 1 ? ['page' => $last] : []));
-            }
-            $records = $query->paginate(25, total: $count)->appends($filters);
-        } else {
-            $records = $query->paginate(25)->withQueryString();
         }
+        $count = $query->toBase()->getCountForPagination();
+        $last = max(1, (int) ceil($count / 25));
+        if (LengthAwarePaginator::resolveCurrentPage() > $last) {
+            $request->session()->keep('status');
+
+            return redirect()->route('references', ['section' => $section] + $filters + ($last > 1 ? ['page' => $last] : []));
+        }
+        $records = $query->paginate(25, total: $count)->appends($filters);
         $rows = $records->getCollection()->map(fn ($record) => match ($section) {
             'ptj' => [$record->kod_ptj, $record->nama, $record->kategori, $record->daerah ?? '—'],
             'aktiviti' => [$record->nama, $record->singkatan ?? '—', $record->kod_aktiviti_count],
@@ -71,6 +90,12 @@ class ReferenceController extends Controller
             'os' => [$record->kod_objek, $record->butiran_perbelanjaan, $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });
-        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search', 'filters'));
+        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search', 'filters', 'filterOptions'));
+    }
+
+    private function ptjLabels(string $column): array
+    {
+        return Ptj::query()->select($column)->whereNotNull($column)->where($column, '<>', '')
+            ->distinct()->orderBy($column)->pluck($column, $column)->all();
     }
 }

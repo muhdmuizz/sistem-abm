@@ -30,7 +30,23 @@
         <a class="button subtle" href="{{ route('references', 'os') }}">Set Semula</a>
     </form>
 @else
-    <form class="search-form" method="get" data-live-filter="reference-results"><label for="reference-search">Cari {{ $title }}</label><div class="inline-controls"><x-abm-reference-search id="reference-search" :value="$search" :placeholder="'Nama atau butiran '.$title"/><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a></div></form>
+    <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', $section) }}" data-live-filter="reference-results">
+        <label for="reference-search">Cari {{ $title }}
+            <x-abm-reference-search id="reference-search" :value="$search" :placeholder="'Nama atau butiran '.$title"/>
+        </label>
+        @foreach($filterOptions as $field => [$label, , $values])
+            <label for="reference-filter-{{ $field }}">{{ $label }}
+                <select id="reference-filter-{{ $field }}" name="{{ $field }}">
+                    <option value="">Semua</option>
+                    @foreach($values as $value => $text)
+                        <option value="{{ $value }}" @selected(($filters[$field] ?? '') === (string) $value)>{{ $text }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @endforeach
+        <button class="button" type="submit" data-live-filter-submit>Tapis</button>
+        <a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a>
+    </form>
 @endif
 <div id="reference-results" data-live-filter-results>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
@@ -52,8 +68,8 @@
             @include('abm.os-catalogue.actions', ['os' => $records[$loop->index], 'context' => $filters + ['page' => $records->currentPage()]])
         @else
             @php($reference = $records[$loop->index])
-            <td class="reference-action-cell" data-label="Tindakan"><x-abm-reference-edit-action :href="route('organisational-references.edit',
-                ['section' => $section, 'record' => $reference->id, 'q' => $search, 'page' => $records->currentPage()])"
+            <td class="reference-action-cell" data-label="Tindakan"><x-abm-reference-row-action :href="route('organisational-references.edit',
+                ['section' => $section, 'record' => $reference->id] + $filters + ['page' => $records->currentPage()])"
                 :label="'Pinda '.$reference->nama"/></td>
         @endif
     </tr>
