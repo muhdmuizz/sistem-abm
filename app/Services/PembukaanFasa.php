@@ -12,6 +12,15 @@ use Illuminate\Database\Eloquent\Collection;
 /** Opening-window eligibility only: callers still enforce role/central/financial-state rules. */
 class PembukaanFasa
 {
+    public function kitaranAktif(int $cycleId): bool
+    {
+        $today = CarbonImmutable::now('Asia/Kuala_Lumpur')->toDateString();
+
+        return Fasa::where('kitaran_id', $cycleId)->where('dibuka', true)
+            ->where('tarikh_mula', '<=', $today)->where('tarikh_tamat', '>=', $today)
+            ->whereHas('skop')->exists();
+    }
+
     public function dibenarkan(int $cycleId, int $ptjId, int $activityId, ?CarbonImmutable $when = null): bool
     {
         if (! Ptj::whereKey($ptjId)->exists() || ! AktivitiKewangan::whereKey($activityId)->exists()) { return false; }

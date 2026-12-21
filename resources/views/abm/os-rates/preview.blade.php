@@ -20,17 +20,18 @@
 </section>
 <section class="form-section" aria-labelledby="rate-impact-title">
     <h2 id="rate-impact-title">Butiran Anggaran Terkesan</h2>
-    <p class="small">{{ count($result['changes']) }} butiran draf berubah. Versi dihantar dan muktamad mengekalkan kadar asal.</p>
+    <p class="small">{{ count($result['changes']) }} butiran terkesan dalam Kitaran ini. Nilai semasa bidaan akan dikemas kini; versi penghantaran asal kekal.</p>
     @if($result['changes'])
         <div class="data-table proposal-list" role="region" aria-labelledby="rate-impact-title" tabindex="0">
             <table>
-                <thead><tr><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Anggaran</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
+                <thead><tr><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Anggaran</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
                 <tbody>
                 @foreach($result['changes'] as $row)
                     <tr>
                         <th scope="row" data-label="Butiran">#{{ $row['id'] }}</th>
                         <td data-label="PTJ">{{ $row['ptj'] }}</td>
                         <td data-label="Anggaran">{{ $row['os'] }}@unless($row['active'])<div class="small">Tidak aktif</div>@endunless</td>
+                        <td data-label="Status Bidaan">{{ \App\Services\RuangBidaPeruntukan::STATUS[$row['status']->value] }}</td>
                         <td class="numeric" data-label="Sebelum"><x-abm-money :amount="$row['old']"/></td>
                         <td class="numeric" data-label="Selepas"><x-abm-money :amount="$row['new']"/></td>
                     </tr>

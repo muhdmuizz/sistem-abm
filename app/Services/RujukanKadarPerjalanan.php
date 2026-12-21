@@ -30,6 +30,38 @@ class RujukanKadarPerjalanan
         }, $rows);
     }
 
+    /**
+     * Keep the submitted baseline except for explicitly published active-cycle changes.
+     * Publications made under the former draft-only rule must not reprice older submissions.
+     */
+    public function forSubmitted(int $cycleId, ?int $pinned, ?array $proposed = null): array
+    {
+        $rows = $this->rows($pinned === null ? null : $cycleId, $pinned);
+        $published = DB::table('penerbitan_kadar_os21000')->where('kitaran_id', $cycleId)
+            ->where('kemas_kini_bidaan', true)->where('id', '>', $pinned ?? 0)
+            ->selectRaw('distinct on (padanan) padanan, kadar, id')
+            ->orderBy('padanan')->orderByDesc('id')->get()->keyBy('padanan');
+        $ids = $published->pluck('id')->map(fn ($id) => (int) $id)->all();
+        foreach ($rows as &$row) {
+            $key = self::key($row);
+            if ($proposed !== null && $proposed['key'] === $key) {
+                $row[3] = $proposed['amount'];
+                $row[4] = -1; // Preview only; never a persisted publication ID.
+            } elseif ($revision = $published->get($key)) {
+                $row[3] = $revision->kadar;
+                $row[4] = (int) $revision->id;
+            }
+        }
+        unset($row);
+
+        return [$rows, $proposed === null ? $ids : [...$ids, -1]];
+    }
+
+    public function active(int $cycleId): bool
+    {
+        return app(PembukaanFasa::class)->kitaranAktif($cycleId);
+    }
+
     public static function key(array $row): string
     {
         return implode('|', array_slice($row, 0, 3));

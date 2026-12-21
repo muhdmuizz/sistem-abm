@@ -45,6 +45,8 @@
                 Pilih Kitaran ABM untuk meminda kadar. Superadmin boleh meminda kadar yang mempunyai padanan sah, menyemak impak dan kemudian menerbitkannya.
             @endif
         </p>
+    @elseif(!$canEdit)
+        <p class="notice" id="rates-cycle-help">Kitaran ini tidak mempunyai fasa aktif. Kadar dipaparkan untuk rujukan sahaja.</p>
     @else
         <p class="small" id="rates-cycle-help">Pindaan dan penerbitan hanya terpakai kepada kitaran yang dipilih.</p>
     @endif
@@ -62,7 +64,7 @@
                     <td class="numeric" data-label="Kadar">@if($amount !== '')<x-abm-money :amount="$amount"/>@else<span class="small">Tiada kadar rujukan</span>@endif</td>
                     @if($cycle)
                         <td class="reference-action-cell" data-label="Tindakan">
-                            @if(\App\Services\RujukanKadarPerjalanan::publishable($row))
+                            @if($canEdit && \App\Services\RujukanKadarPerjalanan::publishable($row))
                                 <x-abm-reference-row-action :href="route('os-rates.edit', [$cycle, 'padanan' => \App\Services\RujukanKadarPerjalanan::key($row)] + $osContext + $filters + ['page' => $records->currentPage()])"
                                     :label="'Pinda kadar '.\App\Services\LabelTuntutanOs21000::display($category).', '.$location.', gred '.$grade" tip="Pinda kadar"/>
                             @elseif($grade === 'C')

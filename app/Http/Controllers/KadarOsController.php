@@ -70,6 +70,7 @@ final class KadarOsController extends Controller
 
             return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'selectedOs', 'osContext', 'catalogueContext'));
         }
+        $canEdit = $cycle !== null && $this->reference->active($cycle->id);
         $rows = collect($this->reference->rows($cycle?->id));
         $options = [
             'kategori' => $rows->pluck(1)->unique()->values(),
@@ -96,7 +97,7 @@ final class KadarOsController extends Controller
             'path' => $request->url(), 'query' => $query,
         ]);
 
-        return view('abm.os-rates.index', compact('cycles', 'cycle', 'options', 'filters', 'records', 'selectedOs', 'osContext', 'catalogueContext'));
+        return view('abm.os-rates.index', compact('cycles', 'cycle', 'canEdit', 'options', 'filters', 'records', 'selectedOs', 'osContext', 'catalogueContext'));
     }
 
     public function edit(Request $request, Kitaran $kitaran)
@@ -116,6 +117,8 @@ final class KadarOsController extends Controller
         $rate = collect($this->reference->rows($kitaran->id))
             ->first(fn (array $row) => RujukanKadarPerjalanan::key($row) === $key);
         abort_if($rate === null || !RujukanKadarPerjalanan::publishable($rate), 404);
+
+        abort_unless($this->reference->active($kitaran->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
 
         return view('abm.os-rates.edit', compact('kitaran', 'key', 'rate', 'osContext'));
     }
@@ -153,6 +156,7 @@ final class KadarOsController extends Controller
         $confirmation = (string) Str::uuid();
         $request->session()->put('abm_os21000_rate_confirmation', [
             'id' => $confirmation, 'cycle' => $kitaran->id, 'key' => $input['padanan'],
+            'actor' => $request->user()->id,
             'amount' => $amount, 'reason' => $input['alasan'], 'fingerprint' => $result['fingerprint'],
         ]);
 
@@ -175,7 +179,8 @@ final class KadarOsController extends Controller
                 ->with('status', 'Rujukan OS29000 Umum telah diterbitkan.');
         }
         $pending = $request->session()->get('abm_os21000_rate_confirmation');
-        abort_unless($pending && $pending['cycle'] === $kitaran->id && $pending['id'] === $request->input('confirmation'),
+        abort_unless($pending && $pending['cycle'] === $kitaran->id && ($pending['actor'] ?? null) === $request->user()->id
+            && $pending['id'] === $request->input('confirmation'),
             409, 'Semak impak kadar sebelum menerbitkan.');
         $publication->publish($kitaran->id, $pending);
         $request->session()->forget('abm_os21000_rate_confirmation');

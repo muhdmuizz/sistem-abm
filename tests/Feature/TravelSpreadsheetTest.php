@@ -593,21 +593,60 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertSame('45.00', collect($reference->rows($other->id))
             ->first(fn (array $source) => $reference::key($source) === $key)[3]);
 
-        DB::table('penghantaran_bidaan')->insert([
-            'bidaan_id' => $bid->id, 'penghantar_id' => $this->operator->id, 'versi' => 1,
-            'dihantar_pada' => now(), 'snapshot' => 'immutable-test-snapshot',
+        // Real immutable snapshot shape with two versions. The second publication
+        // updates the current value, not the latest or previous submitted bytes.
+        $pin = DB::table('penerbitan_kadar_os21000')->value('id');
+        $snapshot = ['anggaran' => [[
+            'id' => $estimate->id, 'rujukan_os_id' => $this->os->id, 'kod_os' => '21000',
+            'tajuk_os' => $this->os->butiran_perbelanjaan, 'amaun_gaji' => null,
+            'butiran' => [[
+                'id' => $row->id, 'tempat_bertugas_id' => $row->tempat_bertugas_id,
+                'program_aktiviti_id' => $row->program_aktiviti_id, 'semakan' => $row->fresh()->semakan,
+                'data_sumber' => $row->fresh()->data_sumber, 'hasil' => [[
+                    'amaun' => '1650', 'turutan' => 1, 'data_output' => ['penerbitan_kadar_id' => $pin],
+                ]],
+            ]],
+        ]]];
+        $encrypted = \Illuminate\Support\Facades\Crypt::encryptString(json_encode($snapshot, JSON_THROW_ON_ERROR));
+        foreach ([1, 2] as $version) {
+            DB::table('penghantaran_bidaan')->insert([
+                'bidaan_id' => $bid->id, 'penghantar_id' => $this->operator->id, 'versi' => $version,
+                'dihantar_pada' => now(), 'snapshot' => $encrypted, 'penerbitan_kadar_os21000_id' => $pin,
+            ]);
+        }
+        // Old draft-only publications do not silently reprice earlier submissions.
+        DB::table('penerbitan_kadar_os21000')->insert([
+            'kitaran_id' => $this->cycle->id, 'padanan' => $key, 'kadar' => '52.00', 'diterbitkan_pada' => now(),
         ]);
+        $bid->forceFill(['status' => StatusBidaan::DalamSemakan])->save();
+        $this->get(route('reviews.show', $bid))->assertOk()->assertViewHas('currentTotal', fn ($total) => $total === null);
+        $stale = $this->post($preview, array_replace($input, ['kadar' => '55']))
+            ->assertOk()->assertSee('1,650.00')->assertSee('1,815.00')->assertSee('Dalam Semakan');
         $bid->forceFill(['status' => StatusBidaan::Muktamad])->save();
+        $this->post($publish, ['confirmation' => $stale->viewData('confirmation')])->assertConflict();
+
         $submittedRevision = $bid->fresh()->semakan;
         $next = $this->post($preview, array_replace($input, ['kadar' => '55']))
-            ->assertOk()->assertSee('0 butiran draf berubah.');
+            ->assertOk()->assertSee('1,650.00')->assertSee('1,815.00')->assertSee('Muktamad');
         $this->post($publish, ['confirmation' => $next->viewData('confirmation')])->assertRedirect();
-        $this->assertDatabaseCount('penerbitan_kadar_os21000', 2);
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 3);
         $freshBid = $bid->fresh();
-        $this->assertSame($submittedRevision, $freshBid->semakan);
+        $this->assertSame($submittedRevision + 1, $freshBid->semakan);
+        $this->get(route('reviews.show', $bid))->assertOk()->assertViewHas('currentTotal', '1815')->assertViewHas('total', '1650');
+        $this->get(route('reviews.show', ['bid' => $bid->id, 'versi' => 1]))->assertOk()->assertViewHas('currentTotal', fn ($total) => $total === null);
+        $this->get(route('reviews.index'))->assertOk()->assertViewHas('amounts', fn ($amounts) => $amounts[$bid->id] === '1815');
+        $this->get(route('reviews.threads', $bid))->assertOk()->assertViewHas('currentTotal', '1815');
         $locked = $catalogue->untuk($this->os, $freshBid);
-        $this->assertSame('1485', $locked->preview($row->fresh()->data_sumber));
-        $this->assertSame('immutable-test-snapshot', DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot'));
+        $this->assertSame('1650', $locked->preview($row->fresh()->data_sumber));
+        $this->assertSame([$encrypted, $encrypted], DB::table('penghantaran_bidaan')
+            ->where('bidaan_id', $bid->id)->orderBy('versi')->pluck('snapshot')->all());
+        $this->assertSame('45.00', collect($reference->rows($other->id))
+            ->first(fn (array $source) => $reference::key($source) === $key)[3]);
+
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->get($edit)->assertConflict();
+        $this->post($preview, array_replace($input, ['kadar' => '56']))->assertConflict();
+        $this->get($index)->assertOk()->assertSee('Kitaran ini tidak mempunyai fasa aktif.');
     }
 
     public function test_programme_selection_protects_an_os_even_without_a_relational_reference(): void

@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\AliranSemakanBidaan;
 use App\Services\LabelTuntutanOs21000;
 use App\Services\PerbincanganBidaan;
-use App\Services\PenerbitanKadarUmum;
+use App\Services\BidaanSemasa;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
@@ -38,14 +38,14 @@ class SemakanBidaanController extends Controller
         $submissions = DB::table('penghantaran_bidaan as submission')
             ->joinSub($latest, 'latest', fn ($join) => $join->on('latest.bidaan_id', '=', 'submission.bidaan_id')
                 ->on('latest.versi', '=', 'submission.versi'))
-            ->get(['submission.bidaan_id', 'submission.versi', 'submission.snapshot'])->keyBy('bidaan_id');
+            ->get(['submission.bidaan_id', 'submission.versi', 'submission.snapshot', 'submission.penerbitan_kadar_os21000_id'])->keyBy('bidaan_id');
         $byId = $bids->getCollection()->keyBy('id');
         $originalAmounts = [];
-        $projector = app(PenerbitanKadarUmum::class);
+        $projector = app(BidaanSemasa::class);
         $amounts = $submissions->map(function ($submission) use ($workflow, $byId, $projector, &$originalAmounts) {
             $snapshot = $workflow->snapshot($submission);
             $original = $workflow->submittedTotal($snapshot);
-            $current = $workflow->submittedTotal($projector->currentSnapshot($byId[$submission->bidaan_id], $snapshot));
+            $current = $workflow->submittedTotal($projector->project($byId[$submission->bidaan_id], $submission, $snapshot));
             if (!BigDecimal::of($original)->isEqualTo($current)) {
                 $originalAmounts[$submission->bidaan_id] = $original;
             }
@@ -122,7 +122,7 @@ class SemakanBidaanController extends Controller
             ->groupBy('thread.anggaran_id', 'thread.butiran_id')->get()
             ->keyBy(fn ($entry) => ($entry->anggaran_id ?? 0).':'.($entry->butiran_id ?? 0));
         $currentSnapshot = $submission->versi === $latest->versi
-            ? app(PenerbitanKadarUmum::class)->currentSnapshot($record, $snapshot)
+            ? app(BidaanSemasa::class)->project($record, $submission, $snapshot)
             : $snapshot;
         $currentEstimates = collect($currentSnapshot['anggaran'])->keyBy('id');
         $estimates = collect($snapshot['anggaran']);

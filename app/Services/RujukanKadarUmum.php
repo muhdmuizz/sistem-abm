@@ -2,9 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Fasa;
 use App\Models\RujukanOs;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class RujukanKadarUmum
@@ -19,11 +17,7 @@ final class RujukanKadarUmum
 
     public function active(int $cycleId): bool
     {
-        $today = CarbonImmutable::now('Asia/Kuala_Lumpur')->toDateString();
-
-        return Fasa::where('kitaran_id', $cycleId)->where('dibuka', true)
-            ->where('tarikh_mula', '<=', $today)->where('tarikh_tamat', '>=', $today)
-            ->whereHas('skop')->exists();
+        return app(PembukaanFasa::class)->kitaranAktif($cycleId);
     }
 
     public static function key(string $category, string $service, ?string $grade = null): string

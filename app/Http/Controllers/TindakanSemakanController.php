@@ -97,10 +97,20 @@ class TindakanSemakanController extends Controller
         $list = $listing->orderByDesc('thread.terbuka')->orderByDesc('thread.id')->paginate(20)->withQueryString();
         $selected ??= $list->first();
 
+        $total = $currentTotal = null;
+        if ($reviewer || $canReopen) {
+            $snapshot = $workflow->snapshot($submission);
+            $total = $workflow->submittedTotal($snapshot);
+            $current = $workflow->submittedTotal(app(\App\Services\BidaanSemasa::class)->project($record, $submission, $snapshot));
+            if (! \Brick\Math\BigDecimal::of($total)->isEqualTo($current)) {
+                $currentTotal = $current;
+            }
+        }
+
         return response()->view('abm.review.thread-page', [
             'bid' => $record, 'submission' => $submission, 'filters' => $filters,
             'version' => $submission->versi, 'latestVersion' => $submission->versi,
-            'total' => $reviewer || $canReopen ? $workflow->submittedTotal($workflow->snapshot($submission)) : null,
+            'total' => $total, 'currentTotal' => $currentTotal,
             'canReopen' => $canReopen, 'reviewOpen' => $workflow->reviewOpen($record),
             'openDiscussionCount' => (clone $query)->where('thread.terbuka', true)->count(),
             'history' => $workflow->history($bid),
