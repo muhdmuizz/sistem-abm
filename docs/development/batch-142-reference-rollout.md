@@ -35,3 +35,8 @@ Relevant decisions: AD-003/005/006/009/011/013, Batch 125 for the original OS210
 - Windows isolated PostgreSQL/PHP 8.4.25: 35 fixed-rate, previous monthly, preparation and OS21000 paging tests passed (1,206 assertions). The final office search/pagination and unchanged per-bid maintenance price additions passed a separate 2-test check (60 assertions). Blade compilation, PHP lint and diff checks passed; full CI and Windows UAT pending.
 
 - Full CI run 50779016202 passed 662 tests and failed two. Unsaved bidding contexts now use the baseline without fetching any other Kitaran, and OS27000 office supplies tests verify Kadar Rujukan and its read-only source link. Both regressions and the OS21000 paging case passed on isolated PostgreSQL (3 tests, 72 assertions). Corrected full CI pending.
+
+## OS rate table insets
+- JDS-16–19 and AD-013 §01.1 govern this correction. Windows Superadmin reported that the OS29000 Umum reference table's outside cells were too close to the border. Shared desktop rate tables now use 16 CSS px at the outside edges and 12 CSS px between columns, keeping monetary alignment, the existing focus indicator and mobile card layout. Other proposal tables retain their original density. No change to rates or data.
+- Prior corrected full CI run 50781059868 passed on c8ec1d6; that run predates this layout correction. Signed-in Windows browser UAT remains pending.
+- Headless Chrome rendered four representative rate-table states at 1440, 800 and 390 CSS px. Desktop OS29000 outer cell padding changed from 8 to 16 px (17 px from the outside of the 1 px border), headers and values remained aligned, and 390 px mobile geometry was unchanged. This used representative markup, not a signed-in UAT session.

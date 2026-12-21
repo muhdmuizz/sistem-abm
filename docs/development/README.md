@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 142](batch-142-reference-rollout.md) tracks the Superadmin reference release blocker. The OS21000 active-Kitaran update is in progress; the remaining inventory stays open.
+[Batch 142](batch-142-reference-rollout.md) tracks the Superadmin reference release blocker. The previous reference-rate head passed CI; the shared OS rate table inset correction is under verification. Windows UAT and the remaining reference inventory are open.
 
 [Batch 141](batch-141-os29000-umum-rates.md) merged into dev at `a3bfa5c` after final CI (657 tests, 9,238 assertions) and Windows UAT on the tested review build. No live rates were published.
 

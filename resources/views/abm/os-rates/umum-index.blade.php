@@ -46,7 +46,7 @@
                 @endif
             </tr>
         @empty
-            <tr><td class="table-empty" colspan="{{ $canEdit ? 3 : 2 }}">Tiada kadar sepadan dengan carian.</td></tr>
+            <tr><td class="table-empty" colspan="{{ (empty($rateOnly) ? 4 : 2) + (int) $canEdit }}">Tiada kadar sepadan dengan carian.</td></tr>
         @endforelse
         </tbody>
     </table>
