@@ -73,7 +73,12 @@
                                     <td class="numeric">{{ $row['days'] ?? '—' }}</td>
                                     <td class="numeric">{{ $row['months'] ?? '—' }}</td>
                                 @endif
-                                <td class="numeric review-amount"><x-abm-money :amount="$row['amount']" /></td>
+                                <td class="numeric review-amount"><x-abm-money :amount="$row['amount']" />
+                                    @php($current = isset($detail['currentAmounts']) ? $detail['currentAmounts']->get($row['id']) : null)
+                                    @if($current !== null && $row['amount'] !== null && !\Brick\Math\BigDecimal::of($current)->isEqualTo($row['amount']))
+                                        <div class="small">Semasa: <x-abm-money :amount="$current" /></div>
+                                    @endif
+                                </td>
                             @endunless
                         </tr>
                     @endforeach

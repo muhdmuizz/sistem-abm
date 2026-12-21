@@ -1,0 +1,46 @@
+@extends('abm.layout')
+@section('title', 'Kadar Rujukan OS29000 Umum')
+@section('content')
+<div class="page-heading proposal-heading">
+    <div><h1 id="os-rates-title">Kadar Rujukan OS29000 Umum</h1><p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p></div>
+    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+</div>
+@if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
+<form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}">
+    <input type="hidden" name="os" value="{{ $selectedOs->id }}">
+    @foreach($catalogueContext as $field => $value)<input type="hidden" name="senarai[{{ $field }}]" value="{{ $value }}">@endforeach
+    <label for="rates-cycle">Kitaran ABM
+        <select id="rates-cycle" name="kitaran">
+            <option value="">Rujukan asal (baca sahaja)</option>
+            @foreach($cycles as $entry)<option value="{{ $entry->id }}" @selected($cycle?->id === $entry->id)>{{ $entry->tahun }}</option>@endforeach
+        </select>
+    </label>
+    <button class="button" type="submit">Lihat</button>
+</form>
+@if(!$canEdit)
+    <p class="notice">{{ $cycle ? 'Kitaran ini tidak mempunyai fasa aktif. Rujukan baca sahaja.' : 'Pilih Kitaran ABM yang mempunyai fasa aktif untuk meminda rujukan.' }}</p>
+@else
+    <p class="small">Pindaan hanya terpakai kepada Kitaran ABM {{ $cycle->tahun }}.</p>
+@endif
+<div class="data-table proposal-list os-rate-table" role="region" aria-labelledby="os-rates-title" tabindex="0">
+    <table>
+        <thead><tr><th scope="col">Perkhidmatan</th><th scope="col">Kategori</th><th scope="col">Kumpulan Gred</th><th scope="col" class="numeric">Kadar</th>@if($canEdit)<th scope="col" class="reference-action-heading">Tindakan</th>@endif</tr></thead>
+        <tbody>
+        @foreach($rows as $row)
+            <tr>
+                <th scope="row" data-label="Perkhidmatan">{{ $row['label'] }}</th>
+                <td data-label="Kategori">{{ $row['category'] }}</td>
+                <td data-label="Kumpulan Gred">{{ $row['grade'] ?? '–' }}</td>
+                <td class="numeric" data-label="Kadar">@if($row['amount'] !== null)<x-abm-money :amount="$row['amount']"/> <span class="small">{{ $row['unit'] }}</span>@else<span class="small">Diisi dalam bidaan</span>@endif</td>
+                @if($canEdit)
+                    <td class="reference-action-cell" data-label="Tindakan">
+                        <x-abm-reference-row-action :href="route('os-rates.edit', [$cycle, 'padanan' => $row['key']] + $osContext)"
+                            :label="'Pinda '.$row['label'].($row['grade'] ? ', '.$row['grade'] : '')" tip="Pinda rujukan"/>
+                    </td>
+                @endif
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+</div>
+@endsection

@@ -31,7 +31,9 @@
                     <tr @class(['review-selected-os' => ($detail['id'] ?? null) === $row['id']])>
                         <td>{{ $loop->iteration }}</td>
                         <th scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}</th>
-                        <td class="numeric"><x-abm-money :amount="$row['amount']" /></td>
+                        <td class="numeric"><x-abm-money :amount="$row['amount']" />
+                            @if($row['current'] !== null)<div class="small">Semasa: <x-abm-money :amount="$row['current']" /></div>@endif
+                        </td>
                         <td>
                             <div class="review-summary-actions">
                                 <a class="button" href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id'], 'versi' => $version]) }}#butiran-anggaran"

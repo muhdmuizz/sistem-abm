@@ -1,10 +1,11 @@
 <td class="reference-action-cell" data-label="Tindakan">
     <div class="os-row-actions">
-        @if($os->adaKadarTerurus())
+        @if($os->adaKadarTerurus() || \App\Services\RujukanKadarUmum::supports($os))
             <x-abm-reference-row-action class="os-rate-action" icon="eye" tip="Kadar Rujukan"
                 :href="route('os-rates.index', ['os' => $os->id, 'senarai' => $context])"
                 :label="'Kadar Rujukan '.$os->butiran_perbelanjaan"/>
-        @elseif(app(\App\Services\SumberRujukanOs::class)->sourcesFor($os) !== [])
+        @endif
+        @if(app(\App\Services\SumberRujukanOs::class)->sourcesFor($os) !== [])
             <x-abm-reference-row-action class="os-rate-action" icon="eye" tip="Lihat Rujukan"
                 :href="route('os-catalogue.source', ['os' => $os->id, 'senarai' => $context])"
                 :label="'Lihat Rujukan '.$os->butiran_perbelanjaan"/>

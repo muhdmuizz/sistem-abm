@@ -7,6 +7,8 @@ use App\Models\Kitaran;
 use App\Models\RujukanOs;
 use App\Services\PenerbitanKadarOs21000;
 use App\Services\RujukanKadarPerjalanan;
+use App\Services\PenerbitanKadarUmum;
+use App\Services\RujukanKadarUmum;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -31,7 +33,7 @@ final class KadarOsController extends Controller
         $osId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         abort_if($osId === false, 404);
         $os = RujukanOs::findOrFail($osId);
-        abort_unless($os->adaKadarTerurus(), 404);
+        abort_unless($os->adaKadarTerurus() || RujukanKadarUmum::supports($os), 404);
 
         return $os;
     }
@@ -61,6 +63,13 @@ final class KadarOsController extends Controller
         $osContext = ($selectedOs ? ['os' => $selectedOs->id] : []) + ($catalogueContext ? ['senarai' => $catalogueContext] : []);
         $cycles = Kitaran::orderByDesc('tahun')->get(['id', 'tahun']);
         $cycle = $cycles->first(fn (Kitaran $entry) => (string) $entry->id === $request->query('kitaran'));
+        if ($selectedOs && RujukanKadarUmum::supports($selectedOs)) {
+            $umum = app(RujukanKadarUmum::class);
+            $rows = $umum->rows($cycle?->id);
+            $canEdit = $cycle && $umum->active($cycle->id);
+
+            return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'selectedOs', 'osContext', 'catalogueContext'));
+        }
         $rows = collect($this->reference->rows($cycle?->id));
         $options = [
             'kategori' => $rows->pluck(1)->unique()->values(),
@@ -96,6 +105,14 @@ final class KadarOsController extends Controller
         $selectedOs = $this->selectedOs($request);
         $osContext = $this->routeContext($request, $selectedOs);
         $key = $request->query('padanan');
+        if ($selectedOs && RujukanKadarUmum::supports($selectedOs)) {
+            $umum = app(RujukanKadarUmum::class);
+            abort_unless($umum->active($kitaran->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
+            $rate = is_string($key) ? ($umum->rows($kitaran->id)[$key] ?? null) : null;
+            abort_unless($rate, 404);
+
+            return view('abm.os-rates.umum-edit', compact('kitaran', 'key', 'rate', 'osContext'));
+        }
         $rate = collect($this->reference->rows($kitaran->id))
             ->first(fn (array $row) => RujukanKadarPerjalanan::key($row) === $key);
         abort_if($rate === null || !RujukanKadarPerjalanan::publishable($rate), 404);
@@ -108,6 +125,24 @@ final class KadarOsController extends Controller
         $this->authorise($request);
         $selectedOs = $this->selectedOs($request);
         $osContext = $this->routeContext($request, $selectedOs);
+        if ($selectedOs && RujukanKadarUmum::supports($selectedOs)) {
+            $input = $request->validate([
+                'padanan' => ['required', 'string', 'size:64'],
+                'label' => ['required', 'string', 'max:255'],
+                'kadar' => ['nullable', 'string', 'max:128', 'regex:/^\\d+(?:\\.\\d{1,2})?$/D'],
+                'alasan' => ['required', 'string', 'max:1000'],
+            ], ['kadar.regex' => 'Masukkan kadar RM dengan maksimum dua tempat perpuluhan.']);
+            $amount = isset($input['kadar']) ? (string) BigDecimal::of($input['kadar'])->toScale(2) : null;
+            $result = app(PenerbitanKadarUmum::class)->preview($kitaran, $input['padanan'], $amount, $input['label']);
+            $confirmation = (string) Str::uuid();
+            $request->session()->put('abm_umum_rate_confirmation', [
+                'id' => $confirmation, 'cycle' => $kitaran->id, 'os' => $selectedOs->id, 'actor' => $request->user()->id,
+                'key' => $input['padanan'], 'amount' => $amount, 'label' => $input['label'],
+                'reason' => $input['alasan'], 'fingerprint' => $result['fingerprint'],
+            ]);
+
+            return view('abm.os-rates.umum-preview', compact('kitaran', 'input', 'result', 'confirmation', 'osContext'));
+        }
         $input = $request->validate([
             'padanan' => ['required', 'string', 'max:255'],
             'kadar' => ['required', 'string', 'max:128', 'regex:/^\d+(?:\.\d{1,2})?$/D'],
@@ -128,6 +163,17 @@ final class KadarOsController extends Controller
     {
         $this->authorise($request);
         $selectedOs = $this->selectedOs($request);
+        if ($selectedOs && RujukanKadarUmum::supports($selectedOs)) {
+            $pending = $request->session()->get('abm_umum_rate_confirmation');
+            abort_unless($pending && $pending['cycle'] === $kitaran->id && $pending['os'] === $selectedOs->id
+                && $pending['actor'] === $request->user()->id && $pending['id'] === $request->input('confirmation'),
+                409, 'Semak impak rujukan sebelum menerbitkan.');
+            app(PenerbitanKadarUmum::class)->publish($kitaran->id, $pending);
+            $request->session()->forget('abm_umum_rate_confirmation');
+
+            return redirect()->route('os-rates.index', ['kitaran' => $kitaran->id] + $this->routeContext($request, $selectedOs))
+                ->with('status', 'Rujukan OS29000 Umum telah diterbitkan.');
+        }
         $pending = $request->session()->get('abm_os21000_rate_confirmation');
         abort_unless($pending && $pending['cycle'] === $kitaran->id && $pending['id'] === $request->input('confirmation'),
             409, 'Semak impak kadar sebelum menerbitkan.');
