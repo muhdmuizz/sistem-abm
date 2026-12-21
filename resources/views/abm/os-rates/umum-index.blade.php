@@ -15,6 +15,11 @@
             @foreach($cycles as $entry)<option value="{{ $entry->id }}" @selected($cycle?->id === $entry->id)>{{ $entry->tahun }}</option>@endforeach
         </select>
     </label>
+    @isset($records)
+        <label for="shared-rate-search">Cari rujukan
+            <x-abm-reference-search id="shared-rate-search" :value="$search" placeholder="Nama bekalan atau rujukan"/>
+        </label>
+    @endisset
     <button class="button" type="submit">Lihat</button>
     <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}">Lihat Sumber Asal</a>
 </form>
@@ -27,7 +32,7 @@
     <table>
         <thead><tr><th scope="col">{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}</th>@empty($rateOnly)<th scope="col">Kategori</th><th scope="col">Kumpulan Gred</th>@endempty<th scope="col" class="numeric">Kadar</th>@if($canEdit)<th scope="col" class="reference-action-heading">Tindakan</th>@endif</tr></thead>
         <tbody>
-        @foreach($rows as $row)
+        @forelse($rows as $row)
             <tr>
                 <th scope="row" data-label="{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}">{{ $row['label'] }}</th>
                 @empty($rateOnly)<td data-label="Kategori">{{ $row['category'] }}</td>
@@ -40,8 +45,11 @@
                     </td>
                 @endif
             </tr>
-        @endforeach
+        @empty
+            <tr><td class="table-empty" colspan="{{ $canEdit ? 3 : 2 }}">Tiada kadar sepadan dengan carian.</td></tr>
+        @endforelse
         </tbody>
     </table>
 </div>
+@isset($records)<x-abm-compact-pager :paginator="$records"/>@endisset
 @endsection

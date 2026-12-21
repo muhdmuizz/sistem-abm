@@ -12,10 +12,10 @@ use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class PenerbitanKadarBulanan
+final class PenerbitanKadarBerkongsi
 {
     public function __construct(
-        private RujukanKadarBulanan $reference,
+        private RujukanKadarBerkongsi $reference,
         private PembukaanFasa $phases,
         private KawalanPenyediaanKewangan $guard,
         private JejakAudit $audit,
@@ -25,7 +25,7 @@ final class PenerbitanKadarBulanan
     public function preview(Kitaran $cycle, string $family, string $key, string $amount): array
     {
         abort_unless($this->phases->kitaranAktif($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
-        $rate = $this->reference->rows($family, $cycle->id)[$key] ?? abort(404);
+        $rate = $this->reference->rows($family, $cycle->id, $cycle->tahun)[$key] ?? abort(404);
         if ($amount === $rate['amount']) {
             throw ValidationException::withMessages(['kadar' => 'Masukkan kadar yang berbeza daripada kadar semasa.']);
         }
@@ -37,7 +37,7 @@ final class PenerbitanKadarBulanan
         $append = function ($estimate, $rowId, object $source, bool $active) use (
             &$estimates, &$bids, &$changes, $family, $rate, $original, $proposed
         ) {
-            if (RujukanKadarBulanan::sourceKey($family, $source) !== $rate['sourceKey'] || ! $proposed->readable($source)) {
+            if (RujukanKadarBerkongsi::sourceKey($family, $source) !== $rate['sourceKey'] || ! $proposed->readable($source)) {
                 return;
             }
             $old = $original->preview($source);
@@ -52,8 +52,8 @@ final class PenerbitanKadarBulanan
                 'active' => $active, 'old' => $old, 'new' => $new];
         };
         $query = Anggaran::query()->with(['bidaan.ptj', 'rujukanOs'])
-            ->whereHas('rujukanOs', fn ($os) => $os->where('kod_objek', RujukanKadarBulanan::CODES[$family])
-                ->whereIn('butiran_perbelanjaan', RujukanKadarBulanan::TITLES[$family])->where('dikecualikan', false))
+            ->whereHas('rujukanOs', fn ($os) => $os->where('kod_objek', RujukanKadarBerkongsi::CODES[$family])
+                ->whereIn('butiran_perbelanjaan', RujukanKadarBerkongsi::TITLES[$family])->where('dikecualikan', false))
             ->whereHas('bidaan', fn ($bid) => $bid->where('kitaran_id', $cycle->id));
         foreach ($query->lazyById() as $estimate) {
             $bid = $estimate->bidaan;
@@ -80,7 +80,7 @@ final class PenerbitanKadarBulanan
             }
         }
 
-        $revision = DB::table(RujukanKadarBulanan::TABLE)->where('kitaran_id', $cycle->id)->where('keluarga', $family)->max('id');
+        $revision = DB::table(RujukanKadarBerkongsi::TABLE)->where('kitaran_id', $cycle->id)->where('keluarga', $family)->max('id');
 
         return [
             'rate' => $rate, 'amount' => $amount, 'changes' => $changes,
@@ -98,14 +98,14 @@ final class PenerbitanKadarBulanan
             $result = $this->preview($cycle, $pending['family'], $pending['key'], $pending['amount']);
             abort_unless($pending['fingerprint'] === $result['fingerprint'], 409, 'Kadar atau bidaan telah berubah. Semak impak semula.');
             $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $pending, $result) {
-                $id = DB::table(RujukanKadarBulanan::TABLE)->insertGetId([
+                $id = DB::table(RujukanKadarBerkongsi::TABLE)->insertGetId([
                     'kitaran_id' => $cycle->id, 'keluarga' => $pending['family'],
                     'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'], 'diterbitkan_pada' => now(),
                 ]);
                 Anggaran::whereKey($result['estimates'])->increment('semakan');
                 Bidaan::whereKey($result['bids'])->increment('semakan');
 
-                return new PeristiwaAudit('monthly.rate.published', RujukanKadarBulanan::TABLE, (string) $id,
+                return new PeristiwaAudit('shared.rate.published', RujukanKadarBerkongsi::TABLE, (string) $id,
                     ['kadar' => $result['rate']['amount']],
                     ['keluarga' => $pending['family'], 'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'],
                         'butiran' => array_map(fn ($row) => ['id' => $row['id'], 'sebelum' => $row['old'], 'selepas' => $row['new']], $result['changes'])],
@@ -119,7 +119,7 @@ final class PenerbitanKadarBulanan
     {
         $profiles = [];
         foreach ($snapshot['anggaran'] as &$estimate) {
-            $family = RujukanKadarBulanan::identify($estimate['kod_os'], $estimate['tajuk_os']);
+            $family = RujukanKadarBerkongsi::identify($estimate['kod_os'], $estimate['tajuk_os']);
             if ($family === null) {
                 continue;
             }
@@ -130,7 +130,7 @@ final class PenerbitanKadarBulanan
             [$overrides, $definition] = $profiles[$family];
             foreach ($estimate['butiran'] as &$row) {
                 $source = (object) $row['data_sumber'];
-                $key = RujukanKadarBulanan::sourceKey($family, $source);
+                $key = RujukanKadarBerkongsi::sourceKey($family, $source);
                 if ($key === null || ! isset($overrides[$key]) || count($row['hasil']) !== 1 || ! $definition->readable($source)) {
                     continue;
                 }

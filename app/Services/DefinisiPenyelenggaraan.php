@@ -13,6 +13,8 @@ class DefinisiPenyelenggaraan extends DefinisiAnggaran
 {
     public const VERSION = 'os28000.v1';
 
+    public function __construct(private array $publishedRates = []) {}
+
     public function supports(RujukanOs $os): bool
     {
         return $os->kod_objek === '28000' && ! $os->dikecualikan &&
@@ -60,6 +62,16 @@ class DefinisiPenyelenggaraan extends DefinisiAnggaran
                 ($result['Penyelenggaraan Alat Pemadam Api']['Alat Pemadam Api']['kadar'] ?? null)!=='100.00') {
                 throw new RuntimeException('Rujukan penyelenggaraan tidak lengkap.');
             }
+            foreach ($result as $category => &$items) {
+                foreach ($items as $item => &$reference) {
+                    if ($reference['mode'] === 'FIXED_REFERENCE') {
+                        $reference['kadar'] = $this->publishedRates[RujukanKadarBerkongsi::pathKey($category, $item)] ?? $reference['kadar'];
+                    }
+                }
+                unset($reference);
+            }
+            unset($items);
+
             return $result;
         } finally { fclose($handle); }
     }

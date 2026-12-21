@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\RujukanOs;
+use Illuminate\Support\Facades\DB;
+
+final class RujukanKadarBerkongsi
+{
+    public const TABLE = 'penerbitan_kadar_berkongsi';
+    public const TITLES = [
+        'mystep' => ['MySTEP', 'MySTEP - Guru Ganti', 'MySTEP - Pembantu Pengurusan Murid (PPM) Ganti'],
+        'taska' => ['Subsidi Yuran TASKA'],
+        'raw' => [DefinisiBahanMentah::GENERAL],
+        'office' => ['Bekalan Alat Pejabat'],
+        'maintenance' => ['Penyelenggaraan dan Pembaikan Kecil Yang Dibeli'],
+    ];
+    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000'];
+
+    public static function family(RujukanOs $os): ?string
+    {
+        return $os->dikecualikan ? null : self::identify($os->kod_objek, $os->butiran_perbelanjaan);
+    }
+
+    public static function identify(string $code, string $title): ?string
+    {
+        foreach (self::TITLES as $family => $titles) {
+            if ($code === self::CODES[$family] && in_array($title, $titles, true)) {
+                return $family;
+            }
+        }
+
+        return null;
+    }
+
+    public static function heading(string $family): string
+    {
+        return match ($family) {
+            'mystep' => 'OS29000 MySTEP',
+            'taska' => 'OS42000 Subsidi Yuran TASKA',
+            'raw' => 'OS26000 Bekalan Bahan Mentah',
+            'office' => 'OS27000 Bekalan Alat Pejabat',
+            'maintenance' => 'OS28000 Penyelenggaraan',
+        };
+    }
+
+    public function definition(
+        string $family, int $year, array $overrides = [], ?int $ptj = null,
+        array $branches = ['Bukan Pukal', 'Pukal'], bool $includeProposals = false,
+    ): DefinisiAnggaran {
+        return match ($family) {
+            'mystep' => new DefinisiMystep($year, $overrides),
+            'taska' => new DefinisiTaska($overrides),
+            'raw' => new DefinisiBahanMentah($year, $branches, $ptj, $overrides, $includeProposals),
+            'office' => new DefinisiAlatPejabat($ptj, $overrides, $includeProposals),
+            'maintenance' => new DefinisiPenyelenggaraan($overrides),
+        };
+    }
+
+    public function forCycle(
+        string $family, int $year, int $cycleId, ?int $ptj = null, array $branches = ['Bukan Pukal', 'Pukal'],
+    ): DefinisiAnggaran {
+        return $this->definition($family, $year, $this->overrides($family, $cycleId), $ptj, $branches, true);
+    }
+
+    public function overrides(string $family, int $cycleId): array
+    {
+        return DB::table(self::TABLE)->where('keluarga', $family)->where('kitaran_id', $cycleId)
+            ->selectRaw('distinct on (padanan) padanan, kadar')->orderBy('padanan')->orderByDesc('id')
+            ->pluck('kadar', 'padanan')->all();
+    }
+
+    public function rows(string $family, ?int $cycleId, int $year = 0): array
+    {
+        $base = $this->definition($family, $year)->references();
+        $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
+        $rows = [];
+        foreach ($this->fixedLeaves($base) as [$path, $row]) {
+            $key = count($path) === 1 ? $path[0] : self::pathKey(...$path);
+            $token = hash('sha256', $key);
+            $rows[$token] = [
+                'key' => $token, 'sourceKey' => $key,
+                'label' => $family === 'taska' ? 'Subsidi Yuran TASKA' : implode(' / ', array_filter($path, fn ($s) => $s !== '')),
+                'category' => $family === 'mystep' ? 'Taraf Akademik' : $path[0],
+                'grade' => null, 'amount' => $effective[$key] ?? $row['kadar'],
+                'unit' => match ($family) {
+                    'taska' => 'sebulan / anak',
+                    'mystep' => 'sebulan / orang',
+                    'raw' => '/ '.$row['unit'],
+                    'office', 'maintenance' => '',
+                },
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function fixedLeaves(array $tree, array $prefix = []): iterable
+    {
+        foreach ($tree as $key => $value) {
+            $path = [...$prefix, (string) $key];
+            if (array_key_exists('kadar', $value)) {
+                // A manual blank or an unmapped fuel rate is not a managed reference.
+                if (is_string($value['kadar']) && ($value['mode'] ?? null) !== 'USER_INPUT_KADAR') {
+                    yield [$path, $value];
+                }
+            } else {
+                yield from $this->fixedLeaves($value, $path);
+            }
+        }
+    }
+
+    public static function pathKey(string ...$path): string
+    {
+        return hash('sha256', json_encode($path, JSON_THROW_ON_ERROR));
+    }
+
+    public static function sourceKey(string $family, object $source): ?string
+    {
+        $version = $source->definition ?? null;
+        $a = $source->kategori1 ?? null;
+        $b = $source->kategori2 ?? null;
+        $c = $source->kategori3 ?? null;
+
+        return match ($family) {
+            'mystep' => in_array($version, [DefinisiMystep::VERSION, DefinisiMystep::LEGACY_VERSION], true) && is_string($b) ? $b : null,
+            'taska' => $version === DefinisiTaska::VERSION ? 'TASKA' : null,
+            'raw' => $version === DefinisiBahanMentah::VERSION && is_string($a) && is_string($b) && is_string($c) ? self::pathKey($a, $b, $c) : null,
+            'office' => $version === DefinisiAlatPejabat::VERSION && is_string($a) && is_string($b) ? self::pathKey($a, $b) : null,
+            'maintenance' => $version === DefinisiPenyelenggaraan::VERSION && is_string($a) && ($b === null || is_string($b))
+                ? self::pathKey($a, $b ?? '') : null,
+        };
+    }
+}

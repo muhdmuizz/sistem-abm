@@ -14,7 +14,7 @@ use App\Models\RekodAudit;
 use App\Models\RujukanOs;
 use App\Models\TempatBertugas;
 use App\Models\User;
-use App\Services\RujukanKadarBulanan;
+use App\Services\RujukanKadarBerkongsi;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -31,12 +31,16 @@ class MonthlyRatePublicationTest extends TestCase
         return [
             'MySTEP across variants' => ['mystep', 'Setaraf Ijazah Sarjana Muda', '2639.00', '5276.70', '5278'],
             'TASKA' => ['taska', 'TASKA', '181.00', '360.00', '362'],
+            'OS26000 loose supplies' => ['raw', ['Bukan Pukal', 'Alat Ganti Elektrik', 'Alat Ganti Kipas'], '26.00', '50', '52'],
+            'OS26000 bulk fuel' => ['raw', ['Pukal', 'Petrol (RON95)', 'Kereta'], '4.50', '16', '18'],
+            'OS27000 office supplies' => ['office', ['Dakwat/ Toner Mesin Pencetak', 'Canon (Black)'], '141.00', '280', '282'],
+            'OS28000 fixed maintenance' => ['maintenance', ['Tebang Pokok', ''], '1501.00', '3000', '3002'],
         ];
     }
 
     #[DataProvider('families')]
-    public function test_shared_monthly_rate_updates_current_values_only_in_the_active_cycle(
-        string $family, string $key, string $revised, string $original, string $new
+    public function test_shared_rate_updates_current_values_only_in_the_active_cycle(
+        string $family, string|array $key, string $revised, string $original, string $new
     ): void {
         $this->travelTo(CarbonImmutable::parse('2027-07-01 12:00:00', 'Asia/Kuala_Lumpur'));
         $cycle = Kitaran::create(['tahun' => 2028]);
@@ -50,16 +54,25 @@ class MonthlyRatePublicationTest extends TestCase
         $operator = User::factory()->create(['is_active' => true, 'ptj_id' => $ptj->id, 'google_subject' => 'monthly-fixture']);
         $operator->penugasanPeranan()->create(['peranan' => Peranan::PenyediaBidaan,
             'ptj_id' => $ptj->id, 'aktiviti_kewangan_id' => $activity->id]);
-        $os = RujukanOs::create(['kod_objek' => RujukanKadarBulanan::CODES[$family],
-            'butiran_perbelanjaan' => RujukanKadarBulanan::TITLES[$family][0]]);
+        $os = RujukanOs::create(['kod_objek' => RujukanKadarBerkongsi::CODES[$family],
+            'butiran_perbelanjaan' => RujukanKadarBerkongsi::TITLES[$family][0]]);
         $otherVariant = $family === 'mystep'
-            ? RujukanOs::create(['kod_objek' => '29000', 'butiran_perbelanjaan' => RujukanKadarBulanan::TITLES[$family][1]]) : $os;
-        $reference = app(RujukanKadarBulanan::class);
+            ? RujukanOs::create(['kod_objek' => '29000', 'butiran_perbelanjaan' => RujukanKadarBerkongsi::TITLES[$family][1]]) : $os;
+        $reference = app(RujukanKadarBerkongsi::class);
         $record = $reference->definition($family, $cycle->tahun);
-        $source = $record->source($family === 'mystep' ? [
+        $payload = match ($family) {
+            'raw' => ['kategori1' => $key[0], 'kategori2' => $key[1], 'kategori3' => $key[2], 'bil_unit' => '2']
+                + ($key[0] === 'Pukal' ? ['kekerapan' => '1', 'bil_bulan' => '2'] : []),
+            'office' => ['kategori1' => $key[0], 'kategori2' => $key[1], 'bil_unit' => '2'],
+            'maintenance' => ['kategori1' => $key[0], 'kategori2' => $key[1], 'bil_unit' => '2',
+                'kekerapan' => '1', 'bil_bulan' => '1'],
+            'taska' => ['nama' => 'Ibu Ujian', 'bil_unit' => '1', 'bil_bulan' => '2'],
+            'mystep' => [
             'kategori1' => $record->categories()[0], 'tujuan' => $record->purposes()[0], 'kategori2' => $key,
             'tarikh_mula' => '2028-01-01', 'tarikh_tamat' => '2028-02-29', 'bil_unit' => '1',
-        ] : ['nama' => 'Ibu Ujian', 'bil_unit' => '1', 'bil_bulan' => '2']);
+            ],
+        };
+        $source = $record->source($payload);
         $this->assertTrue($record->readable($source));
         $records = [];
         foreach ([StatusBidaan::DalamPenyediaan, StatusBidaan::DalamSemakan, StatusBidaan::Muktamad, StatusBidaan::DalamPenyediaan] as $i => $status) {
@@ -87,7 +100,7 @@ class MonthlyRatePublicationTest extends TestCase
             $records[] = [$bid, $estimate, $encrypted];
         }
 
-        $key = hash('sha256', $key);
+        $key = hash('sha256', is_array($key) ? RujukanKadarBerkongsi::pathKey(...$key) : $key);
         $session = ['abm_access_revision' => $operator->fresh()->access_revision,
             'abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp];
         $this->actingAs($operator)->withSession($session);
@@ -99,6 +112,23 @@ class MonthlyRatePublicationTest extends TestCase
         $this->actingAs($operator->fresh())->withSession(['abm_access_revision' => $operator->fresh()->access_revision] + $session);
         $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Pinda rujukan');
         $this->get($route('edit', null, ['padanan' => $key]))->assertOk()->assertSee('Semak Impak');
+        if ($family === 'maintenance') {
+            $manual = hash('sha256', RujukanKadarBerkongsi::pathKey('Penyelenggaraan Kenderaan Jabatan', 'Sedan'));
+            $this->post($route('preview'), array_replace($input, ['padanan' => $manual]))->assertNotFound();
+            $this->assertCount(2, $reference->rows('maintenance', $cycle->id, 2028));
+        } elseif ($family === 'office') {
+            $this->assertCount(194, $reference->rows('office', $cycle->id, 2028));
+            $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id]))
+                ->assertOk()->assertViewHas('records', fn ($pager) => $pager->perPage() === 25 && $pager->total() === 194);
+            $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id, 'q' => 'canon (black)']))
+                ->assertOk()->assertSee('Canon (Black)')->assertDontSee('Canon (Cyan)')
+                ->assertViewHas('records', fn ($pager) => $pager->total() === 1);
+            $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id, 'q' => 'no matching example']))
+                ->assertOk()->assertSee('Tiada kadar sepadan dengan carian.');
+        } elseif ($family === 'raw') {
+            $this->assertCount(42, $reference->rows('raw', $cycle->id, 2028));
+            $this->assertCount(37, $reference->rows('raw', $other->id, 2029));
+        }
         $this->post($route('preview', $other), $input)->assertConflict();
         $prospect = $this->post($route('preview'), $input)->assertOk();
         $this->assertCount(3, $prospect->viewData('result')['changes']);
@@ -106,15 +136,22 @@ class MonthlyRatePublicationTest extends TestCase
         $this->post($route('publish'), ['confirmation' => $prospect->viewData('confirmation')])->assertConflict();
         $prospect = $this->post($route('preview'), $input)->assertOk();
         $this->post($route('publish'), ['confirmation' => $prospect->viewData('confirmation')])->assertRedirect();
-        $this->assertDatabaseCount(RujukanKadarBulanan::TABLE, 1);
-        $this->assertSame($new, $reference->forCycle($family, 2028, $cycle->id)->preview($source));
-        $this->assertSame($record->preview($source), $reference->forCycle($family, 2029, $other->id)->preview($source));
+        $this->assertDatabaseCount(RujukanKadarBerkongsi::TABLE, 1);
+        $effective = $reference->forCycle($family, 2028, $cycle->id);
+        $this->assertSame($new, $effective->preview($source));
+        if ($family === 'maintenance') {
+            $manualSource = $record->source(['kategori1' => 'Penyelenggaraan Kenderaan Jabatan', 'kategori2' => 'Sedan',
+                'bil_unit' => '2', 'kadar' => '25.00', 'kekerapan' => '1', 'bil_bulan' => '1']);
+            $this->assertSame('50', $effective->preview($manualSource));
+        }
+        $unpublished = $reference->definition($family, 2029)->preview($source);
+        $this->assertSame($unpublished, $reference->forCycle($family, 2029, $other->id)->preview($source));
         foreach ([1, 2] as $i) {
             [$bid, , $encrypted] = $records[$i];
             $this->get(route('reviews.show', $bid))->assertOk()->assertViewHas('currentTotal', $new)
                 ->assertViewHas('total', $original);
             $this->assertSame($encrypted, DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot'));
         }
-        $this->assertSame('Kadar ujian', RekodAudit::where('tindakan', 'monthly.rate.published')->sole()->alasan);
+        $this->assertSame('Kadar ujian', RekodAudit::where('tindakan', 'shared.rate.published')->sole()->alasan);
     }
 }

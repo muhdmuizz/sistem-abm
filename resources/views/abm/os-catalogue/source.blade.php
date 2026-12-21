@@ -6,7 +6,7 @@
     <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
 </div>
 <p class="notice">Paparan baca sahaja bagi sumber asal.
-    @if(\App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBulanan::family($os) !== null)
+    @if(\App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBerkongsi::family($os) !== null)
         Pilih Kitaran aktif dalam <a href="{{ route('os-rates.index', ['os' => $os->id, 'senarai' => $context]) }}">Kadar Rujukan</a> untuk membuat pindaan.
     @else
         Pindaan kadar belum tersedia untuk OS ini.

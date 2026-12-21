@@ -61,7 +61,8 @@ class KatalogDefinisiAnggaran
             $code=match($bid->aktivitiKewangan->namaKanonik()){'Pengurusan Pentadbiran Negeri'=>'010801','Pendidikan Rendah'=>'030219','Pendidikan Awal'=>'030101','Pendidikan Menengah'=>'030301','Pengurusan Asrama'=>'030313',default=>null};
             if($code===null)return null;
             return PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)
-                ->whereHas('kodAktiviti',fn($q)=>$q->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists()?$office:null;
+                ->whereHas('kodAktiviti',fn($q)=>$q->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists()
+                ? app(RujukanKadarBerkongsi::class)->forCycle('office', $bid->kitaran->tahun, $bid->kitaran_id, $bid->ptj_id) : null;
         }
 
         $raw=new DefinisiBahanMentah($bid->kitaran->tahun);
@@ -76,7 +77,8 @@ class KatalogDefinisiAnggaran
             $allowed=[];
             foreach($codes as $path=>$code)if(PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)
                 ->whereHas('kodAktiviti',fn($q)=>$q->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists())$allowed[]=$path;
-            return $allowed?new DefinisiBahanMentah($bid->kitaran->tahun,$allowed,$bid->ptj_id):null;
+            return $allowed
+                ? app(RujukanKadarBerkongsi::class)->forCycle('raw', $bid->kitaran->tahun, $bid->kitaran_id, $bid->ptj_id, $allowed) : null;
         }
 
         $goods=new DefinisiPengangkutan;
@@ -104,7 +106,7 @@ class KatalogDefinisiAnggaran
             $code=$codes[$os->butiran_perbelanjaan] ?? null;if($code===null)return null;
             $mapped=PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)
                 ->whereHas('kodAktiviti',fn($query)=>$query->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists();
-            return $mapped ? app(RujukanKadarBulanan::class)->forCycle('mystep', $bid->kitaran->tahun, $bid->kitaran_id) : null;
+            return $mapped ? app(RujukanKadarBerkongsi::class)->forCycle('mystep', $bid->kitaran->tahun, $bid->kitaran_id) : null;
         }
 
         $pakej=new DefinisiPakejBerkumpulan($bid->kitaran->tahun);
@@ -160,7 +162,9 @@ class KatalogDefinisiAnggaran
         if ($food->supports($os)) { return $food; }
 
         $maintenance=app(DefinisiPenyelenggaraan::class);
-        if($maintenance->supports($os)) { return $maintenance; }
+        if ($maintenance->supports($os)) {
+            return app(RujukanKadarBerkongsi::class)->forCycle('maintenance', $bid->kitaran->tahun, $bid->kitaran_id);
+        }
 
         $utilities=app(DefinisiPerhubunganUtiliti::class);
         if($utilities->supports($os)) {
@@ -200,7 +204,7 @@ class KatalogDefinisiAnggaran
                 ->where('rujukan_os_id', $os->id)
                 ->whereHas('kodAktiviti', fn ($query) => $query->where('kod_aktiviti', '010102')
                     ->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))->exists();
-            return $mapped ? app(RujukanKadarBulanan::class)->forCycle('taska', $bid->kitaran->tahun, $bid->kitaran_id) : null;
+            return $mapped ? app(RujukanKadarBerkongsi::class)->forCycle('taska', $bid->kitaran->tahun, $bid->kitaran_id) : null;
         }
 
         $sbk = app(DefinisiUtilitiSbk::class);

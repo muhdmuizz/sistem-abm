@@ -10,7 +10,8 @@ Owner direction: all system master references and shared rates are manageable by
 | --- | --- |
 | OS21000 travel and transfer | First slice: active-Kitaran publication and current read totals. Effective list and label management is not yet complete. |
 | OS29000 Umum | 18 shared rates and display labels covered by pilot; verify remaining category/reference and lifecycle cases. |
-| OS15000, OS22000, OS26000, OS27000, OS28000 | Wire each existing calculation family to published references; distinguish manual and automatic entries. |
+| OS15000, OS22000 | Wire grade- and claim-specific fixed rates to publication without treating manual or unresolved entries as official rates. |
+| OS26000, OS27000 office supplies, OS28000 | Approved catalogue fixed rates have an active-Kitaran editor. Effective option/unit management and separately approved new items remain open. |
 | OS29000 MySTEP and OS42000 TASKA | Shared monthly rate publication added for all three MySTEP variants and TASKA. MySTEP category and purpose list management remains open. |
 | OS11000–14000 payroll, overtime and statutory components | Trace shared scales, allowances and statutory rule inputs through payroll/OT separately. Do not alter the governing formulas. |
 | OS23000, OS24000, OS25000, OS27000 other, OS29000 Pakej/Bacaan Meter, OS42000 SBK | Make effective selections editable and verify the existing manual/contract/derived amount rules. |
@@ -26,3 +27,9 @@ Relevant decisions: AD-003/005/006/009/011/013, Batch 125 for the original OS210
 - Shared monthly rates: MySTEP Taraf Akademik and TASKA are managed by Superadmin through the same active-cycle preview and publication flow. Cross-variant MySTEP, separate cycles and immutable submission versions are verified. Only the reference total used by ABM is editable here; underlying separate contribution rates and the source evidence are not rewritten.
 - Active, never-used PTJ may correct Kod PTJ, Kategori and Daerah. Unused Tempat Bertugas may correct Jenis and PTJ. The existing audit and canonical-identity protections remain. Linked scope changes need a separately verified reassignment path; this is not full coverage. No changes to actual references or rates were published.
 - Isolated PHP 8.4.25/PostgreSQL regression: 26 passed, 496 assertions (monthly publication, MySTEP/Taska calculation regressions, OS29000 Umum, organisation structure/labels/permissions and OS source browser). Blade templates cached, PHP lint and diff checks passed. Latest-head GitHub CI and Windows browser UAT pending.
+
+## Fixed supplies and maintenance
+- Reuse the versioned shared-rate registry for the source-backed OS26000 catalogue (42 rates for 2028, or 37 when planning fuel is not approved), 194 OS27000 office-supply references, and the two fixed OS28000 entries. Eight manual maintenance entries remain per bid. Unapproved fuel is not made editable. Item proposals are excluded from this shared source editor and remain in their own workflow.
+- Paginate and search larger catalogues; preserve selected Kitaran and working filters on return. Existing mappings, calculation formulas, immutable submission versions and other Kitaran are unchanged.
+- GitHub CI on the earlier monthly head found one fixture mismatch: the OS21000 paging test had no active Fasa and correctly received 409. The fixture now uses an active cycle and retains the existing paging and filter assertions.
+- Windows isolated PostgreSQL/PHP 8.4.25: 35 fixed-rate, previous monthly, preparation and OS21000 paging tests passed (1,206 assertions). The final office search/pagination and unchanged per-bid maintenance price additions passed a separate 2-test check (60 assertions). Blade compilation, PHP lint and diff checks passed; full CI and Windows UAT pending.

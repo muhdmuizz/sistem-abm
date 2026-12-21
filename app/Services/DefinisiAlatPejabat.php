@@ -15,7 +15,7 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
     public const VERSION='os27000.office.v1';
     private const FIELDS=['kategori1','kategori2','bil_unit'];
 
-    public function __construct(private ?int $ptj = null) {}
+    public function __construct(private ?int $ptj = null, private array $publishedRates = [], private bool $includeProposals = true) {}
 
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='27000'&&$os->butiran_perbelanjaan==='Bekalan Alat Pejabat'&&!$os->dikecualikan;}
     public function childSelector(): string {return 'kategori2';}
@@ -41,10 +41,10 @@ class DefinisiAlatPejabat extends DefinisiAnggaran
             $refs=[];$seen=[];$count=0;
             while(($r=fgetcsv($h,0,',','"',''))!==false){
                 if(count($r)!==5||!in_array($r[0],['Dakwat/ Toner Mesin Pencetak','Alat Tulis Pejabat','Lain-lain','Kertas'],true)||trim($r[1])===''||isset($refs[$r[0]][$r[1]])||$r[3]!=='AUTO_REFERENCE'||!preg_match('/^\d+\.\d{2}$/D',$r[2])||!ctype_digit($r[4])||isset($seen[$r[4]]))throw new RuntimeException('Rekod rujukan Bekalan Alat Pejabat tidak sah.');
-                $seen[$r[4]]=true;$refs[$r[0]][$r[1]]=['kadar'=>$r[2]];$count++;
+                $seen[$r[4]]=true;$refs[$r[0]][$r[1]]=['kadar'=>$this->publishedRates[RujukanKadarBerkongsi::pathKey($r[0], $r[1])] ?? $r[2]];$count++;
             }
             if($count!==194||count($refs)!==4)throw new RuntimeException('Rujukan Bekalan Alat Pejabat tidak lengkap.');
-            return app(RujukanCadanganItem::class)->tambah($refs, '27000', $this->ptj);
+            return $this->includeProposals ? app(RujukanCadanganItem::class)->tambah($refs, '27000', $this->ptj) : $refs;
         } finally {fclose($h);}
     }
     public function validate(array $rows, bool $historical = false, ?array $references = null): array

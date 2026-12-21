@@ -686,9 +686,16 @@ class FirstInterfaceTest extends TestCase
 
     public function test_os_rates_use_compact_paging_and_keep_cycle_variant_and_filters_on_return(): void
     {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2028-05-15 12:00:00', 'Asia/Kuala_Lumpur'));
         $this->signedIn($this->registered());
         $os = RujukanOs::where('kod_objek', '21000')->where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Sukan)')->sole();
         $cycle = Kitaran::create(['tahun' => 2028]);
+        $phase = \App\Models\Fasa::forceCreate([
+            'kitaran_id' => $cycle->id, 'tahun_kitaran' => 2028, 'jenis' => 'bidaan_awal',
+            'tarikh_mula' => '2028-05-01', 'tarikh_tamat' => '2028-05-31', 'jenis_skop' => 'global',
+            'dibuka' => true, 'pernah_dibuka' => true,
+        ]);
+        $phase->skop()->create(['jenis_skop' => 'global']);
         $query = ['os' => $os->id, 'senarai' => ['q' => '21000', 'status' => 'tersedia', 'susun' => 'kod-turun'],
             'kategori' => 'Penginapan', 'kitaran' => $cycle->id];
         $firstUrl = route('os-rates.index', $query);
