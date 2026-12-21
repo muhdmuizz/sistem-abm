@@ -6,7 +6,7 @@
         <h1 id="os-rates-title">Kadar Rujukan OS21000</h1>
         @if($selectedOs)<p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p>@endif
     </div>
-    <a class="button" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($selectedOs)<p class="small">Rujukan ini dikongsi oleh semua varian OS21000 yang berkenaan.</p>@endif
@@ -34,7 +34,7 @@
         </label>
     @endforeach
     <button class="button" type="submit" data-live-filter-submit>Tapis</button>
-    <a class="button" href="{{ route('os-rates.index', $osContext) }}">Set Semula</a>
+    <a class="button subtle" href="{{ route('os-rates.index', $osContext) }}">Set Semula</a>
 </form>
 <div id="os-rate-results" data-live-filter-results>
     @if(!$cycle)

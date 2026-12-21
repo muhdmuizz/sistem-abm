@@ -45,7 +45,9 @@ class DrafGajiEmolumen
                 return $current;
             }
             abort_unless($revision === $current, 409, 'Draf Gaji & Emolumen telah berubah. Muat semula sebelum meneruskan.');
+            $before = $draft;
             $draft[$key] = $validatedDraft;
+            KitarHayatRujukanOrganisasi::rekodPilihanGaji($bid->ptj_id, $before, $draft);
             return $this->persist($bid, $workplaceId, $saved, $draft, $current, $authority, $overrides);
         });
     }
@@ -201,6 +203,8 @@ class DrafGajiEmolumen
                 return $current;
             }
             abort_unless($revision === $current, 409, 'Draf Gaji & Emolumen telah berubah. Muat semula sebelum meneruskan.');
+
+            KitarHayatRujukanOrganisasi::rekodPilihanGaji($bid->ptj_id, $stored, $next);
 
             return $this->persist($bid, null, $saved, $next, $current, $authority, $overrides);
         });

@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <h1>{{ $os ? 'Pinda OS' : 'Tambah OS' }}</h1>
-    <a class="button" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 <form class="form-section" method="post" data-track-unsaved
     action="{{ $os ? route('os-catalogue.update', [$os] + $filters) : route('os-catalogue.store', $filters) }}">

@@ -219,7 +219,15 @@
     const confirmation = document.getElementById('action-confirmation');
     let pendingConfirmation = null;
     const showNextConfirmation = () => {
-        confirmation.querySelector('#action-confirmation-message').textContent = pendingConfirmation.messages.shift();
+        const prompt = pendingConfirmation.messages.shift();
+        confirmation.querySelector('#action-confirmation-message').textContent = prompt.text;
+        const accept = confirmation.querySelector('[data-confirm-accept]');
+        const variants = ['primary', 'positive-action', 'caution', 'danger'];
+        const action = prompt.intent === 'discard' ? 'caution' :
+            variants.slice(1).find(variant => pendingConfirmation.submitter?.classList.contains(variant)) || 'primary';
+        accept.classList.remove(...variants);
+        accept.classList.add(action);
+        accept.textContent = action === 'danger' ? 'Sahkan Padam' : 'Teruskan';
         confirmation.returnValue = 'cancel';
         confirmation.showModal();
     };
@@ -240,8 +248,10 @@
         if (liveFilters.get(form)?.()) return;
         if (form.dataset.confirmed !== 'yes') {
             const messages = [];
-            if ([...dirtyForms].some(other => other !== form)) messages.push('Terdapat perubahan lain yang belum disimpan. Teruskan tanpa menyimpan perubahan lain?');
-            if (form.dataset.confirm) messages.push(form.dataset.confirm);
+            if ([...dirtyForms].some(other => other !== form)) messages.push({
+                text: 'Terdapat perubahan lain yang belum disimpan. Teruskan tanpa menyimpan perubahan lain?', intent: 'discard',
+            });
+            if (form.dataset.confirm) messages.push({text: form.dataset.confirm, intent: 'submit'});
             if (messages.length) {
                 event.preventDefault();
                 if (!confirmation || pendingConfirmation) return;

@@ -6,7 +6,7 @@
         <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
         <h1>Semak Impak Kadar OS21000</h1>
     </div>
-    <a class="button" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
+    <a class="button subtle" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
 </div>
 <section class="form-section">
     <h2>{{ \App\Services\LabelTuntutanOs21000::display($result['rate'][1]) }}</h2>

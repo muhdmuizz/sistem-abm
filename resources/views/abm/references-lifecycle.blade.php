@@ -1,0 +1,24 @@
+@extends('abm.layout')
+@section('title', $label.' '.$title)
+@section('content')
+<div class="page-heading">
+    <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $label }} {{ $title }}</h1></div>
+    <a class="button subtle" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
+</div>
+<p class="notice {{ $action === 'padam' ? 'error' : '' }}">{{ $message }}</p>
+<form class="form-section" method="post" action="{{ route('organisational-references.lifecycle-apply', ['section' => $section, 'record' => $model->id, 'action' => $action] + $context) }}">
+    @csrf
+    <input type="hidden" name="semakan" value="{{ $revision }}">
+    <h2>{{ $model->nama }}</h2>
+    <label for="reference-lifecycle-reason">Alasan tindakan</label>
+    <textarea id="reference-lifecycle-reason" name="alasan" rows="3" maxlength="1000" required @error('alasan') aria-invalid="true" aria-describedby="reference-lifecycle-error" @enderror>{{ old('alasan') }}</textarea>
+    @error('alasan')<p class="field-error" id="reference-lifecycle-error">{{ $message }}</p>@enderror
+    <label class="check-label account-active"><input type="checkbox" name="disahkan" value="1" required> Saya mengesahkan tindakan ini.</label>
+    @error('disahkan')<p class="field-error">{{ $message }}</p>@enderror
+    @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
+    <div class="form-actions">
+        <button @class(['button', 'danger' => $action === 'padam', 'caution' => $action === 'nyahaktifkan', 'positive-action' => $action === 'aktifkan-semula']) type="submit"><x-abm-icon :name="$icon"/>{{ $label }}</button>
+        <a class="button" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
+    </div>
+</form>
+@endsection

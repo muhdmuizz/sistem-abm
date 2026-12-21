@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Peranan;
+use App\Services\KitarHayatRujukanOrganisasi;
 use App\Services\UrusRujukanOrganisasi;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -23,6 +24,103 @@ final class PindaRujukanOrganisasiController extends Controller
     {
         return array_filter(Arr::only($request->query(), ['q', 'page', 'kategori', 'daerah', 'jenis', 'ptj']), 'is_string');
     }
+
+    public function lifecycleConfirm(Request $request, string $section, int $record, string $action, KitarHayatRujukanOrganisasi $lifecycle)
+    {
+        $this->authorizeAdmin($request);
+        $model = $this->service->model($section, $record);
+        abort_unless($lifecycle->tindakan($model) === $action, 409, 'Tindakan ini tidak lagi tersedia.');
+        [, $title] = UrusRujukanOrganisasi::SECTIONS[$section];
+        [$label, $icon, $message] = KitarHayatRujukanOrganisasi::TINDAKAN[$action];
+        $revision = $this->service->revision($section, $model);
+        $context = $this->context($request);
+
+        return view('abm.references-lifecycle', compact('model', 'section', 'title', 'action', 'label', 'icon', 'message', 'revision', 'context'));
+    }
+
+    public function lifecycleApply(Request $request, string $section, int $record, string $action, KitarHayatRujukanOrganisasi $lifecycle)
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate([
+            'semakan' => ['required', 'string', 'size:64'],
+            'alasan' => ['required', 'string', 'max:1000'],
+            'disahkan' => ['required', 'accepted'],
+        ], ['alasan.required' => 'Nyatakan alasan tindakan untuk jejak audit.']);
+        try {
+            $lifecycle->laksana($section, $record, $action, $data['semakan'], $data['alasan']);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23503') {
+                abort(409, 'Rujukan ini telah digunakan dan tidak boleh dipadam.');
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('references', ['section' => $section] + $this->context($request))
+            ->with('status', match ($action) {
+                'padam' => 'Rujukan dipadam.',
+                'nyahaktifkan' => 'Rujukan dinyahaktifkan untuk penggunaan baharu.',
+                'aktifkan-semula' => 'Rujukan diaktifkan semula.',
+            });
+    }
+
+public function create(Request $request, string $section)
+    {
+        $this->authorizeAdmin($request);
+        [, $title, $labels] = UrusRujukanOrganisasi::SECTIONS[$section];
+        $context = $this->context($request);
+        $options = match ($section) {
+            'ptj' => ['kategori' => array_combine(UrusRujukanOrganisasi::KATEGORI, UrusRujukanOrganisasi::KATEGORI),
+                'daerah' => $this->service->daerah()],
+            'tempat-bertugas' => ['jenis' => UrusRujukanOrganisasi::JENIS,
+                'ptj_id' => \App\Models\Ptj::query()->whereNull('nyahaktif_pada')->orderBy('nama')->orderBy('kod_ptj')
+                    ->get()->mapWithKeys(fn ($ptj) => [$ptj->id => $ptj->nama.' ('.$ptj->kod_ptj.')'])->all()],
+            default => [],
+        };
+
+        return view('abm.references-create', compact('section', 'title', 'labels', 'context', 'options'));
+    }
+
+    public function store(Request $request, string $section)
+    {
+        $this->authorizeAdmin($request);
+        $rules = [
+            'nama' => ['required', 'string', 'max:255'],
+            'alasan' => ['required', 'string', 'max:1000'],
+            'nama_kanonik' => ['prohibited'],
+            'singkatan_kanonik' => ['prohibited'],
+            'nyahaktif_pada' => ['prohibited'],
+        ] + match ($section) {
+            'ptj' => [
+                'kod_ptj' => ['required', 'string', 'regex:/^[A-Za-z0-9]{8}$/D'],
+                'kategori' => ['required', Rule::in(UrusRujukanOrganisasi::KATEGORI)],
+                'daerah' => ['required', Rule::in(array_keys($this->service->daerah()))],
+            ],
+            'aktiviti' => ['singkatan' => ['nullable', 'string', 'max:30']],
+            'tempat-bertugas' => [
+                'jenis' => ['required', Rule::in(array_keys(UrusRujukanOrganisasi::JENIS))],
+                'ptj_id' => ['required', 'integer'],
+            ],
+        };
+        $data = $request->validate($rules, [
+            'nama.required' => 'Masukkan nama rujukan.',
+            'kod_ptj.regex' => 'Kod PTJ mesti mengandungi lapan huruf atau angka.',
+            'alasan.required' => 'Nyatakan alasan penambahan untuk jejak audit.',
+        ]);
+        try {
+            $record = $this->service->create($section, Arr::only($data, array_keys(UrusRujukanOrganisasi::SECTIONS[$section][2])), $data['alasan']);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23505') {
+                $field = $section === 'ptj' ? 'kod_ptj' : 'nama';
+                throw ValidationException::withMessages([$field => 'Identiti rujukan ini sudah digunakan.']);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('references', ['section' => $section, 'q' => $record->nama])
+            ->with('status', 'Rujukan baharu disimpan.');
+    }
+
+
 
     public function edit(Request $request, string $section, int $record)
     {

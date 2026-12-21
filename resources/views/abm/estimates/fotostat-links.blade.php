@@ -3,7 +3,7 @@
 @section('content')
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}"><script src="{{ asset('abm-money.js') }}" defer></script><script src="{{ asset('fotostat-review.js') }}" defer></script><link rel="stylesheet" href="{{ asset('fotostat-review.css') }}">
 <div class="page-heading"><div><p class="eyebrow">OS24000/ OS29000</p><h1>Pautan Bacaan Meter</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div>
-<div class="form-actions"><a class="button" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Sewaan</a><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$meter->id]) }}">Buka Bacaan Meter</a></div></div>
+<div class="form-actions"><a class="button subtle" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Sewaan</a><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$meter->id]) }}">Buka Bacaan Meter</a></div></div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 <p class="notice">Pilih rekod sedia ada secara nyata. Nilai salinan, kadar sesalinan dan bulan meter dikekalkan. Tempat Bertugas, Jenis Cetakan, Lokasi dan kedua-dua tempoh kontrak akan mengikut sewaan.</p>

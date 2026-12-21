@@ -7,12 +7,13 @@ use App\Models\AktivitiKewangan;
 use App\Models\Ptj;
 use App\Models\RujukanOs;
 use App\Models\TempatBertugas;
+use App\Services\KitarHayatRujukanOrganisasi;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ReferenceController extends Controller
 {
-    public function index(Request $request, string $section)
+    public function index(Request $request, string $section, KitarHayatRujukanOrganisasi $lifecycle)
     {
         abort_unless($request->user()->penugasanPeranan()->where('peranan', Peranan::Superadmin->value)->exists(), 403);
         $definitions = [
@@ -90,7 +91,9 @@ class ReferenceController extends Controller
             'os' => [$record->kod_objek, $record->butiran_perbelanjaan, $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });
-        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search', 'filters', 'filterOptions'));
+        $lifecycleActions = $section === 'os' ? [] : $lifecycle->tindakanUntukSenarai($records->getCollection());
+
+        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search', 'filters', 'filterOptions', 'lifecycleActions'));
     }
 
     private function ptjLabels(string $column): array

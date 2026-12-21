@@ -626,30 +626,83 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .app-body .sidebar-toggle{align-self:flex-end;width:40px;min-width:40px;padding:8px}
 .sidebar-collapsed .sidebar-toggle{align-self:center}
 .sidebar-collapsed .sidebar-toggle>.icon{transform:rotate(180deg)}
-.app-body .button:not(.primary):not(.danger):not(.caution):not(.positive-action):not(:disabled){color:#264f78;border-color:#6b87a3}
-.app-body .button.subtle:not(.danger):not(:disabled){border-color:transparent}
-.app-body .button.positive-action:not(:disabled){color:#205c38;border-color:#56866a;background:#e8f5ec}
-.app-body .button.positive-action:hover:not(:disabled){background:#d9eddf}
-.app-body .button.caution:not(:disabled){color:#744b0b;border-color:#a67e38;background:#fff5df}
-.app-body .button.caution:hover:not(:disabled){background:#f7e9c9}
-.app-body .button.danger:not(:disabled){color:#932f29;border-color:#bd7169;background:#fff1ef}
-.app-body .button.danger:hover:not(:disabled){background:#fce1de}
+/* One hierarchy for all app buttons; semantic intent overrides visual priority. */
+.app-body {
+    --action-primary: #315f8d;
+    --action-primary-hover: #204a73;
+    --action-secondary-ink: #33445a;
+    --action-secondary-border: #7c8da1;
+    --action-utility-ink: #526175;
+    --action-hover: #e5eff9;
+    --action-positive-ink: #164a2c;
+    --action-positive-surface: #d4eddd;
+    --action-positive-border: #56866a;
+    --action-positive-hover: #b9dec6;
+    --action-caution-ink: #654000;
+    --action-caution-surface: #ffebb9;
+    --action-caution-border: #a67e38;
+    --action-caution-hover: #f5d78d;
+    --action-danger-ink: #83271f;
+    --action-danger-surface: #fbdedb;
+    --action-danger-border: #bd7169;
+    --action-danger-hover: #f5c3bd;
+}
+.app-body .button {
+    --button-ink: var(--action-secondary-ink);
+    --button-surface: #fff;
+    --button-border: var(--action-secondary-border);
+    --button-hover: var(--action-hover);
+    color: var(--button-ink);
+    background-color: var(--button-surface);
+    border-color: var(--button-border);
+}
+.app-body .button.subtle {
+    --button-ink: var(--action-utility-ink);
+    --button-surface: transparent;
+    --button-border: transparent;
+}
+.app-body .button.primary {
+    --button-ink: #fff;
+    --button-surface: var(--action-primary);
+    --button-border: var(--action-primary);
+    --button-hover: var(--action-primary-hover);
+}
+.app-body .button.positive-action {
+    --button-ink: var(--action-positive-ink);
+    --button-surface: var(--action-positive-surface);
+    --button-border: var(--action-positive-border);
+    --button-hover: var(--action-positive-hover);
+}
+.app-body .button.caution {
+    --button-ink: var(--action-caution-ink);
+    --button-surface: var(--action-caution-surface);
+    --button-border: var(--action-caution-border);
+    --button-hover: var(--action-caution-hover);
+}
+.app-body .button.danger {
+    --button-ink: var(--action-danger-ink);
+    --button-surface: var(--action-danger-surface);
+    --button-border: var(--action-danger-border);
+    --button-hover: var(--action-danger-hover);
+}
+.app-body .button.danger.subtle {
+    --button-surface: transparent;
+    --button-border: transparent;
+    --button-hover: var(--action-danger-surface);
+}
+.app-body .button:hover:not(:disabled):not([aria-busy="true"]),
+.app-body .button[aria-expanded="true"]:not(:disabled) { background-color: var(--button-hover); }
+.app-body .button:is(:disabled, [aria-busy="true"]) {
+    color: #627084;
+    background-color: #e4eaf0;
+    border-color: #d1dbe5;
+    cursor: not-allowed;
+    transform: none;
+}
 
-/* Owner feedback: stronger action cues and a centred workspace credit. */
 .workspace-footer{text-align:center}
 .workspace-footer .abm-footer-credit{display:block}
 .workspace-footer .abm-footer-credit>span:first-child{display:block}
-.app-body .button:not(.primary):not(.danger):not(.caution):not(.positive-action):not(.subtle):not(:disabled){background:#e5eff9;color:#183f68;border-color:#6284a5}
-.app-body .button:not(.primary):not(.danger):not(.caution):not(.positive-action):not(.subtle):not(:disabled):hover{background:#cddff1;border-color:#315f8d}
-.app-body .button.primary:not(:disabled){background:#315f8d;border-color:#315f8d;color:#fff}
-.app-body .button.primary:hover:not(:disabled){background:#204a73;border-color:#204a73}
-.app-body .button.positive-action:not(:disabled){background:#d4eddd;color:#164a2c;border-color:#56866a}
-.app-body .button.positive-action:hover:not(:disabled){background:#b9dec6}
-.app-body .button.caution:not(:disabled){background:#ffebb9;color:#654000;border-color:#a67e38}
-.app-body .button.caution:hover:not(:disabled){background:#f5d78d}
-.app-body .button.danger:not(:disabled){background:#fbdedb;color:#83271f;border-color:#bd7169}
-.app-body .button.danger:hover:not(:disabled){background:#f5c3bd}
-.app-body .button.subtle:hover:not(:disabled){background:#e5eff9}
 
 /* A quiet sidebar control separated from navigation. */
 .app-body .sidebar-controls{display:flex;justify-content:flex-end;flex-shrink:0;margin:12px 12px 0;padding-top:10px;border-top:1px solid var(--line)}
@@ -931,3 +984,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .reference-action-tip { inset-inline: calc(100% + var(--space-2)) auto; }
     .reference-source-table td.numeric::before { text-align: start; }
 }
+
+/* Reference lifecycle controls share the action column's existing leading edge. */
+.reference-lifecycle-actions { display: flex; align-items: center; gap: var(--space-2); }

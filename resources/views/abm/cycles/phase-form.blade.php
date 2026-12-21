@@ -10,7 +10,7 @@
 @php($selectedActivities = $useOld && is_array(old('aktiviti_ids')) ? old('aktiviti_ids') : ($useOld ? [] : ($phase?->skop->pluck('aktiviti_kewangan_id')->filter()->all() ?? [])))
 @php($pairs = $useOld && is_array(old('pasangan')) ? old('pasangan') : ($useOld ? [] : ($phase && $phase->jenis_skop === 'gabungan' ? $phase->skop->map(fn($s) => ['ptj_id'=>$s->ptj_id,'aktiviti_kewangan_id'=>$s->aktiviti_kewangan_id])->all() : [])))
 <script src="{{ asset('fasa.js') }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $phase ? 'Pinda '.$phase->label() : 'Tambah Fasa' }}</h1></div><a class="button" href="{{ route('cycles.index', ['tahun'=>$cycle->tahun]) }}">Kembali</a></div>
+<div class="page-heading"><div><p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $phase ? 'Pinda '.$phase->label() : 'Tambah Fasa' }}</h1></div><a class="button subtle" href="{{ route('cycles.index', ['tahun'=>$cycle->tahun]) }}">Kembali</a></div>
 @if($errors->any())<div class="notice error" role="alert"><strong>Fasa belum disimpan.</strong><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
 <form method="post" action="{{ $phase ? route('phases.update', [$cycle->id,$phase->id]) : route('phases.store',$cycle->id) }}" class="form-section" data-track-unsaved data-confirm="Simpan maklumat Fasa bagi Kitaran {{ $cycle->tahun }}?">
 @csrf @if($phase) @method('PUT') @endif<input type="hidden" name="phase_context" value="{{ $context }}"><input type="hidden" name="semakan" value="{{ $value('semakan', $phase?->semakan ?? 0) }}">

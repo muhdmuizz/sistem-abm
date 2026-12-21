@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button" href="{{ route('bids.show',$bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Bidaan</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle" href="{{ route('bids.show',$bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
 <form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-live-filter="programme-results">
     <label>PTJ
@@ -31,7 +31,7 @@
     </label>
     <div class="programme-filter-actions">
         <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
-        <a class="button" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
+        <a class="button subtle" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
     </div>
 </form>
 <div id="programme-results" data-live-filter-results>
@@ -80,7 +80,7 @@
     <td data-label="Tindakan"><div class="programme-row-actions">
         <a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a>
         @if($canEdit)
-            <a class="button icon-button danger" href="{{ route('programs.delete-form', [$bid->id, $entry->id]) }}" title="Padam" aria-label="Padam {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon name="trash"/></a>
+            <a class="button icon-button subtle danger" href="{{ route('programs.delete-form', [$bid->id, $entry->id]) }}" title="Padam" aria-label="Padam {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon name="trash"/></a>
         @endif
     </div></td>
 </tr>

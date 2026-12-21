@@ -12,7 +12,7 @@
         <h1>Gaji &amp; Emolumen</h1>
         <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
     </div>
-    <a class="button" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
+    <a class="button subtle" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
 </div>
 @if($permanent ?? false)
     @if(($permanentPlaces ?? []) !== [])
@@ -200,7 +200,7 @@
                     <option value="vacant">Kosong sahaja</option>
                 </select>
             </label>
-            <button type="button" class="button" data-payroll-filter-clear>Set Semula</button>
+            <button type="button" class="button subtle" data-payroll-filter-clear>Set Semula</button>
             <div class="gaji-detail-review" data-incomplete-rows hidden>
                 <label>Semak baris
                     <select data-incomplete-picker></select>
@@ -301,7 +301,7 @@
         <td><input aria-label="Bil. Perjawatan" type="number" min="0" max="100" value="0" required></td>
         <td><input aria-label="Bil. Pengisian" type="number" min="0" value="0" required></td>
         <td class="grid-numeric"><output aria-label="Bil. Kekosongan">0</output></td>
-        <td><button type="button" class="button danger" data-jik-remove>Padam</button></td>
+        <td><button type="button" class="button caution" data-jik-remove>Padam</button></td>
     </tr></template>
     <template data-other-allowance-template>
         <div class="gaji-other-item" data-other-item>
@@ -309,7 +309,7 @@
             <label>Kadar/ Bulan (RM)<input data-other-monthly inputmode="decimal" maxlength="16" placeholder="0.00"></label>
             <div class="gaji-other-item-footer">
                 <span>Jumlah/ Tahun: <output data-other-item-annual>—</output></span>
-                <button type="button" class="button danger" data-other-remove>Padam Elaun</button>
+                <button type="button" class="button caution" data-other-remove>Padam Elaun</button>
             </div>
         </div>
     </template>

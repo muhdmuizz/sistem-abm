@@ -118,10 +118,22 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
+    Route::get('/pentadbiran/rujukan/{section}/tambah', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'create'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->name('organisational-references.create');
+    Route::post('/pentadbiran/rujukan/{section}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'store'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->middleware('throttle:30,1,org-reference-create:')
+        ->name('organisational-references.store');
     Route::get('/pentadbiran/rujukan/{section}/{record}/pinda', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'edit'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.edit');
     Route::put('/pentadbiran/rujukan/{section}/{record}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'update'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.update');
+    Route::get('/pentadbiran/rujukan/{section}/{record}/tindakan/{action}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'lifecycleConfirm'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')
+        ->whereIn('action', ['padam', 'nyahaktifkan', 'aktifkan-semula'])->name('organisational-references.lifecycle-confirm');
+    Route::post('/pentadbiran/rujukan/{section}/{record}/tindakan/{action}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'lifecycleApply'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')
+        ->whereIn('action', ['padam', 'nyahaktifkan', 'aktifkan-semula'])->middleware('throttle:30,1,org-reference-lifecycle:')
+        ->name('organisational-references.lifecycle-apply');
     Route::get('/pentadbiran/rujukan/os/tambah', [RujukanOsController::class, 'form'])->name('os-catalogue.create');
     Route::post('/pentadbiran/rujukan/os', [RujukanOsController::class, 'save'])
         ->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.store');

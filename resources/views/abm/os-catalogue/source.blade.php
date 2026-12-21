@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h1></div>
-    <a class="button" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
+    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
 </div>
 <p class="notice">Paparan baca sahaja. Pindaan kadar belum tersedia untuk OS ini. Nilai kosong bukan RM0; masukkan kadar dalam Jadual Butiran jika peraturan OS menetapkannya.</p>
 <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('os-catalogue.source', $os) }}">

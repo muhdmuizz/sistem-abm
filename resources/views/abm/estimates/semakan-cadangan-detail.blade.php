@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <h1>Butiran Semakan Cadangan Item</h1>
-    <a class="button" href="{{ route('item-proposals.index', $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke Senarai</a>
+    <a class="button subtle" href="{{ route('item-proposals.index', $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke Senarai</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <div class="proposal-decision-layout">
@@ -48,7 +48,7 @@
             </div>
             <div class="form-actions">
                 <button class="button positive-action" type="submit" name="status" value="diluluskan">Luluskan</button>
-                <button class="button danger" type="submit" name="status" value="ditolak">Tolak</button>
+                <button class="button caution" type="submit" name="status" value="ditolak">Tolak</button>
             </div>
         </form>
     @else

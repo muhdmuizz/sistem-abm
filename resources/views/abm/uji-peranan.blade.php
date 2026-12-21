@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-heading">
         <h1>Uji sebagai Peranan</h1>
-        <a class="button" href="{{ route('home') }}">Kembali ke Utama</a>
+        <a class="button subtle" href="{{ route('home') }}">Kembali ke Utama</a>
     </div>
 
     <form class="workspace-context role-test-setup" method="post" action="{{ route('role-test.profiles') }}">

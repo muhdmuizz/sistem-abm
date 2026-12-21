@@ -11,6 +11,8 @@
 @case('lock')<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>@break
 @case('unlock')<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>@break
 @case('eye')<path d="M2 12s3.64-7 10-7 10 7 10 7-3.64 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@break
+@case('archive')<path d="M4 8v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8M10 12h4"/><rect width="20" height="4" x="2" y="4" rx="1"/>@break
+@case('archive-restore')<path d="M4 8v11a1 1 0 0 0 1 1h2m10 0h2a1 1 0 0 0 1-1V8M12 21v-8m-3 3 3-3 3 3"/><rect width="20" height="4" x="2" y="4" rx="1"/>@break
 @case('ellipsis')<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>@break
 @case('search')<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>@break
 @case('arrow-left')<path d="M19 12H5m7-7-7 7 7 7"/>@break

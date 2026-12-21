@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda {{ $title }}</h1></div>
-    <a class="button" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
+    <a class="button subtle" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
 </div>
 <p class="notice">Identiti, pemetaan kewangan dan skop akses yang digunakan tidak diubah melalui borang ini. Medan terkunci dipaparkan untuk rujukan.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">

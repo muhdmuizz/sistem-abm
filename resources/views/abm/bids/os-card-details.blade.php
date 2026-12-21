@@ -4,9 +4,9 @@
 @if(($card['deactivation'] ?? false) && ($card['activation']['admin'] || ($card['activation']['central'] && $card['activation']['open'])))
     @php($fotostat = app(\App\Services\PautanFotostat::class))
     @if($fotostat->rental($card['os']))
-        <x-abm-override :active="$card['activation']['needs_reason']" label="Nyahaktifkan OS"><a class="button caution" href="{{ route('fotostat.deactivate-form', $bid->id) }}">Nyahaktifkan OS</a></x-abm-override>
+        <x-abm-override :active="$card['activation']['needs_reason']" label="Nyahaktifkan OS"><a class="button" href="{{ route('fotostat.deactivate-form', $bid->id) }}">Nyahaktifkan OS</a></x-abm-override>
     @elseif(! $fotostat->meter($card['os']))
-        <x-abm-override :active="$card['activation']['needs_reason']" label="Nyahaktifkan OS"><a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $card['os']->id]) }}">Nyahaktifkan OS</a></x-abm-override>
+        <x-abm-override :active="$card['activation']['needs_reason']" label="Nyahaktifkan OS"><a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $card['os']->id]) }}">Nyahaktifkan OS</a></x-abm-override>
     @endif
 @endif
 </div>

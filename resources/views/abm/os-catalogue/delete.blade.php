@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <h1>Padam OS</h1>
-    <a class="button" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 <section class="form-section">
     <h2>{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h2>
