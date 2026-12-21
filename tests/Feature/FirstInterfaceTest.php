@@ -479,6 +479,56 @@ class FirstInterfaceTest extends TestCase
         $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'organisation.reference.updated']);
     }
 
+    public function test_superadmin_can_correct_structural_fields_only_before_first_use(): void
+    {
+        $this->signedIn($this->registered());
+        $jpnt = Ptj::where('kod_ptj', '41620101')->sole();
+        $ppd = Ptj::where('kategori', 'PPD')->firstOrFail();
+        $ptj = Ptj::create(['kod_ptj' => 'TEST0001', 'nama' => 'Rujukan bebas ujian',
+            'kategori' => 'PPD', 'daerah' => 'Dungun']);
+        $ptjArgs = ['section' => 'ptj', 'record' => $ptj->id];
+        $ptjUrl = route('organisational-references.update', $ptjArgs);
+        $ptjForm = $this->get(route('organisational-references.edit', $ptjArgs))->assertOk()
+            ->assertSee('name="kod_ptj"', false)->assertSee('name="daerah"', false);
+        $payload = ['nama' => $ptj->nama, 'semakan' => $ptjForm->viewData('revision'), 'alasan' => 'Pembetulan sebelum guna'];
+        $this->putJson($ptjUrl, $payload + ['kod_ptj' => $jpnt->kod_ptj])
+            ->assertUnprocessable()->assertJsonValidationErrors('kod_ptj');
+        $this->putJson($ptjUrl, $payload + ['kategori' => 'JPNT'])
+            ->assertUnprocessable()->assertJsonValidationErrors('daerah');
+        $this->put($ptjUrl, $payload + ['kod_ptj' => 'test0002', 'daerah' => 'Besut'])
+            ->assertRedirect(route('references', 'ptj'));
+        $this->assertSame('TEST0002', $ptj->fresh()->kod_ptj);
+        $this->assertSame('Besut', $ptj->fresh()->daerah);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'organisation.reference.updated',
+            'jenis_entiti' => Ptj::class, 'id_entiti' => (string) $ptj->id, 'alasan' => $payload['alasan']]);
+        $this->putJson($ptjUrl, $payload + ['kod_ptj' => 'TEST0003'])->assertConflict();
+
+        $ptjForm = $this->get(route('organisational-references.edit', $ptjArgs))->assertOk();
+        $workplace = \App\Models\TempatBertugas::create(['ptj_id' => $ptj->id, 'nama' => 'Sektor bebas ujian', 'jenis' => 'sektor']);
+        $this->putJson($ptjUrl, array_replace($payload, ['semakan' => $ptjForm->viewData('revision'), 'kategori' => 'SMK PTJ']))
+            ->assertConflict();
+        $this->assertSame('PPD', $ptj->fresh()->kategori);
+
+        $placeArgs = ['section' => 'tempat-bertugas', 'record' => $workplace->id];
+        $placeUrl = route('organisational-references.update', $placeArgs);
+        $placeForm = $this->get(route('organisational-references.edit', $placeArgs))->assertOk()
+            ->assertSee('name="ptj_id"', false)->assertSee('name="jenis"', false);
+        $placePayload = ['nama' => $workplace->nama, 'semakan' => $placeForm->viewData('revision'), 'alasan' => 'Betulkan pemilik sebelum guna'];
+        $this->putJson($placeUrl, $placePayload + ['ptj_id' => $jpnt->id, 'jenis' => 'sekolah_non_ptj'])
+            ->assertUnprocessable()->assertJsonValidationErrors('ptj_id');
+        $this->put($placeUrl, $placePayload + ['ptj_id' => $ppd->id, 'jenis' => 'sekolah_non_ptj'])
+            ->assertRedirect(route('references', 'tempat-bertugas'));
+        $this->assertSame($ppd->id, $workplace->fresh()->ptj_id);
+        $this->assertSame('sekolah_non_ptj', $workplace->fresh()->jenis);
+
+        $placeForm = $this->get(route('organisational-references.edit', $placeArgs))->assertOk();
+        User::factory()->create(['ptj_id' => $ppd->id, 'tempat_bertugas_id' => $workplace->id]);
+        $this->putJson($placeUrl, array_replace($placePayload, ['semakan' => $placeForm->viewData('revision'),
+            'ptj_id' => $jpnt->id, 'jenis' => 'sektor']))->assertConflict();
+        $this->assertSame($ppd->id, $workplace->fresh()->ptj_id);
+        $this->get(route('organisational-references.edit', $placeArgs))->assertOk()->assertDontSee('name="ptj_id"', false);
+    }
+
     public function test_reference_presentation_preserves_rate_precision_and_read_only_data(): void
     {
         $this->signedIn($this->registered());

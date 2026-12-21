@@ -10,6 +10,7 @@ final class BidaanSemasa
     public function __construct(
         private PenerbitanKadarOs21000 $travel,
         private PenerbitanKadarUmum $umum,
+        private PenerbitanKadarBulanan $monthly,
     ) {}
 
     public function project(Bidaan $bid, object $submission, array $snapshot): array
@@ -17,6 +18,6 @@ final class BidaanSemasa
         $pinned = $submission->penerbitan_kadar_os21000_id ?? null;
         $current = $this->travel->currentSnapshot($bid, $pinned === null ? null : (int) $pinned, $snapshot);
 
-        return $this->umum->currentSnapshot($bid, $current);
+        return $this->monthly->currentSnapshot($bid, $this->umum->currentSnapshot($bid, $current));
     }
 }

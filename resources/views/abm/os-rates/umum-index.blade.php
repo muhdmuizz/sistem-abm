@@ -1,8 +1,8 @@
 @extends('abm.layout')
-@section('title', 'Kadar Rujukan OS29000 Umum')
+@section('title', 'Kadar Rujukan '.($familyTitle ?? 'OS29000 Umum'))
 @section('content')
 <div class="page-heading proposal-heading">
-    <div><h1 id="os-rates-title">Kadar Rujukan OS29000 Umum</h1><p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p></div>
+    <div><h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p></div>
     <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
@@ -25,13 +25,13 @@
 @endif
 <div class="data-table proposal-list os-rate-table" role="region" aria-labelledby="os-rates-title" tabindex="0">
     <table>
-        <thead><tr><th scope="col">Perkhidmatan</th><th scope="col">Kategori</th><th scope="col">Kumpulan Gred</th><th scope="col" class="numeric">Kadar</th>@if($canEdit)<th scope="col" class="reference-action-heading">Tindakan</th>@endif</tr></thead>
+        <thead><tr><th scope="col">{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}</th>@empty($rateOnly)<th scope="col">Kategori</th><th scope="col">Kumpulan Gred</th>@endempty<th scope="col" class="numeric">Kadar</th>@if($canEdit)<th scope="col" class="reference-action-heading">Tindakan</th>@endif</tr></thead>
         <tbody>
         @foreach($rows as $row)
             <tr>
-                <th scope="row" data-label="Perkhidmatan">{{ $row['label'] }}</th>
-                <td data-label="Kategori">{{ $row['category'] }}</td>
-                <td data-label="Kumpulan Gred">{{ $row['grade'] ?? '–' }}</td>
+                <th scope="row" data-label="{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}">{{ $row['label'] }}</th>
+                @empty($rateOnly)<td data-label="Kategori">{{ $row['category'] }}</td>
+                <td data-label="Kumpulan Gred">{{ $row['grade'] ?? '–' }}</td>@endempty
                 <td class="numeric" data-label="Kadar">@if($row['amount'] !== null)<x-abm-money :amount="$row['amount']"/> <span class="small">{{ $row['unit'] }}</span>@else<span class="small">Diisi dalam bidaan</span>@endif</td>
                 @if($canEdit)
                     <td class="reference-action-cell" data-label="Tindakan">

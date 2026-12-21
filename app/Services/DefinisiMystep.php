@@ -17,7 +17,7 @@ class DefinisiMystep extends DefinisiAnggaran
     public const LEGACY_VERSION = 'os29000.mystep.v1';
     public const WHOLE_MONTH_MESSAGE = 'Tempoh MySTEP mesti meliputi bulan kalendar penuh. Tarikh Mula mesti hari pertama dan Tarikh Tamat mesti hari terakhir bulan.';
     private const FIELDS = ['kategori1','tujuan','kategori2','tarikh_mula','tarikh_tamat','bil_unit','bil_bulan'];
-    public function __construct(private int $year) {}
+    public function __construct(private int $year, private array $publishedRates = []) {}
     public function supports(RujukanOs $os): bool
     {
         return $os->kod_objek==='29000' && !$os->dikecualikan && in_array($os->butiran_perbelanjaan,
@@ -59,7 +59,7 @@ class DefinisiMystep extends DefinisiAnggaran
         $handle=fopen(base_path('docs/references/OS29000-mystep-taraf-akademik-kadar-source.csv'),'rb');if($handle===false)throw new RuntimeException('Kadar MySTEP tidak tersedia.');
         try{
             if(fgetcsv($handle,0,',','"','')!==['Taraf Akademik','Upah Tetap (RM)','KWSP (RM)','PERKESO (RM)','JUMLAH / Kadar (RM)'])throw new RuntimeException('Struktur kadar MySTEP tidak sah.');
-            $rows=[];while(($row=fgetcsv($handle,0,',','"',''))!==false){if(count($row)!==5||$row[0]===''||!preg_match('/^\d+\.\d{2}$/D',$row[4])||isset($rows[$row[0]]))throw new RuntimeException('Rekod kadar MySTEP tidak sah.');$rows[$row[0]]=['kadar'=>$row[4]];}
+            $rows=[];while(($row=fgetcsv($handle,0,',','"',''))!==false){if(count($row)!==5||$row[0]===''||!preg_match('/^\d+\.\d{2}$/D',$row[4])||isset($rows[$row[0]]))throw new RuntimeException('Rekod kadar MySTEP tidak sah.');$rows[$row[0]]=['kadar'=>$this->publishedRates[$row[0]] ?? $row[4]];}
             if(count($rows)!==4)throw new RuntimeException('Kadar MySTEP tidak lengkap.');return $rows;
         }finally{fclose($handle);}
     }

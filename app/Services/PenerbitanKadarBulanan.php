@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Services;
+
+use App\Audit\PeristiwaAudit;
+use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
+use App\Models\Anggaran;
+use App\Models\Bidaan;
+use App\Models\Kitaran;
+use Brick\Math\BigDecimal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class PenerbitanKadarBulanan
+{
+    public function __construct(
+        private RujukanKadarBulanan $reference,
+        private PembukaanFasa $phases,
+        private KawalanPenyediaanKewangan $guard,
+        private JejakAudit $audit,
+        private AliranSemakanBidaan $workflow,
+    ) {}
+
+    public function preview(Kitaran $cycle, string $family, string $key, string $amount): array
+    {
+        abort_unless($this->phases->kitaranAktif($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
+        $rate = $this->reference->rows($family, $cycle->id)[$key] ?? abort(404);
+        if ($amount === $rate['amount']) {
+            throw ValidationException::withMessages(['kadar' => 'Masukkan kadar yang berbeza daripada kadar semasa.']);
+        }
+
+        $overrides = $this->reference->overrides($family, $cycle->id);
+        $original = $this->reference->definition($family, $cycle->tahun, $overrides);
+        $proposed = $this->reference->definition($family, $cycle->tahun, array_replace($overrides, [$rate['sourceKey'] => $amount]));
+        $estimates = $bids = $changes = $state = $submissions = [];
+        $append = function ($estimate, $rowId, object $source, bool $active) use (
+            &$estimates, &$bids, &$changes, $family, $rate, $original, $proposed
+        ) {
+            if (RujukanKadarBulanan::sourceKey($family, $source) !== $rate['sourceKey'] || ! $proposed->readable($source)) {
+                return;
+            }
+            $old = $original->preview($source);
+            $new = $proposed->preview($source);
+            if ($old === null || $new === null || BigDecimal::of($old)->isEqualTo($new)) {
+                return;
+            }
+            $bid = $estimate->bidaan;
+            $estimates[$estimate->id] = true;
+            $bids[$bid->id] = true;
+            $changes[] = ['id' => $rowId, 'ptj' => $bid->ptj->nama, 'status' => $bid->status->value,
+                'active' => $active, 'old' => $old, 'new' => $new];
+        };
+        $query = Anggaran::query()->with(['bidaan.ptj', 'rujukanOs'])
+            ->whereHas('rujukanOs', fn ($os) => $os->where('kod_objek', RujukanKadarBulanan::CODES[$family])
+                ->whereIn('butiran_perbelanjaan', RujukanKadarBulanan::TITLES[$family])->where('dikecualikan', false))
+            ->whereHas('bidaan', fn ($bid) => $bid->where('kitaran_id', $cycle->id));
+        foreach ($query->lazyById() as $estimate) {
+            $bid = $estimate->bidaan;
+            $state[$estimate->id] = [$estimate->semakan, $bid->semakan, $bid->status->value];
+            if (in_array($bid->status, [StatusBidaan::DalamSemakan, StatusBidaan::Muktamad], true)) {
+                if (! array_key_exists($bid->id, $submissions)) {
+                    $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->orderByDesc('versi')->first();
+                    $submissions[$bid->id] = $submission ? $this->workflow->snapshot($submission) : null;
+                }
+                foreach (($submissions[$bid->id]['anggaran'] ?? []) as $entry) {
+                    if ($entry['id'] !== $estimate->id) {
+                        continue;
+                    }
+                    foreach ($entry['butiran'] as $row) {
+                        if (count($row['hasil']) === 1) {
+                            $append($estimate, $row['id'], (object) $row['data_sumber'], true);
+                        }
+                    }
+                }
+            } else {
+                foreach ($estimate->butiran()->lazyById() as $row) {
+                    $append($estimate, $row->id, $row->data_sumber, $estimate->diaktifkan && $bid->diaktifkan);
+                }
+            }
+        }
+
+        $revision = DB::table(RujukanKadarBulanan::TABLE)->where('kitaran_id', $cycle->id)->where('keluarga', $family)->max('id');
+
+        return [
+            'rate' => $rate, 'amount' => $amount, 'changes' => $changes,
+            'estimates' => array_keys($estimates), 'bids' => array_keys($bids),
+            'fingerprint' => hash('sha256', json_encode([$cycle->id, $family, $key, $amount, $revision, $state, $changes], JSON_THROW_ON_ERROR)),
+        ];
+    }
+
+    public function publish(int $cycleId, array $pending): void
+    {
+        DB::transaction(function () use ($cycleId, $pending) {
+            $actor = $this->guard->actor();
+            abort_unless($actor->penugasanPeranan->contains('peranan', Peranan::Superadmin), 403);
+            $cycle = $this->guard->prepareLocks($cycleId);
+            $result = $this->preview($cycle, $pending['family'], $pending['key'], $pending['amount']);
+            abort_unless($pending['fingerprint'] === $result['fingerprint'], 409, 'Kadar atau bidaan telah berubah. Semak impak semula.');
+            $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $pending, $result) {
+                $id = DB::table(RujukanKadarBulanan::TABLE)->insertGetId([
+                    'kitaran_id' => $cycle->id, 'keluarga' => $pending['family'],
+                    'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'], 'diterbitkan_pada' => now(),
+                ]);
+                Anggaran::whereKey($result['estimates'])->increment('semakan');
+                Bidaan::whereKey($result['bids'])->increment('semakan');
+
+                return new PeristiwaAudit('monthly.rate.published', RujukanKadarBulanan::TABLE, (string) $id,
+                    ['kadar' => $result['rate']['amount']],
+                    ['keluarga' => $pending['family'], 'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'],
+                        'butiran' => array_map(fn ($row) => ['id' => $row['id'], 'sebelum' => $row['old'], 'selepas' => $row['new']], $result['changes'])],
+                    alasan: $pending['reason'], wajibAlasan: true, kitaranId: $cycle->id,
+                );
+            });
+        }, 3);
+    }
+
+    public function currentSnapshot(Bidaan $bid, array $snapshot): array
+    {
+        $profiles = [];
+        foreach ($snapshot['anggaran'] as &$estimate) {
+            $family = RujukanKadarBulanan::identify($estimate['kod_os'], $estimate['tajuk_os']);
+            if ($family === null) {
+                continue;
+            }
+            if (! isset($profiles[$family])) {
+                $overrides = $this->reference->overrides($family, $bid->kitaran_id);
+                $profiles[$family] = [$overrides, $this->reference->definition($family, $bid->kitaran->tahun, $overrides)];
+            }
+            [$overrides, $definition] = $profiles[$family];
+            foreach ($estimate['butiran'] as &$row) {
+                $source = (object) $row['data_sumber'];
+                $key = RujukanKadarBulanan::sourceKey($family, $source);
+                if ($key === null || ! isset($overrides[$key]) || count($row['hasil']) !== 1 || ! $definition->readable($source)) {
+                    continue;
+                }
+                $amount = $definition->preview($source);
+                if ($amount !== null) {
+                    $row['hasil'][0]['amaun'] = $amount;
+                }
+            }
+            unset($row);
+        }
+        unset($estimate);
+
+        return $snapshot;
+    }
+}

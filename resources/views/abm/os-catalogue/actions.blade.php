@@ -1,6 +1,6 @@
 <td class="reference-action-cell" data-label="Tindakan">
     <div class="os-row-actions">
-        @if($os->adaKadarTerurus() || \App\Services\RujukanKadarUmum::supports($os))
+        @if($os->adaKadarTerurus() || \App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBulanan::family($os) !== null)
             <x-abm-reference-row-action class="os-rate-action" icon="eye" tip="Kadar Rujukan"
                 :href="route('os-rates.index', ['os' => $os->id, 'senarai' => $context])"
                 :label="'Kadar Rujukan '.$os->butiran_perbelanjaan"/>

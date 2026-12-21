@@ -23,7 +23,7 @@ class MystepController extends Controller
         $options = $this->family->options($request->user(), $record);
         abort_if($options->isEmpty(), 404);
 
-        return [$record, $options, $this->family->active($options), new DefinisiMystep($record->kitaran->tahun)];
+        return [$record, $options, $this->family->active($options), app(\App\Services\RujukanKadarBulanan::class)->forCycle('mystep', $record->kitaran->tahun, $record->kitaran_id)];
     }
 
     public function show(Request $request, int $bid)

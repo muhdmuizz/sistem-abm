@@ -5,7 +5,7 @@
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda {{ $title }}</h1></div>
     <a class="button subtle" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
 </div>
-<p class="notice">Identiti, pemetaan kewangan dan skop akses yang digunakan tidak diubah melalui borang ini. Medan terkunci dipaparkan untuk rujukan.</p>
+<p class="notice">Medan identiti dan skop hanya boleh dipinda sebelum rekod digunakan. Pemetaan kewangan dan akses sedia ada tidak diubah melalui borang ini.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">
     @csrf
     @method('PUT')
@@ -15,9 +15,20 @@
             @if(in_array($field, $editable, true))
                 <div>
                     <label for="org-{{ $field }}">{{ $label }}</label>
-                    <input id="org-{{ $field }}" name="{{ $field }}" value="{{ old($field, $model->{$field}) }}"
-                        maxlength="{{ $field === 'singkatan' ? 30 : 255 }}" @if($field !== 'singkatan') required @endif
-                        @error($field) aria-invalid="true" aria-describedby="org-{{ $field }}-error" @enderror>
+                    @if(isset($options[$field]))
+                        <select id="org-{{ $field }}" name="{{ $field }}" required
+                            @error($field) aria-invalid="true" aria-describedby="org-{{ $field }}-error" @enderror>
+                            <option value="">Pilih {{ $label }}</option>
+                            @foreach($options[$field] as $value => $text)
+                                <option value="{{ $value }}" @selected((string) old($field, $model->{$field}) === (string) $value)>{{ $text }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <input id="org-{{ $field }}" name="{{ $field }}" value="{{ old($field, $model->{$field}) }}"
+                            maxlength="{{ match ($field) { 'singkatan' => 30, 'kod_ptj' => 8, default => 255 } }}"
+                            @if($field !== 'singkatan') required @endif
+                            @error($field) aria-invalid="true" aria-describedby="org-{{ $field }}-error" @enderror>
+                    @endif
                     @error($field)<p class="field-error" id="org-{{ $field }}-error">{{ $message }}</p>@enderror
                 </div>
             @else

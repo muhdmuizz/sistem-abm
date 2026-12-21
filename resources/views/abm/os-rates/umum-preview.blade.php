@@ -1,14 +1,14 @@
 @extends('abm.layout')
-@section('title', 'Semak Impak Rujukan OS29000 Umum')
+@section('title', 'Semak Impak Rujukan '.($familyTitle ?? 'OS29000 Umum'))
 @section('content')
 <div class="page-heading proposal-heading">
-    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan OS29000 Umum</h1></div>
+    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
     <a class="button subtle" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
 </div>
 <section class="form-section">
     <h2>{{ $result['rate']['label'] }}</h2>
     <dl class="proposal-facts">
-        <div><dt>Nama paparan selepas pindaan</dt><dd>{{ $result['label'] }}</dd></div>
+        @empty($rateOnly)<div><dt>Nama paparan selepas pindaan</dt><dd>{{ $result['label'] }}</dd></div>@endempty
         @if($result['rate']['grade'])<div><dt>Kumpulan Gred</dt><dd>{{ $result['rate']['grade'] }}</dd></div>@endif
         @if($result['amount'] !== null)
             <div><dt>Kadar Semasa</dt><dd><x-abm-money :amount="$result['rate']['amount']"/></dd></div>

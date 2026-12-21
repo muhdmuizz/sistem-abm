@@ -104,7 +104,7 @@ class KatalogDefinisiAnggaran
             $code=$codes[$os->butiran_perbelanjaan] ?? null;if($code===null)return null;
             $mapped=PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)
                 ->whereHas('kodAktiviti',fn($query)=>$query->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists();
-            return $mapped?$mystep:null;
+            return $mapped ? app(RujukanKadarBulanan::class)->forCycle('mystep', $bid->kitaran->tahun, $bid->kitaran_id) : null;
         }
 
         $pakej=new DefinisiPakejBerkumpulan($bid->kitaran->tahun);
@@ -200,7 +200,7 @@ class KatalogDefinisiAnggaran
                 ->where('rujukan_os_id', $os->id)
                 ->whereHas('kodAktiviti', fn ($query) => $query->where('kod_aktiviti', '010102')
                     ->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))->exists();
-            return $mapped ? $taska : null;
+            return $mapped ? app(RujukanKadarBulanan::class)->forCycle('taska', $bid->kitaran->tahun, $bid->kitaran_id) : null;
         }
 
         $sbk = app(DefinisiUtilitiSbk::class);
