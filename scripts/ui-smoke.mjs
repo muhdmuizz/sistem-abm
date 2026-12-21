@@ -135,7 +135,8 @@ await page.setViewportSize({width:1440,height:1000});
 await page.goto('http://127.0.0.1:4173/references-filtered.html');
 {
     const search = page.getByRole('searchbox',{name:'Cari PTJ'});
-    const isReferenceFilter = url => url.pathname==='/references-filtered.html' && url.searchParams.has('q');
+    const ptjFilterPath = '/pentadbiran/rujukan/ptj';
+    const isReferenceFilter = url => url.pathname === ptjFilterPath && url.searchParams.has('q');
     const queries = [];
     await page.route(isReferenceFilter, route => {
         queries.push(new URL(route.request().url()).searchParams.get('q'));
@@ -146,7 +147,8 @@ await page.goto('http://127.0.0.1:4173/references-filtered.html');
     await search.fill('semakan terkini');
     await page.getByText('Tiada rekod sepadan. Cuba carian atau penapis lain.',{exact:true}).waitFor();
     if (queries.join('|')!=='semakan terkini' || !await search.evaluate(el=>el===document.activeElement) ||
-        new URL(page.url()).searchParams.get('q')!=='semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
+        new URL(page.url()).pathname !== ptjFilterPath ||
+        new URL(page.url()).searchParams.get('q') !== 'semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
     await page.unroute(isReferenceFilter);
 }
 await page.goto('http://127.0.0.1:4173/ptj.html');
