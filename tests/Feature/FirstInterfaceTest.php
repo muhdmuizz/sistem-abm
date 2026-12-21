@@ -233,6 +233,75 @@ class FirstInterfaceTest extends TestCase
             ->assertOk()->viewData('filters'));
     }
 
+    public function test_reference_add_forms_create_audited_records_and_expose_only_legal_lifecycle_actions(): void
+    {
+        $this->signedIn($this->registered());
+        $parent = Ptj::where('kod_ptj', '41620201')->sole();
+        foreach ([
+            'ptj' => [Ptj::class, ['kod_ptj' => 'uat293p1', 'nama' => 'UAT Rujukan PTJ', 'kategori' => 'PPD', 'daerah' => 'Dungun']],
+            'aktiviti' => [\App\Models\AktivitiKewangan::class, ['nama' => 'UAT Rujukan Aktiviti', 'singkatan' => 'UA293']],
+            'tempat-bertugas' => [\App\Models\TempatBertugas::class, ['nama' => 'UAT Rujukan Tempat', 'jenis' => 'sektor', 'ptj_id' => $parent->id]],
+        ] as $section => [$model, $fields]) {
+            $args = ['section' => $section];
+            $list = $this->get(route('references', $args))->assertOk()->assertSee(route('organisational-references.create', $args + ['page' => 1]));
+            $this->get(route('organisational-references.create', $args))->assertOk()->assertSee('Alasan penambahan')->assertSee('Simpan Rujukan');
+            $store = route('organisational-references.store', $args);
+            $this->from(route('organisational-references.create', $args))->post($store, $fields)->assertSessionHasErrors('alasan');
+            $data = $fields + ['alasan' => 'Ujian tambah rujukan melalui borang rasmi'];
+            $url = route('references', $args + ['q' => $fields['nama']]);
+            $this->post($store, $data)->assertRedirect($url)->assertSessionHas('status', 'Rujukan baharu disimpan.');
+            $record = $model::where('nama', $fields['nama'])->sole();
+            $this->assertSame($fields['nama'], $record->nama_kanonik);
+            $this->assertNull($record->nyahaktif_pada);
+            $this->assertDatabaseHas('rekod_audit', [
+                'tindakan' => 'organisation.reference.created', 'jenis_entiti' => $model,
+                'id_entiti' => (string) $record->id, 'alasan' => $data['alasan'],
+            ]);
+            $this->get($url)->assertOk()->assertSee('Tindakan lain '.$record->nama)->assertSee('Padam');
+            $duplicate = $section === 'ptj' ? 'kod_ptj' : 'nama';
+            if ($section === 'ptj') {
+                $this->assertSame('UAT293P1', $record->kod_ptj);
+            } elseif ($section === 'aktiviti') {
+                $data['singkatan'] = 'NEW293';
+                $this->assertSame('UA293', $record->singkatan_kanonik);
+                $this->assertSame(0, $record->kodAktiviti()->count());
+            }
+            $this->from(route('organisational-references.create', $args))->post($store, $data)->assertSessionHasErrors($duplicate);
+            $delete = $args + ['record' => $record->id, 'action' => 'padam'];
+            $version = $this->get(route('organisational-references.lifecycle-confirm', $delete))->assertOk()->viewData('revision');
+            $this->post(route('organisational-references.lifecycle-apply', $delete),
+                ['semakan' => $version, 'alasan' => 'Pembersihan rekod ujian', 'disahkan' => 1])->assertRedirect();
+            $this->assertModelMissing($record);
+        }
+    }
+
+    public function test_reference_add_rejects_unauthorised_invalid_and_inactive_associations(): void
+    {
+        $this->signedIn($this->registered(Peranan::PemantauBidaan));
+        foreach (['ptj', 'aktiviti', 'tempat-bertugas'] as $section) {
+            $this->get(route('organisational-references.create', $section))->assertForbidden();
+            $this->post(route('organisational-references.store', $section))->assertForbidden();
+        }
+
+        $user = \App\Models\User::where('email', 'registered@example.test')->sole();
+        PenugasanPeranan::create(['user_id' => $user->id, 'peranan' => Peranan::Superadmin]);
+        $this->signedIn($user->fresh());
+        $ptj = Ptj::where('kod_ptj', '41620201')->sole();
+        $form = route('organisational-references.create', 'tempat-bertugas');
+        $store = route('organisational-references.store', 'tempat-bertugas');
+        $fields = ['nama' => 'Ujian jenis tidak sepadan', 'ptj_id' => $ptj->id, 'alasan' => 'Ujian peraturan'];
+        $this->from($form)->post($store, $fields + ['jenis' => 'smk_ptj'])->assertSessionHasErrors('ptj_id');
+        $this->from($form)->post($store, $fields + ['jenis' => 'lain'])->assertSessionHasErrors('jenis');
+        $disable = ['section' => 'ptj', 'record' => $ptj->id, 'action' => 'nyahaktifkan'];
+        $version = $this->get(route('organisational-references.lifecycle-confirm', $disable))->assertOk()->viewData('revision');
+        $this->post(route('organisational-references.lifecycle-apply', $disable),
+            ['semakan' => $version, 'alasan' => 'Ujian PTJ tidak aktif', 'disahkan' => 1])->assertRedirect();
+        $this->get($form)->assertOk()->assertDontSee($ptj->nama.' ('.$ptj->kod_ptj.')');
+        $this->from($form)->post($store, $fields + ['jenis' => 'sektor'])->assertSessionHasErrors('ptj_id');
+        $this->assertDatabaseMissing('tempat_bertugas', ['nama' => $fields['nama']]);
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'organisation.reference.created']);
+    }
+
     public function test_reference_lifecycle_menu_preserves_links_and_audits_actions(): void
     {
         $this->signedIn($this->registered());

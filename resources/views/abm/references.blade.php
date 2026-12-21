@@ -56,7 +56,10 @@
         <a class="button primary" href="{{ route('os-catalogue.create', $filters + ['page' => $records->currentPage()]) }}"><x-abm-icon name="plus"/>Tambah OS</a>
     </div>
 @else
-    <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
+    <div class="bid-section-heading os-list-heading">
+        <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
+        <a class="button primary" href="{{ route('organisational-references.create', ['section' => $section] + $filters + ['page' => $records->currentPage()]) }}"><x-abm-icon name="plus"/>Tambah {{ $title }}</a>
+    </div>
 @endif
 <div @class(['data-table', 'os-reference-table' => $section === 'os', 'reference-list-table' => $section !== 'os'])><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col" @class(['os-mapping-count' => $section === 'os' && $loop->index === 2, 'reference-number' => $section === 'aktiviti' && $loop->index === 2])>{{ $header }}</th>@endforeach
 @unless($section === 'os')<th scope="col">Status Rujukan</th>@endunless

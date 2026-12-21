@@ -63,6 +63,65 @@ final class PindaRujukanOrganisasiController extends Controller
             });
     }
 
+public function create(Request $request, string $section)
+    {
+        $this->authorizeAdmin($request);
+        [, $title, $labels] = UrusRujukanOrganisasi::SECTIONS[$section];
+        $context = $this->context($request);
+        $options = match ($section) {
+            'ptj' => ['kategori' => array_combine(UrusRujukanOrganisasi::KATEGORI, UrusRujukanOrganisasi::KATEGORI),
+                'daerah' => $this->service->daerah()],
+            'tempat-bertugas' => ['jenis' => UrusRujukanOrganisasi::JENIS,
+                'ptj_id' => \App\Models\Ptj::query()->whereNull('nyahaktif_pada')->orderBy('nama')->orderBy('kod_ptj')
+                    ->get()->mapWithKeys(fn ($ptj) => [$ptj->id => $ptj->nama.' ('.$ptj->kod_ptj.')'])->all()],
+            default => [],
+        };
+
+        return view('abm.references-create', compact('section', 'title', 'labels', 'context', 'options'));
+    }
+
+    public function store(Request $request, string $section)
+    {
+        $this->authorizeAdmin($request);
+        $rules = [
+            'nama' => ['required', 'string', 'max:255'],
+            'alasan' => ['required', 'string', 'max:1000'],
+            'nama_kanonik' => ['prohibited'],
+            'singkatan_kanonik' => ['prohibited'],
+            'nyahaktif_pada' => ['prohibited'],
+        ] + match ($section) {
+            'ptj' => [
+                'kod_ptj' => ['required', 'string', 'regex:/^[A-Za-z0-9]{8}$/D'],
+                'kategori' => ['required', Rule::in(UrusRujukanOrganisasi::KATEGORI)],
+                'daerah' => ['required', Rule::in(array_keys($this->service->daerah()))],
+            ],
+            'aktiviti' => ['singkatan' => ['nullable', 'string', 'max:30']],
+            'tempat-bertugas' => [
+                'jenis' => ['required', Rule::in(array_keys(UrusRujukanOrganisasi::JENIS))],
+                'ptj_id' => ['required', 'integer'],
+            ],
+        };
+        $data = $request->validate($rules, [
+            'nama.required' => 'Masukkan nama rujukan.',
+            'kod_ptj.regex' => 'Kod PTJ mesti mengandungi lapan huruf atau angka.',
+            'alasan.required' => 'Nyatakan alasan penambahan untuk jejak audit.',
+        ]);
+        try {
+            $record = $this->service->create($section, Arr::only($data, array_keys(UrusRujukanOrganisasi::SECTIONS[$section][2])), $data['alasan']);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23505') {
+                $field = $section === 'ptj' ? 'kod_ptj' : 'nama';
+                throw ValidationException::withMessages([$field => 'Identiti rujukan ini sudah digunakan.']);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('references', ['section' => $section, 'q' => $record->nama])
+            ->with('status', 'Rujukan baharu disimpan.');
+    }
+
+
+
     public function edit(Request $request, string $section, int $record)
     {
         $this->authorizeAdmin($request);

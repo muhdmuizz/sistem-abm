@@ -118,6 +118,11 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
+    Route::get('/pentadbiran/rujukan/{section}/tambah', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'create'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->name('organisational-references.create');
+    Route::post('/pentadbiran/rujukan/{section}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'store'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->middleware('throttle:30,1,org-reference-create:')
+        ->name('organisational-references.store');
     Route::get('/pentadbiran/rujukan/{section}/{record}/pinda', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'edit'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.edit');
     Route::put('/pentadbiran/rujukan/{section}/{record}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'update'])
