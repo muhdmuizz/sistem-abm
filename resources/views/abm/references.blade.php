@@ -59,6 +59,7 @@
     <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
 @endif
 <div @class(['data-table', 'os-reference-table' => $section === 'os', 'reference-list-table' => $section !== 'os'])><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col" @class(['os-mapping-count' => $section === 'os' && $loop->index === 2, 'reference-number' => $section === 'aktiviti' && $loop->index === 2])>{{ $header }}</th>@endforeach
+@unless($section === 'os')<th scope="col">Status Rujukan</th>@endunless
 <th class="reference-action-heading" scope="col">Tindakan</th>
 </tr></thead><tbody>
 @forelse($rows as $row)
@@ -68,12 +69,16 @@
             @include('abm.os-catalogue.actions', ['os' => $records[$loop->index], 'context' => $filters + ['page' => $records->currentPage()]])
         @else
             @php($reference = $records[$loop->index])
-            <td class="reference-action-cell" data-label="Tindakan"><x-abm-reference-row-action :href="route('organisational-references.edit',
-                ['section' => $section, 'record' => $reference->id] + $filters + ['page' => $records->currentPage()])"
-                :label="'Pinda '.$reference->nama"/></td>
+            <td data-label="Status Rujukan">
+                <span @class(['status-pill', 'positive' => $reference->nyahaktif_pada === null])>{{ $reference->nyahaktif_pada === null ? 'Aktif' : 'Tidak aktif' }}</span>
+            </td>
+            @include('abm.reference-lifecycle-actions', [
+                'action' => $lifecycleActions[$reference->id],
+                'context' => $filters + ['page' => $records->currentPage()],
+            ])
         @endif
     </tr>
-@empty<tr><td class="table-empty" colspan="{{ count($headers) + 1 }}">{{ $search !== '' || $filters ? 'Tiada rekod sepadan. Cuba carian atau penapis lain.' : 'Tiada rekod rujukan tersedia.' }}</td></tr>@endforelse
+@empty<tr><td class="table-empty" colspan="{{ count($headers) + ($section === 'os' ? 1 : 2) }}">{{ $search !== '' || $filters ? 'Tiada rekod sepadan. Cuba carian atau penapis lain.' : 'Tiada rekod rujukan tersedia.' }}</td></tr>@endforelse
 </tbody></table></div>
 <x-abm-compact-pager :paginator="$records" :live="$section === 'os'"/>
 </div>

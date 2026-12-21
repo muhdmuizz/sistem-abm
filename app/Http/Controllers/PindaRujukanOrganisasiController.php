@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Peranan;
+use App\Services\KitarHayatRujukanOrganisasi;
 use App\Services\UrusRujukanOrganisasi;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -22,6 +23,44 @@ final class PindaRujukanOrganisasiController extends Controller
     private function context(Request $request): array
     {
         return array_filter(Arr::only($request->query(), ['q', 'page', 'kategori', 'daerah', 'jenis', 'ptj']), 'is_string');
+    }
+
+    public function lifecycleConfirm(Request $request, string $section, int $record, string $action, KitarHayatRujukanOrganisasi $lifecycle)
+    {
+        $this->authorizeAdmin($request);
+        $model = $this->service->model($section, $record);
+        abort_unless($lifecycle->tindakan($model) === $action, 409, 'Tindakan ini tidak lagi tersedia.');
+        [, $title] = UrusRujukanOrganisasi::SECTIONS[$section];
+        [$label, $icon, $message] = KitarHayatRujukanOrganisasi::TINDAKAN[$action];
+        $revision = $this->service->revision($section, $model);
+        $context = $this->context($request);
+
+        return view('abm.references-lifecycle', compact('model', 'section', 'title', 'action', 'label', 'icon', 'message', 'revision', 'context'));
+    }
+
+    public function lifecycleApply(Request $request, string $section, int $record, string $action, KitarHayatRujukanOrganisasi $lifecycle)
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate([
+            'semakan' => ['required', 'string', 'size:64'],
+            'alasan' => ['required', 'string', 'max:1000'],
+            'disahkan' => ['required', 'accepted'],
+        ], ['alasan.required' => 'Nyatakan alasan tindakan untuk jejak audit.']);
+        try {
+            $lifecycle->laksana($section, $record, $action, $data['semakan'], $data['alasan']);
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === '23503') {
+                abort(409, 'Rujukan ini telah digunakan dan tidak boleh dipadam.');
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('references', ['section' => $section] + $this->context($request))
+            ->with('status', match ($action) {
+                'padam' => 'Rujukan dipadam.',
+                'nyahaktifkan' => 'Rujukan dinyahaktifkan untuk penggunaan baharu.',
+                'aktifkan-semula' => 'Rujukan diaktifkan semula.',
+            });
     }
 
     public function edit(Request $request, string $section, int $record)

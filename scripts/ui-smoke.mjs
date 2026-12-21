@@ -403,6 +403,20 @@ for (const width of [1440, 390]) {
             throw Error('Reference row action tooltip is missing on keyboard focus: ' + fixture);
         }
     }
+    await page.goto('http://127.0.0.1:4173/reference-lifecycle.html');
+    const lifecycleMenu = page.getByRole('button', {name: 'Tindakan lain PPD Dungun', exact:true});
+    await lifecycleMenu.focus();
+    await page.keyboard.press('Enter');
+    const activeMenu = page.getByRole('group', {name:'Tindakan lain PPD Dungun', exact:true});
+    if (!await activeMenu.getByRole('link', {name:'Nyahaktifkan', exact:true}).isVisible() ||
+        await activeMenu.getByRole('link', {name:/Padam|Aktifkan Semula/}).count()) {
+        throw Error('Invalid organisational reference actions at ' + width);
+    }
+    await page.keyboard.press('Escape');
+    if (await activeMenu.isVisible() || !await lifecycleMenu.evaluate(button=>button===document.activeElement) ||
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+        throw Error('Organisational reference menu focus or containment failed at ' + width);
+    }
     await page.goto('http://127.0.0.1:4173/os-source-browser.html');
     const source = page.getByRole('region', {name: 'Kategori dan Kadar', exact: true});
     if (!(await source.getByRole('table').isVisible()) ||

@@ -52,7 +52,9 @@ class KitaranController extends Controller
         $record = Kitaran::findOrFail($cycle);
         $fasa = $phase === null ? null : $record->fasa()->with('skop')->whereKey($phase)->firstOrFail();
         return view('abm.cycles.phase-form', ['cycle' => $record, 'phase' => $fasa,
-            'ptjs' => Ptj::orderBy('nama')->get(), 'activities' => AktivitiKewangan::orderBy('nama')->get(),
+            'ptjs' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(Ptj::query(), $fasa?->skop->pluck('ptj_id') ?? [])->orderBy('nama')->get(),
+            'activities' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(AktivitiKewangan::query(),
+                $fasa?->skop->pluck('aktiviti_kewangan_id') ?? [])->orderBy('nama')->get(),
             'scopeTypes' => PengurusanKitaran::SKOP]);
     }
 

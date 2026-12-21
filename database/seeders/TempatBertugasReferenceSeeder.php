@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Ptj;
 use App\Models\TempatBertugas;
+use App\Services\KitarHayatRujukanOrganisasi;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -64,6 +65,7 @@ class TempatBertugasReferenceSeeder extends Seeder
                 $seen[$key] = true;
             }
             // Validate the complete input before writing; reruns preserve stable IDs.
+            $workplaceIds = [];
             foreach ($records as $record) {
                 $identity = ['ptj_id' => $record['ptj_id'], 'jenis' => $record['jenis']];
                 $workplace = TempatBertugas::where($identity)->where('nama_kanonik', $record['nama'])->first()
@@ -72,7 +74,9 @@ class TempatBertugasReferenceSeeder extends Seeder
                 if ($workplace->nama_kanonik === null) {
                     $workplace->forceFill(['nama_kanonik' => $record['nama']])->save();
                 }
+                $workplaceIds[] = $workplace->id;
             }
+            KitarHayatRujukanOrganisasi::rekodSumber('tempat_bertugas', $workplaceIds);
         });
     }
 

@@ -126,7 +126,10 @@ class ProgramAktivitiController extends Controller
         $access = $this->access($request, $record);
         $entry = $program === null ? null : app(RuangProgramAktiviti::class)->query($request->user(), $record)
             ->with(['komponen','bilangan','tempatBertugas'])->whereKey($program)->firstOrFail();
-        $editable = $access['editable'] && (! $entry || $access['places']->contains('id', $entry->tempat_bertugas_id));
+        $access['places'] = $access['places']->filter(fn (TempatBertugas $place) =>
+            $place->nyahaktif_pada === null || $place->id === $entry?->tempat_bertugas_id)->values();
+        $editable = $access['editable'] && $access['places']->isNotEmpty()
+            && (! $entry || $access['places']->contains('id', $entry->tempat_bertugas_id));
         abort_if(! $entry && ! $editable, 403);
         $osChoices = app(\App\Services\PilihanOsProgram::class)->choices($request->user(), $record);
         $restrictedOs = [];

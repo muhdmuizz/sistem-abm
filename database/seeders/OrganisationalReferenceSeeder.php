@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\AktivitiKewangan;
 use App\Models\KodAktiviti;
 use App\Models\Ptj;
+use App\Services\KitarHayatRujukanOrganisasi;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -52,6 +53,7 @@ class OrganisationalReferenceSeeder extends Seeder
         }
 
         DB::transaction(function () use ($ptjs, $codes, $activities): void {
+            $ptjIds = [];
             foreach ($ptjs as $row) {
                 $ptj = Ptj::firstOrNew(['kod_ptj' => $row['Kod PTJ']]);
                 $display = $ptj->nama_kanonik !== null && $ptj->nama !== $ptj->nama_kanonik
@@ -61,7 +63,9 @@ class OrganisationalReferenceSeeder extends Seeder
                     'kategori' => $row['Kategori'],
                     'daerah' => $row['Daerah'] !== '' ? $row['Daerah'] : null,
                 ])->save();
+                $ptjIds[] = $ptj->id;
             }
+            KitarHayatRujukanOrganisasi::rekodSumber('ptjs', $ptjIds);
 
             $activityIds = [];
             foreach ($activities as $name => $abbreviation) {
@@ -73,6 +77,7 @@ class OrganisationalReferenceSeeder extends Seeder
                 }
                 $activityIds[$name] = $activity->id;
             }
+            KitarHayatRujukanOrganisasi::rekodSumber('aktiviti_kewangans', array_values($activityIds));
 
             foreach ($codes as $row) {
                 KodAktiviti::updateOrCreate(

@@ -931,3 +931,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .reference-action-tip { inset-inline: calc(100% + var(--space-2)) auto; }
     .reference-source-table td.numeric::before { text-align: start; }
 }
+
+/* Reference lifecycle controls share the action column's existing leading edge. */
+.reference-lifecycle-actions { display: flex; align-items: center; gap: var(--space-2); }

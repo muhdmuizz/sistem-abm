@@ -40,7 +40,7 @@ final class UrusRujukanOrganisasi
     {
         return hash('sha256', json_encode([
             $record->getKey(), $record->only(array_keys(self::SECTIONS[$section][2])),
-            $record->getRawOriginal('updated_at'),
+            $record->getRawOriginal('nyahaktif_pada'), (int) $record->semakan_kitar_hayat, $record->getRawOriginal('updated_at'),
         ], JSON_THROW_ON_ERROR));
     }
 

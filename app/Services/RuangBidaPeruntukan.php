@@ -117,7 +117,10 @@ class RuangBidaPeruntukan
         $linked=$os && app(PautanFotostat::class)->rental($os);
         $pairError=null;
         if($linked&&$bid){try{[, $meter]=app(PautanFotostat::class)->pair($bid);$central=$central&&$this->osAllowed($ptj,$activity,$meter->id);}catch(\Illuminate\Database\Eloquent\ModelNotFoundException){$pairError='Pemetaan pasangan Bacaan Meter belum tersedia.';}}
-        if ($os && app(PautanFotostat::class)->meter($os)) {
+        if (! $bid && (! Ptj::whereKey($ptj)->whereNull('nyahaktif_pada')->exists()
+            || ! AktivitiKewangan::whereKey($activity)->whereNull('nyahaktif_pada')->exists())) {
+            $explanation = 'Rujukan PTJ atau Aktiviti Kewangan tidak aktif untuk Bidaan baharu.';
+        } elseif ($os && app(PautanFotostat::class)->meter($os)) {
             $explanation='Diaktifkan bersama melalui OS24000 Sewaan Mesin Fotostat dan Riso.';
         } elseif($pairError){$explanation=$pairError;
         } elseif ($bid && $bid->status !== StatusBidaan::DalamPenyediaan && !($linked&&$bid->status===StatusBidaan::Dikembalikan)) {
