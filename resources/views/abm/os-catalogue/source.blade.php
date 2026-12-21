@@ -5,7 +5,14 @@
     <div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h1></div>
     <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
 </div>
-<p class="notice">Paparan baca sahaja. Pindaan kadar belum tersedia untuk OS ini. Nilai kosong bukan RM0; masukkan kadar dalam Jadual Butiran jika peraturan OS menetapkannya.</p>
+<p class="notice">Paparan sumber asal (baca sahaja).
+    @if(\App\Services\RujukanKadarUmum::supports($os))
+        Pilih Kitaran aktif dalam <a href="{{ route('os-rates.index', ['os' => $os->id, 'senarai' => $context]) }}">Kadar Rujukan</a> untuk membuat pindaan.
+    @else
+        Pindaan kadar belum tersedia untuk OS ini.
+    @endif
+    Nilai kosong bukan RM0; masukkan kadar dalam Jadual Butiran jika peraturan OS menetapkannya.
+</p>
 <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('os-catalogue.source', $os) }}">
     @foreach($context as $key => $value)<input type="hidden" name="senarai[{{ $key }}]" value="{{ $value }}">@endforeach
     <label for="os-source">Sumber

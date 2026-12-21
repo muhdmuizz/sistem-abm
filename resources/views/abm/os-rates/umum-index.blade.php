@@ -16,6 +16,7 @@
         </select>
     </label>
     <button class="button" type="submit">Lihat</button>
+    <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}">Lihat Sumber Asal</a>
 </form>
 @if(!$canEdit)
     <p class="notice">{{ $cycle ? 'Kitaran ini tidak mempunyai fasa aktif. Rujukan baca sahaja.' : 'Pilih Kitaran ABM yang mempunyai fasa aktif untuk meminda rujukan.' }}</p>

@@ -52,7 +52,7 @@ final class RujukanKadarUmum
                     $rows[$key] = [
                         'key' => $key, 'category' => $category, 'service' => $service,
                         'grade' => $grade === '' ? null : $grade, 'amount' => $revision->kadar ?? $base,
-                        'revision' => $revision->id ?? null, 'unit' => $ref['basis'],
+                        'revision' => $revision->id ?? null, 'unit' => str_replace('RM ', '', $ref['basis']),
                     ];
                 }
                 foreach ($grades as $grade => $_) {
