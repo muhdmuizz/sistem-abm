@@ -368,6 +368,10 @@ for (const width of [1440, 390]) {
         await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
         throw Error('OS source viewer is inaccessible, writable or overflows at ' + width);
     }
+    const sourceSearch = page.getByRole('searchbox', {name: 'Cari dalam sumber'});
+    if (!(await sourceSearch.isVisible()) || !(await page.locator('.reference-search-control svg').isVisible())) {
+        throw Error('Source search affordance is missing at ' + width);
+    }
     await page.screenshot({path:'storage/app/ui-qa/os-source-browser-'+width+'.png', fullPage:true});
     for (const [section, label] of [['ptj', 'Nama PTJ'], ['aktiviti','Nama Aktiviti Kewangan'], ['tempat-bertugas','Nama Tempat Bertugas']]) {
         await page.goto('http://127.0.0.1:4173/org-edit-'+section+'.html');
@@ -379,6 +383,25 @@ for (const width of [1440, 390]) {
             await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
             throw Error('Organisational reference form lost safe edit controls at ' + width + ': ' + section);
         }
+        const alignment = await page.locator('.reference-edit-form').evaluate(form => {
+            const reasons = form.querySelector('#org-reason');
+            const fields = [...form.querySelectorAll('.reference-edit-grid input:not([type=hidden])')];
+            const labelGap = fields.every(input => {
+                const label = input.labels[0].getBoundingClientRect();
+                const box = input.getBoundingClientRect();
+                return Math.abs(label.left - box.left) <= 1 && Math.abs(box.top - label.bottom - 8) <= 1;
+            });
+            const locksAligned = [...form.querySelectorAll('.reference-locked')].every(block => {
+                const term = block.querySelector('dt').getBoundingClientRect();
+                const value = block.querySelector('dd').getBoundingClientRect();
+                return Math.abs(term.left - value.left) <= 1 && Math.abs(value.top - term.bottom - 8) <= 1;
+            });
+            const grid = form.querySelector('.reference-edit-grid').getBoundingClientRect();
+            const reason = reasons.getBoundingClientRect();
+            return labelGap && locksAligned && Math.abs(grid.left - reason.left) <= 1
+                && Math.abs(grid.right - reason.right) <= 1;
+        });
+        if (!alignment) throw Error('Reference labels or reason lost their alignment at ' + width + ': ' + section);
         await page.screenshot({path:'storage/app/ui-qa/org-edit-'+section+'-'+width+'.png', fullPage:true});
     }
 }

@@ -278,6 +278,26 @@ class FirstInterfaceTest extends TestCase
         $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'organisation.reference.updated']);
     }
 
+    public function test_reference_presentation_preserves_rate_precision_and_read_only_data(): void
+    {
+        $this->signedIn($this->registered());
+        $rent = RujukanOs::where('butiran_perbelanjaan', 'Sewaan')->sole();
+        $this->get(route('os-catalogue.source', ['os' => $rent->id, 'q' => 'Kadar diisi dalam Jadual Butiran']))
+            ->assertOk()->assertSee('Kategori 1')->assertSee('Kaedah Kadar')
+            ->assertSee('Kadar diisi dalam Jadual Butiran')->assertDontSee('USER_INPUT_KADAR');
+        $this->assertSame('RM 2,790.00', \App\Services\PaparanSumberOs::nilai('GAJI MINIMUM', '2790.0'));
+        $this->assertSame('RM 0.1234', \App\Services\PaparanSumberOs::nilai('Kadar (RM)', '0.1234'));
+        $this->assertSame('—', \App\Services\PaparanSumberOs::nilai('Kadar (RM)', ''));
+        $this->assertSame('010801', \App\Services\PaparanSumberOs::nilai('Kod Aktiviti', '010801'));
+
+        $workplace = \App\Models\TempatBertugas::where('jenis', 'sekolah_non_ptj')->firstOrFail();
+        $this->get(route('organisational-references.edit', ['section' => 'tempat-bertugas', 'record' => $workplace->id]))
+            ->assertOk()->assertSee('Sekolah Bukan PTJ')->assertDontSee('sekolah_non_ptj');
+        $managed = RujukanOs::where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Umum)')->sole();
+        $this->get(route('os-rates.index', ['os' => $managed->id]))
+            ->assertOk()->assertSee('Rujukan asal (baca sahaja)')->assertDontSee('Pinda kadar Elaun Makan');
+    }
+
     public function test_source_browser_distinguishes_managed_manual_and_reference_only_os(): void
     {
         $this->signedIn($this->registered());

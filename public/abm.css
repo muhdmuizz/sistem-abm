@@ -902,3 +902,33 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .review-summary-table th[scope="row"] { min-width: 12rem; }
 .review-financial-table td:not(.numeric) { min-width: 8rem; }
 .review-financial-table td:nth-child(2) { min-width: 13rem; }
+
+/* Batch 139 reference screens: shared anchors without changing global tokens. */
+.reference-edit-grid { gap: var(--space-6); align-items: start; }
+.reference-edit-grid label, .reference-locked dt { margin: 0 0 var(--space-2); font-size: 12px; line-height: 1.55; font-weight: 500; }
+.reference-locked, .reference-locked dd { margin: 0; }
+.reference-locked dd { color: var(--muted); overflow-wrap: anywhere; }
+.reference-edit-reason { grid-column: 1 / -1; }
+.reference-edit-reason textarea { display: block; }
+.reference-edit-form .form-actions { margin-top: var(--space-6); }
+.reference-search-control { position: relative; display: block; min-width: 0; }
+.inline-controls > .reference-search-control { flex: 1; }
+.review-filter-toolbar label > .reference-search-control { margin-top: var(--space-1); }
+.reference-search-control .icon { position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.reference-search-control input[type=search] { padding-inline-start: 38px; }
+.reference-action { display: inline-flex; position: relative; align-items: center; max-width: 100%; }
+.reference-action-tip { position: absolute; inset-inline-end: calc(100% + var(--space-2)); top: 50%; transform: translateY(-50%); z-index: 3; pointer-events: none; visibility: hidden; background: var(--brand-ink); color: #fff; border-radius: 6px; padding: var(--space-1) var(--space-2); font-size: 12px; white-space: nowrap; }
+.reference-action:hover .reference-action-tip, .reference-action > a:focus-visible + .reference-action-tip { visibility: visible; }
+.reference-list-table th:last-child, .reference-list-table td:last-child { text-align: end; }
+.reference-list-table .reference-number, .reference-source-table .numeric { text-align: end; font-variant-numeric: tabular-nums; }
+.reference-source-table td.numeric { white-space: nowrap; }
+.reference-source-article { padding: var(--panel-inset); overflow-x: auto; overflow-wrap: anywhere; }
+.reference-source-article > :first-child { margin-top: 0; }
+.reference-source-article > :last-child { margin-bottom: 0; }
+@media (max-width: 767px) {
+    .reference-edit-grid { gap: var(--space-4); }
+    .inline-controls > .reference-search-control { flex-basis: 100%; }
+    .reference-list-table td:last-child { text-align: start; }
+    .reference-action-tip { inset-inline: calc(100% + var(--space-2)) auto; }
+    .reference-source-table td.numeric::before { text-align: start; }
+}

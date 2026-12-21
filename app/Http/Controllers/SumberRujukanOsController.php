@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Peranan;
 use App\Models\RujukanOs;
+use App\Services\PaparanSumberOs;
 use App\Services\SumberRujukanOs;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -47,8 +48,10 @@ final class SumberRujukanOsController extends Controller
                         continue;
                     }
                     abort_unless(count($row) === $width, 503, 'Sumber mengandungi baris yang tidak sepadan dengan tajuk lajur.');
-                    if ($search === '' || mb_stripos(implode(' ', $row), $search) !== false) {
-                        $all[] = $row;
+                    $display = array_map([PaparanSumberOs::class, 'nilai'], $headers, $row);
+                    if ($search === '' || mb_stripos(implode(' ', $row), $search) !== false
+                        || mb_stripos(implode(' ', $display), $search) !== false) {
+                        $all[] = $display;
                     }
                 }
             } finally {

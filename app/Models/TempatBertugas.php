@@ -18,6 +18,16 @@ class TempatBertugas extends Model
         return $this->nama_kanonik ?? $this->nama;
     }
 
+    public function labelJenis(): string
+    {
+        return match ($this->jenis) {
+            'sektor' => 'Sektor',
+            'sekolah_non_ptj' => 'Sekolah Bukan PTJ',
+            'smk_ptj' => 'SMK PTJ',
+            default => str($this->jenis)->replace('_', ' ')->title()->toString(),
+        };
+    }
+
     public function butiranAnggaran(): HasMany
     {
         return $this->hasMany(ButiranAnggaran::class);

@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 139](batch-139-os-reference-browser.md) adds Superadmin access to existing OS source references and audited edits for safe organisational fields. Draft PR and CI pending; no rates or Windows UAT changed.
+[Batch 139](batch-139-os-reference-browser.md) adds Superadmin access to existing OS source references and audited edits for safe organisational fields. Draft PR #292: signed-in Windows UAT on 58d3dcb; JDS refinement under review. No rates changed. Updated-head verification pending.
 
 [Approved Rumusan Anggaran rollout](rumusan-anggaran-rollout.md) extends the read-only overview to the remaining agreed families; verification pending. No financial or Excel change.
 

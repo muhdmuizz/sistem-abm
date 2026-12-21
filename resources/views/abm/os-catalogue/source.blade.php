@@ -5,7 +5,7 @@
     <div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h1></div>
     <a class="button" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
 </div>
-<p class="notice">Paparan baca sahaja. Sumber ini tidak boleh diterbitkan sebagai kadar baharu di sini. Nilai kosong bukan RM0; masukkan kadar dalam Jadual Butiran jika peraturan OS menetapkannya.</p>
+<p class="notice">Paparan baca sahaja. Pindaan kadar belum tersedia untuk OS ini. Nilai kosong bukan RM0; masukkan kadar dalam Jadual Butiran jika peraturan OS menetapkannya.</p>
 <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('os-catalogue.source', $os) }}">
     @foreach($context as $key => $value)<input type="hidden" name="senarai[{{ $key }}]" value="{{ $value }}">@endforeach
     <label for="os-source">Sumber
@@ -15,21 +15,24 @@
     </label>
     @if($rows !== null)
         <label for="os-source-query">Cari dalam sumber
-            <input id="os-source-query" type="search" name="q" value="{{ $search }}" maxlength="255">
+            <x-abm-reference-search id="os-source-query" :value="$search" placeholder="Kategori, gred atau nilai"/>
         </label>
     @endif
     <button class="button" type="submit">Papar</button>
+    @if($search !== '')
+        <a class="button subtle" href="{{ route('os-catalogue.source', [$os, 'sumber' => $selected, 'senarai' => $context]) }}">Set Semula</a>
+    @endif
 </form>
 <h2>{{ $sourceTitle }}</h2>
 @if($rows !== null)
     <p class="small">{{ number_format($rows->total()) }} rekod sumber</p>
-    <div class="data-table" role="region" aria-label="{{ $sourceTitle }}" tabindex="0">
+    <div class="data-table reference-source-table" role="region" aria-label="{{ $sourceTitle }}" tabindex="0">
         <table>
             <caption class="sr-only">{{ $sourceTitle }}</caption>
-            <thead><tr>@foreach($headers as $header)<th scope="col" @class(['numeric' => str_contains($header, '(RM') || in_array($header, ['GAJI MINIMUM', 'GAJI MAKSIMUM', 'GAJI MEDIAN', 'KGT'], true)])>{{ $header }}</th>@endforeach</tr></thead>
+            <thead><tr>@foreach($headers as $header)<th scope="col" @class(['numeric' => \App\Services\PaparanSumberOs::ialahWang($header)])>{{ \App\Services\PaparanSumberOs::tajuk($header) }}</th>@endforeach</tr></thead>
             <tbody>
                 @forelse($rows as $row)
-                    <tr>@foreach($row as $cell)<td data-label="{{ $headers[$loop->index] }}" @class(['numeric' => str_contains($headers[$loop->index], '(RM') || in_array($headers[$loop->index], ['GAJI MINIMUM', 'GAJI MAKSIMUM', 'GAJI MEDIAN', 'KGT'], true)])>{{ $cell === null || $cell === '' ? '—' : $cell }}</td>@endforeach</tr>
+                    <tr>@foreach($row as $cell)<td data-label="{{ \App\Services\PaparanSumberOs::tajuk($headers[$loop->index]) }}" @class(['numeric' => \App\Services\PaparanSumberOs::ialahWang($headers[$loop->index])])>{{ $cell }}</td>@endforeach</tr>
                 @empty
                     <tr><td class="table-empty" colspan="{{ count($headers) }}">Tiada rekod sumber sepadan.</td></tr>
                 @endforelse
@@ -38,6 +41,6 @@
     </div>
     <x-abm-compact-pager :paginator="$rows"/>
 @else
-    <section class="data-table" aria-label="{{ $sourceTitle }}">{!! $article !!}</section>
+    <section class="data-table reference-source-article" aria-label="{{ $sourceTitle }}">{!! $article !!}</section>
 @endif
 @endsection

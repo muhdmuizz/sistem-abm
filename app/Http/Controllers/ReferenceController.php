@@ -67,9 +67,7 @@ class ReferenceController extends Controller
         $rows = $records->getCollection()->map(fn ($record) => match ($section) {
             'ptj' => [$record->kod_ptj, $record->nama, $record->kategori, $record->daerah ?? '—'],
             'aktiviti' => [$record->nama, $record->singkatan ?? '—', $record->kod_aktiviti_count],
-            'tempat-bertugas' => [$record->nama, match ($record->jenis) {
-                'sektor' => 'Sektor', 'sekolah_non_ptj' => 'Sekolah Bukan PTJ', 'smk_ptj' => 'SMK PTJ', default => $record->jenis,
-            }, $record->ptj->nama],
+            'tempat-bertugas' => [$record->nama, $record->labelJenis(), $record->ptj->nama],
             'os' => [$record->kod_objek, $record->butiran_perbelanjaan, $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });

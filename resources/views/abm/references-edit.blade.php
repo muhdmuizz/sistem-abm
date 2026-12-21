@@ -6,11 +6,11 @@
     <a class="button" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
 </div>
 <p class="notice">Identiti, pemetaan kewangan dan skop akses yang digunakan tidak diubah melalui borang ini. Medan terkunci dipaparkan untuk rujukan.</p>
-<form class="form-section" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">
+<form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">
     @csrf
     @method('PUT')
     <input type="hidden" name="semakan" value="{{ $revision }}">
-    <div class="form-grid">
+    <div class="form-grid reference-edit-grid">
         @foreach($labels as $field => $label)
             @if(in_array($field, $editable, true))
                 <div>
@@ -21,10 +21,19 @@
                     @error($field)<p class="field-error" id="org-{{ $field }}-error">{{ $message }}</p>@enderror
                 </div>
             @else
-                <div><dl><dt>{{ $label }}</dt><dd>{{ $field === 'ptj_id' ? $model->ptj?->nama : ($model->{$field} ?? '—') }}</dd></dl></div>
+                <div>
+                    <dl class="reference-locked">
+                        <dt>{{ $label }}</dt>
+                        <dd>{{ match ($field) {
+                            'ptj_id' => $model->ptj?->nama ?? '—',
+                            'jenis' => $model->labelJenis(),
+                            default => $model->{$field} ?? '—',
+                        } }}</dd>
+                    </dl>
+                </div>
             @endif
         @endforeach
-        <div>
+        <div class="reference-edit-reason">
             <label for="org-reason">Alasan pindaan</label>
             <textarea id="org-reason" name="alasan" rows="3" maxlength="1000" required @error('alasan') aria-invalid="true" aria-describedby="org-reason-error" @enderror>{{ old('alasan') }}</textarea>
             @error('alasan')<p class="field-error" id="org-reason-error">{{ $message }}</p>@enderror
