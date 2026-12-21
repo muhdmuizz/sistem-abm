@@ -59,8 +59,15 @@ class RumusanPerbelanjaan
                 if ($definition instanceof DefinisiPertukaran) {
                     $first = LabelTuntutanOs21000::LABELS[$first] ?? $first;
                 }
+                if ($definition instanceof DefinisiUmumBerkumpulan) {
+                    $first = $references[$part->kategori1 ?? ''][$part->kategori2 ?? '']['label'] ?? $first;
+                }
                 $second = $secondKey ? $this->label($secondKey, $part, $row) : null;
-                $identity = $firstKey === 'workplace' ? (string) $row->tempat_bertugas_id : $first;
+                $identity = match (true) {
+                    $firstKey === 'workplace' => (string) $row->tempat_bertugas_id,
+                    $definition instanceof DefinisiUmumBerkumpulan => $part->kategori2 ?? $first,
+                    default => $first,
+                };
                 $key = json_encode([$identity, $second], JSON_THROW_ON_ERROR);
                 $group = $groups[$key] ?? ['first' => $first, 'second' => $second, 'count' => 0, 'amount' => BigDecimal::zero()];
                 $group['count']++;

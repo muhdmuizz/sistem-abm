@@ -11,6 +11,13 @@ use stdClass;
 
 class DefinisiUmum extends DefinisiPakej
 {
+    private ?array $resolvedReferences = null;
+
+    public function __construct(int $year, private readonly array $publishedRows = [])
+    {
+        parent::__construct($year);
+    }
+
     public const VERSION='os29000.umum.v1';
     public const STANDALONE_SERVICES = ['Lain-lain', 'Percetakan', 'Percetakan (Banner)', 'Percetakan (Sijil)', 'Dobi', 'Bayaran Yuran'];
 
@@ -48,6 +55,9 @@ class DefinisiUmum extends DefinisiPakej
     }
     public function references(): array
     {
+        if ($this->resolvedReferences !== null) {
+            return $this->resolvedReferences;
+        }
         $h=fopen(base_path('docs/references/OS29000-umum-kategori-kadar.csv'),'rb');if(!$h)throw new RuntimeException('Rujukan Umum tidak tersedia.');
         try{
             if(fgetcsv($h,0,',','"','')!==['Kategori1','Kategori2','Gred Penceramah/ Fasilitator','Kadar (RM; Reference)','Kadar Mode'])throw new RuntimeException('Struktur Umum tidak sah.');
@@ -62,11 +72,21 @@ class DefinisiUmum extends DefinisiPakej
                 $count++;$fixed+=(int)($r[4]==='AUTO_REFERENCE');
             }
             if($count!==22||$fixed!==18||count($refs)!==3)throw new RuntimeException('Rujukan Umum tidak lengkap.');
+            foreach ($this->publishedRows as $row) {
+                $reference = &$refs[$row['category']][$row['service']];
+                $reference['label'] = $row['label'];
+                if ($row['grade'] === null) {
+                    $reference['kadar'] = $row['amount'];
+                } else {
+                    $reference['speaker_rates'][$row['grade']] = $row['amount'];
+                }
+                unset($reference);
+            }
             foreach($refs as &$services)foreach($services as &$ref)if(isset($ref['speaker_rates'])){
                 if(count($ref['speaker_rates'])!==5)throw new RuntimeException('Kadar Penceramah tidak lengkap.');
                 $ref['ratesByGrade']=[];foreach(app(RujukanJawatan::class)->grades() as $grades)foreach($grades as $grade){$class=$this->classification($grade);if($class!==null&&isset($ref['speaker_rates'][$class]))$ref['ratesByGrade'][$grade]=['kadar'=>$ref['speaker_rates'][$class],'payment_grade'=>$class];}
             }unset($services,$ref);
-            return $refs;
+            return $this->resolvedReferences = $refs;
         }finally{fclose($h);}
     }
     public function rowReference(array $row): ?array

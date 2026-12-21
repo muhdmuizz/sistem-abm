@@ -56,7 +56,7 @@
             @forelse($records as $row)
                 @php([$grade, $category, $location, $amount] = $row)
                 <tr>
-                    <th scope="row" data-label="Tuntutan">{{ \App\Services\LabelTuntutanOs21000::display($category) }}</th>
+                    <td data-label="Tuntutan">{{ \App\Services\LabelTuntutanOs21000::display($category) }}</td>
                     <td data-label="Lokasi">{{ $location }}</td>
                     <td data-label="Gred Sumber">{{ $grade === '' ? '—' : $grade }}</td>
                     <td class="numeric" data-label="Kadar">@if($amount !== '')<x-abm-money :amount="$amount"/>@else<span class="small">Tiada kadar rujukan</span>@endif</td>

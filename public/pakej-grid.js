@@ -78,7 +78,7 @@
       const input=document.createElement(column.type==='select'?'select':'input');input.dataset.field=key;input.setAttribute('aria-label',(ref?.[column.labelReference]||column.label)+' komponen '+(index+1)+' '+identity(g));
       if(column.type==='select'){
        const choices=column.valuesByParent?(column.valuesByParent[c[column.dependsOn]]||[]):column.dependsOn?Object.keys(references[c[column.dependsOn]]||{}).filter(v=>v!==''):column.options==='values'?column.values:Object.keys(references);
-       for(const value of ['',...choices]){if(kindLabel==='Umum'&&g.program_choice&&key===childSelector&&value==='Dobi'&&c[key]!=='Dobi')continue;const option=document.createElement('option');option.value=value;option.textContent=value||'Pilih '+column.label;input.append(option);}
+       for(const value of ['',...choices]){if(kindLabel==='Umum'&&g.program_choice&&key===childSelector&&value==='Dobi'&&c[key]!=='Dobi')continue;const option=document.createElement('option');option.value=value;option.textContent=(key===childSelector?references[c[column.dependsOn]]?.[value]?.label:null)||value||'Pilih '+column.label;input.append(option);}
        input.disabled=!!column.dependsOn&&!choices.length;
        if(plain(c[key])&&!Array.from(input.options).some(o=>o.value===plain(c[key]))){const option=document.createElement('option');option.value=c[key];option.textContent=c[key];input.append(option);}
       }else{input.type='text';if(column.type==='decimal')input.inputMode='decimal';input.maxLength=column.maxLength??(column.money?180:128);}

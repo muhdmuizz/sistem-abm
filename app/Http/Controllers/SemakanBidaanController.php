@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AliranSemakanBidaan;
 use App\Services\LabelTuntutanOs21000;
 use App\Services\PerbincanganBidaan;
+use App\Services\PenerbitanKadarUmum;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
@@ -38,8 +39,18 @@ class SemakanBidaanController extends Controller
             ->joinSub($latest, 'latest', fn ($join) => $join->on('latest.bidaan_id', '=', 'submission.bidaan_id')
                 ->on('latest.versi', '=', 'submission.versi'))
             ->get(['submission.bidaan_id', 'submission.versi', 'submission.snapshot'])->keyBy('bidaan_id');
-        $amounts = $submissions->map(function ($submission) use ($workflow) {
-            return $workflow->submittedTotal($workflow->snapshot($submission));
+        $byId = $bids->getCollection()->keyBy('id');
+        $originalAmounts = [];
+        $projector = app(PenerbitanKadarUmum::class);
+        $amounts = $submissions->map(function ($submission) use ($workflow, $byId, $projector, &$originalAmounts) {
+            $snapshot = $workflow->snapshot($submission);
+            $original = $workflow->submittedTotal($snapshot);
+            $current = $workflow->submittedTotal($projector->currentSnapshot($byId[$submission->bidaan_id], $snapshot));
+            if (!BigDecimal::of($original)->isEqualTo($current)) {
+                $originalAmounts[$submission->bidaan_id] = $original;
+            }
+
+            return $current;
         });
         $counts = DB::table('thread_semakan as thread')
             ->join('penghantaran_bidaan as submission', 'submission.id', '=', 'thread.penghantaran_id')
@@ -53,7 +64,7 @@ class SemakanBidaanController extends Controller
 
         return response()->view('abm.review.index', [
             'bids' => $bids, 'versions' => $submissions->pluck('versi', 'bidaan_id'), 'amounts' => $amounts,
-            'counts' => $counts, 'reviewable' => $reviewable,
+            'counts' => $counts, 'reviewable' => $reviewable, 'originalAmounts' => $originalAmounts,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -110,20 +121,40 @@ class SemakanBidaanController extends Controller
             ->select([])->selectRaw('thread.anggaran_id, thread.butiran_id, count(*) as jumlah, max(thread.id) as latest')
             ->groupBy('thread.anggaran_id', 'thread.butiran_id')->get()
             ->keyBy(fn ($entry) => ($entry->anggaran_id ?? 0).':'.($entry->butiran_id ?? 0));
+        $currentSnapshot = $submission->versi === $latest->versi
+            ? app(PenerbitanKadarUmum::class)->currentSnapshot($record, $snapshot)
+            : $snapshot;
+        $currentEstimates = collect($currentSnapshot['anggaran'])->keyBy('id');
         $estimates = collect($snapshot['anggaran']);
         $selected = isset($filters['anggaran']) ? $estimates->firstWhere('id', (int) $filters['anggaran']) : null;
         abort_if(isset($filters['anggaran']) && $selected === null, 404);
         $detail = $selected === null ? null : $this->financialDetail($record, $selected, $snapshot['gaji'] ?? null, $filters);
+        if ($detail !== null) {
+            $detail['currentAmounts'] = collect($currentEstimates[$selected['id']]['butiran'])->mapWithKeys(function ($row) {
+                $total = BigDecimal::zero();
+                foreach ($row['hasil'] as $result) {
+                    $total = $total->plus($result['amaun']);
+                }
+
+                return [$row['id'] => $row['hasil'] === [] ? null : (string) $total];
+            });
+        }
         $rows = [];
         foreach ($snapshot['anggaran'] as $estimate) {
+            $originalAmount = $workflow->estimateAmount($estimate);
+            $currentAmount = $workflow->estimateAmount($currentEstimates[$estimate['id']]);
             $rows[] = [
-                'id' => $estimate['id'], 'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $workflow->estimateAmount($estimate),
+                'id' => $estimate['id'], 'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $originalAmount,
+                'current' => $originalAmount->isEqualTo($currentAmount) ? null : (string) $currentAmount,
             ];
         }
 
+        $total = $workflow->submittedTotal($snapshot);
+        $currentTotal = $workflow->submittedTotal($currentSnapshot);
+
         return response()->view('abm.review.show', [
             'bid' => $record, 'version' => $submission->versi, 'detail' => $detail,
-            'total' => $workflow->submittedTotal($snapshot), 'openDiscussionCount' => $threadCounts->sum('jumlah'),
+            'total' => $total, 'currentTotal' => BigDecimal::of($total)->isEqualTo($currentTotal) ? null : $currentTotal, 'openDiscussionCount' => $threadCounts->sum('jumlah'),
             'latestVersion' => $latest->versi, 'versions' => $versions, 'changes' => $changes, 'changeRows' => $changeRows,
             'changeRecord' => $changeRecord, 'submission' => $submission, 'previousSubmission' => $previous,
             'submissionAuthors' => User::whereIn('id', array_filter([$submission->penghantar_id, $previous?->penghantar_id]))

@@ -119,8 +119,8 @@ class KatalogDefinisiAnggaran
             return $mapped?$pakej:null;
         }
 
-        $umum=new DefinisiUmumBerkumpulan($bid->kitaran->tahun);
-        if($umum->supports($os)){
+        if(RujukanKadarUmum::supports($os)){
+            $umum=new DefinisiUmumBerkumpulan($bid->kitaran->tahun, app(RujukanKadarUmum::class)->rows($bid->kitaran_id));
             $code=match($bid->aktivitiKewangan->namaKanonik()){'Pengurusan Pentadbiran Negeri'=>'010801','Pendidikan Rendah'=>'030219','Pendidikan Awal'=>'030101','Pendidikan Menengah'=>'030301','Pengurusan Asrama'=>'030313',default=>null};
             if($code===null)return null;
             $mapped=PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)

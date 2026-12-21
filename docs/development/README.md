@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 141](batch-141-os29000-umum-rates.md) is the in-progress OS29000 Umum pilot. CI and Windows UAT pending.
+
 [Batch 140](batch-140-reference-lifecycle.md) implements the approved three-dot lifecycle actions on top of merged PR #292. The same PR adds audited Superadmin Tambah on the three reference lists. Windows UAT verified audited creation, deactivation, reactivation and deletion on 89ce138. The owner then approved the shared site-wide JDS button treatment in the same PR; the visual retest and CI apply to its new head.
 
 [Batch 139](batch-139-os-reference-browser.md) adds Superadmin access to existing OS source references and audited edits for safe organisational fields. PR #292 merged into dev at 14ea687 after full GitHub CI and signed-in Windows UAT on 75bf5ff. No rates or production deployment changed.

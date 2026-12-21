@@ -44,6 +44,9 @@
                             <td role="cell" class="numeric review-queue-amount">
                                 <span class="review-mobile-label" aria-hidden="true">Jumlah Bidaan (RM)</span>
                                 <x-abm-money :amount="$amounts->get($bid->id)" />
+                                @if(isset($originalAmounts[$bid->id]))
+                                    <div class="small">Dihantar: <x-abm-money :amount="$originalAmounts[$bid->id]" /></div>
+                                @endif
                             </td>
                             <td role="cell">
                                 <span class="review-mobile-label" aria-hidden="true">Status Ulasan/ Kuiri</span>
