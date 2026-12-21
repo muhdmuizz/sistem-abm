@@ -11,7 +11,7 @@
 @if($section === 'os')
     <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', 'os') }}" data-live-filter="reference-results">
         <label for="reference-search">Cari OS
-            <input id="reference-search" type="search" name="q" value="{{ $search }}" maxlength="255">
+            <x-abm-reference-search id="reference-search" :value="$search" placeholder="Kod atau butiran OS"/>
         </label>
         <label for="os-reference-status">Status Rujukan
             <select id="os-reference-status" name="status">
@@ -30,10 +30,26 @@
         <a class="button subtle" href="{{ route('references', 'os') }}">Set Semula</a>
     </form>
 @else
-    <form class="search-form" method="get" data-live-filter="reference-results"><label for="reference-search">Cari {{ $title }}</label><div class="inline-controls"><input id="reference-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a></div></form>
+    <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', $section) }}" data-live-filter="reference-results">
+        <label for="reference-search">Cari {{ $title }}
+            <x-abm-reference-search id="reference-search" :value="$search" :placeholder="'Nama atau butiran '.$title"/>
+        </label>
+        @foreach($filterOptions as $field => [$label, , $values])
+            <label for="reference-filter-{{ $field }}">{{ $label }}
+                <select id="reference-filter-{{ $field }}" name="{{ $field }}">
+                    <option value="">Semua</option>
+                    @foreach($values as $value => $text)
+                        <option value="{{ $value }}" @selected(($filters[$field] ?? '') === (string) $value)>{{ $text }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @endforeach
+        <button class="button" type="submit" data-live-filter-submit>Tapis</button>
+        <a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a>
+    </form>
 @endif
 <div id="reference-results" data-live-filter-results>
-@if(session('status') && $section === 'os')<p class="notice success" role="status">{{ session('status') }}</p>@endif
+@if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($section === 'os')
     <div class="bid-section-heading os-list-heading">
         <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
@@ -42,17 +58,22 @@
 @else
     <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
 @endif
-<div @class(['data-table', 'os-reference-table' => $section === 'os'])><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col" @class(['os-mapping-count' => $section === 'os' && $loop->index === 2])>{{ $header }}</th>@endforeach
-@if($section === 'os')<th class="os-action-heading" scope="col">Tindakan</th>@endif
+<div @class(['data-table', 'os-reference-table' => $section === 'os', 'reference-list-table' => $section !== 'os'])><table><caption class="sr-only">Senarai {{ $title }}</caption><thead><tr>@foreach($headers as $header)<th scope="col" @class(['os-mapping-count' => $section === 'os' && $loop->index === 2, 'reference-number' => $section === 'aktiviti' && $loop->index === 2])>{{ $header }}</th>@endforeach
+<th class="reference-action-heading" scope="col">Tindakan</th>
 </tr></thead><tbody>
 @forelse($rows as $row)
     <tr>
-        @foreach($row as $cell)<td @class(['os-mapping-count' => $section === 'os' && $loop->index === 2]) data-label="{{ $headers[$loop->index] }}">{{ $cell }}</td>@endforeach
+        @foreach($row as $cell)<td @class(['os-mapping-count' => $section === 'os' && $loop->index === 2, 'reference-number' => $section === 'aktiviti' && $loop->index === 2]) data-label="{{ $headers[$loop->index] }}">{{ $cell }}</td>@endforeach
         @if($section === 'os')
             @include('abm.os-catalogue.actions', ['os' => $records[$loop->index], 'context' => $filters + ['page' => $records->currentPage()]])
+        @else
+            @php($reference = $records[$loop->index])
+            <td class="reference-action-cell" data-label="Tindakan"><x-abm-reference-row-action :href="route('organisational-references.edit',
+                ['section' => $section, 'record' => $reference->id] + $filters + ['page' => $records->currentPage()])"
+                :label="'Pinda '.$reference->nama"/></td>
         @endif
     </tr>
-@empty<tr><td class="table-empty" colspan="{{ count($headers) + ($section === 'os' ? 1 : 0) }}">{{ $search !== '' || $filters ? 'Tiada rekod sepadan. Cuba carian atau penapis lain.' : 'Tiada rekod rujukan tersedia.' }}</td></tr>@endforelse
+@empty<tr><td class="table-empty" colspan="{{ count($headers) + 1 }}">{{ $search !== '' || $filters ? 'Tiada rekod sepadan. Cuba carian atau penapis lain.' : 'Tiada rekod rujukan tersedia.' }}</td></tr>@endforelse
 </tbody></table></div>
 <x-abm-compact-pager :paginator="$records" :live="$section === 'os'"/>
 </div>

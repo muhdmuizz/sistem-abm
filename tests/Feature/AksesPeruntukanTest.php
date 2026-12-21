@@ -213,8 +213,8 @@ class AksesPeruntukanTest extends TestCase
     public function test_missing_reference_aborts_default_import(): void
     {
         $this->seed(OrganisationalReferenceSeeder::class);
-        // Use a missing named reference without deleting any parent record.
-        AktivitiKewangan::where('nama', 'Pendidikan Awal')->update(['nama' => 'Unmatched name']);
+        // Simulate a missing canonical identity; changing the display label no longer removes it.
+        AktivitiKewangan::where('nama_kanonik', 'Pendidikan Awal')->update(['nama_kanonik' => 'Unmatched identity']);
         try {
             $this->seed(AktivitiPermissionDefaultSeeder::class);
             $this->fail('Missing reference must reject defaults.');

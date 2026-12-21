@@ -10,6 +10,8 @@
 @case('calendar')<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v4M10 16h4"/>@break
 @case('lock')<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>@break
 @case('unlock')<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>@break
+@case('eye')<path d="M2 12s3.64-7 10-7 10 7 10 7-3.64 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@break
+@case('ellipsis')<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>@break
 @case('search')<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>@break
 @case('arrow-left')<path d="M19 12H5m7-7-7 7 7 7"/>@break
 @case('home')<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>@break

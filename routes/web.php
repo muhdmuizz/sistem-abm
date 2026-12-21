@@ -118,6 +118,10 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/utama', \App\Http\Controllers\UtamaController::class)->name('home');
     Route::get('/pentadbiran/rujukan/{section}', [ReferenceController::class, 'index'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas', 'os'])->name('references');
+    Route::get('/pentadbiran/rujukan/{section}/{record}/pinda', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'edit'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.edit');
+    Route::put('/pentadbiran/rujukan/{section}/{record}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'update'])
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.update');
     Route::get('/pentadbiran/rujukan/os/tambah', [RujukanOsController::class, 'form'])->name('os-catalogue.create');
     Route::post('/pentadbiran/rujukan/os', [RujukanOsController::class, 'save'])
         ->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.store');
@@ -129,6 +133,8 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('os')->name('os-catalogue.delete-form');
     Route::delete('/pentadbiran/rujukan/os/{os}', [RujukanOsController::class, 'delete'])
         ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
+    Route::get('/pentadbiran/rujukan/os/{os}/sumber', [\App\Http\Controllers\SumberRujukanOsController::class, 'show'])
+        ->whereNumber('os')->name('os-catalogue.source');
     Route::get('/pentadbiran/rujukan/os/kadar', [KadarOsController::class, 'index'])->name('os-rates.index');
     Route::get('/pentadbiran/rujukan/os/kadar/{kitaran}/pinda', [KadarOsController::class, 'edit'])
         ->whereNumber('kitaran')->name('os-rates.edit');

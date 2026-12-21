@@ -157,8 +157,7 @@ class BidaPeruntukanController extends Controller
             $costCentres = TempatBertugas::where('ptj_id', $record->ptj_id)->where('jenis', '!=', 'sektor');
 
             if ($hasPpdScope) {
-                if ($record->aktivitiKewangan->singkatan === 'PPN'
-                    || $record->aktivitiKewangan->nama === 'Pengurusan Pentadbiran Negeri') {
+                if ($record->aktivitiKewangan->ialahPpnKanonik()) {
                     $workplaces['office'] = 'Pejabat PPD';
                 }
             } else {

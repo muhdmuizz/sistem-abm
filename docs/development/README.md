@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 139](batch-139-os-reference-browser.md) adds Superadmin access to existing OS source references and audited edits for safe organisational fields. Draft PR #292: signed-in Windows UAT on 58d3dcb; JDS refinement under review. No rates changed. Updated-head verification pending.
+
 [Approved Rumusan Anggaran rollout](rumusan-anggaran-rollout.md) extends the read-only overview to the remaining agreed families; verification pending. No financial or Excel change.
 
 [Batch 138](batch-138-sewaan-rumusan-anggaran.md) expands read-only Rumusan Anggaran to Sewaan Umum, Fotostat/Riso and Bacaan Meter. [CI passed](https://github.com/muhdmuizz/sistem-abm/actions/runs/50646971702) on the first family commit; combined rollout verification and live UAT pending.

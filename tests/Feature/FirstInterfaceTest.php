@@ -181,14 +181,56 @@ class FirstInterfaceTest extends TestCase
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
         $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('69 rekod')->assertSee('Halaman 1 daripada 3');
         $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
-        $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('579 rekod');
+        $workplaces = $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('579 rekod');
         $os = $this->get('/pentadbiran/rujukan/os')->assertOk()->assertSee('30 rekod');
         $this->get('/pentadbiran/rujukan/os?page=2')->assertOk()->assertSee('Dikecualikan');
         if (getenv('ABM_UI_CAPTURE') === '1') {
-            foreach (['home' => $home, 'ptj' => $ptj, 'os' => $os] as $name => $response) {
+            foreach (['home' => $home, 'ptj' => $ptj, 'workplace-references' => $workplaces, 'os' => $os] as $name => $response) {
                 $this->capture($name, $response->getContent());
             }
         }
+    }
+
+    public function test_reference_dropdowns_combine_and_preserve_the_list_context(): void
+    {
+        $this->signedIn($this->registered());
+
+        $ptj = \App\Models\Ptj::where('kod_ptj', '41620201')->sole();
+        $ptjFilters = ['kategori' => $ptj->kategori, 'daerah' => $ptj->daerah];
+        $ptjUrl = route('references', ['section' => 'ptj'] + $ptjFilters);
+        $ptjList = $this->get($ptjUrl)->assertOk()
+            ->assertSee('id="reference-filter-kategori"', false)->assertSee('id="reference-filter-daerah"', false);
+        $ptjRows = $ptjList->viewData('records');
+        $this->assertGreaterThan(0, $ptjRows->total());
+        foreach ($ptjRows as $row) {
+            $this->assertSame($ptj->kategori, $row->kategori);
+            $this->assertSame($ptj->daerah, $row->daerah);
+        }
+        $this->assertSame($ptjFilters, $ptjList->viewData('filters'));
+        $this->get(route('references', ['section' => 'ptj'] + $ptjFilters + ['page' => 999]))->assertRedirect($ptjUrl);
+
+        $workplace = \App\Models\TempatBertugas::where('jenis', 'sekolah_non_ptj')->firstOrFail();
+        $workplaceFilters = ['jenis' => $workplace->jenis, 'ptj' => (string) $workplace->ptj_id];
+        $workplaceList = $this->get(route('references', ['section' => 'tempat-bertugas'] + $workplaceFilters))
+            ->assertOk()->assertSee('id="reference-filter-jenis"', false)->assertSee('id="reference-filter-ptj"', false)
+            ->assertSee('Sekolah Bukan PTJ');
+        $workplaceRows = $workplaceList->viewData('records');
+        $this->assertGreaterThan(0, $workplaceRows->total());
+        foreach ($workplaceRows as $row) {
+            $this->assertSame($workplace->jenis, $row->jenis);
+            $this->assertSame((int) $workplace->ptj_id, (int) $row->ptj_id);
+        }
+        if ($workplaceRows->hasMorePages()) {
+            $this->assertStringContainsString('jenis=sekolah_non_ptj', $workplaceRows->nextPageUrl());
+            $this->assertStringContainsString('ptj='.$workplace->ptj_id, $workplaceRows->nextPageUrl());
+        }
+
+        $edit = route('organisational-references.edit', ['section' => 'tempat-bertugas', 'record' => $workplaceRows->first()->id]
+            + $workplaceFilters + ['page' => 1]);
+        $workplaceList->assertSee($edit);
+        $this->get($edit)->assertOk()->assertSee(route('references', ['section' => 'tempat-bertugas'] + $workplaceFilters + ['page' => 1]));
+        $this->assertSame([], $this->get(route('references', ['section' => 'tempat-bertugas', 'jenis' => ['sektor'], 'ptj' => '99999']))
+            ->assertOk()->viewData('filters'));
     }
 
     public function test_non_admin_and_revoked_role_cannot_read_global_reference_data(): void
@@ -197,12 +239,153 @@ class FirstInterfaceTest extends TestCase
         $this->signedIn($user);
         $this->get('/utama')->assertOk()->assertSee('Buka Bida Peruntukan')->assertDontSee('Rujukan pentadbiran')->assertDontSee('Buka Semakan Bidaan');
         $this->get('/pentadbiran/rujukan/ptj')->assertForbidden();
+        $reference = ['section' => 'ptj', 'record' => $user->ptj_id];
+        $this->get(route('organisational-references.edit', $reference))->assertForbidden();
+        $this->put(route('organisational-references.update', $reference), ['nama' => 'Tanpa izin'])->assertForbidden();
         $os = RujukanOs::firstOrFail();
         $this->get(route('os-catalogue.create'))->assertForbidden();
+        $this->get(route('os-catalogue.source', $os))->assertForbidden();
         $this->post(route('os-catalogue.store'), ['kod_objek' => '99001', 'butiran_perbelanjaan' => 'Ujian'])->assertForbidden();
         $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertForbidden();
         $user->penugasanPeranan()->delete();
         $this->get('/utama')->assertRedirect('/login');
+    }
+
+    public function test_superadmin_can_correct_organisation_labels_without_changing_identity(): void
+    {
+        $this->signedIn($this->registered());
+        $ptj = Ptj::where('kod_ptj', '41620101')->sole();
+        $activity = \App\Models\AktivitiKewangan::where('nama', 'Pendidikan Awal')->sole();
+        $workplace = $ptj->tempatBertugas()->where('jenis', 'sektor')->firstOrFail();
+
+        foreach ([
+            ['ptj', $ptj, ['nama' => 'JPNT · nama paparan ujian']],
+            ['aktiviti', $activity, ['nama' => 'Pendidikan Awal · nama paparan ujian', 'singkatan' => 'PA-UAT']],
+            ['tempat-bertugas', $workplace, ['nama' => 'Sektor · nama paparan ujian']],
+        ] as [$section, $reference, $values]) {
+            $query = ['section' => $section, 'record' => $reference->id, 'q' => $reference->nama, 'page' => 1];
+            $form = $this->get(route('organisational-references.edit', $query))->assertOk()->assertSee('Alasan pindaan');
+            if (getenv('ABM_UI_CAPTURE') === '1') {
+                $this->capture('org-edit-'.$section, $form->getContent());
+            }
+            $payload = $values + ['semakan' => $form->viewData('revision'), 'alasan' => 'Pembetulan label rujukan ujian'];
+            $update = route('organisational-references.update', $query);
+            $this->put($update, $payload)->assertRedirect(route('references', Arr::only($query, ['section', 'q', 'page'])));
+            foreach ($values as $field => $value) {
+                $this->assertSame($value, $reference->fresh()->{$field});
+            }
+            $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'organisation.reference.updated',
+                'jenis_entiti' => $reference::class, 'id_entiti' => (string) $reference->id,
+                'alasan' => 'Pembetulan label rujukan ujian']);
+            $this->put($update, $payload)->assertConflict();
+        }
+
+        $this->assertSame('41620101', $ptj->fresh()->kod_ptj);
+        $this->assertSame('Pendidikan Awal', $activity->fresh()->namaKanonik());
+        $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
+        $bid = new \App\Models\Bidaan;
+        $bid->forceFill(['ptj_id' => $ptj->id, 'aktiviti_kewangan_id' => $activity->id]);
+        $bid->setRelation('kitaran', new Kitaran(['tahun' => 2028]));
+        $bid->setRelation('aktivitiKewangan', $activity->fresh());
+        $os = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
+        $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class,
+            app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid));
+        $this->seed([OrganisationalReferenceSeeder::class, TempatBertugasReferenceSeeder::class, OsReferenceSeeder::class]);
+        $this->assertSame('JPNT · nama paparan ujian', $ptj->fresh()->nama);
+        $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
+        $this->assertSame('Sektor · nama paparan ujian', $workplace->fresh()->nama);
+        $this->assertDatabaseCount('tempat_bertugas', 579);
+        $this->assertDatabaseHas('pemetaan_os', ['aktiviti_kewangan_id' => $activity->id, 'rujukan_os_id' => $os->id]);
+        $this->assertSame($ptj->id, $workplace->fresh()->ptj_id);
+    }
+
+    public function test_organisation_reference_updates_reject_identity_and_access_changes(): void
+    {
+        $this->signedIn($this->registered());
+        $ptj = Ptj::where('kod_ptj', '41620101')->sole();
+        $activity = \App\Models\AktivitiKewangan::where('nama', 'Pendidikan Awal')->sole();
+        $workplace = $ptj->tempatBertugas()->where('jenis', 'sektor')->firstOrFail();
+        foreach ([
+            ['ptj', $ptj, ['nama' => $ptj->nama, 'kod_ptj' => '12345678'], 'kod_ptj'],
+            ['aktiviti', $activity, ['nama' => $activity->nama, 'singkatan' => $activity->singkatan,
+                'nama_kanonik' => 'Identiti baharu'], 'nama_kanonik'],
+            ['tempat-bertugas', $workplace, ['nama' => $workplace->nama, 'ptj_id' => 99001], 'ptj_id'],
+        ] as [$section, $reference, $values, $locked]) {
+            $args = ['section' => $section, 'record' => $reference->id];
+            $form = $this->get(route('organisational-references.edit', $args))->assertOk();
+            $this->putJson(route('organisational-references.update', $args),
+                $values + ['semakan' => $form->viewData('revision'), 'alasan' => 'Ujian medan terkunci'])
+                ->assertUnprocessable()->assertJsonValidationErrors($locked);
+        }
+        $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'organisation.reference.updated']);
+    }
+
+    public function test_reference_presentation_preserves_rate_precision_and_read_only_data(): void
+    {
+        $this->signedIn($this->registered());
+        $rent = RujukanOs::where('butiran_perbelanjaan', 'Sewaan')->sole();
+        $this->get(route('os-catalogue.source', ['os' => $rent->id, 'q' => 'Kadar diisi dalam Jadual Butiran']))
+            ->assertOk()->assertSee('Kategori 1')->assertSee('Kaedah Kadar')
+            ->assertSee('Kadar diisi dalam Jadual Butiran')->assertDontSee('USER_INPUT_KADAR');
+        $this->assertSame('RM 2,790.00', \App\Services\PaparanSumberOs::nilai('GAJI MINIMUM', '2790.0'));
+        $this->assertSame('RM 0.1234', \App\Services\PaparanSumberOs::nilai('Kadar (RM)', '0.1234'));
+        $this->assertSame('—', \App\Services\PaparanSumberOs::nilai('Kadar (RM)', ''));
+        $this->assertSame('010801', \App\Services\PaparanSumberOs::nilai('Kod Aktiviti', '010801'));
+
+        $workplace = \App\Models\TempatBertugas::where('jenis', 'sekolah_non_ptj')->firstOrFail();
+        $this->get(route('organisational-references.edit', ['section' => 'tempat-bertugas', 'record' => $workplace->id]))
+            ->assertOk()->assertSee('Sekolah Bukan PTJ')->assertDontSee('sekolah_non_ptj');
+        $managed = RujukanOs::where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Umum)')->sole();
+        $this->get(route('os-rates.index', ['os' => $managed->id]))
+            ->assertOk()->assertSee('Rujukan asal (baca sahaja)')->assertDontSee('Pinda kadar Elaun Makan');
+    }
+
+    public function test_source_browser_distinguishes_managed_manual_and_reference_only_os(): void
+    {
+        $this->signedIn($this->registered());
+        $manual = RujukanOs::where('butiran_perbelanjaan', 'Bekalan dan Bahan-bahan Lain')->sole();
+        $fixed = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
+        $managed = RujukanOs::where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Umum)')->sole();
+        $excluded = RujukanOs::where('butiran_perbelanjaan', 'Pengajaran Bahasa Yang Diluluskan (POL)')->sole();
+        $custom = RujukanOs::create(['kod_objek' => '27000', 'butiran_perbelanjaan' => 'Rujukan Baharu']);
+        $context = ['q' => 'Bekalan Alat Pejabat', 'page' => 1];
+
+        $this->get(route('references', ['section' => 'os', 'q' => $fixed->butiran_perbelanjaan]))
+            ->assertOk()->assertSee('Lihat Rujukan')
+            ->assertSee(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]));
+        $table = $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]))
+            ->assertOk()->assertSee('Kategori dan Kadar')->assertSee('Paparan baca sahaja')
+            ->assertSee(route('references', ['section' => 'os'] + $context))->assertDontSee('Terbitkan Kadar');
+        $this->assertSame(194, $table->viewData('rows')->total());
+        $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'q' => 'TIADA-REKOD-UJIAN']))
+            ->assertOk()->assertSee('Tiada rekod sumber sepadan.');
+        $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'sumber' => '../../.env']))->assertNotFound();
+        $this->get(route('os-catalogue.source', $manual))->assertOk()->assertSee('Panduan Touch ’n Go dan Kadar Manual');
+        foreach ([$managed, $excluded, $custom] as $unavailable) {
+            $this->get(route('os-catalogue.source', $unavailable))->assertNotFound();
+        }
+        $this->get(route('os-rates.index', ['os' => $managed->id]))->assertOk()->assertSee('Kadar Rujukan');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $this->capture('os-source-browser', $table->getContent());
+        }
+    }
+
+    public function test_every_seeded_eligible_os_has_a_source_or_managed_rate_route(): void
+    {
+        $this->signedIn($this->registered());
+        $catalogue = app(\App\Services\SumberRujukanOs::class);
+        $eligible = RujukanOs::query()->untukPelaksanaan()->get();
+        $managed = $eligible->filter(fn (RujukanOs $os) => $os->adaKadarTerurus());
+        $readable = $eligible->reject(fn (RujukanOs $os) => $os->adaKadarTerurus());
+        $this->assertCount(4, $managed);
+        $this->assertCount(24, $readable);
+        foreach ($readable as $os) {
+            $sources = $catalogue->sourcesFor($os);
+            $this->assertNotEmpty($sources, $os->butiran_perbelanjaan);
+            foreach (array_keys($sources) as $source) {
+                $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))->assertOk();
+            }
+        }
     }
 
     public function test_os_reference_pager_recovers_from_page_outside_current_results(): void

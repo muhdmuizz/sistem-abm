@@ -33,7 +33,7 @@ class OsReferenceSeeder extends Seeder
                 }
                 $references[$key] = $row;
             }
-            $activities = AktivitiKewangan::pluck('id', 'nama');
+            $activities = AktivitiKewangan::all()->mapWithKeys(fn (AktivitiKewangan $activity) => [$activity->namaKanonik() => $activity->id]);
             $codes = KodAktiviti::all()->keyBy('kod_aktiviti');
             $prepared = [];
             $seen = [];

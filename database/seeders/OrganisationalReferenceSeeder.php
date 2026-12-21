@@ -53,26 +53,26 @@ class OrganisationalReferenceSeeder extends Seeder
 
         DB::transaction(function () use ($ptjs, $codes, $activities): void {
             foreach ($ptjs as $row) {
-                Ptj::updateOrCreate(
-                    ['kod_ptj' => $row['Kod PTJ']],
-                    [
-                        'nama' => $row['PTJ'],
-                        'kategori' => $row['Kategori'],
-                        'daerah' => $row['Daerah'] !== '' ? $row['Daerah'] : null,
-                    ],
-                );
+                $ptj = Ptj::firstOrNew(['kod_ptj' => $row['Kod PTJ']]);
+                $display = $ptj->nama_kanonik !== null && $ptj->nama !== $ptj->nama_kanonik
+                    ? $ptj->nama : $row['PTJ'];
+                $ptj->forceFill([
+                    'nama' => $display, 'nama_kanonik' => $row['PTJ'],
+                    'kategori' => $row['Kategori'],
+                    'daerah' => $row['Daerah'] !== '' ? $row['Daerah'] : null,
+                ])->save();
             }
 
+            $activityIds = [];
             foreach ($activities as $name => $abbreviation) {
-                AktivitiKewangan::updateOrCreate(
-                    ['nama' => $name],
-                    ['singkatan' => $abbreviation],
-                );
+                $activity = AktivitiKewangan::where('nama_kanonik', $name)->first()
+                    ?? AktivitiKewangan::whereNull('nama_kanonik')->where('nama', $name)->first()
+                    ?? new AktivitiKewangan(['nama' => $name, 'singkatan' => $abbreviation]);
+                if ($activity->nama_kanonik === null) {
+                    $activity->forceFill(['nama_kanonik' => $name, 'singkatan_kanonik' => $abbreviation])->save();
+                }
+                $activityIds[$name] = $activity->id;
             }
-
-            $activityIds = AktivitiKewangan::query()
-                ->whereIn('nama', array_keys($activities))
-                ->pluck('id', 'nama');
 
             foreach ($codes as $row) {
                 KodAktiviti::updateOrCreate(

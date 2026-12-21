@@ -135,7 +135,8 @@ await page.setViewportSize({width:1440,height:1000});
 await page.goto('http://127.0.0.1:4173/references-filtered.html');
 {
     const search = page.getByRole('searchbox',{name:'Cari PTJ'});
-    const isReferenceFilter = url => url.pathname==='/references-filtered.html' && url.searchParams.has('q');
+    const ptjFilterPath = '/pentadbiran/rujukan/ptj';
+    const isReferenceFilter = url => url.pathname === ptjFilterPath && url.searchParams.has('q');
     const queries = [];
     await page.route(isReferenceFilter, route => {
         queries.push(new URL(route.request().url()).searchParams.get('q'));
@@ -146,7 +147,8 @@ await page.goto('http://127.0.0.1:4173/references-filtered.html');
     await search.fill('semakan terkini');
     await page.getByText('Tiada rekod sepadan. Cuba carian atau penapis lain.',{exact:true}).waitFor();
     if (queries.join('|')!=='semakan terkini' || !await search.evaluate(el=>el===document.activeElement) ||
-        new URL(page.url()).searchParams.get('q')!=='semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
+        new URL(page.url()).pathname !== ptjFilterPath ||
+        new URL(page.url()).searchParams.get('q') !== 'semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
     await page.unroute(isReferenceFilter);
 }
 await page.goto('http://127.0.0.1:4173/ptj.html');
@@ -357,6 +359,96 @@ if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
 await page.screenshot({ path: 'storage/app/ui-qa/phase-form-mobile.png', fullPage: true });
 
 await page.setViewportSize({ width: 1440, height: 1000 });
+for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height: 900});
+    for (const fixture of ['os', 'ptj', 'workplace-references']) {
+        await page.goto('http://127.0.0.1:4173/' + fixture + '.html');
+        const alignment = await page.locator('#reference-results').evaluate((results, viewport) => {
+            const heading = results.querySelector('.reference-action-heading');
+            const firstAction = results.querySelector('.reference-action-cell :is(a, button)');
+            const actionCell = firstAction?.closest('.reference-action-cell');
+            if (!heading || !firstAction || !actionCell) return false;
+            const anchor = actionCell.getBoundingClientRect().left + parseFloat(getComputedStyle(actionCell).paddingLeft);
+            if (Math.abs(firstAction.getBoundingClientRect().left - anchor) > 1) return false;
+            const left = element => ['left', 'start'].includes(getComputedStyle(element).textAlign);
+            const right = element => ['right', 'end'].includes(getComputedStyle(element).textAlign);
+            const code = results.querySelector('td[data-label="Kod Objek"],td[data-label="Kod PTJ"]');
+            if (code && !left(code)) return false;
+            const count = results.querySelector('td.os-mapping-count');
+            if (count && !right(count)) return false;
+            if (viewport >= 768) {
+                const countHeading = results.querySelector('th.os-mapping-count');
+                if (!left(heading) || (countHeading && !right(countHeading))) return false;
+                const label = document.createRange();
+                label.selectNodeContents(heading);
+                if (Math.abs(label.getBoundingClientRect().left - anchor) > 1) return false;
+            } else if (getComputedStyle(actionCell, '::before').display !== 'block') return false;
+            return document.documentElement.scrollWidth <= innerWidth + 1;
+        }, width);
+        if (!alignment) throw Error('Reference column alignment differs at ' + width + ': ' + fixture);
+        const filterLabels = {ptj: ['Kategori', 'Daerah'], 'workplace-references': ['Jenis', 'PTJ']};
+        for (const label of filterLabels[fixture] ?? []) {
+            const input = page.getByRole('combobox', {name: label, exact: true});
+            if (!await input.isVisible() || await input.locator('option').count() < 2) {
+                throw Error('Reference filter options missing at ' + width + ': ' + fixture + '/' + label);
+            }
+        }
+        const actionName = fixture === 'os' ? /^Lihat Rujukan / : /^Pinda /;
+        const rowAction = page.getByRole('link', {name: actionName}).first();
+        if (!await rowAction.locator('svg').isVisible() || (await rowAction.innerText()).trim() !== '') {
+            throw Error('Reference row action is not an accessible icon: ' + fixture);
+        }
+        await rowAction.focus();
+        if (!await rowAction.locator('xpath=following-sibling::*').isVisible()) {
+            throw Error('Reference row action tooltip is missing on keyboard focus: ' + fixture);
+        }
+    }
+    await page.goto('http://127.0.0.1:4173/os-source-browser.html');
+    const source = page.getByRole('region', {name: 'Kategori dan Kadar', exact: true});
+    if (!(await source.getByRole('table').isVisible()) ||
+        !(await page.getByRole('link', {name:'Kembali ke OS',exact:true}).isVisible()) ||
+        !(await page.getByRole('link', {name:'Seterusnya',exact:true}).isVisible()) ||
+        await page.getByRole('button', {name:/terbitkan/i}).count() ||
+        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+        throw Error('OS source viewer is inaccessible, writable or overflows at ' + width);
+    }
+    const sourceSearch = page.getByRole('searchbox', {name: 'Cari dalam sumber'});
+    if (!(await sourceSearch.isVisible()) || !(await page.locator('.reference-search-control svg').isVisible())) {
+        throw Error('Source search affordance is missing at ' + width);
+    }
+    await page.screenshot({path:'storage/app/ui-qa/os-source-browser-'+width+'.png', fullPage:true});
+    for (const [section, label] of [['ptj', 'Nama PTJ'], ['aktiviti','Nama Aktiviti Kewangan'], ['tempat-bertugas','Nama Tempat Bertugas']]) {
+        await page.goto('http://127.0.0.1:4173/org-edit-'+section+'.html');
+        const name = page.getByRole('textbox', {name:label,exact:true});
+        const reason = page.getByRole('textbox', {name:'Alasan pindaan',exact:true});
+        if (!(await name.isEditable()) || !(await reason.isEditable()) ||
+            !(await page.getByRole('button', {name:'Simpan Pindaan',exact:true}).isVisible()) ||
+            await page.getByRole('textbox', {name:/Kod PTJ|^PTJ$|^Jenis$/}).count() ||
+            await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) {
+            throw Error('Organisational reference form lost safe edit controls at ' + width + ': ' + section);
+        }
+        const alignment = await page.locator('.reference-edit-form').evaluate(form => {
+            const reasons = form.querySelector('#org-reason');
+            const fields = [...form.querySelectorAll('.reference-edit-grid input:not([type=hidden])')];
+            const labelGap = fields.every(input => {
+                const label = input.labels[0].getBoundingClientRect();
+                const box = input.getBoundingClientRect();
+                return Math.abs(label.left - box.left) <= 1 && Math.abs(box.top - label.bottom - 8) <= 1;
+            });
+            const locksAligned = [...form.querySelectorAll('.reference-locked')].every(block => {
+                const term = block.querySelector('dt').getBoundingClientRect();
+                const value = block.querySelector('dd').getBoundingClientRect();
+                return Math.abs(term.left - value.left) <= 1 && Math.abs(value.top - term.bottom - 8) <= 1;
+            });
+            const grid = form.querySelector('.reference-edit-grid').getBoundingClientRect();
+            const reason = reasons.getBoundingClientRect();
+            return labelGap && locksAligned && Math.abs(grid.left - reason.left) <= 1
+                && Math.abs(grid.right - reason.right) <= 1;
+        });
+        if (!alignment) throw Error('Reference labels or reason lost their alignment at ' + width + ': ' + section);
+        await page.screenshot({path:'storage/app/ui-qa/org-edit-'+section+'-'+width+'.png', fullPage:true});
+    }
+}
 for (const name of ['bid-context','bid-list','bid-os','bid-empty','bid-no-results','bid-os-empty','bid-activation','bid-validation']) {
     await page.goto('http://127.0.0.1:4173/' + name + '.html');
     if (await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed'))) await page.locator('#sidebar-toggle').click();

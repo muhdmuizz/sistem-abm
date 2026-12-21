@@ -16,8 +16,8 @@
         <input type="hidden" name="senarai[{{ $field }}]" value="{{ $value }}">
     @endforeach
     <label for="rates-cycle">Kitaran ABM
-        <select name="kitaran" id="rates-cycle">
-            <option value="">Rujukan asal</option>
+        <select name="kitaran" id="rates-cycle" aria-describedby="rates-cycle-help">
+            <option value="">Rujukan asal (baca sahaja)</option>
             @foreach($cycles as $entry)
                 <option value="{{ $entry->id }}" @selected($cycle?->id === $entry->id)>{{ $entry->tahun }}</option>
             @endforeach
@@ -37,11 +37,21 @@
     <a class="button" href="{{ route('os-rates.index', $osContext) }}">Set Semula</a>
 </form>
 <div id="os-rate-results" data-live-filter-results>
-    @unless($cycle)<p class="small">Pilih Kitaran ABM untuk meminda kadar.</p>@endunless
+    @if(!$cycle)
+        <p class="notice" id="rates-cycle-help">
+            @if($cycles->isEmpty())
+                Tiada Kitaran ABM tersedia untuk pindaan. Rujukan asal kekal baca sahaja.
+            @else
+                Pilih Kitaran ABM untuk meminda kadar. Superadmin boleh meminda kadar yang mempunyai padanan sah, menyemak impak dan kemudian menerbitkannya.
+            @endif
+        </p>
+    @else
+        <p class="small" id="rates-cycle-help">Pindaan dan penerbitan hanya terpakai kepada kitaran yang dipilih.</p>
+    @endif
     <p class="small" data-live-filter-count>{{ $records->total() }} kadar rujukan</p>
     <div class="data-table proposal-list os-rate-table" role="region" aria-labelledby="os-rates-title" tabindex="0">
         <table>
-            <thead><tr><th scope="col">Tuntutan</th><th scope="col">Lokasi</th><th scope="col">Gred Sumber</th><th scope="col" class="numeric">Kadar</th>@if($cycle)<th scope="col">Tindakan</th>@endif</tr></thead>
+            <thead><tr><th scope="col">Tuntutan</th><th scope="col">Lokasi</th><th scope="col">Gred Sumber</th><th scope="col" class="numeric">Kadar</th>@if($cycle)<th class="reference-action-heading" scope="col">Tindakan</th>@endif</tr></thead>
             <tbody>
             @forelse($records as $row)
                 @php([$grade, $category, $location, $amount] = $row)
@@ -51,10 +61,10 @@
                     <td data-label="Gred Sumber">{{ $grade === '' ? '—' : $grade }}</td>
                     <td class="numeric" data-label="Kadar">@if($amount !== '')<x-abm-money :amount="$amount"/>@else<span class="small">Tiada kadar rujukan</span>@endif</td>
                     @if($cycle)
-                        <td data-label="Tindakan">
+                        <td class="reference-action-cell" data-label="Tindakan">
                             @if(\App\Services\RujukanKadarPerjalanan::publishable($row))
-                                <a class="button" href="{{ route('os-rates.edit', [$cycle, 'padanan' => \App\Services\RujukanKadarPerjalanan::key($row)] + $osContext + $filters + ['page' => $records->currentPage()]) }}"
-                                    aria-label="Pinda kadar {{ \App\Services\LabelTuntutanOs21000::display($category) }}, {{ $location }}, gred {{ $grade }}">Pinda</a>
+                                <x-abm-reference-row-action :href="route('os-rates.edit', [$cycle, 'padanan' => \App\Services\RujukanKadarPerjalanan::key($row)] + $osContext + $filters + ['page' => $records->currentPage()])"
+                                    :label="'Pinda kadar '.\App\Services\LabelTuntutanOs21000::display($category).', '.$location.', gred '.$grade" tip="Pinda kadar"/>
                             @elseif($grade === 'C')
                                 <span class="small">Padanan gred belum ditetapkan</span>
                             @else

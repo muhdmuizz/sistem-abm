@@ -21,7 +21,9 @@ class AktivitiPermissionDefaultSeeder extends Seeder
             'Pengurusan Asrama' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true],
         ];
         DB::transaction(function () use ($defaults): void {
-            $activities = AktivitiKewangan::whereIn('nama', array_keys($defaults))->pluck('id', 'nama');
+            $activities = AktivitiKewangan::all()
+                ->filter(fn (AktivitiKewangan $activity) => isset($defaults[$activity->namaKanonik()]))
+                ->mapWithKeys(fn (AktivitiKewangan $activity) => [$activity->namaKanonik() => $activity->id]);
             if ($activities->count() !== count($defaults)) {
                 throw new RuntimeException('Missing approved Aktiviti Kewangan references; no defaults imported.');
             }
