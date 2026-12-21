@@ -312,7 +312,8 @@ class FirstInterfaceTest extends TestCase
         foreach (['ptj' => $ptj, 'tempat-bertugas' => $workplace, 'aktiviti' => $activity] as $section => $reference) {
             $args = ['section' => $section, 'record' => $reference->id];
             $list = $this->get(route('references', ['section' => $section, 'q' => $reference->nama]))->assertOk()
-                ->assertSee('Tindakan lain '.$reference->nama)->assertSee('Nyahaktifkan');
+                ->assertSee('Tindakan lain '.$reference->nama)->assertSee('Nyahaktifkan')
+                ->assertSee('class="button subtle icon-button"', false)->assertDontSee('class="button caution"', false);
             if (getenv('ABM_UI_CAPTURE') === '1' && $section === 'ptj') {
                 $this->capture('reference-lifecycle', $list->getContent());
             }
@@ -320,7 +321,7 @@ class FirstInterfaceTest extends TestCase
             $this->get(route('organisational-references.lifecycle-confirm', $args + ['action' => 'padam']))->assertConflict();
             $disable = $args + ['action' => 'nyahaktifkan', 'q' => $reference->nama];
             $form = $this->get(route('organisational-references.lifecycle-confirm', $disable))->assertOk()
-                ->assertSee('Nyahaktifkan');
+                ->assertSee('Nyahaktifkan')->assertSee('class="button caution"', false);
             $data = ['semakan' => $form->viewData('revision'), 'alasan' => 'Semakan kitar hayat ujian', 'disahkan' => 1];
             $this->post(route('organisational-references.lifecycle-apply', $disable), $data)
                 ->assertRedirect(route('references', ['section' => $section, 'q' => $reference->nama]));
@@ -346,7 +347,7 @@ class FirstInterfaceTest extends TestCase
 
             $restore = $args + ['action' => 'aktifkan-semula'];
             $form = $this->get(route('organisational-references.lifecycle-confirm', $restore))->assertOk()
-                ->assertSee('Aktifkan Semula');
+                ->assertSee('Aktifkan Semula')->assertSee('class="button positive-action"', false);
             $this->post(route('organisational-references.lifecycle-apply', $restore), [
                 'semakan' => $form->viewData('revision'), 'alasan' => 'Aktif semula dalam ujian', 'disahkan' => 1,
             ])->assertRedirect(route('references', $section));
@@ -364,7 +365,7 @@ class FirstInterfaceTest extends TestCase
         $unused = \App\Models\Ptj::create(['kod_ptj' => '99990002', 'nama' => 'Rujukan baharu ujian',
             'kategori' => 'PPD', 'daerah' => 'Dungun']);
         $args = ['section' => 'ptj', 'record' => $unused->id, 'action' => 'padam'];
-        $form = $this->get(route('organisational-references.lifecycle-confirm', $args))->assertOk()->assertSee('Padam');
+        $form = $this->get(route('organisational-references.lifecycle-confirm', $args))->assertOk()->assertSee('Padam')->assertSee('class="button danger"', false);
         $this->post(route('organisational-references.lifecycle-apply', $args), [
             'semakan' => $form->viewData('revision'), 'alasan' => 'Ujian tanpa pengesahan',
         ])->assertSessionHasErrors('disahkan');

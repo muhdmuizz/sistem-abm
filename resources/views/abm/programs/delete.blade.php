@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-heading">
     <h1>Padam Program/ Aktiviti</h1>
-    <a class="button" href="{{ route('programs.index', $bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Senarai</a>
+    <a class="button subtle" href="{{ route('programs.index', $bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Senarai</a>
 </div>
 @include('abm.bids.feedback')
 <section class="form-section">

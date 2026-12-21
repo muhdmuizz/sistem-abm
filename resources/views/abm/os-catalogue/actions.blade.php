@@ -13,12 +13,12 @@
             <x-abm-reference-row-action class="os-edit-action" :href="route('os-catalogue.edit', [$os] + $context)"
                 :label="'Pinda '.$os->butiran_perbelanjaan"/>
             <span class="reference-action os-other-actions">
-                <button class="button icon-button" type="button" popovertarget="os-actions-{{ $os->id }}"
+                <button class="button subtle icon-button" type="button" popovertarget="os-actions-{{ $os->id }}"
                     aria-controls="os-actions-{{ $os->id }}" aria-label="Tindakan lain {{ $os->butiran_perbelanjaan }}"><x-abm-icon name="ellipsis"/></button>
                 <span class="reference-action-tip" aria-hidden="true">Tindakan lain</span>
             </span>
             <div class="os-action-popover" id="os-actions-{{ $os->id }}" popover role="group" aria-label="Tindakan lain {{ $os->butiran_perbelanjaan }}">
-                <a class="button danger" href="{{ route('os-catalogue.delete-form', [$os] + $context) }}"
+                <a class="button subtle danger" href="{{ route('os-catalogue.delete-form', [$os] + $context) }}"
                     aria-label="Padam {{ $os->butiran_perbelanjaan }}" autofocus><x-abm-icon name="trash"/>Padam</a>
             </div>
         @endunless

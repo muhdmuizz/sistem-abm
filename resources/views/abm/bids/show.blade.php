@@ -2,7 +2,7 @@
 @section('title', 'Bidaan — '.$bid->aktivitiKewangan->nama)
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $bid->aktivitiKewangan->nama }}</h1></div><a class="button" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}">Kembali ke Bidaan</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $bid->aktivitiKewangan->nama }}</h1></div><a class="button subtle" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}">Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
 @if($isReviewPreparer && in_array($bid->status->value, ['dalam_semakan', 'dikembalikan', 'muktamad'], true))
     <section class="bid-readiness bid-review-handoff" aria-label="Semakan Bidaan">
@@ -126,7 +126,7 @@
                 <a class="button" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
                 <a class="button" href="{{ route('gaji.preview', $bid->id) }}">Pratonton</a>
                 @if(($payrollCards->first()['deactivation'] ?? false) && ($payrollActivation['open'] && $payrollActivation['central'] || $payrollActivation['needs_reason']))
-                    <x-abm-override :active="$payrollActivation['needs_reason']" label="Nyahaktifkan OS"><a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a></x-abm-override>
+                    <x-abm-override :active="$payrollActivation['needs_reason']" label="Nyahaktifkan OS"><a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a></x-abm-override>
                 @endif
             </div>
         @elseif($payrollActivation['allowed'])
@@ -168,7 +168,7 @@
             @endphp
             @if($mappedEstimate?->diaktifkan && ($mapped['deactivation'] ?? false) && ($activation['admin'] || ($activation['central'] && $activation['open'])))
                 <x-abm-override :active="$activation['needs_reason']" :label="'Nyahaktifkan OS'.$suffix">
-                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}">Nyahaktifkan OS{{ $suffix }}</a>
+                    <a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}">Nyahaktifkan OS{{ $suffix }}</a>
                 </x-abm-override>
             @elseif(! $mappedEstimate?->diaktifkan && $activation['allowed'])
                 <x-abm-override :active="$activation['needs_reason']" :label="'Aktifkan OS'.$suffix">

@@ -27,7 +27,7 @@
         <h1>OS21000 — {{ $os->butiran_perbelanjaan }}</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
     </div>
-    <a class="button" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a>
+    <a class="button subtle" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
@@ -200,7 +200,7 @@
                             <a class="button" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
                         @endif
                         @if($needsReason)
-                            <button class="button danger" type="button" data-travel-delete hidden
+                            <button class="button subtle danger" type="button" data-travel-delete hidden
                                 aria-expanded="false" aria-controls="travel-delete-reason-{{ $row->id }}"><x-abm-icon name="trash"/>Padam</button>
                         @else
                             <button class="button danger" type="submit"><x-abm-icon name="trash"/>Padam</button>

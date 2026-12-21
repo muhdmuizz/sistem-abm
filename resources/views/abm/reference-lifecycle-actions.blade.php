@@ -8,12 +8,12 @@
         <x-abm-reference-row-action :href="route('organisational-references.edit', $routeFields + $context)"
             :label="'Pinda '.$reference->nama"/>
         <span class="reference-action">
-            <button class="button icon-button" type="button" popovertarget="{{ $menuId }}" aria-controls="{{ $menuId }}"
+            <button class="button subtle icon-button" type="button" popovertarget="{{ $menuId }}" aria-controls="{{ $menuId }}"
                 aria-label="Tindakan lain {{ $reference->nama }}"><x-abm-icon name="ellipsis"/></button>
             <span class="reference-action-tip" aria-hidden="true">Tindakan lain</span>
         </span>
         <div class="os-action-popover" id="{{ $menuId }}" popover role="group" aria-label="Tindakan lain {{ $reference->nama }}">
-            <a @class(['button', 'danger' => $action === 'padam']) autofocus
+            <a @class(['button', 'subtle', 'danger' => $action === 'padam']) autofocus
                 href="{{ route('organisational-references.lifecycle-confirm', $routeFields + ['action' => $action] + $context) }}">
                 <x-abm-icon :name="$actionIcon"/>{{ $actionLabel }}
             </a>

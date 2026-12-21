@@ -16,7 +16,7 @@
     @endforeach
     <div class="form-actions">
         <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
-        <a class="button" href="{{ route('item-proposals.index') }}">Set Semula</a>
+        <a class="button subtle" href="{{ route('item-proposals.index') }}">Set Semula</a>
     </div>
 </form>
 <div id="proposal-results" data-live-filter-results>
