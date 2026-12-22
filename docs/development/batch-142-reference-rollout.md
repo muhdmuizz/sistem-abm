@@ -10,7 +10,7 @@ Owner direction: all system master references and shared rates are manageable by
 | --- | --- |
 | OS21000 travel and transfer | First slice: active-Kitaran publication and current read totals. Effective list and label management is not yet complete. |
 | OS29000 Umum | 18 shared rates and display labels covered by pilot; verify remaining category/reference and lifecycle cases. |
-| OS15000 | Wire grade-specific fixed benefits, KGT and HPA to publication; preserve manual medical rates and unresolved percentages. |
+| OS15000 | 100 mapped direct benefit rates and four HPA amounts now managed. BIPs KGT must share the personnel/payroll editor; medical rates remain manual. Effective category lists remain open. |
 | OS22000 | 104 mapped fixed rates now use active-cycle publication. Effective category and manual-reference lifecycle management remains open. |
 | OS26000, OS27000 office supplies, OS28000 | Approved catalogue fixed rates have an active-Kitaran editor. Effective option/unit management and separately approved new items remain open. |
 | OS29000 MySTEP and OS42000 TASKA | Shared monthly rate publication added for all three MySTEP variants and TASKA. MySTEP category and purpose list management remains open. |
@@ -50,3 +50,8 @@ Relevant decisions: AD-003/005/006/009/011/013, Batch 125 for the original OS210
 - The separate Pengangkutan Barang price and the manual claims remain bid-entered. No invented grade mappings, manual rate publication, or actual reference publication.
 - Isolated Windows PostgreSQL regression: 16 tests, 427 assertions passed, including all 35 original-source routes, 13 rate routes, shared publication, and existing OS22000 workflows. A stale orphaned function in the isolated test database was removed without cascade after verifying its identity and zero concurrent sessions; tests then passed. PHP lint and diff checks passed.
 - Test publication of RM350 to RM375 repriced draft, Dalam Semakan and Muktamad in the active cycle while submitted snapshots and other Kitaran remained unchanged; same numeric source grade across DG9/N9, other status and manual rates were checked. Full CI and signed-in Windows 8001 acceptance remain pending.
+
+## OS15000 direct fixed benefits
+- Extend the same publication flow to 100 mapped source-grade fixed benefit rates plus four HPA amounts. The shared numeric source-grade resolver matches OS22000 and OS15000 exactly. Retain unmapped/blank source grades and manual rates unchanged. BIPs derives from the same KGT used by payroll; manage that master reference once across both consumers rather than publishing conflicting per-OS values. No new rate on medical, fee or territory-manual paths.
+- Isolated Windows PostgreSQL: 26 tests / 857 assertions passed across OS15000, OS22000, prior shared rates and the full catalogue route audit (35 original-source views, 14 managed rate routes). PHP lint and diff check passed. Test publications RM500 to RM525 and RM1,000 to RM1,025 repriced active-cycle draft, submitted and Muktamad; other cycles, original snapshots, BIPs and manual amounts remain unchanged. Full CI and Windows 8001 UAT pending.
+- Next shared reference priorities: personnel/grade, salary median and KGT; allowances, statutory and overtime rules; uniform JIK; then effective category/option lifecycle and linked organisational mappings. Preserve approved formulas and source evidence. Do not count source browsing as editable coverage.

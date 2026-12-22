@@ -15,8 +15,9 @@ final class RujukanKadarBerkongsi
         'office' => ['Bekalan Alat Pejabat'],
         'maintenance' => ['Penyelenggaraan dan Pembaikan Kecil Yang Dibeli'],
         'transport' => [DefinisiPengangkutan::LABEL],
+        'benefit' => [DefinisiFaedah::LABEL],
     ];
-    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000', 'transport' => '22000'];
+    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000', 'transport' => '22000', 'benefit' => '15000'];
 
     public static function family(RujukanOs $os): ?string
     {
@@ -43,6 +44,7 @@ final class RujukanKadarBerkongsi
             'office' => 'OS27000 Bekalan Alat Pejabat',
             'maintenance' => 'OS28000 Penyelenggaraan',
             'transport' => 'OS22000',
+            'benefit' => 'OS15000 Faedah',
         };
     }
 
@@ -57,6 +59,7 @@ final class RujukanKadarBerkongsi
             'office' => new DefinisiAlatPejabat($ptj, $overrides, $includeProposals),
             'maintenance' => new DefinisiPenyelenggaraan($overrides),
             'transport' => new DefinisiPengangkutan($overrides),
+            'benefit' => new DefinisiFaedah($overrides),
         };
     }
 
@@ -78,6 +81,21 @@ final class RujukanKadarBerkongsi
 
     public function rows(string $family, ?int $cycleId, int $year = 0): array
     {
+        if ($family === 'benefit') {
+            $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
+            $rows = [];
+            foreach ((new DefinisiFaedah)->effectiveFixedRows() as [$path, $benefit, $detail, $amount]) {
+                $key = self::pathKey(...$path);
+                $token = hash('sha256', $key);
+                $rows[$token] = [
+                    'key' => $token, 'sourceKey' => $key,
+                    'label' => $benefit.' / '.$detail, 'category' => $benefit,
+                    'grade' => null, 'amount' => $effective[$key] ?? $amount, 'unit' => '',
+                ];
+            }
+
+            return $rows;
+        }
         if ($family === 'transport') {
             $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
             $rows = [];
@@ -149,10 +167,14 @@ final class RujukanKadarBerkongsi
             'taska' => $version === DefinisiTaska::VERSION ? 'TASKA' : null,
             'raw' => $version === DefinisiBahanMentah::VERSION && is_string($a) && is_string($b) && is_string($c) ? self::pathKey($a, $b, $c) : null,
             'office' => $version === DefinisiAlatPejabat::VERSION && is_string($a) && is_string($b) ? self::pathKey($a, $b) : null,
+            'benefit' => $version !== DefinisiFaedah::VERSION || !is_string($a) ? null
+                : ($a === DefinisiFaedah::HPA && is_string($b) ? self::pathKey('hpa', $a, $b)
+                    : (is_string($source->gred ?? null) && RujukanJawatan::sourceGrade($source->gred) !== null
+                        ? self::pathKey('grade', $a, RujukanJawatan::sourceGrade($source->gred)) : null)),
             'transport' => $version === DefinisiPengangkutan::VERSION && $a === DefinisiPengangkutan::TRANSFER
                 && is_string($b) && is_string($c) && is_string($source->lokasi ?? null)
-                && is_string($source->gred ?? null) && DefinisiPengangkutan::sourceGrade($source->gred) !== null
-                ? self::pathKey($source->lokasi, $b, DefinisiPengangkutan::sourceGrade($source->gred), $c) : null,
+                && is_string($source->gred ?? null) && RujukanJawatan::sourceGrade($source->gred) !== null
+                ? self::pathKey($source->lokasi, $b, RujukanJawatan::sourceGrade($source->gred), $c) : null,
             'maintenance' => $version === DefinisiPenyelenggaraan::VERSION && is_string($a) && ($b === null || is_string($b))
                 ? self::pathKey($a, $b ?? '') : null,
         };

@@ -7,6 +7,16 @@ use RuntimeException;
 /** Shared personnel references from Reference 07. */
 class RujukanJawatan
 {
+    public static function sourceGrade(string $grade): ?string
+    {
+        return $grade !== 'VU7' && preg_match('/^[A-Z]+([1-9]|1[0-5])$/D', $grade, $matches) ? $matches[1] : null;
+    }
+
+    public function sourceLevels(): array
+    {
+        return array_unique(array_filter(array_map(self::sourceGrade(...), array_unique(array_merge(...array_values($this->grades()))))));
+    }
+
     public function names(): array
     {
         return array_keys($this->grades());

@@ -34,6 +34,8 @@ class MonthlyRatePublicationTest extends TestCase
             'OS26000 loose supplies' => ['raw', ['Bukan Pukal', 'Alat Ganti Elektrik', 'Alat Ganti Kipas'], '26.00', '50', '52'],
             'OS26000 bulk fuel' => ['raw', ['Pukal', 'Petrol (RON95)', 'Kereta'], '4.50', '16', '18'],
             'OS27000 office supplies' => ['office', ['Dakwat/ Toner Mesin Pencetak', 'Canon (Black)'], '141.00', '280', '282'],
+            'OS15000 direct benefit rate' => ['benefit', ['grade', 'Bantuan Baju Kot', '9'], '525.00', '500', '525'],
+            'OS15000 HPA' => ['benefit', ['hpa', 'Hadiah Pengiktirafan Akademik (HPA)', 'Ijazah Sarjana (Master)'], '1025.00', '1000', '1025'],
             'OS22000 grade-specific transfer' => ['transport', ['Semenanjung', 'Bujang', '9', 'Pemberian Pindahan'], '375.00', '350', '375'],
             'OS28000 fixed maintenance' => ['maintenance', ['Tebang Pokok', ''], '1501.00', '3000', '3002'],
         ];
@@ -62,6 +64,10 @@ class MonthlyRatePublicationTest extends TestCase
         $reference = app(RujukanKadarBerkongsi::class);
         $record = $reference->definition($family, $cycle->tahun);
         $payload = match ($family) {
+            'benefit' => ['kategori1' => $key[1], 'kategori2' => $key[0] === 'hpa' ? $key[2] : null,
+                'nama' => 'Pegawai Ujian',
+                'jawatan' => array_key_first(array_filter(app(\App\Services\RujukanJawatan::class)->grades(), fn ($grades) => in_array('DG9', $grades, true))),
+                'gred' => 'DG9'],
             'transport' => ['kategori1' => \App\Services\DefinisiPengangkutan::TRANSFER, 'lokasi' => $key[0],
                 'kategori2' => $key[1], 'kategori3' => $key[3], 'nama' => 'Pegawai Ujian',
                 'jawatan' => array_key_first(array_filter(app(\App\Services\RujukanJawatan::class)->grades(), fn ($grades) => in_array('DG9', $grades, true))),
@@ -130,6 +136,12 @@ class MonthlyRatePublicationTest extends TestCase
                 ->assertViewHas('records', fn ($pager) => $pager->total() === 1);
             $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id, 'q' => 'no matching example']))
                 ->assertOk()->assertSee('Tiada kadar sepadan dengan carian.');
+        } elseif ($family === 'benefit') {
+            $this->assertCount(104, $reference->rows('benefit', $cycle->id, 2028));
+            foreach (['Bayaran Balik Yuran', 'Bayaran Insentif Berasaskan Prestasi (BIPs)'] as $nonDirect) {
+                $manual = hash('sha256', RujukanKadarBerkongsi::pathKey('grade', $nonDirect, '9'));
+                $this->post($route('preview'), array_replace($input, ['padanan' => $manual]))->assertNotFound();
+            }
         } elseif ($family === 'transport') {
             $this->assertCount(104, $reference->rows('transport', $cycle->id, 2028));
             $manual = hash('sha256', RujukanKadarBerkongsi::pathKey('Semenanjung', 'Bujang', '9', 'Tambang Pengangkutan Barang'));
@@ -154,6 +166,16 @@ class MonthlyRatePublicationTest extends TestCase
             $manualSource = $record->source(['kategori1' => 'Penyelenggaraan Kenderaan Jabatan', 'kategori2' => 'Sedan',
                 'bil_unit' => '2', 'kadar' => '25.00', 'kekerapan' => '1', 'bil_bulan' => '1']);
             $this->assertSame('50', $effective->preview($manualSource));
+        }
+        if ($family === 'benefit') {
+            $manual = $record->source(array_replace($payload, ['kategori1' => \App\Services\DefinisiFaedah::FEES,
+                'kategori2' => null, 'tujuan' => 'Yuran Ujian', 'kadar' => '123.45']));
+            $this->assertSame('123.45', $effective->preview($manual));
+            $bips = $record->source(array_replace($payload, ['kategori1' => \App\Services\DefinisiFaedah::BIPS, 'kategori2' => null]));
+            $this->assertSame($record->preview($bips), $effective->preview($bips));
+            $anotherJob = array_key_first(array_filter(app(\App\Services\RujukanJawatan::class)->grades(), fn ($grades) => in_array('N9', $grades, true)));
+            $sameGrade = $record->source(array_replace($payload, ['jawatan' => $anotherJob, 'gred' => 'N9']));
+            $this->assertSame($new, $effective->preview($sameGrade));
         }
         if ($family === 'transport') {
             $manualSource = $record->source(['kategori1' => \App\Services\DefinisiPengangkutan::GOODS,
