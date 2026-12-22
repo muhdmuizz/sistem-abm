@@ -160,7 +160,7 @@ if (await hoverNav.evaluate(el => getComputedStyle(el).backgroundColor) === navB
 if (!await page.locator('.sidebar .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Sidebar Jata Negara image missing');
 if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Runtuhkan navigasi') throw Error('Expanded sidebar toggle label incorrect');
 const toggleStyle = await page.locator('#sidebar-toggle').evaluate(el => ({border: getComputedStyle(el).borderTopWidth, separator: getComputedStyle(el.parentElement).borderTopStyle}));
-if (toggleStyle.border !== '0px' || toggleStyle.separator !== 'solid') throw Error('Sidebar toggle should be borderless with a separator');
+if (toggleStyle.border !== '1px' || toggleStyle.separator !== 'solid') throw Error('Sidebar toggle should have the owner-approved outline and retain its separator');
 await page.screenshot({ path: 'storage/app/ui-qa/desktop.png', fullPage: true });
 await page.locator('#sidebar-toggle').click();
 if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Kembangkan navigasi') throw Error('Collapsed sidebar toggle label incorrect');
@@ -1260,18 +1260,30 @@ for (const [fixture, expected] of [
 }
 for (const width of [1440, 390, 320]) {
     await page.setViewportSize({width, height: 900});
-    await page.goto('http://127.0.0.1:4173/bid-list.html');
-    const activation = page.locator('.bid-activation-action').first();
-    if (!await activation.isVisible()) throw Error('Expected activation action not visible');
-    const size = await activation.evaluate(el => {
-        const r = el.getBoundingClientRect();
-        const container = el.parentElement.getBoundingClientRect();
-        return {width: r.width, height: r.height, parent: container.width, border: getComputedStyle(el).borderTopWidth};
-    });
-    if (size.width >= 200 || size.width >= size.parent || size.height < (width < 768 ? 44 : 40) || parseFloat(size.border) < 1) {
-        throw Error('Aktifkan Bidaan did not retain compact outlined target at ' + width + ': ' + JSON.stringify(size));
+    const sizes = [];
+    for (const fixture of ['bid-list','bid-list-override']) {
+        await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+        const activation = page.locator('.bid-activation-action').first();
+        if (fixture === 'bid-list-override') {
+            const disclosure = page.locator('.bid-card-actions > details.abm-override').first();
+            if (!(await disclosure.count())) throw Error('Superadmin activation disclosure missing');
+            await disclosure.locator('summary').click();
+        }
+        if (!await activation.isVisible()) throw Error('Expected activation action not visible: '+fixture);
+        const size = await activation.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            const container = el.parentElement.getBoundingClientRect();
+            return {width: r.width, height: r.height, parent: container.width, border: getComputedStyle(el).borderTopWidth};
+        });
+        if (size.width >= 200 || size.width >= size.parent || size.height < (width < 768 ? 44 : 40) || size.border !== '2px') {
+            throw Error('Aktifkan Bidaan did not retain compact outlined target at '+fixture+' '+width+': '+JSON.stringify(size));
+        }
+        sizes.push(size);
+        await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-activation-compact-'+width+'.png',fullPage:true});
     }
-    await page.screenshot({path:'storage/app/ui-qa/bid-activation-compact-'+width+'.png',fullPage:true});
+    if (Math.abs(sizes[0].width-sizes[1].width)>1 || Math.abs(sizes[0].height-sizes[1].height)>1) {
+        throw Error('Normal and Superadmin activation geometry differed at '+width+': '+JSON.stringify(sizes));
+    }
 }
 for (const width of [1440, 390, 320]) {
     await page.setViewportSize({width, height: 900});
