@@ -18,6 +18,6 @@ final class BidaanSemasa
         $pinned = $submission->penerbitan_kadar_os21000_id ?? null;
         $current = $this->travel->currentSnapshot($bid, $pinned === null ? null : (int) $pinned, $snapshot);
 
-        return $this->shared->currentSnapshot($bid, $this->umum->currentSnapshot($bid, $current));
+        return app(PenerbitanKadarPersonel::class)->currentSnapshot($bid, $this->shared->currentSnapshot($bid, $this->umum->currentSnapshot($bid, $current)));
     }
 }

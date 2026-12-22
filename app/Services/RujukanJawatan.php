@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Brick\Math\BigDecimal;
 use RuntimeException;
 
 /** Shared personnel references from Reference 07. */
@@ -17,6 +18,42 @@ class RujukanJawatan
         return array_unique(array_filter(array_map(self::sourceGrade(...), array_unique(array_merge(...array_values($this->grades()))))));
     }
 
+    public function effectiveRates(?int $cycleId): array
+    {
+        $overrides = $cycleId === null ? [] : app(RujukanKadarBerkongsi::class)->overrides('personnel', $cycleId);
+
+        return $this->salaryRates($overrides);
+    }
+
+    public static function rateKey(string $field, string $job, string $grade): string
+    {
+        return RujukanKadarBerkongsi::pathKey($field, $job, $grade);
+    }
+
+    public function managedRows(array $overrides = []): array
+    {
+        $rows = [];
+        foreach ($this->salaryRates() as $job => $grades) {
+            foreach ($grades as $grade => $rates) {
+                foreach (['median' => 'Gaji Median', 'kgt' => 'KGT'] as $field => $label) {
+                    if ($rates[$field] === null) {
+                        continue;
+                    }
+                    $key = self::rateKey($field, $job, $grade);
+                    $token = hash('sha256', $key);
+                    $rows[$token] = [
+                        'key' => $token, 'sourceKey' => $key, 'field' => $field,
+                        'label' => $label.' / '.$job.' / '.$grade, 'category' => $label, 'grade' => null,
+                        'amount' => (string) BigDecimal::of($overrides[$key] ?? $rates[$field])->toScale(2),
+                        'unit' => '', 'job' => $job, 'sourceGrade' => $grade,
+                    ];
+                }
+            }
+        }
+
+        return $rows;
+    }
+
     public function names(): array
     {
         return array_keys($this->grades());
@@ -27,7 +64,7 @@ class RujukanJawatan
         return array_map('array_keys', $this->salaryRates());
     }
 
-    public function salaryRates(): array
+    public function salaryRates(array $overrides = []): array
     {
         $handle = fopen(base_path('docs/references/jawatan-gred-gaji-kgt.csv'), 'rb');
         if ($handle === false) {
@@ -48,7 +85,10 @@ class RujukanJawatan
                     throw new RuntimeException('Rekod Jawatan tidak sah.');
                 }
 
-                $rates[$row[1]][$row[2]] = ['median' => $row[5], 'kgt' => $row[6] === '' ? null : $row[6]];
+                $rates[$row[1]][$row[2]] = [
+                    'median' => $overrides[self::rateKey('median', $row[1], $row[2])] ?? $row[5],
+                    'kgt' => $row[6] === '' ? null : ($overrides[self::rateKey('kgt', $row[1], $row[2])] ?? $row[6]),
+                ];
                 $count++;
             }
 

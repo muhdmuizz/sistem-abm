@@ -7,7 +7,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use RuntimeException;
+
 use stdClass;
 
 /** OS14000 source editor; exact calculation for preview and submission. */
@@ -16,18 +16,14 @@ class DefinisiLebihMasa extends DefinisiAnggaran
     public const VERSION='os14000.v1';
     public const PURPOSES=['Kerja-kerja jangka masa terhad','Kerja-kerja mustahak yang tidak boleh ditangguh'];
     private const FIELDS=['tujuan','nama','jawatan','gred','tarikh_mula','tarikh_tamat','jam','bil_hari','kekerapan','bil_bulan'];
-    public function __construct(private int $year, private array $programmes=[]) {}
+    public function __construct(private int $year, private array $programmes=[], private array $personnelRates=[]) {}
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='14000'&&$os->butiran_perbelanjaan==='Bayaran Lebih Masa'&&!$os->dikecualikan;}
     public function selector(): string {return 'tujuan';}
     public function inputHelp(): string {return 'Satu baris bagi setiap pegawai dan tujuan. Anggaran Setahun = Kadar sejam × Jam Sehari × Bil. Hari Sebulan × Bilangan Bulan. Tarikh tidak menetapkan hari atau bulan yang dikira. Kadar tidak dibundarkan semasa pengiraan; jumlah akhir dibundarkan kepada dua tempat perpuluhan.';}
     public function salaries(): array
     {
-        $h=fopen(base_path('docs/references/jawatan-gred-gaji-kgt.csv'),'rb');if(!$h)throw new RuntimeException('Rujukan gaji tidak tersedia.');
-        try {
-            if(fgetcsv($h,0,',','"','')!==['KLASIFIKASI PERKHIDMATAN','SKIM PERKHIDMATAN/ JAWATAN','SSPA','GAJI MINIMUM','GAJI MAKSIMUM','GAJI MEDIAN','KGT'])throw new RuntimeException('Struktur rujukan gaji tidak sah.');
-            $refs=[];$count=0;while(($r=fgetcsv($h,0,',','"',''))!==false){if(count($r)!==7||$r[1]===''||$r[2]===''||isset($refs[$r[1]][$r[2]])||!preg_match('/^\d+(?:\.\d+)?$/D',$r[5]))throw new RuntimeException('Rekod gaji tidak sah.');$refs[$r[1]][$r[2]]=['median'=>$r[5]];$count++;}
-            if($count!==131)throw new RuntimeException('Rujukan gaji tidak lengkap.');return $refs;
-        }finally{fclose($h);}
+        return array_map(fn (array $grades) => array_map(fn (array $rate) => ['median' => $rate['median']], $grades),
+            app(RujukanJawatan::class)->salaryRates($this->personnelRates));
     }
     public function references(): array
     {

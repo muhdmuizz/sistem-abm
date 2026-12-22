@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 142](batch-142-reference-rollout.md) tracks the Superadmin reference release blocker. The OS table inset correction passed CI on 1836c46 and isolated rendered checks. OS22000 and direct OS15000 fixed benefits/HPA each add 104 applicable fixed rates to the shared publication workflow; Windows PostgreSQL tests passed (26 tests, 857 assertions). Final CI and signed-in UAT pending. Shared payroll KGT and the remaining reference inventory stay open.
+[Batch 142](batch-142-reference-rollout.md) tracks the Superadmin reference release blocker. The OS table inset correction passed CI on 1836c46 and isolated rendered checks. OS22000 and direct OS15000 fixed benefits/HPA each add 104 applicable fixed rates to the shared publication workflow; Windows PostgreSQL tests passed (26 tests, 857 assertions). CI passed on ecc0aa8 (667 tests, 9,623 assertions) and Windows 8001 signed-in previews were cancelled without publication. The next extension shares 131 median amounts and 130 fixed KGT rates across OS11000, OS14000 and OS15000 BIPs. Expanded targeted regression passed 18 tests / 824 assertions; final UI link checks and full CI pending. Job/grade lifecycle and other reference inventory stay open.
 
 [Batch 141](batch-141-os29000-umum-rates.md) merged into dev at `a3bfa5c` after final CI (657 tests, 9,238 assertions) and Windows UAT on the tested review build. No live rates were published.
 

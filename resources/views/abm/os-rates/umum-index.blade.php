@@ -17,12 +17,17 @@
     </label>
     @isset($records)
         <label for="shared-rate-search">Cari rujukan
-            <x-abm-reference-search id="shared-rate-search" :value="$search" placeholder="Nama bekalan atau rujukan"/>
+            <x-abm-reference-search id="shared-rate-search" :value="$search" :placeholder="($family ?? null) === 'personnel' ? 'Jawatan atau gred' : 'Nama rujukan'"/>
         </label>
     @endisset
     <button class="button" type="submit">Lihat</button>
     <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}">Lihat Sumber Asal</a>
 </form>
+@if(($family ?? null) === 'personnel')
+    <p class="small">Rujukan bersama bagi Gaji &amp; Emolumen (OS11000), Bayaran Lebih Masa (OS14000) dan BIPs (OS15000). Jawatan dan gred asal kekal; KGT VU7 berasaskan formula tidak diisi sebagai kadar tetap.</p>
+@elseif(!empty($personnelOs))
+    <p class="small">KGT bagi BIPs menggunakan <a href="{{ route('os-rates.index', ['os' => $personnelOs->id] + ($cycle ? ['kitaran' => $cycle->id] : [])) }}">Rujukan Jawatan, Gred, Gaji dan KGT</a> yang dikongsi bersama OS11000.</p>
+@endif
 @if(!$canEdit)
     <p class="notice">{{ $cycle ? 'Kitaran ini tidak mempunyai fasa aktif. Rujukan baca sahaja.' : 'Pilih Kitaran ABM yang mempunyai fasa aktif untuk meminda rujukan.' }}</p>
 @else

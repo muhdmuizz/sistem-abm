@@ -20,7 +20,7 @@ class DefinisiFaedah extends DefinisiAnggaran
     public const HPA='Hadiah Pengiktirafan Akademik (HPA)';
     private const FIELDS=['kategori1','kategori2','kategori3','nama','jawatan','gred','tujuan','kadar'];
 
-    public function __construct(private array $publishedRates = []) {}
+    public function __construct(private array $publishedRates = [], private array $personnelRates = []) {}
 
     public function effectiveFixedRows(): array
     {
@@ -71,12 +71,8 @@ class DefinisiFaedah extends DefinisiAnggaran
     }
     public function kgtRates(): array
     {
-        $h=fopen(base_path('docs/references/jawatan-gred-gaji-kgt.csv'),'rb');if(!$h)throw new RuntimeException('Rujukan KGT tidak tersedia.');
-        try {
-            if(fgetcsv($h,0,',','"','')!==['KLASIFIKASI PERKHIDMATAN','SKIM PERKHIDMATAN/ JAWATAN','SSPA','GAJI MINIMUM','GAJI MAKSIMUM','GAJI MEDIAN','KGT'])throw new RuntimeException('Struktur KGT tidak sah.');
-            $rates=[];$count=0;while(($r=fgetcsv($h,0,',','"',''))!==false){if(count($r)!==7||isset($rates[$r[1]][$r[2]])||(!preg_match('/^\d+(?:\.\d+)?$/D',$r[6])&&!($r[1]==='PENGARAH PENDIDIKAN NEGERI'&&$r[2]==='VU7'&&$r[6]==='')))throw new RuntimeException('Rekod KGT tidak sah.');$rates[$r[1]][$r[2]]=$r[6];$count++;}
-            if($count!==131)throw new RuntimeException('Rujukan KGT tidak lengkap.');return $rates;
-        } finally {fclose($h);}
+        return array_map(fn (array $grades) => array_map(fn (array $rate) => $rate['kgt'] ?? '', $grades),
+            app(RujukanJawatan::class)->salaryRates($this->personnelRates));
     }
     private function metadata(string $mode,?string $rate,bool $matched,string $basis,bool $purpose=false): array {return ['mode'=>$mode,'kadar'=>$rate,'matched'=>$matched,'basis'=>$basis,'personnel'=>true,'requires_purpose'=>$purpose];}
     public function references(): array

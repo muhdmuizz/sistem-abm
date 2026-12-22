@@ -272,7 +272,7 @@ class BidaPeruntukanController extends Controller
             'bid' => $record,
             'workplaces' => $workplaces,
             'year' => $record->kitaran->tahun,
-            'salaryRates' => $jawatan->salaryRates(),
+            'salaryRates' => $jawatan->effectiveRates($record->kitaran_id),
         ]);
     }
 

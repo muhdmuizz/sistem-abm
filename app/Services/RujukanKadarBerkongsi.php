@@ -16,12 +16,21 @@ final class RujukanKadarBerkongsi
         'maintenance' => ['Penyelenggaraan dan Pembaikan Kecil Yang Dibeli'],
         'transport' => [DefinisiPengangkutan::LABEL],
         'benefit' => [DefinisiFaedah::LABEL],
+        'personnel' => ['Gaji dan Upahan'],
     ];
-    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000', 'transport' => '22000', 'benefit' => '15000'];
+    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000', 'transport' => '22000', 'benefit' => '15000', 'personnel' => '11000'];
 
     public static function family(RujukanOs $os): ?string
     {
-        return $os->dikecualikan ? null : self::identify($os->kod_objek, $os->butiran_perbelanjaan);
+        if ($os->dikecualikan) {
+            return null;
+        }
+        // OS14000 consumes the same median reference, not a second rate table.
+        if ($os->kod_objek === '14000' && $os->butiran_perbelanjaan === 'Bayaran Lebih Masa') {
+            return 'personnel';
+        }
+
+        return self::identify($os->kod_objek, $os->butiran_perbelanjaan);
     }
 
     public static function identify(string $code, string $title): ?string
@@ -45,12 +54,13 @@ final class RujukanKadarBerkongsi
             'maintenance' => 'OS28000 Penyelenggaraan',
             'transport' => 'OS22000',
             'benefit' => 'OS15000 Faedah',
+            'personnel' => 'Jawatan, Gred, Gaji dan KGT',
         };
     }
 
     public function definition(
         string $family, int $year, array $overrides = [], ?int $ptj = null,
-        array $branches = ['Bukan Pukal', 'Pukal'], bool $includeProposals = false,
+        array $branches = ['Bukan Pukal', 'Pukal'], bool $includeProposals = false, array $personnelRates = [],
     ): DefinisiAnggaran {
         return match ($family) {
             'mystep' => new DefinisiMystep($year, $overrides),
@@ -59,7 +69,7 @@ final class RujukanKadarBerkongsi
             'office' => new DefinisiAlatPejabat($ptj, $overrides, $includeProposals),
             'maintenance' => new DefinisiPenyelenggaraan($overrides),
             'transport' => new DefinisiPengangkutan($overrides),
-            'benefit' => new DefinisiFaedah($overrides),
+            'benefit' => new DefinisiFaedah($overrides, $personnelRates),
         };
     }
 
@@ -69,7 +79,9 @@ final class RujukanKadarBerkongsi
         // An unsaved bidding context has only the source baseline, never another Kitaran's rates.
         $overrides = $cycleId === null ? [] : $this->overrides($family, $cycleId);
 
-        return $this->definition($family, $year, $overrides, $ptj, $branches, true);
+        $personnel = $family === 'benefit' && $cycleId !== null ? $this->overrides('personnel', $cycleId) : [];
+
+        return $this->definition($family, $year, $overrides, $ptj, $branches, true, $personnel);
     }
 
     public function overrides(string $family, int $cycleId): array
@@ -81,6 +93,9 @@ final class RujukanKadarBerkongsi
 
     public function rows(string $family, ?int $cycleId, int $year = 0): array
     {
+        if ($family === 'personnel') {
+            return app(RujukanJawatan::class)->managedRows($cycleId === null ? [] : $this->overrides($family, $cycleId));
+        }
         if ($family === 'benefit') {
             $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
             $rows = [];
@@ -105,7 +120,7 @@ final class RujukanKadarBerkongsi
                 $rows[$token] = [
                     'key' => $token, 'sourceKey' => $key,
                     'label' => $claim.' / '.$location.' / '.$status.' / Gred '.$grade,
-                    'category' => $status, 'grade' => $grade,
+                    'category' => $status, 'grade' => null,
                     'amount' => $effective[$key] ?? $amount, 'unit' => '',
                 ];
             }
@@ -167,6 +182,7 @@ final class RujukanKadarBerkongsi
             'taska' => $version === DefinisiTaska::VERSION ? 'TASKA' : null,
             'raw' => $version === DefinisiBahanMentah::VERSION && is_string($a) && is_string($b) && is_string($c) ? self::pathKey($a, $b, $c) : null,
             'office' => $version === DefinisiAlatPejabat::VERSION && is_string($a) && is_string($b) ? self::pathKey($a, $b) : null,
+            'personnel' => null,
             'benefit' => $version !== DefinisiFaedah::VERSION || !is_string($a) ? null
                 : ($a === DefinisiFaedah::HPA && is_string($b) ? self::pathKey('hpa', $a, $b)
                     : (is_string($source->gred ?? null) && RujukanJawatan::sourceGrade($source->gred) !== null

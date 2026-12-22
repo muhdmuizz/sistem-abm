@@ -99,7 +99,9 @@ final class KadarOsController extends Controller
             $canEdit = $cycle !== null && app(PembukaanFasa::class)->kitaranAktif($cycle->id);
 
             return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'selectedOs',
-                'osContext', 'catalogueContext', 'familyTitle', 'rateOnly', 'records', 'search'));
+                'osContext', 'catalogueContext', 'familyTitle', 'rateOnly', 'records', 'search', 'family') + [
+                    'personnelOs' => $family === 'benefit' ? RujukanOs::query()->where('kod_objek', '11000')->where('butiran_perbelanjaan', 'Gaji dan Upahan')->where('dikecualikan', false)->first() : null,
+                ]);
         }
         $canEdit = $cycle !== null && $this->reference->active($cycle->id);
         $rows = collect($this->reference->rows($cycle?->id));

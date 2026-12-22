@@ -26,6 +26,9 @@ final class PenerbitanKadarBerkongsi
     {
         abort_unless($this->phases->kitaranAktif($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
         $rate = $this->reference->rows($family, $cycle->id, $cycle->tahun)[$key] ?? abort(404);
+        if ($family === 'personnel') {
+            return app(PenerbitanKadarPersonel::class)->preview($cycle, $rate, $amount);
+        }
         if ($amount === $rate['amount']) {
             throw ValidationException::withMessages(['kadar' => 'Masukkan kadar yang berbeza daripada kadar semasa.']);
         }
@@ -102,13 +105,16 @@ final class PenerbitanKadarBerkongsi
                     'kitaran_id' => $cycle->id, 'keluarga' => $pending['family'],
                     'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'], 'diterbitkan_pada' => now(),
                 ]);
+                if ($pending['family'] === 'personnel') {
+                    app(PenerbitanKadarPersonel::class)->applyDrafts($result['draftUpdates']);
+                }
                 Anggaran::whereKey($result['estimates'])->increment('semakan');
                 Bidaan::whereKey($result['bids'])->increment('semakan');
 
                 return new PeristiwaAudit('shared.rate.published', RujukanKadarBerkongsi::TABLE, (string) $id,
                     ['kadar' => $result['rate']['amount']],
                     ['keluarga' => $pending['family'], 'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'],
-                        'butiran' => array_map(fn ($row) => ['id' => $row['id'], 'sebelum' => $row['old'], 'selepas' => $row['new']], $result['changes'])],
+                        'butiran' => array_map(fn ($row) => ['id' => $row['id'], 'rujukan' => $row['label'] ?? null, 'sebelum' => $row['old'], 'selepas' => $row['new']], $result['changes'])],
                     alasan: $pending['reason'], wajibAlasan: true, kitaranId: $cycle->id,
                 );
             });
@@ -120,7 +126,7 @@ final class PenerbitanKadarBerkongsi
         $profiles = [];
         foreach ($snapshot['anggaran'] as &$estimate) {
             $family = RujukanKadarBerkongsi::identify($estimate['kod_os'], $estimate['tajuk_os']);
-            if ($family === null) {
+            if ($family === null || $family === 'personnel') {
                 continue;
             }
             if (! isset($profiles[$family])) {

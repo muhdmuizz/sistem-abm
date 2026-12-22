@@ -38,7 +38,7 @@ class KatalogDefinisiAnggaran
                 ?\App\Models\ProgramAktiviti::where('bidaan_id',$bid->id)->where('ptj_id',$bid->ptj_id)
                 :app(RuangProgramAktiviti::class)->query($actor,$bid);
             foreach($programmeQuery->orderBy('id')->get(['id','nama','tempat_bertugas_id']) as $p)if(trim($p->nama??'')!=='')$programmes['Program #'.$p->id.' — '.$p->nama]=['place'=>$p->tempat_bertugas_id];
-            return new DefinisiLebihMasa($bid->kitaran->tahun,$programmes);
+            return new DefinisiLebihMasa($bid->kitaran->tahun,$programmes, $bid->kitaran_id === null ? [] : app(RujukanKadarBerkongsi::class)->overrides('personnel', $bid->kitaran_id));
         }
 
         $benefit=new DefinisiFaedah;

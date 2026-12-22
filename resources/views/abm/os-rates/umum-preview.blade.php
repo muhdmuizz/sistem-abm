@@ -26,7 +26,7 @@
                 <thead><tr><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
                 <tbody>@foreach($result['changes'] as $row)
                     <tr>
-                        <th scope="row" data-label="Butiran">#{{ $row['id'] }}</th>
+                        <th scope="row" data-label="Butiran">{{ $row['label'] ?? '#'.$row['id'] }}</th>
                         <td data-label="PTJ">{{ $row['ptj'] }}</td>
                         <td data-label="Status Bidaan">{{ \App\Services\RuangBidaPeruntukan::STATUS[$row['status']] }}@unless($row['active'])<div class="small">Tidak aktif</div>@endunless</td>
                         <td class="numeric" data-label="Sebelum"><x-abm-money :amount="$row['old']"/></td>

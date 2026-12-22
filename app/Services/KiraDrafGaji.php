@@ -13,8 +13,9 @@ class KiraDrafGaji
     ) {}
 
     /** @return array{os11000: ?string, os12000: ?string, os13000: ?string} */
-    public function kira(array $draft, string $district): array
+    public function kira(array $draft, string $district, array $publishedRates = []): array
     {
+        $salaryCalculator = $publishedRates === [] ? $this->salary : new KiraGajiAsas(app(RujukanJawatan::class), $publishedRates);
         $result = ['os11000' => null, 'os12000' => null, 'os13000' => null];
         $expected = [];
         foreach ($draft['jik'] as [$position, $posts, $filled, $id]) {
@@ -36,12 +37,12 @@ class KiraDrafGaji
             $expected[$id][$status]--;
 
             [$name, $salary, $grade, $tpg, $housing, , $contributions, $living] = $row['fields'];
-            $resolved = $this->salary->gred($row['position'], $grade, $vacant);
+            $resolved = $salaryCalculator->gred($row['position'], $grade, $vacant);
             if ($resolved === null || (! $vacant && trim($name ?? '') === '')) {
                 return $result;
             }
             $amounts = [
-                'os11000' => $this->salary->kira($row['position'], $resolved, $vacant, $tpg, $salary),
+                'os11000' => $salaryCalculator->kira($row['position'], $resolved, $vacant, $tpg, $salary),
                 'os12000' => $this->allowances->os12000($resolved, $district, $vacant, $housing, $living, $row['other']),
                 'os13000' => $this->allowances->os13000($contributions, $vacant),
             ];
