@@ -30,7 +30,16 @@
 <div class="bid-card-actions"><a class="button primary" href="{{ route('bids.show',$bid->id) }}">Buka Bidaan<x-abm-icon name="chevron"/></a></div>
 @elseif($card['activation']['allowed'])
 <p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>
-<div class="bid-card-actions"><a class="button primary bid-activation-action" href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a></div>
+<div class="bid-card-actions bid-activation-actions">
+    <a class="button primary bid-activation-action" href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a>
+    @if($card['activation']['needs_reason'])
+        <x-abm-override>
+            @if(!$card['activation']['central'])<p>Kebenaran pusat tidak membenarkan tindakan ini.</p>@endif
+            @if(!$card['activation']['open'])<p>Tiada Fasa dibuka dalam tempoh bagi konteks ini.</p>@endif
+            <p class="small">Alasan pintasan Superadmin wajib di halaman pengesahan.</p>
+        </x-abm-override>
+    @endif
+</div>
 @else<p class="small">{{ $card['activation']['explanation'] }}</p>@endif
 </article>
 @endforeach

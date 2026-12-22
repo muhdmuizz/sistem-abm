@@ -226,7 +226,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         TetapanAksesPtj::query()->update(['dibenarkan' => false]);
         $overrideCards = $this->get($this->workspaceIndex())->assertOk()->assertSee('Aktifkan Bidaan sebelum menyediakan OS.')
             ->assertSee('class="button primary bid-activation-action"', false)
-            ->assertDontSee('Pintasan Superadmin · Aktifkan Bidaan');
+            ->assertSee('Pintasan Superadmin')->assertSee('Alasan pintasan Superadmin wajib di halaman pengesahan.');
         $this->workspaceCapture('bid-list-override', $overrideCards);
         $form = $this->get($this->workspaceActivateUrl())->assertOk()->assertSee('Alasan pintasan')
             ->assertSee('required', false)->assertSee('pintasan Superadmin')->assertSee('class="button caution"', false);

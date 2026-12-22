@@ -1264,7 +1264,12 @@ for (const width of [1440, 390, 320]) {
     for (const fixture of ['bid-list','bid-list-override']) {
         await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
         const activation = page.locator('.bid-activation-action').first();
-        if (await page.locator('.bid-card-actions > details.abm-override').count()) throw Error('Activation launcher must not be nested in an override disclosure');
+        const firstCard = activation.locator('xpath=ancestor::article[1]');
+        const disclosure = firstCard.locator('.bid-activation-actions > details.abm-override');
+        if (await activation.evaluate(el => !!el.closest('details.abm-override'))) throw Error('Activation launcher must not be nested in an override disclosure');
+        if (fixture === 'bid-list-override') {
+            if (await disclosure.count() !== 1 || !await disclosure.getByText('Pintasan Superadmin',{exact:true}).isVisible()) throw Error('Original Superadmin disclosure missing beside activation');
+        } else if (await disclosure.count()) throw Error('Unexpected override disclosure in ordinary activation');
         if (!await activation.isVisible()) throw Error('Expected activation action not visible: '+fixture);
         const size = await activation.evaluate(el => {
             const r = el.getBoundingClientRect();
@@ -1280,6 +1285,13 @@ for (const width of [1440, 390, 320]) {
         }
         sizes.push(size);
         await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-activation-compact-'+width+'.png',fullPage:true});
+        if (fixture === 'bid-list-override') {
+            await disclosure.locator('summary').click();
+            if (!await disclosure.getByText('Alasan pintasan Superadmin wajib di halaman pengesahan.',{exact:true}).isVisible()) throw Error('Superadmin disclosure no longer operable');
+            const opened = await activation.evaluate(el => {const r=el.getBoundingClientRect(),c=el.closest('.bid-card').getBoundingClientRect();return {x:r.left-c.left,y:r.top-c.top,width:r.width,height:r.height};});
+            if (Math.abs(opened.x-size.relativeX)>1 || Math.abs(opened.y-size.relativeY)>1 || Math.abs(opened.width-size.width)>1 || Math.abs(opened.height-size.height)>1) throw Error('Opening Superadmin disclosure shifted activation action '+width+': '+JSON.stringify(opened));
+            await disclosure.locator('summary').click();
+        }
     }
     console.log('Actual normal/override activation geometry '+width+'px: '+JSON.stringify(sizes));
     if (['width','height','relativeX','relativeY','cardHeight','helperGap'].some(key=>Math.abs(sizes[0][key]-sizes[1][key])>1) || sizes[0].background!==sizes[1].background || sizes[0].ink!==sizes[1].ink) {
