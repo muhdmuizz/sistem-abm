@@ -138,9 +138,9 @@ These notes capture the owner's requested direction, not a completed implementat
 ## Section 04 — Buttons & Action Controls (Approved; complete)
 
 1. **Action hierarchy:** One clearly dominant primary action per context; visually quieter secondary and tertiary actions.
-2. **Semantic colours:** Muted blue for primary actions, green for positive confirmation, amber for caution, red for destructive actions; use colours consistently and meaningfully.
+2. **Semantic colours and outlines (owner clarification, 22 December 2026):** All ABM action buttons use a visible outline and light resting surface, not solid fills. Primary uses a stronger JPNT blue outline and blue text; secondary uses slate; tertiary uses a quieter slate outline. Positive confirmation uses a green outline; warning/caution uses a red-toned outline and label (not amber); irreversible deletion uses a deeper red outline and explicit confirmation. Hover may use a restrained tint, not an alternative hierarchy. Preserve contrast, focus and accessible labels. Non-button notices and status badges retain existing semantic styling. The Google-branded sign-in button retains its existing outlined presentation.
 3. **Labels and icons:** Labelled buttons for primary actions; compact Lucide icon-only controls for row actions, with accessible names and tooltips.
-4. **Dimensions:** Consistent button heights and minimum widths; compact desktop presentation with adequate mobile touch targets.
+4. **Dimensions:** Follow JDS 40 px desktop / 44 px mobile minimum height, 12 px radius and 13 px semibold labels for ABM action buttons. Size actions to their label and icon; do not stretch card-level actions such as + Aktifkan Bidaan to the card or Pintasan Superadmin panel width. Keep deliberate full-width controls only where the layout requires them (e.g. sign-in).
 5. **Placement:** Page-level actions near headings, form actions at the relevant footer and row actions beside their records.
 6. **Interaction states:** Visible hover, focus, pressed, disabled and processing states; prevent duplicate submissions while processing.
 7. **Destructive actions:** Clear record-specific confirmation for consequential deletion and irreversible actions; avoid unnecessary confirmation for routine actions.

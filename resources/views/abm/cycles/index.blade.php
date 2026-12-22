@@ -17,7 +17,7 @@
 <div class="phase-actions"><a class="button icon-button" href="{{ route('phases.edit', [$cycle->id, $phase->id]) }}" aria-label="Pinda {{ $phase->label() }} Kitaran {{ $cycle->tahun }}" title="Pinda Fasa"><x-abm-icon name="pencil"/></a>
 <a class="button" href="{{ route('phases.action', [$cycle->id, $phase->id, 'lanjutkan']) }}"><x-abm-icon name="calendar"/>Lanjutkan</a>
 @php($openingAction = $phase->dibuka ? 'tutup' : ($phase->pernah_dibuka ? 'buka-semula' : 'buka'))
-<a class="button" href="{{ route('phases.action', [$cycle->id, $phase->id, $openingAction]) }}"><x-abm-icon :name="$phase->dibuka ? 'lock' : 'unlock'"/>{{ $phase->dibuka ? 'Tutup' : ($phase->pernah_dibuka ? 'Buka Semula' : 'Buka') }}</a></div>
+<a @class(['button', 'caution' => $phase->dibuka]) href="{{ route('phases.action', [$cycle->id, $phase->id, $openingAction]) }}"><x-abm-icon :name="$phase->dibuka ? 'lock' : 'unlock'"/>{{ $phase->dibuka ? 'Tutup' : ($phase->pernah_dibuka ? 'Buka Semula' : 'Buka') }}</a></div>
 </article>
 @empty<p class="notice">Belum ada Fasa bagi Kitaran ini.</p>@endforelse
 </div><a class="button primary" href="{{ route('phases.create', $cycle->id) }}"><x-abm-icon name="plus"/>Tambah Fasa</a></div></details></td></tr>

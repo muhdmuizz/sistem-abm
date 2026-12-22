@@ -30,7 +30,7 @@
 <div class="bid-card-actions"><a class="button primary" href="{{ route('bids.show',$bid->id) }}">Buka Bidaan<x-abm-icon name="chevron"/></a></div>
 @elseif($card['activation']['allowed'])
 @unless($card['activation']['needs_reason'])<p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>@endunless
-<div class="bid-card-actions"><x-abm-override :active="$card['activation']['needs_reason']" label="Aktifkan Bidaan"><a @class(['button', 'primary' => ! $card['activation']['needs_reason']]) href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a></x-abm-override></div>
+<div class="bid-card-actions"><x-abm-override :active="$card['activation']['needs_reason']" label="Aktifkan Bidaan"><a @class(['button', 'bid-activation-action', 'primary' => ! $card['activation']['needs_reason'], 'caution' => $card['activation']['needs_reason']]) href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a></x-abm-override></div>
 @else<p class="small">{{ $card['activation']['explanation'] }}</p>@endif
 </article>
 @endforeach

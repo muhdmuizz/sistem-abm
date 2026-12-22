@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#283647;background:#f6f8fa;font-size:14px;line-height:1.55;--accent:#315f8d;--brand-ink:color-mix(in srgb,var(--accent) 65%,black);--line:#dde3ea;--muted:#627084}*{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:3px solid #668fb9;outline-offset:3px}h1,h2,p{margin:0}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;font-weight:600;margin:6px 0 12px}h2{font-size:17px;font-weight:600;margin-bottom:8px}p+p{margin-top:8px}.eyebrow{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}.intro{color:var(--muted);font-size:14px;max-width:64ch}.small{font-size:12px;color:var(--muted)}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#33445a;font-weight:500;cursor:pointer;text-align:center}.button:hover{background:#eef3f8;text-decoration:none}.button:active{transform:translateY(1px)}.button.primary{background:var(--accent);border-color:var(--accent);color:white}.button.primary:hover{background:#264d75}.button:disabled{opacity:.55;cursor:not-allowed;transform:none}.button.full{width:100%}.button.subtle{border-color:transparent;background:transparent}.notice{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:#f0f4f8;font-size:13px;margin:16px 0}.notice.error{background:#fff5f4;border-color:#ebc7c4;color:#8b3630}.brand-mark{display:inline-flex;align-items:center;justify-content:center;background:#315f8d;color:#fff;width:44px;height:40px;border-radius:6px;font-size:14px;font-weight:600;letter-spacing:.03em}
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#283647;background:#f6f8fa;font-size:14px;line-height:1.55;--accent:#315f8d;--brand-ink:color-mix(in srgb,var(--accent) 65%,black);--line:#dde3ea;--muted:#627084}*{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:3px solid #668fb9;outline-offset:3px}h1,h2,p{margin:0}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;font-weight:600;margin:6px 0 12px}h2{font-size:17px;font-weight:600;margin-bottom:8px}p+p{margin-top:8px}.eyebrow{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}.intro{color:var(--muted);font-size:14px;max-width:64ch}.small{font-size:12px;color:var(--muted)}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#33445a;font-weight:500;cursor:pointer;text-align:center}.button:hover{background:#eef3f8;text-decoration:none}.button:active{transform:translateY(1px)}.button.primary{background:#fff;border-color:var(--accent);color:var(--accent)}.button.primary:hover{background:#e5eff9}.button:disabled{opacity:.55;cursor:not-allowed;transform:none}.button.full{width:100%}.button.subtle{border-color:#8491a0;background:#fff}.notice{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:#f0f4f8;font-size:13px;margin:16px 0}.notice.error{background:#fff5f4;border-color:#ebc7c4;color:#8b3630}.brand-mark{display:inline-flex;align-items:center;justify-content:center;background:#315f8d;color:#fff;width:44px;height:40px;border-radius:6px;font-size:14px;font-weight:600;letter-spacing:.03em}
 .login-body {
     display: grid;
     min-height: 100dvh;
@@ -99,7 +99,7 @@
 /* Shared interface rhythm — Batch 022, AD-013. */
 :root{--control-height:40px;--panel-inset:24px;--section-gap:24px}
 h1,h2,h3{overflow-wrap:anywhere}h1{letter-spacing:-.4px}h3{font-weight:500}
-.button{min-height:var(--control-height);line-height:1.4}.button.icon-button{width:var(--control-height);min-width:var(--control-height)}
+.button{min-height:var(--control-height);line-height:1.4}.button:not(.google-sign-in){border-radius:12px;font-size:13px;font-weight:600}.button.icon-button{width:var(--control-height);min-width:var(--control-height)}
 .button:disabled{opacity:1;color:#627084;background:#edf1f5;border-color:var(--line)}
 .button.primary:disabled{color:#627084;background:#e4eaf0;border-color:#d1dbe5}
 .button[aria-busy=true]{cursor:progress}
@@ -629,23 +629,24 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 /* One hierarchy for all app buttons; semantic intent overrides visual priority. */
 .app-body {
     --action-primary: #315f8d;
-    --action-primary-hover: #204a73;
+    --action-primary-hover: #e5eff9;
     --action-secondary-ink: #33445a;
     --action-secondary-border: #7c8da1;
     --action-utility-ink: #526175;
+    --action-utility-border: #8491a0;
     --action-hover: #e5eff9;
     --action-positive-ink: #164a2c;
-    --action-positive-surface: #d4eddd;
+    --action-positive-surface: #fff;
     --action-positive-border: #56866a;
-    --action-positive-hover: #b9dec6;
-    --action-caution-ink: #654000;
-    --action-caution-surface: #ffebb9;
-    --action-caution-border: #a67e38;
-    --action-caution-hover: #f5d78d;
+    --action-positive-hover: #e9f4ed;
+    --action-caution-ink: #a64d44;
+    --action-caution-surface: #fff;
+    --action-caution-border: #a64d44;
+    --action-caution-hover: #fff1ef;
     --action-danger-ink: #83271f;
-    --action-danger-surface: #fbdedb;
-    --action-danger-border: #bd7169;
-    --action-danger-hover: #f5c3bd;
+    --action-danger-surface: #fff;
+    --action-danger-border: #83271f;
+    --action-danger-hover: #fbdedb;
 }
 .app-body .button {
     --button-ink: var(--action-secondary-ink);
@@ -658,12 +659,13 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 .app-body .button.subtle {
     --button-ink: var(--action-utility-ink);
-    --button-surface: transparent;
-    --button-border: transparent;
+    --button-surface: #fff;
+    --button-border: var(--action-utility-border);
 }
 .app-body .button.primary {
-    --button-ink: #fff;
-    --button-surface: var(--action-primary);
+    --button-ink: var(--action-primary);
+    --button-surface: #fff;
+    border-width: 2px;
     --button-border: var(--action-primary);
     --button-hover: var(--action-primary-hover);
 }
@@ -685,11 +687,12 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     --button-border: var(--action-danger-border);
     --button-hover: var(--action-danger-hover);
 }
+/* A warning stays visibly outlined even in an overflow menu. */
+.app-body .button.caution.subtle,
 .app-body .button.danger.subtle {
-    --button-surface: transparent;
-    --button-border: transparent;
-    --button-hover: var(--action-danger-surface);
+    --button-surface: #fff;
 }
+.app-body .button.danger:not(.subtle) { border-width: 2px; }
 .app-body .button:hover:not(:disabled):not([aria-busy="true"]),
 .app-body .button[aria-expanded="true"]:not(:disabled) { background-color: var(--button-hover); }
 .app-body .button:is(:disabled, [aria-busy="true"]) {
@@ -699,6 +702,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     cursor: not-allowed;
     transform: none;
 }
+.app-body .button[aria-busy="true"]:not(:disabled) { cursor: progress; }
 
 .workspace-footer{text-align:center}
 .workspace-footer .abm-footer-credit{display:block}
@@ -706,7 +710,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 
 /* A quiet sidebar control separated from navigation. */
 .app-body .sidebar-controls{display:flex;justify-content:flex-end;flex-shrink:0;margin:12px 12px 0;padding-top:10px;border-top:1px solid var(--line)}
-.app-body .sidebar-controls .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;margin:0;padding:8px;border:0;border-radius:50%;background:transparent;color:#526779;cursor:pointer}
+.app-body .sidebar-controls .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;margin:0;padding:8px;border:1px solid var(--action-utility-border);border-radius:12px;background:#fff;color:#526779;cursor:pointer}
 .app-body .sidebar-controls .sidebar-toggle:hover{background:#edf2f6;color:#264f78}
 .app-body.sidebar-collapsed .sidebar-controls{justify-content:center;margin-inline:0}
 #action-confirmation p{margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
@@ -885,6 +889,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .abm-override-body textarea { width: 100%; max-width: 720px; min-width: 0; }
 .abm-override-body textarea:is([aria-invalid=true], :user-invalid) { border-color: #a53832; }
 .bid-card-actions > .abm-override { flex-basis: 100%; margin: 0; }
+/* Keep the activation action content-sized, including inside the override grid. */
+.bid-card-actions .bid-activation-action { width: fit-content; max-width: 100%; justify-self: start; flex: 0 1 auto; }
 
 /* Balance short UI text and keep the last line of longer copy readable.
    Only change the wrapping style so existing nowrap and preformatted values survive. */

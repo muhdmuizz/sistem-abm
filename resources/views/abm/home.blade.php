@@ -76,7 +76,7 @@
         <summary>Sesi Akaun</summary>
         <form method="post" action="{{ route('session.logout-all') }}" data-confirm="Log keluar semua peranti ABM anda?">
             @csrf
-            <button class="button" type="submit"><x-abm-icon name="logout"/>Log Keluar Semua Peranti</button>
+            <button class="button caution" type="submit"><x-abm-icon name="logout"/>Log Keluar Semua Peranti</button>
         </form>
     </details>
 </div>

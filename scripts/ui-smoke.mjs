@@ -1260,6 +1260,21 @@ for (const [fixture, expected] of [
 }
 for (const width of [1440, 390, 320]) {
     await page.setViewportSize({width, height: 900});
+    await page.goto('http://127.0.0.1:4173/bid-list.html');
+    const activation = page.locator('.bid-activation-action').first();
+    if (!await activation.isVisible()) throw Error('Expected activation action not visible');
+    const size = await activation.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const container = el.parentElement.getBoundingClientRect();
+        return {width: r.width, height: r.height, parent: container.width, border: getComputedStyle(el).borderTopWidth};
+    });
+    if (size.width >= 200 || size.width >= size.parent || size.height < (width < 768 ? 44 : 40) || parseFloat(size.border) < 1) {
+        throw Error('Aktifkan Bidaan did not retain compact outlined target at ' + width + ': ' + JSON.stringify(size));
+    }
+    await page.screenshot({path:'storage/app/ui-qa/bid-activation-compact-'+width+'.png',fullPage:true});
+}
+for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
     await page.goto('http://127.0.0.1:4173/bid-os-catalogue-layout.html');
     const catalogue = page.locator('.os-catalogue');
     const mystep = catalogue.locator('#os-mystep');

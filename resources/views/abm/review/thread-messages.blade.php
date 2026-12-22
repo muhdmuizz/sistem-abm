@@ -54,6 +54,6 @@
         @include('abm.review.thread-return-context')
         <input type="hidden" name="versi" value="{{ $submissionVersion }}">
         <input type="hidden" name="tindakan" value="{{ $selected->terbuka ? 'tutup' : 'buka' }}">
-        <button type="submit" class="button">{{ $selected->terbuka ? 'Tutup Ulasan/ Kuiri' : 'Buka Semula Ulasan/ Kuiri' }}</button>
+        <button type="submit" @class(['button', 'caution' => $selected->terbuka])>{{ $selected->terbuka ? 'Tutup Ulasan/ Kuiri' : 'Buka Semula Ulasan/ Kuiri' }}</button>
     </form>
 @endif
