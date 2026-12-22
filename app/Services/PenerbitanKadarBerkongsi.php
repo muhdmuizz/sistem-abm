@@ -26,6 +26,9 @@ final class PenerbitanKadarBerkongsi
     {
         abort_unless($this->phases->kitaranAktif($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
         $rate = $this->reference->rows($family, $cycle->id, $cycle->tahun)[$key] ?? abort(404);
+        if ($family === 'allowance') {
+            return app(PenerbitanKadarElaun::class)->preview($cycle, $rate, $amount);
+        }
         if ($family === 'personnel') {
             return app(PenerbitanKadarPersonel::class)->preview($cycle, $rate, $amount);
         }
@@ -105,7 +108,7 @@ final class PenerbitanKadarBerkongsi
                     'kitaran_id' => $cycle->id, 'keluarga' => $pending['family'],
                     'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'], 'diterbitkan_pada' => now(),
                 ]);
-                if ($pending['family'] === 'personnel') {
+                if (in_array($pending['family'], ['personnel', 'allowance'], true)) {
                     app(PenerbitanKadarPersonel::class)->applyDrafts($result['draftUpdates']);
                 }
                 Anggaran::whereKey($result['estimates'])->increment('semakan');
@@ -123,10 +126,11 @@ final class PenerbitanKadarBerkongsi
 
     public function currentSnapshot(Bidaan $bid, array $snapshot): array
     {
+        $snapshot = app(PenerbitanKadarElaun::class)->currentSnapshot($bid, $snapshot);
         $profiles = [];
         foreach ($snapshot['anggaran'] as &$estimate) {
             $family = RujukanKadarBerkongsi::identify($estimate['kod_os'], $estimate['tajuk_os']);
-            if ($family === null || $family === 'personnel') {
+            if ($family === null || in_array($family, ['personnel','allowance'], true)) {
                 continue;
             }
             if (! isset($profiles[$family])) {

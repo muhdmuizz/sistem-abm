@@ -253,13 +253,15 @@ class BidaPeruntukanController extends Controller
         int $revision,
     ): \Illuminate\View\View {
         $allowanceRows = [];
+        $effectiveAllowances = app(\App\Services\RujukanKadarBerkongsi::class)->overrides('allowance', $record->kitaran_id);
         $source = file(base_path('docs/references/REF-08-kadar-elaun-imbuhan-tetap.md'), FILE_IGNORE_NEW_LINES);
         foreach ($source as $line) {
             if (! str_starts_with($line, '| ')) {
                 continue;
             }
             $cells = array_map('trim', explode('|', trim($line, '| ')));
-            if (in_array($cells[0], ['Imbuhan Tetap Keraian', 'Imbuhan Tetap Khidmat Awam', 'Imbuhan Tetap Perumahan', 'Bayaran Imbuhan Perumahan Wilayah', 'Bayaran Imbuhan Sara Hidup', 'Bayaran Imbuhan Wilayah'], true)) {
+            if (in_array($cells[0], ['Imbuhan Tetap Jawatan Utama dan Gred Khas (ITJU)', 'Imbuhan Tetap Keraian', 'Imbuhan Tetap Khidmat Awam', 'Imbuhan Tetap Perumahan', 'Bayaran Imbuhan Perumahan Wilayah', 'Bayaran Imbuhan Sara Hidup', 'Bayaran Imbuhan Wilayah'], true)) {
+                $cells[4] = $effectiveAllowances[\App\Services\KiraElaunGaji::rateKey($cells[0], $cells[1], $cells[2])] ?? $cells[4];
                 $allowanceRows[] = $cells;
             }
         }

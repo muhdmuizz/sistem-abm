@@ -26,6 +26,8 @@
 @if(($family ?? null) === 'personnel')
     <p><a class="button" href="{{ route('personnel.index') }}">Urus Jawatan dan Gred</a></p>
     <p class="small">Rujukan bersama bagi Gaji &amp; Emolumen (OS11000), Bayaran Lebih Masa (OS14000) dan BIPs (OS15000). Jawatan dan gred asal kekal; KGT VU7 berasaskan formula tidak diisi sebagai kadar tetap.</p>
+@elseif(($family ?? null) === 'allowance')
+    <p class="small">Kadar bulanan REF-08 yang telah dipadankan dengan pengiraan Gaji &amp; Emolumen. Elaun Lain kekal diisi dalam bidaan; kadar tanpa padanan tidak diterbitkan melalui jadual ini.</p>
 @elseif(!empty($personnelOs))
     <p class="small">KGT bagi BIPs menggunakan <a href="{{ route('os-rates.index', ['os' => $personnelOs->id] + ($cycle ? ['kitaran' => $cycle->id] : [])) }}">Rujukan Jawatan, Gred, Gaji dan KGT</a> yang dikongsi bersama OS11000.</p>
 @endif

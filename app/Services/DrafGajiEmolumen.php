@@ -65,7 +65,7 @@ class DrafGajiEmolumen
             return [
                 'revision' => (int) ($saved->revision ?? 0),
                 'draft' => $draft[$key] ?? null,
-                'totals' => $draft['totals'][$key] ?? (isset($draft[$key]) ? $this->calculator->kira($draft[$key], $this->district($bid), $this->personnelRates($bid)) : null),
+                'totals' => $draft['totals'][$key] ?? (isset($draft[$key]) ? $this->calculator->kira($draft[$key], $this->district($bid), $this->personnelRates($bid), $this->allowanceRates($bid)) : null),
             ];
         });
     }
@@ -93,7 +93,7 @@ class DrafGajiEmolumen
         $draft['totals'] = [];
         $personnelRates = $this->personnelRates($bid);
         foreach (array_intersect_key($draft, array_flip($keys)) as $key => $workplaceDraft) {
-            $draft['totals'][$key] = $this->calculator->kira($workplaceDraft, $district, $personnelRates);
+            $draft['totals'][$key] = $this->calculator->kira($workplaceDraft, $district, $personnelRates, $this->allowanceRates($bid));
         }
         $selected = $bid->ptj->kategori === 'PPD'
             ? array_values(array_intersect($draft['included'] ?? array_keys($draft['totals']), $keys))
@@ -166,7 +166,7 @@ class DrafGajiEmolumen
             $personnelRates = $this->personnelRates($bid);
             foreach ($included as $key) {
                 if (! isset($totals[$key]) && isset($stored[$key])) {
-                    $totals[$key] = $this->calculator->kira($stored[$key], $this->district($bid), $personnelRates);
+                    $totals[$key] = $this->calculator->kira($stored[$key], $this->district($bid), $personnelRates, $this->allowanceRates($bid));
                 }
             }
             unset($stored['included'], $stored['totals']);
@@ -218,6 +218,10 @@ class DrafGajiEmolumen
         return app(RujukanKadarBerkongsi::class)->overrides('personnel', $bid->kitaran_id);
     }
 
+    private function allowanceRates(Bidaan $bid): array
+    {
+        return app(RujukanKadarBerkongsi::class)->overrides('allowance', $bid->kitaran_id);
+    }
     private function district(Bidaan $bid): string
     {
         return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');

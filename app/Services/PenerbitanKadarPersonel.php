@@ -131,7 +131,7 @@ final class PenerbitanKadarPersonel
                     }
                     $draftUpdates[$bid->id] = ['revision' => (int) $saved->revision,
                         'totals' => $totals, 'amount' => $this->sum($totals, $included),
-                        'salary' => $salary->modelKeys(), 'estimates' => $bid->anggaran->modelKeys()];
+                        'targets' => $salary->modelKeys(), 'estimates' => $bid->anggaran->modelKeys()];
                     $bids[$bid->id] = true;
                     foreach ($salary as $estimate) {
                         $estimates[$estimate->id] = true;
@@ -239,7 +239,7 @@ final class PenerbitanKadarPersonel
             ]);
             DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id', $update['estimates'])
                 ->where('semakan_draf', $update['revision'])->update(['semakan_draf' => $revision]);
-            DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id', $update['salary'])
+            DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id', $update['targets'])
                 ->where('semakan_draf', $revision)->update(['amaun' => $update['amount']]);
         }
     }
