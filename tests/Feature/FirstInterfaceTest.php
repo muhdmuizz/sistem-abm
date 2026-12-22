@@ -703,7 +703,11 @@ class FirstInterfaceTest extends TestCase
         $listing->assertSee('href="'.e($url).'"', false);
         $rates = $this->get($url)->assertOk()->assertSee('Perjalanan Sara Hidup (Sukan)')
             ->assertSee('Rujukan ini dikongsi')->assertSee('name="os" value="'.$os->id.'"', false);
-        $other = RujukanOs::where('kod_objek', '11000')->firstOrFail();
+        $personnel = RujukanOs::where('kod_objek', '11000')->where('butiran_perbelanjaan', 'Gaji dan Upahan')->sole();
+        $this->get(route('os-rates.index', ['os' => $personnel->id]))->assertOk()->assertSee('Gaji Median');
+        // Medical prices are per-bid inputs, not shared fixed rates. Keep the
+        // negative route-scope check for a genuinely unsupported rate identity.
+        $other = RujukanOs::where('kod_objek', '15000')->where('butiran_perbelanjaan', 'Bayaran Perubatan')->sole();
         $this->get(route('os-rates.index', ['os' => $other->id]))->assertNotFound();
         $this->get(route('os-catalogue.edit', $os))->assertConflict();
         $this->get(route('os-catalogue.delete-form', $os))->assertConflict();
