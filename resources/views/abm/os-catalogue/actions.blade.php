@@ -9,6 +9,9 @@
                 :href="route('os-catalogue.source', ['os' => $os->id, 'senarai' => $context])"
                 :label="'Lihat Rujukan '.$os->butiran_perbelanjaan"/>
         @endif
+        @if(\App\Services\RujukanPilihanOs::groupsFor($os) !== [])
+            <x-abm-reference-row-action :href="route('os-options.index', $os)" :label="'Urus Pilihan '.$os->butiran_perbelanjaan" tip="Urus Pilihan" />
+        @endif
         @unless($os->sedangDigunakan())
             <x-abm-reference-row-action class="os-edit-action" :href="route('os-catalogue.edit', [$os] + $context)"
                 :label="'Pinda '.$os->butiran_perbelanjaan"/>

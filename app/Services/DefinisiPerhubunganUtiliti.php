@@ -50,6 +50,9 @@ class DefinisiPerhubunganUtiliti extends DefinisiAnggaran
                 $rows[$row[0]][$row[1]]=['mode'=>'USER_INPUT_KADAR'];$count++;
             }
             if($count!==7||array_keys($rows['Pukal'] ?? [])!==['Air','Elektrik','Telefon/ Faks','Pembetungan']||array_keys($rows['Bukan Pukal'] ?? [])!==['Pos/ Mesin Franking','Bil Telefon','Lain-lain'])throw new RuntimeException('Rujukan utiliti tidak lengkap.');
+            foreach (['Pukal'=>'utility-pukal', 'Bukan Pukal'=>'utility-bukan-pukal'] as $parent=>$group) {
+                $rows[$parent] = app(RujukanPilihanOs::class)->addManual($group, $rows[$parent], ['mode'=>'USER_INPUT_KADAR']);
+            }
             return $rows;
         } finally {fclose($handle);}
     }

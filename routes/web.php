@@ -151,6 +151,15 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
     Route::get('/pentadbiran/rujukan/os/{os}/sumber', [\App\Http\Controllers\SumberRujukanOsController::class, 'show'])
         ->whereNumber('os')->name('os-catalogue.source');
+    Route::prefix('/pentadbiran/rujukan/os/{os}/pilihan')->where(['os'=>'[0-9]+'])->group(function () {
+        Route::get('/', [\App\Http\Controllers\RujukanPilihanOsController::class, 'index'])->name('os-options.index');
+        Route::get('/{group}/tambah', [\App\Http\Controllers\RujukanPilihanOsController::class, 'create'])->name('os-options.create');
+        Route::post('/{group}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'store'])->middleware('throttle:30,1')->name('os-options.store');
+        Route::get('/{group}/{key}/pinda', [\App\Http\Controllers\RujukanPilihanOsController::class, 'edit'])->name('os-options.edit');
+        Route::put('/{group}/{key}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'update'])->middleware('throttle:30,1')->name('os-options.update');
+        Route::get('/{group}/{key}/tindakan/{action}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'confirm'])->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->name('os-options.confirm');
+        Route::post('/{group}/{key}/tindakan/{action}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'apply'])->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->middleware('throttle:30,1')->name('os-options.apply');
+    });
     Route::get('/pentadbiran/rujukan/personel', [\App\Http\Controllers\RujukanPersonelController::class, 'index'])->name('personnel.index');
     Route::get('/pentadbiran/rujukan/personel/tambah', [\App\Http\Controllers\RujukanPersonelController::class, 'create'])->name('personnel.create');
     Route::post('/pentadbiran/rujukan/personel', [\App\Http\Controllers\RujukanPersonelController::class, 'store'])->middleware('throttle:30,1')->name('personnel.store');

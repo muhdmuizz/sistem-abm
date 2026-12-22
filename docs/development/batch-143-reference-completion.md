@@ -1,0 +1,47 @@
+# Batch 143 — ABM-REF-01: completion of Superadmin reference administration
+
+Approved by owner 23 December 2026, 07:29 MYT. Baseline: `dev` at `fa87f251b1849ba94d8216c29cb2cae8061a9471`, [merged PR #295](https://github.com/muhdmuizz/sistem-abm/pull/295). Windows 8001 tested implementation `7f3a58c`, full CI 51082229952 (674 tests, 9,937 assertions) and documentation-only head `b12bcec` CI 51086994044. No production deployment. One review branch from dev; no additional UAT port.
+
+## Scope and audit (source inspection, not a rendered or runtime pass)
+
+Inventory against the seeded `anggaran-os-catalogue.csv`, `SumberRujukanOs`, `RujukanKadarBerkongsi`, `Definisi*`, routing and organisational services: 30 OS entries, 28 eligible; POL and AMal remain expressly excluded. 19 managed rate routes. A visible source/rate page is not proof of editable option coverage. Reuse stable canonical values, audited lifecycle, immutable source evidence, active-cycle rate publication and original submission snapshots. Do not change formulas or ABM-BTN-01 styling.
+
+| OS / effective reference | Existing management | Gap / boundary |
+| --- | --- | --- |
+| 11000 Gaji dan Upahan | 131 median, 130 fixed KGT; shared job/grade lifecycle | Salary bounds/VU7 rule inputs; approved mapping and vacancy policy required |
+| 12000 Elaun/ Imbuhan Tetap | 137 matched REF-08 rates | Remaining source rows, eligibility and mapping need authoritative determination |
+| 13000 Sumbangan Berkanun | Manual monthly contribution, annualisation | No sourced shared rate; shared personnel controls already apply |
+| 14000 Bayaran Lebih Masa | shared personnel rates and derived hourly amount | Two standard purposes; preserve programme context and formula |
+| 15000 Faedah-faedah Kewangan Yang Lain | 104 direct rates, shared BIPs KGT | 17 category paths; manual and derived options, not invented amounts |
+| 15000 Bayaran Perubatan | Source-only, nine categories | Editable category labels/lifecycle and same-rule manual additions; preserve kidney contract semantics |
+| 21000 Perjalanan Umum, Sukan, Kokurikulum (3 OS) | shared active-cycle rate publication | Claim/component and location selections, grouped eligibility and grade mapping protected |
+| 21000 Tuntutan Perbelanjaan Pertukaran | shared active-cycle rate publication | Move/family/claim/component paths and mapping; retain existing logic |
+| 22000 Pertukaran/ Penempatan | 104 mapped rates | manual transport, status and location/claim options; unmapped source grades protected |
+| 23000 Perhubungan dan Utiliti | seven source bill paths | Shared bill options, preserve Pukal/Bukan Pukal semantics and 12-month/manual rules |
+| 24000 Sewaan | 64 source branches | editable equipment options; existing contract/partial-month rules unchanged |
+| 24000 Sewaan Mesin Fotostat dan Riso | two print types, contract/manual | one shared print-type reference incl. Bacaan Meter; linked records preserved |
+| 25000 Bahan Makanan & Minuman | four fixed rates | category display/lifecycle and units (unit changes affecting meaning require explicit approval) |
+| 26000 Bekalan Bahan Mentah | 42/37 effective fixed rates depending planning year | category/item/unit registry; preserve proposal approval and Pukal rules |
+| 27000 Bekalan Alat Pejabat | 194 fixed references | catalogue selection lifecycle; preserve proposals and approved values |
+| 27000 Pakaian Seragam | four fixed rates | labels/lifecycle, job eligibility/JIK formulas remain intact |
+| 27000 Bekalan dan Bahan-bahan Lain | Touch 'n Go, free purpose and manual monthly rate | no fixed reference amount or category selector to invent |
+| 28000 Penyelenggaraan | two fixed, eight manual rate rows | effective category/type lifecycle |
+| 29000 Umum | 18 fixed/4 manual rates, pilot display labels | shared category/service selection lifecycle; protect grouped and standalone semantics |
+| 29000 Bacaan Meter | linked print types/manual price/months | share print reference with Fotostat; no duplicate registry |
+| 29000 Pakej | four manual components | effective component labels/lifecycle; new calculation basis requires approval |
+| 29000 MySTEP, Guru Ganti, PPM Ganti (3 OS) | four academic fixed amounts shared | shared category and purpose option lifecycle, academic option eligibility |
+| 42000 Utiliti SBK | four Pukal types, manual rate | shared OS23000 Pukal options; 12 months retained |
+| 42000 TASKA | one shared monthly amount | no separate category chooser; preserve approved calculation |
+| 29000 POL / 42000 AMal | excluded, reference only | do not activate excluded OS without policy authorisation |
+
+Other administrative references: PTJ, Aktiviti Kewangan and Tempat Bertugas support audited labels/Tambah/lifecycle/protected Padam; never-used PTJ/Tempat Bertugas structural correction is implemented. Linked identity changes cannot be retrospective or silently widen access. 38 source Kod Aktiviti and 105 source activity–OS mapping rows remain seed-only (access settings are not master mapping edits). RPM Teras Strategik/Strategi/Prakarsa is seeded and only used by programme form; lifecycle and historical labels need coverage. OS catalogue supports unused identities only; seeded linked OS codes and titles select typed calculation handlers and cannot be renamed in place. Use display names separate from those canonical identifiers; prospective replacements need an explicit mapping/authority check.
+
+## Implementation boundaries
+
+Maintain one typed effective reference registry with existing source provenance. Labels do not change calculation keys. Lifecycle disallows new selections of inactive options while retaining earlier rows; only genuinely never-used custom records may be deleted. New options require known existing type/approved source, not arbitrary pricing or entitlement rules. Follow AD-005/006/007/008 (approved specific rules), AD-011/013 and exact pinned JDS/JES. Existing active Kitaran rate publication remains authoritative; no real rates are published during UAT. Do not revalue manual bid prices.
+
+Acceptance checklist: every effective reference has an evidenced management path (or explicitly documented policy decision required); no false coverage from source-only pages. Tests cover role, stale revision, lifecycle, old rows, duplicate/retry, calculation, cross-cycle and sealed-version isolation. Exact GitHub CI and Windows 8001 UAT before merge. No implementation or verification claimed at audit start.
+
+### Initial typed selection slice (implementation in progress)
+
+One shared registry preserves original canonical values and source files, with optional source-backed manual additions and audited label/lifecycle operations. Start with medical, shared print, shared Pukal/non-Pukal utility, MySTEP category and purpose. MySTEP category addition is prohibited without a valid variant mapping; labels and lifecycle are supported. Custom never-used items can be removed, with usage marked transactionally on first source save. The source editor and server-side source transaction use the same active-selection guard. This first slice does not complete all OS or organisational/RPM mappings; continue the audit matrix on the same branch. No rates, formulas, historical data, application deployment or Windows UAT state changed.

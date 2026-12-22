@@ -43,7 +43,7 @@ class DefinisiPerubatan extends DefinisiAnggaran
         try {
             if(fgetcsv($h,0,',','"','')!==['Kod Objek','Butiran Perbelanjaan','Kod Aktiviti','Kategori1','Kategori2','Kategori3','Kadar (RM)','Kadar Mode'])throw new RuntimeException('Struktur Bayaran Perubatan tidak sah.');
             $refs=[];while(($r=fgetcsv($h,0,',','"',''))!==false){if(count($r)!==8||$r[0]!=='15000'||$r[1]!=='Bayaran Perubatan'||$r[2]!=='010804'||trim($r[3])===''||isset($refs[$r[3]])||array_slice($r,4,3)!==['','','']||$r[7]!=='USER_INPUT_KADAR')throw new RuntimeException('Rekod Bayaran Perubatan tidak sah.');$refs[$r[3]]=['mode'=>'USER_INPUT_KADAR'];}
-            if(count($refs)!==9)throw new RuntimeException('Rujukan Bayaran Perubatan tidak lengkap.');return $refs;
+            if(count($refs)!==9)throw new RuntimeException('Rujukan Bayaran Perubatan tidak lengkap.');return app(RujukanPilihanOs::class)->addManual('medical', $refs, ['mode'=>'USER_INPUT_KADAR']);
         } finally {fclose($h);}
     }
     public function validate(array $rows): array

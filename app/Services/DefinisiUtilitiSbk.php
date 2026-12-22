@@ -62,7 +62,7 @@ class DefinisiUtilitiSbk extends DefinisiAnggaran
             if ($count !== 7 || array_keys($rows) !== ['Air','Elektrik','Telefon/ Faks','Pembetungan']) {
                 throw new RuntimeException('Rujukan Pukal tidak lengkap.');
             }
-            return $rows;
+            return app(RujukanPilihanOs::class)->addManual('utility-pukal', $rows, []);
         } finally { fclose($handle); }
     }
 
