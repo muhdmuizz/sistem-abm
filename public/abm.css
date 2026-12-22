@@ -890,7 +890,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .abm-override-body textarea:is([aria-invalid=true], :user-invalid) { border-color: #a53832; }
 .bid-card-actions > .abm-override { flex-basis: 100%; margin: 0; }
 /* Keep the activation action content-sized, including inside the override grid. */
-.bid-card-actions .bid-activation-action { width: fit-content; max-width: 100%; justify-self: start; flex: 0 1 auto; border-width: 2px; }
+.bid-card-actions .bid-activation-action { display: inline-flex; width: max-content; max-width: 100%; height: var(--control-height); justify-self: start; align-self: flex-start; flex: none; border-width: 2px; white-space: nowrap; }
 
 /* Balance short UI text and keep the last line of longer copy readable.
    Only change the wrapping style so existing nowrap and preformatted values survive. */

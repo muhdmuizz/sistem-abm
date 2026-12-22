@@ -1281,6 +1281,7 @@ for (const width of [1440, 390, 320]) {
         sizes.push(size);
         await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-activation-compact-'+width+'.png',fullPage:true});
     }
+    console.log('Actual normal/override activation geometry '+width+'px: '+JSON.stringify(sizes));
     if (Math.abs(sizes[0].width-sizes[1].width)>1 || Math.abs(sizes[0].height-sizes[1].height)>1) {
         throw Error('Normal and Superadmin activation geometry differed at '+width+': '+JSON.stringify(sizes));
     }

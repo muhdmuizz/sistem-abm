@@ -91,12 +91,17 @@ try {
                 button: el.getBoundingClientRect().width,
                 parent: el.parentElement.getBoundingClientRect().width,
                 height: el.getBoundingClientRect().height,
+                font: getComputedStyle(el).font,
+                border: getComputedStyle(el).borderTopWidth,
+                padding: getComputedStyle(el).padding,
+                whiteSpace: getComputedStyle(el).whiteSpace,
             }));
             assert.ok(sizes.button < 200 && sizes.button < sizes.parent, id + ' content-sized action');
             assert.ok(sizes.height >= (width === 390 ? 44 : 40), id + ' preserves target height');
             activationSizes.push(sizes);
         }
-        assert.ok(Math.abs(activationSizes[0].button - activationSizes[1].button) <= 1 && Math.abs(activationSizes[0].height - activationSizes[1].height) <= 1, 'normal and override activation have matching geometry');
+        console.log('Activation fixture geometry '+width+'px:', JSON.stringify(activationSizes));
+        assert.ok(Math.abs(activationSizes[0].button - activationSizes[1].button) <= 1 && Math.abs(activationSizes[0].height - activationSizes[1].height) <= 1, 'normal and override activation have matching geometry at '+width+'px: '+JSON.stringify(activationSizes));
         const secondary = page.locator('#secondary'), tertiary = page.locator('#tertiary');
         await secondary.focus();
         await page.keyboard.press('Tab');
