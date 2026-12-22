@@ -13,6 +13,8 @@ class DefinisiPakaianSeragam extends DefinisiAnggaran
 {
     public const VERSION='os27000.pakaian-seragam.v3';
 
+    public function __construct(private array $rates = []) {}
+
     public function supports(RujukanOs $os): bool
     {
         return $os->kod_objek==='27000' && !$os->dikecualikan && $os->butiran_perbelanjaan==='Pakaian Seragam';
@@ -51,7 +53,7 @@ class DefinisiPakaianSeragam extends DefinisiAnggaran
                 $job=strtoupper($row[1]);
                 if(!in_array($job,$names,true)||!in_array($row[0],['Pakaian Seragam','Kasut'],true)||
                     !preg_match('/^\d+\.\d{2}$/D',$row[2])||$row[3]!=='JAWATAN_REFERENCE_LOOKUP'||isset($result[$row[0]][$job]))throw new RuntimeException('Padanan rujukan Pakaian Seragam tidak sah.');
-                $result[$row[0]][$job]=['kadar'=>$row[2]];$count++;
+                $result[$row[0]][$job]=['kadar'=>$this->rates[RujukanKadarBerkongsi::pathKey($row[0], $job)] ?? $row[2]];$count++;
             }
             if($count!==4||count($result)!==2||count($result['Pakaian Seragam'] ?? [])!==2||count($result['Kasut'] ?? [])!==2)throw new RuntimeException('Rujukan Pakaian Seragam tidak lengkap.');
             return $result;

@@ -57,6 +57,24 @@ final class PenerbitanKadarBerkongsi
             $changes[] = ['id' => $rowId, 'ptj' => $bid->ptj->nama, 'status' => $bid->status->value,
                 'active' => $active, 'old' => $old, 'new' => $new];
         };
+        $appendUniform = function ($estimate, array $rows, bool $active) use (&$estimates, &$bids, &$changes, $rate, $original, $proposed) {
+            $before = $original->references();
+            $after = $proposed->references();
+            foreach ($rows as $row) {
+                $kind = $row['kategori1'] ?? null; $job = $row['jawatan'] ?? null;
+                if (!is_string($kind) || !is_string($job)
+                    || RujukanKadarBerkongsi::pathKey($kind, $job) !== $rate['sourceKey']
+                    || !isset($before[$kind][$job]['kadar'], $after[$kind][$job]['kadar'])
+                    || !$this->validUniformJikRow($row)) { continue; }
+                $old = BigDecimal::of($before[$kind][$job]['kadar'])->multipliedBy($row['bil_unit'])->multipliedBy($row['kekerapan']);
+                $new = BigDecimal::of($after[$kind][$job]['kadar'])->multipliedBy($row['bil_unit'])->multipliedBy($row['kekerapan']);
+                if ($old->isEqualTo($new)) { continue; }
+                $bid = $estimate->bidaan;
+                $estimates[$estimate->id] = $bids[$bid->id] = true;
+                $changes[] = ['id'=>$bid->id, 'label'=>'OS27000 / JIK / '.$kind.' / '.$job, 'ptj'=>$bid->ptj->nama,
+                    'status'=>$bid->status->value,'active'=>$active,'old'=>(string)$old->toScale(2),'new'=>(string)$new->toScale(2)];
+            }
+        };
         $query = Anggaran::query()->with(['bidaan.ptj', 'rujukanOs'])
             ->whereHas('rujukanOs', fn ($os) => $os->where('kod_objek', RujukanKadarBerkongsi::CODES[$family])
                 ->whereIn('butiran_perbelanjaan', RujukanKadarBerkongsi::TITLES[$family])->where('dikecualikan', false))
@@ -73,6 +91,11 @@ final class PenerbitanKadarBerkongsi
                     if ($entry['id'] !== $estimate->id) {
                         continue;
                     }
+                    if ($family === 'uniform' && isset($entry['hasil_jik_pakaian'])) {
+                        $appendUniform($estimate, $entry['hasil_jik_pakaian'], true);
+                        $state[$estimate->id][] = $entry['semakan_jik_pakaian'] ?? null;
+                        continue;
+                    }
                     foreach ($entry['butiran'] as $row) {
                         if (count($row['hasil']) === 1) {
                             $append($estimate, $row['id'], (object) $row['data_sumber'], true);
@@ -80,6 +103,12 @@ final class PenerbitanKadarBerkongsi
                     }
                 }
             } else {
+                if ($family === 'uniform' && app(PakaianSeragamJik::class)->applies($bid, $estimate->rujukanOs)) {
+                    $draft = DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->first();
+                    $state[$estimate->id][] = $draft?->revision;
+                    $appendUniform($estimate, app(PakaianSeragamJik::class)->fromDraft($draft, $overrides)['rows'], $estimate->diaktifkan && $bid->diaktifkan);
+                    continue;
+                }
                 foreach ($estimate->butiran()->lazyById() as $row) {
                     $append($estimate, $row->id, $row->data_sumber, $estimate->diaktifkan && $bid->diaktifkan);
                 }
@@ -124,6 +153,14 @@ final class PenerbitanKadarBerkongsi
         }, 3);
     }
 
+    private function validUniformJikRow(array $row): bool
+    {
+        $kind = $row['kategori1'] ?? null;
+        $pairs = ['Pakaian Seragam'=>3,'Kasut'=>2][$kind] ?? null;
+        return $pairs !== null && (string)($row['kekerapan'] ?? '') === (string)$pairs
+            && ctype_digit((string)($row['bil_unit'] ?? '')) && (int)$row['bil_unit'] > 0;
+    }
+
     public function currentSnapshot(Bidaan $bid, array $snapshot): array
     {
         $snapshot = app(PenerbitanKadarElaun::class)->currentSnapshot($bid, $snapshot);
@@ -138,6 +175,18 @@ final class PenerbitanKadarBerkongsi
                 $profiles[$family] = [$overrides, $this->reference->definition($family, $bid->kitaran->tahun, $overrides)];
             }
             [$overrides, $definition] = $profiles[$family];
+            if ($family === 'uniform' && isset($estimate['hasil_jik_pakaian'])) {
+                foreach ($estimate['hasil_jik_pakaian'] as &$row) {
+                    $kind = $row['kategori1'] ?? null; $job = $row['jawatan'] ?? null;
+                    if (!is_string($kind) || !is_string($job) || !$this->validUniformJikRow($row)) { continue; }
+                    $key = RujukanKadarBerkongsi::pathKey($kind, $job);
+                    if (!isset($overrides[$key])) { continue; }
+                    $row['kadar'] = $overrides[$key];
+                    $row['amaun'] = (string)BigDecimal::of($overrides[$key])->multipliedBy($row['bil_unit'])->multipliedBy($row['kekerapan']);
+                }
+                unset($row);
+                continue;
+            }
             foreach ($estimate['butiran'] as &$row) {
                 $source = (object) $row['data_sumber'];
                 $key = RujukanKadarBerkongsi::sourceKey($family, $source);

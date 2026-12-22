@@ -36,10 +36,15 @@ class PakaianSeragamJik
 
     public function forBid(Bidaan $bid): array
     {
-        return $this->fromDraft(DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->first());
+        return $this->fromDraft(DB::table('draf_gaji_emolumen')->where('bidaan_id', $bid->id)->first(), $this->ratesFor($bid));
     }
 
-    public function fromDraft(?object $draft): array
+    public function ratesFor(Bidaan $bid): array
+    {
+        return $bid->kitaran_id === null ? [] : app(RujukanKadarBerkongsi::class)->overrides('uniform', $bid->kitaran_id);
+    }
+
+    public function fromDraft(?object $draft, array $rates = []): array
     {
         $source = $draft ? json_decode(Crypt::decryptString($draft->payload), true, flags: JSON_THROW_ON_ERROR) : [];
         $jik = $source['default']['jik'] ?? [];
@@ -48,7 +53,8 @@ class PakaianSeragamJik
             return $missing;
         }
 
-        $counts = array_fill_keys($this->uniform->applicableJobs(), 0);
+        $reference = $rates === [] ? $this->uniform : new DefinisiPakaianSeragam($rates);
+        $counts = array_fill_keys($reference->applicableJobs(), 0);
         foreach ($jik as $position) {
             $job = strtoupper(trim($position[0] ?? ''));
             $posts = $position[1] ?? null;
@@ -60,7 +66,7 @@ class PakaianSeragamJik
             }
         }
 
-        $references = $this->uniform->references();
+        $references = $reference->references();
         $total = BigDecimal::zero();
         $rows = [];
         foreach ($counts as $job => $posts) {

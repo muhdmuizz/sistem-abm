@@ -18,8 +18,10 @@ final class RujukanKadarBerkongsi
         'benefit' => [DefinisiFaedah::LABEL],
         'personnel' => ['Gaji dan Upahan'],
         'allowance' => ['Elaun/ Imbuhan Tetap'],
+        'food' => ['Bahan-bahan Makanan dan Minuman'],
+        'uniform' => ['Pakaian Seragam'],
     ];
-    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000', 'transport' => '22000', 'benefit' => '15000', 'personnel' => '11000', 'allowance' => '12000'];
+    public const CODES = ['mystep' => '29000', 'taska' => '42000', 'raw' => '26000', 'office' => '27000', 'maintenance' => '28000', 'transport' => '22000', 'benefit' => '15000', 'personnel' => '11000', 'allowance' => '12000', 'food' => '25000', 'uniform' => '27000'];
 
     public static function family(RujukanOs $os): ?string
     {
@@ -57,6 +59,8 @@ final class RujukanKadarBerkongsi
             'benefit' => 'OS15000 Faedah',
             'personnel' => 'Jawatan, Gred, Gaji dan KGT',
             'allowance' => 'OS12000 Elaun/ Imbuhan Tetap',
+            'food' => 'OS25000 Bahan Makanan dan Minuman',
+            'uniform' => 'OS27000 Pakaian Seragam',
         };
     }
 
@@ -72,6 +76,8 @@ final class RujukanKadarBerkongsi
             'maintenance' => new DefinisiPenyelenggaraan($overrides),
             'transport' => new DefinisiPengangkutan($overrides),
             'benefit' => new DefinisiFaedah($overrides, $personnelRates),
+            'food' => new DefinisiMakananMinuman($overrides),
+            'uniform' => new DefinisiPakaianSeragam($overrides),
         };
     }
 
@@ -146,7 +152,8 @@ final class RujukanKadarBerkongsi
                 'unit' => match ($family) {
                     'taska' => 'sebulan / anak',
                     'mystep' => 'sebulan / orang',
-                    'raw' => '/ '.$row['unit'],
+                    'raw', 'food' => '/ '.$row['unit'],
+                    'uniform' => '/ Pasang',
                     'office', 'maintenance' => '',
                 },
             ];
@@ -188,6 +195,8 @@ final class RujukanKadarBerkongsi
             'raw' => $version === DefinisiBahanMentah::VERSION && is_string($a) && is_string($b) && is_string($c) ? self::pathKey($a, $b, $c) : null,
             'office' => $version === DefinisiAlatPejabat::VERSION && is_string($a) && is_string($b) ? self::pathKey($a, $b) : null,
             'personnel', 'allowance' => null,
+            'food' => $version === DefinisiAnggaran::VERSION && is_string($a) ? $a : null,
+            'uniform' => in_array($version, [DefinisiPakaianSeragam::VERSION, 'os27000.pakaian-seragam.v2'], true) && is_string($a) && is_string($source->jawatan ?? null) ? self::pathKey($a, $source->jawatan) : null,
             'benefit' => $version !== DefinisiFaedah::VERSION || !is_string($a) ? null
                 : ($a === DefinisiFaedah::HPA && is_string($b) ? self::pathKey('hpa', $a, $b)
                     : (is_string($source->gred ?? null) && RujukanJawatan::sourceGrade($source->gred) !== null

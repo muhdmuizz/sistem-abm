@@ -181,7 +181,7 @@ class HantarBidaan
                         ->map(fn ($result) => $result->only(['turutan', 'amaun', 'data_output']))->all(),
                 ])->all(),
                 ] + ($derived ? [
-                    'hasil_jik_pakaian' => $this->uniform->fromDraft($payroll)['rows'],
+                    'hasil_jik_pakaian' => $this->uniform->fromDraft($payroll, $this->uniform->ratesFor($bid))['rows'],
                     'semakan_jik_pakaian' => (int) ($payroll->revision ?? 0),
                 ] : []);
             })->all(),
