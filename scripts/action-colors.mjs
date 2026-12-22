@@ -17,6 +17,7 @@ const markup = `<!doctype html><html lang="ms"><head><meta name="viewport" conte
     <button class="button caution" type="submit" id="caution">Nyahaktifkan</button>
     <button class="button danger" type="submit" id="destructive">Padam</button>
     <button class="button danger subtle" type="button" id="destructive-menu">Padam melalui menu</button>
+    <button class="button danger" data-destructive-confirm type="button" id="destructive-final">Sahkan Padam</button>
     <button class="button primary" aria-busy="true" type="button" id="processing">Menyimpan</button>
     <button class="button" type="button" disabled id="disabled">Tidak tersedia</button>
   </form>
@@ -40,14 +41,15 @@ function contrast(a, b) {
     return (Math.max(first, second) + .05) / (Math.min(first, second) + .05);
 }
 const themes = {
-    primary: ['rgb(49, 95, 141)', 'rgb(255, 255, 255)'],
-    secondary: ['rgb(252, 234, 232)', 'rgb(131, 39, 31)'],
-    info: ['rgb(220, 233, 246)', 'rgb(37, 77, 119)'],
-    tertiary: ['rgb(241, 244, 247)', 'rgb(67, 82, 102)'],
-    positive: ['rgb(37, 99, 67)', 'rgb(255, 255, 255)'],
-    caution: ['rgb(163, 62, 54)', 'rgb(255, 255, 255)'],
-    destructive: ['rgb(120, 37, 31)', 'rgb(255, 255, 255)'],
-    'destructive-menu': ['rgb(120, 37, 31)', 'rgb(255, 255, 255)'],
+    primary: ['rgb(228, 237, 246)', 'rgb(36, 72, 104)'],
+    secondary: ['rgb(251, 237, 237)', 'rgb(131, 39, 31)'],
+    info: ['rgb(228, 237, 246)', 'rgb(49, 83, 111)'],
+    tertiary: ['rgb(237, 240, 243)', 'rgb(67, 82, 102)'],
+    positive: ['rgb(226, 238, 229)', 'rgb(40, 85, 59)'],
+    caution: ['rgb(241, 213, 210)', 'rgb(118, 44, 38)'],
+    destructive: ['rgb(251, 237, 237)', 'rgb(131, 39, 31)'],
+    'destructive-menu': ['rgb(251, 237, 237)', 'rgb(131, 39, 31)'],
+    'destructive-final': ['rgb(120, 37, 31)', 'rgb(255, 255, 255)'],
     processing: ['rgb(228, 234, 240)', 'rgb(82, 97, 117)'],
     disabled: ['rgb(228, 234, 240)', 'rgb(82, 97, 117)'],
 };
@@ -76,8 +78,8 @@ try {
             if (!['processing', 'disabled'].includes(variant)) {
                 assert.ok(contrast(ink, background) >= 4.5, variant + ' text contrast');
                 assert.ok(height >= (width === 390 ? 44 : 38), variant + ' target size');
-                if (variant === 'secondary') assert.ok(contrast(border, background) >= 3, 'secondary boundary contrast');
-                if (['positive', 'caution', 'destructive'].includes(variant)) assert.ok(contrast(border, 'rgb(255, 255, 255)') >= 3, variant + ' boundary contrast against white');
+                if (variant !== 'destructive-final') assert.ok(contrast(border, background) >= 3, variant + ' boundary contrast against fill');
+                assert.ok(contrast(border, 'rgb(255, 255, 255)') >= 3, variant + ' boundary contrast against white');
             }
         }
         const secondary = page.locator('#secondary'), tertiary = page.locator('#tertiary');
@@ -87,9 +89,9 @@ try {
         assert.equal(await tertiary.evaluate(el => el === document.activeElement), true);
         assert.equal((await appearance(tertiary))[4], 'solid', 'visible keyboard focus');
         await secondary.hover();
-        assert.equal((await appearance(secondary))[0], 'rgb(247, 214, 211)', 'return hover remains pale red');
+        assert.equal((await appearance(secondary))[0], 'rgb(245, 222, 222)', 'return hover remains pale red');
         await tertiary.hover();
-        assert.equal((await appearance(tertiary))[0], 'rgb(223, 231, 239)', 'tertiary hover stays slate');
+        assert.equal((await appearance(tertiary))[0], 'rgb(223, 229, 235)', 'tertiary hover stays slate');
 
         const dialog = page.getByRole('dialog');
         const accept = dialog.locator('[data-confirm-accept]');
@@ -101,7 +103,7 @@ try {
         await accept.click();
         await dialog.getByText('Uji tindakan.').waitFor();
         assert.equal(await accept.textContent(), 'Sahkan Padam');
-        assert.equal((await appearance(accept))[0], themes.destructive[0], 'final destruction inherits red');
+        assert.equal((await appearance(accept))[0], themes['destructive-final'][0], 'final destruction alone inherits deep red');
         await cancel.click();
         await dialog.waitFor({state: 'hidden'});
 

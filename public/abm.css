@@ -120,7 +120,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 :is(.sidebar,#mobile-navigation) .nav-link:focus-visible{outline-offset:-3px}.button[aria-busy=true]::after{content:'…'}
 
 /* One searchable PTJ selector; constrained results scroll independently. */
-.ptj-picker{position:relative}.ptj-picker input{padding-right:42px}.ptj-picker-toggle{position:absolute;right:1px;top:1px;min-height:38px;width:38px;padding:8px;border:1px solid #697b90;border-radius:4px;background:#edf1f5;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px}
+.ptj-picker{position:relative}.ptj-picker input{padding-right:42px}.ptj-picker-toggle{position:absolute;right:1px;top:1px;min-height:38px;width:38px;padding:8px;border:1px solid #697b90;border-radius:4px;background:var(--action-secondary-surface,#edf0f3);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px}
 .ptj-options{position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;list-style:none;margin:0;padding:6px;max-height:240px;overflow-y:auto;border:1px solid #bdc9d5;border-radius:5px;background:#fff;box-shadow:0 4px 12px #1f334414}.ptj-options[hidden]{display:none}.ptj-options [role=option]{padding:10px 12px;cursor:pointer;border-radius:3px;overflow-wrap:anywhere}.ptj-options [role=option]:hover,.ptj-options .is-active{background:#eaf1f8;color:#234f78}.ptj-options [aria-selected=true]{font-weight:600}.ptj-no-results{padding:14px 12px;color:var(--muted)}
 
 
@@ -628,19 +628,20 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .sidebar-collapsed .sidebar-toggle>.icon{transform:rotate(180deg)}
 /* ABM-BTN-01: effect determines hue; visual priority is independent. */
 .app-body {
-    --action-primary:#315f8d; --action-primary-hover:#204a73;
-    --action-secondary-ink:#33445a; --action-secondary-border:#697b90;
-    --action-utility-ink:#435266; --action-hover:#dfe7ef;
-    --action-positive-ink:#fff; --action-positive-surface:#256343;
-    --action-positive-border:#184a30; --action-positive-hover:#184f34;
-    --action-caution-ink:#fff; --action-caution-surface:#a33e36;
-    --action-caution-border:#78302b; --action-caution-hover:#87332c;
+    --action-primary:#e4edf6; --action-primary-ink:#244868; --action-primary-border:#4a647f; --action-primary-hover:#d7e5f1;
+    --action-secondary-ink:#33445a; --action-secondary-surface:#edf0f3; --action-secondary-border:#697b90;
+    --action-utility-ink:#435266; --action-hover:#dfe5eb;
+    --action-positive-ink:#28553b; --action-positive-surface:#e2eee5;
+    --action-positive-border:#63816c; --action-positive-hover:#d4e6d9;
+    --action-caution-ink:#762c26; --action-caution-surface:#f1d5d2;
+    --action-caution-border:#985a54; --action-caution-hover:#eac6c2;
+    --action-return-ink:#83271f; --action-return-surface:#fbeded; --action-return-border:#a76862; --action-return-hover:#f5dede;
     --action-danger-ink:#fff; --action-danger-surface:#78251f;
-    --action-danger-border:#571914; --action-danger-hover:#591a16;
+    --action-danger-border:#42110d; --action-danger-hover:#591a16;
 }
 .app-body .button {
     --button-ink:var(--action-secondary-ink);
-    --button-surface:#edf1f5;
+    --button-surface:var(--action-secondary-surface);
     --button-border:var(--action-secondary-border);
     --button-hover:var(--action-hover);
     color:var(--button-ink); background-color:var(--button-surface); border:1px solid var(--button-border);
@@ -648,31 +649,37 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 .app-body .button.subtle {
     --button-ink:var(--action-utility-ink);
-    --button-surface:#f1f4f7;
+    --button-surface:var(--action-secondary-surface);
 }
 .app-body .button.primary {
-    --button-ink:#fff;
+    --button-ink:var(--action-primary-ink);
     --button-surface:var(--action-primary);
-    --button-border:#244868;
+    --button-border:var(--action-primary-border);
     --button-hover:var(--action-primary-hover);
 }
 .app-body .button.info-action {
-    --button-ink:#254d77; --button-surface:#dce9f6;
-    --button-border:#557da4; --button-hover:#c6dcf0;
+    --button-ink:#31536f; --button-surface:var(--action-primary);
+    --button-border:#607d97; --button-hover:var(--action-primary-hover);
 }
 .app-body .button.positive-action {
     --button-ink:var(--action-positive-ink); --button-surface:var(--action-positive-surface);
     --button-border:var(--action-positive-border); --button-hover:var(--action-positive-hover);
 }
 .app-body .button.return-action {
-    --button-ink:#83271f; --button-surface:#fceae8;
-    --button-border:#ae6a64; --button-hover:#f7d6d3;
+    --button-ink:var(--action-return-ink); --button-surface:var(--action-return-surface);
+    --button-border:var(--action-return-border); --button-hover:var(--action-return-hover);
 }
 .app-body .button.caution {
     --button-ink:var(--action-caution-ink); --button-surface:var(--action-caution-surface);
     --button-border:var(--action-caution-border); --button-hover:var(--action-caution-hover);
 }
 .app-body .button.danger {
+    --button-ink:var(--action-return-ink); --button-surface:var(--action-return-surface);
+    --button-border:var(--action-return-border); --button-hover:var(--action-return-hover);
+}
+/* Solid deep red is reserved for the already-confirmed irreversible command. */
+.app-body .button.danger[data-destructive-confirm],
+.app-body .button.danger[data-confirm-accept] {
     --button-ink:var(--action-danger-ink); --button-surface:var(--action-danger-surface);
     --button-border:var(--action-danger-border); --button-hover:var(--action-danger-hover);
 }

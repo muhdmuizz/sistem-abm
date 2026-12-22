@@ -373,5 +373,6 @@
 .grid-contract-reference ul { margin-block-end: 0; padding-inline-start: var(--space-5); }
 
 /* ABM-BTN-01: compact action buttons within the payroll editor. */
-.gaji-drag-handle{border:1px solid #697b90;border-radius:4px;background:#edf1f5;color:#33445a}
-.gaji-remove-workplace{border:1px solid #ae6a64;border-radius:4px;background:#fceae8;color:#83271f}
+.gaji-drag-handle{border:1px solid var(--action-secondary-border,#697b90);border-radius:4px;background:var(--action-secondary-surface,#edf0f3);color:var(--action-secondary-ink,#33445a)}
+.gaji-remove-workplace{border:1px solid var(--action-return-border,#a76862);border-radius:4px;background:var(--action-return-surface,#fbeded);color:var(--action-return-ink,#83271f)}
+.gaji-remove-workplace:hover,.gaji-remove-workplace:focus-visible{color:var(--action-return-ink,#83271f);background:var(--action-return-hover,#f5dede)}
