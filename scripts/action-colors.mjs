@@ -73,7 +73,7 @@ try {
             const button = page.locator('#' + variant);
             const [background, ink, border, height, , radius, fontSize, fontWeight, cursor, borderWidth] = await appearance(button);
             assert.deepEqual([background, ink, border], expected, variant + ' at ' + width);
-            assert.equal(radius, '12px', variant + ' corner radius');
+            assert.equal(radius, '4px', variant + ' nearly-square corner radius');
             assert.equal(fontSize, '13px', variant + ' label size');
             assert.equal(fontWeight, '600', variant + ' label weight');
             assert.ok(height >= (width === 390 ? 44 : 40), variant + ' target size');

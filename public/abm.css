@@ -97,9 +97,9 @@
 @media(max-width:767px){.estimate-history>summary{flex-wrap:wrap}.estimate-history>summary>.small{flex-basis:100%;margin-left:28px}.estimate-audit tr{padding:var(--space-3) var(--space-4)}}
 
 /* Shared interface rhythm — Batch 022, AD-013. */
-:root{--control-height:40px;--panel-inset:24px;--section-gap:24px}
+:root{--control-height:40px;--button-radius:4px;--panel-inset:24px;--section-gap:24px}
 h1,h2,h3{overflow-wrap:anywhere}h1{letter-spacing:-.4px}h3{font-weight:500}
-.button{min-height:var(--control-height);line-height:1.4}.button:not(.google-sign-in){border-radius:12px;font-size:13px;font-weight:600}.button.icon-button{width:var(--control-height);min-width:var(--control-height)}
+.button{min-height:var(--control-height);line-height:1.4}.button:not(.google-sign-in){border-radius:var(--button-radius);font-size:13px;font-weight:600}.button.icon-button{width:var(--control-height);min-width:var(--control-height)}
 .button:disabled{opacity:1;color:#627084;background:#edf1f5;border-color:var(--line)}
 .button.primary:disabled{color:#627084;background:#e4eaf0;border-color:#d1dbe5}
 .button[aria-busy=true]{cursor:progress}
@@ -710,7 +710,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 
 /* A quiet sidebar control separated from navigation. */
 .app-body .sidebar-controls{display:flex;justify-content:flex-end;flex-shrink:0;margin:12px 12px 0;padding-top:10px;border-top:1px solid var(--line)}
-.app-body .sidebar-controls .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;margin:0;padding:8px;border:1px solid var(--action-utility-border);border-radius:12px;background:#fff;color:#526779;cursor:pointer}
+.app-body .sidebar-controls .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;margin:0;padding:8px;border:0;border-radius:var(--button-radius);background:transparent;color:#526779;cursor:pointer}
 .app-body .sidebar-controls .sidebar-toggle:hover{background:#edf2f6;color:#264f78}
 .app-body.sidebar-collapsed .sidebar-controls{justify-content:center;margin-inline:0}
 #action-confirmation p{margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
