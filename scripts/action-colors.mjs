@@ -22,9 +22,8 @@ const markup = `<!doctype html><html lang="ms"><head><meta name="viewport" conte
 <article class="bid-card">
     <div class="bid-card-actions"><a class="button bid-activation-action primary" id="activate-normal" href="#normal">
       <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aktifkan Bidaan</a></div>
-    <div class="bid-card-actions"><details class="abm-override" open><summary>Pintasan Superadmin · Aktifkan Bidaan</summary>
-    <div class="abm-override-body"><a class="button bid-activation-action caution" id="activate-override" href="#override">
-      <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aktifkan Bidaan</a></div></details></div>
+    <div class="bid-card-actions"><a class="button bid-activation-action primary" id="activate-override" href="#override">
+      <svg class="icon" width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aktifkan Bidaan</a></div>
   </article>
 </main>
 <dialog id="action-confirmation" aria-labelledby="action-confirmation-title" aria-describedby="action-confirmation-message">
@@ -46,13 +45,13 @@ function contrast(a, b) {
     return (Math.max(first, second) + .05) / (Math.min(first, second) + .05);
 }
 const themes = {
-    primary: ['rgb(255, 255, 255)', 'rgb(49, 95, 141)', 'rgb(49, 95, 141)'],
-    secondary: ['rgb(255, 255, 255)', 'rgb(51, 68, 90)', 'rgb(124, 141, 161)'],
-    tertiary: ['rgb(255, 255, 255)', 'rgb(82, 97, 117)', 'rgb(132, 145, 160)'],
-    positive: ['rgb(255, 255, 255)', 'rgb(22, 74, 44)', 'rgb(86, 134, 106)'],
-    caution: ['rgb(255, 255, 255)', 'rgb(166, 77, 68)', 'rgb(166, 77, 68)'],
-    destructive: ['rgb(255, 255, 255)', 'rgb(131, 39, 31)', 'rgb(131, 39, 31)'],
-    'destructive-menu': ['rgb(255, 255, 255)', 'rgb(131, 39, 31)', 'rgb(131, 39, 31)'],
+    primary: ['rgb(49, 95, 141)', 'rgb(255, 255, 255)', 'rgb(32, 74, 115)'],
+    secondary: ['rgb(238, 242, 246)', 'rgb(51, 68, 90)', 'rgb(124, 141, 161)'],
+    tertiary: ['rgb(248, 250, 251)', 'rgb(82, 97, 117)', 'rgb(132, 145, 160)'],
+    positive: ['rgb(212, 237, 221)', 'rgb(22, 74, 44)', 'rgb(86, 134, 106)'],
+    caution: ['rgb(252, 233, 230)', 'rgb(150, 61, 54)', 'rgb(166, 77, 68)'],
+    destructive: ['rgb(251, 222, 219)', 'rgb(131, 39, 31)', 'rgb(131, 39, 31)'],
+    'destructive-menu': ['rgb(251, 222, 219)', 'rgb(131, 39, 31)', 'rgb(131, 39, 31)'],
     processing: ['rgb(228, 234, 240)', 'rgb(98, 112, 132)', 'rgb(209, 219, 229)'],
     disabled: ['rgb(228, 234, 240)', 'rgb(98, 112, 132)', 'rgb(209, 219, 229)'],
 };
@@ -80,7 +79,7 @@ try {
             if (variant === 'processing') assert.equal(cursor, 'progress', 'processing state cursor');
             if (!['processing', 'disabled'].includes(variant)) {
                 assert.ok(contrast(ink, background) >= 4.5, variant + ' text contrast');
-                assert.ok(contrast(border, background) >= 3, variant + ' boundary contrast');
+                assert.ok(contrast(border, 'rgb(255, 255, 255)') >= 3, variant + ' outline contrast against surrounding light surface');
                 assert.ok(parseFloat(borderWidth) >= 1, variant + ' visible outline');
                 if (['primary', 'destructive'].includes(variant)) assert.equal(borderWidth, '2px', variant + ' emphasized outline');
             }
@@ -95,6 +94,8 @@ try {
                 border: getComputedStyle(el).borderTopWidth,
                 padding: getComputedStyle(el).padding,
                 whiteSpace: getComputedStyle(el).whiteSpace,
+                background: getComputedStyle(el).backgroundColor,
+                color: getComputedStyle(el).color,
             }));
             assert.ok(sizes.button < 200 && sizes.button < sizes.parent, id + ' content-sized action');
             assert.ok(sizes.height >= (width === 390 ? 44 : 40), id + ' preserves target height');
@@ -102,6 +103,7 @@ try {
         }
         console.log('Activation fixture geometry '+width+'px:', JSON.stringify(activationSizes));
         assert.ok(Math.abs(activationSizes[0].button - activationSizes[1].button) <= 1 && Math.abs(activationSizes[0].height - activationSizes[1].height) <= 1, 'normal and override activation have matching geometry at '+width+'px: '+JSON.stringify(activationSizes));
+        assert.deepEqual([activationSizes[0].background, activationSizes[0].color], [activationSizes[1].background, activationSizes[1].color], 'activation launcher must have same fill and ink');
         const secondary = page.locator('#secondary'), tertiary = page.locator('#tertiary');
         await secondary.focus();
         await page.keyboard.press('Tab');

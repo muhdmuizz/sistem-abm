@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#283647;background:#f6f8fa;font-size:14px;line-height:1.55;--accent:#315f8d;--brand-ink:color-mix(in srgb,var(--accent) 65%,black);--line:#dde3ea;--muted:#627084}*{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:3px solid #668fb9;outline-offset:3px}h1,h2,p{margin:0}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;font-weight:600;margin:6px 0 12px}h2{font-size:17px;font-weight:600;margin-bottom:8px}p+p{margin-top:8px}.eyebrow{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}.intro{color:var(--muted);font-size:14px;max-width:64ch}.small{font-size:12px;color:var(--muted)}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#33445a;font-weight:500;cursor:pointer;text-align:center}.button:hover{background:#eef3f8;text-decoration:none}.button:active{transform:translateY(1px)}.button.primary{background:#fff;border-color:var(--accent);color:var(--accent)}.button.primary:hover{background:#e5eff9}.button:disabled{opacity:.55;cursor:not-allowed;transform:none}.button.full{width:100%}.button.subtle{border-color:#8491a0;background:#fff}.notice{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:#f0f4f8;font-size:13px;margin:16px 0}.notice.error{background:#fff5f4;border-color:#ebc7c4;color:#8b3630}.brand-mark{display:inline-flex;align-items:center;justify-content:center;background:#315f8d;color:#fff;width:44px;height:40px;border-radius:6px;font-size:14px;font-weight:600;letter-spacing:.03em}
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#283647;background:#f6f8fa;font-size:14px;line-height:1.55;--accent:#315f8d;--brand-ink:color-mix(in srgb,var(--accent) 65%,black);--line:#dde3ea;--muted:#627084}*{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:3px solid #668fb9;outline-offset:3px}h1,h2,p{margin:0}h1{font-size:28px;line-height:1.25;letter-spacing:-.7px;font-weight:600;margin:6px 0 12px}h2{font-size:17px;font-weight:600;margin-bottom:8px}p+p{margin-top:8px}.eyebrow{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}.intro{color:var(--muted);font-size:14px;max-width:64ch}.small{font-size:12px;color:var(--muted)}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#33445a;font-weight:500;cursor:pointer;text-align:center}.button:hover{background:#eef3f8;text-decoration:none}.button:active{transform:translateY(1px)}.button.primary{background:var(--accent);border-color:#204a73;color:#fff}.button.primary:hover{background:#204a73}.button:disabled{opacity:.55;cursor:not-allowed;transform:none}.button.full{width:100%}.button.subtle{border-color:#8491a0;background:#fff}.notice{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:#f0f4f8;font-size:13px;margin:16px 0}.notice.error{background:#fff5f4;border-color:#ebc7c4;color:#8b3630}.brand-mark{display:inline-flex;align-items:center;justify-content:center;background:#315f8d;color:#fff;width:44px;height:40px;border-radius:6px;font-size:14px;font-weight:600;letter-spacing:.03em}
 .login-body {
     display: grid;
     min-height: 100dvh;
@@ -629,28 +629,31 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 /* One hierarchy for all app buttons; semantic intent overrides visual priority. */
 .app-body {
     --action-primary: #315f8d;
-    --action-primary-hover: #e5eff9;
+    --action-primary-border: #204a73;
+    --action-primary-hover: #204a73;
     --action-secondary-ink: #33445a;
     --action-secondary-border: #7c8da1;
+    --action-secondary-surface: #eef2f6;
     --action-utility-ink: #526175;
     --action-utility-border: #8491a0;
+    --action-utility-surface: #f8fafb;
     --action-hover: #e5eff9;
     --action-positive-ink: #164a2c;
-    --action-positive-surface: #fff;
+    --action-positive-surface: #d4eddd;
     --action-positive-border: #56866a;
-    --action-positive-hover: #e9f4ed;
-    --action-caution-ink: #a64d44;
-    --action-caution-surface: #fff;
+    --action-positive-hover: #b9dec6;
+    --action-caution-ink: #963d36;
+    --action-caution-surface: #fce9e6;
     --action-caution-border: #a64d44;
-    --action-caution-hover: #fff1ef;
+    --action-caution-hover: #f8deda;
     --action-danger-ink: #83271f;
-    --action-danger-surface: #fff;
+    --action-danger-surface: #fbdedb;
     --action-danger-border: #83271f;
-    --action-danger-hover: #fbdedb;
+    --action-danger-hover: #f5c3bd;
 }
 .app-body .button {
     --button-ink: var(--action-secondary-ink);
-    --button-surface: #fff;
+    --button-surface: var(--action-secondary-surface);
     --button-border: var(--action-secondary-border);
     --button-hover: var(--action-hover);
     color: var(--button-ink);
@@ -659,14 +662,14 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 .app-body .button.subtle {
     --button-ink: var(--action-utility-ink);
-    --button-surface: #fff;
+    --button-surface: var(--action-utility-surface);
     --button-border: var(--action-utility-border);
 }
 .app-body .button.primary {
-    --button-ink: var(--action-primary);
-    --button-surface: #fff;
+    --button-ink: #fff;
+    --button-surface: var(--action-primary);
     border-width: 2px;
-    --button-border: var(--action-primary);
+    --button-border: var(--action-primary-border);
     --button-hover: var(--action-primary-hover);
 }
 .app-body .button.positive-action {
@@ -687,11 +690,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     --button-border: var(--action-danger-border);
     --button-hover: var(--action-danger-hover);
 }
-/* A warning stays visibly outlined even in an overflow menu. */
-.app-body .button.caution.subtle,
-.app-body .button.danger.subtle {
-    --button-surface: #fff;
-}
+/* Warning fills and visible outlines also apply in overflow menus. */
 .app-body .button.danger:not(.subtle) { border-width: 2px; }
 .app-body .button:hover:not(:disabled):not([aria-busy="true"]),
 .app-body .button[aria-expanded="true"]:not(:disabled) { background-color: var(--button-hover); }

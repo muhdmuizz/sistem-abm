@@ -1264,16 +1264,16 @@ for (const width of [1440, 390, 320]) {
     for (const fixture of ['bid-list','bid-list-override']) {
         await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
         const activation = page.locator('.bid-activation-action').first();
-        if (fixture === 'bid-list-override') {
-            const disclosure = page.locator('.bid-card-actions > details.abm-override').first();
-            if (!(await disclosure.count())) throw Error('Superadmin activation disclosure missing');
-            await disclosure.locator('summary').click();
-        }
+        if (await page.locator('.bid-card-actions > details.abm-override').count()) throw Error('Activation launcher must not be nested in an override disclosure');
         if (!await activation.isVisible()) throw Error('Expected activation action not visible: '+fixture);
         const size = await activation.evaluate(el => {
             const r = el.getBoundingClientRect();
             const container = el.parentElement.getBoundingClientRect();
-            return {width: r.width, height: r.height, parent: container.width, border: getComputedStyle(el).borderTopWidth};
+            const card = el.closest('.bid-card');
+        const c = card.getBoundingClientRect();
+        const helper = card.querySelector('p.small').getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {width:r.width, height:r.height,parent:container.width,border:style.borderTopWidth,background:style.backgroundColor,ink:style.color,relativeX:r.left-c.left,relativeY:r.top-c.top,cardHeight:c.height,helperGap:r.top-helper.bottom};
         });
         if (size.width >= 200 || size.width >= size.parent || size.height < (width < 768 ? 44 : 40) || size.border !== '2px') {
             throw Error('Aktifkan Bidaan did not retain compact outlined target at '+fixture+' '+width+': '+JSON.stringify(size));
@@ -1282,7 +1282,7 @@ for (const width of [1440, 390, 320]) {
         await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-activation-compact-'+width+'.png',fullPage:true});
     }
     console.log('Actual normal/override activation geometry '+width+'px: '+JSON.stringify(sizes));
-    if (Math.abs(sizes[0].width-sizes[1].width)>1 || Math.abs(sizes[0].height-sizes[1].height)>1) {
+    if (['width','height','relativeX','relativeY','cardHeight','helperGap'].some(key=>Math.abs(sizes[0][key]-sizes[1][key])>1) || sizes[0].background!==sizes[1].background || sizes[0].ink!==sizes[1].ink) {
         throw Error('Normal and Superadmin activation geometry differed at '+width+': '+JSON.stringify(sizes));
     }
 }
