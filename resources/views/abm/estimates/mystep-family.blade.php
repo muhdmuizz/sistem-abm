@@ -23,7 +23,7 @@
                     <a class="button" href="{{ route('bids.os-form', [$bid->id, $option['os']->id]) }}">Aktifkan {{ $category }}</a>
                 </x-abm-override>
             @elseif($option['estimate']?->diaktifkan && $canManage && ($option['activation']['admin'] || ($option['activation']['central'] && $option['activation']['open'])))
-                <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $option['os']->id]) }}">Nyahaktifkan {{ $category }}</a>
+                <a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $option['os']->id]) }}">Nyahaktifkan {{ $category }}</a>
             @endif
         </li>
     @endforeach

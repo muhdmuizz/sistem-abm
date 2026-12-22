@@ -32,7 +32,7 @@
         <span class="reference-action-tip" aria-hidden="true">Tindakan lain</span>
     </span>
     <div class="os-action-popover" id="{{ $menuId }}" popover role="group" aria-label="Tindakan lain {{ $row->nama_jawatan }} / {{ $row->nama_gred }}">
-        <a @class(['button', 'subtle', 'caution' => $action === 'nyahaktifkan']) autofocus href="{{ route('personnel.confirm', [$row->id, $action]) }}"><x-abm-icon :name="$icon"/>{{ $label }}</a>
+        <a class="button subtle" autofocus href="{{ route('personnel.confirm', [$row->id, $action]) }}"><x-abm-icon :name="$icon"/>{{ $label }}</a>
     </div>
 </div>
 </td></tr>

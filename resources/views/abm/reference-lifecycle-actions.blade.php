@@ -13,7 +13,7 @@
             <span class="reference-action-tip" aria-hidden="true">Tindakan lain</span>
         </span>
         <div class="os-action-popover" id="{{ $menuId }}" popover role="group" aria-label="Tindakan lain {{ $reference->nama }}">
-            <a @class(['button', 'subtle', 'danger' => $action === 'padam', 'caution' => $action === 'nyahaktifkan']) autofocus
+            <a @class(['button', 'subtle', 'danger' => $action === 'padam']) autofocus
                 href="{{ route('organisational-references.lifecycle-confirm', $routeFields + ['action' => $action] + $context) }}">
                 <x-abm-icon :name="$actionIcon"/>{{ $actionLabel }}
             </a>

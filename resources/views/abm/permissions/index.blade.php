@@ -13,7 +13,7 @@
 <div class="data-table"><table><thead><tr><th>PTJ</th><th>Kategori</th><th>Tetapan</th><th>Tindakan</th></tr></thead><tbody>
 @forelse($ptjs as $ptj)<tr><td data-label="PTJ"><div>{{ $ptj->nama }}<br><span class="small">{{ $ptj->kod_ptj }}</span></div></td><td data-label="Kategori">{{ $ptj->kategori }}</td>
 <td data-label="Tetapan"><details class="scope-details"><summary>{{ ($overrides[$ptj->id] ?? collect())->count() }} tetapan khusus</summary><p class="small">Setiap tetapan tanpa nilai khusus mengikut lalai {{ $ptj->kategori }}. Aktiviti dan setiap OS mewarisi secara berasingan.</p></details></td>
-<td data-label="Tindakan"><x-abm-reference-row-action :href="route('permissions.edit', ['ptj', $ptj->id])" :label="'Urus akses '.$ptj->nama" tip="Urus akses"/></td></tr>
+<td data-label="Tindakan"><a class="button icon-button" href="{{ route('permissions.edit', ['ptj', $ptj->id]) }}" aria-label="Urus akses {{ $ptj->nama }}" title="Urus akses"><x-abm-icon name="pencil"/></a></td></tr>
 @empty<tr><td colspan="4">Tiada PTJ ditemui.</td></tr>@endforelse
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $ptjs->currentPage() }} daripada {{ $ptjs->lastPage() }}</span><div>@if($ptjs->previousPageUrl())<a href="{{ $ptjs->previousPageUrl() }}">Sebelumnya</a>@endif @if($ptjs->nextPageUrl())<a href="{{ $ptjs->nextPageUrl() }}">Seterusnya</a>@endif</div></div>

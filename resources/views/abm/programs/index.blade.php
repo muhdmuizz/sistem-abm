@@ -30,7 +30,7 @@
         </select>
     </label>
     <div class="programme-filter-actions">
-        <button class="button" type="submit" data-live-filter-submit>Tapis</button>
+        <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
         <a class="button subtle" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
     </div>
 </form>
@@ -78,12 +78,9 @@
     </td>
     <td data-label="Anggaran Kos (RM)" class="grid-numeric"><span>@if($budget['total'] !== null)<x-abm-money :amount="$budget['total']" />@else — @endif</span></td>
     <td data-label="Tindakan"><div class="programme-row-actions">
-        <x-abm-reference-row-action :href="route('programs.edit', [$bid->id, $entry->id])"
-            :label="($canEdit ? 'Pinda ' : 'Lihat ').($entry->nama ?? 'draf tanpa nama')"
-            :tip="$canEdit ? 'Pinda' : 'Lihat'" :icon="$canEdit ? 'pencil' : 'eye'"/>
+        <a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a>
         @if($canEdit)
-            <x-abm-reference-row-action :href="route('programs.delete-form', [$bid->id, $entry->id])"
-                :label="'Padam '.($entry->nama ?? 'draf tanpa nama')" tip="Padam" icon="trash" :destructive="true"/>
+            <a class="button icon-button subtle danger" href="{{ route('programs.delete-form', [$bid->id, $entry->id]) }}" title="Padam" aria-label="Padam {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon name="trash"/></a>
         @endif
     </div></td>
 </tr>

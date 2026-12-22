@@ -171,8 +171,8 @@
     width: 2rem;
     height: 2rem;
     padding: 0;
-    color: var(--action-caution-ink);
-    border: 1px solid var(--action-caution-border);
+    color: #516477;
+    border: 1px solid var(--line);
     border-radius: 4px;
     background: #fff;
     cursor: pointer;

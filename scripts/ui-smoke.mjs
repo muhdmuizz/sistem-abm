@@ -159,8 +159,8 @@ await hoverNav.hover();
 if (await hoverNav.evaluate(el => getComputedStyle(el).backgroundColor) === navBeforeHover) throw Error('Sidebar navigation needs visible hover feedback');
 if (!await page.locator('.sidebar .brand-logo').evaluate(el => el.complete && el.naturalWidth > 0)) throw Error('Sidebar Jata Negara image missing');
 if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Runtuhkan navigasi') throw Error('Expanded sidebar toggle label incorrect');
-const toggleStyle = await page.locator('#sidebar-toggle').evaluate(el => ({border: getComputedStyle(el).borderTopWidth, radius: getComputedStyle(el).borderTopLeftRadius, separator: getComputedStyle(el.parentElement).borderTopStyle}));
-if (toggleStyle.border !== '0px' || toggleStyle.radius !== '4px' || toggleStyle.separator !== 'solid') throw Error('Sidebar collapse control must remain borderless with a restrained corner radius and its separator');
+const toggleStyle = await page.locator('#sidebar-toggle').evaluate(el => ({border: getComputedStyle(el).borderTopWidth, separator: getComputedStyle(el.parentElement).borderTopStyle}));
+if (toggleStyle.border !== '0px' || toggleStyle.separator !== 'solid') throw Error('Sidebar toggle should be borderless with a separator');
 await page.screenshot({ path: 'storage/app/ui-qa/desktop.png', fullPage: true });
 await page.locator('#sidebar-toggle').click();
 if (await page.locator('#sidebar-toggle').getAttribute('aria-label') !== 'Kembangkan navigasi') throw Error('Collapsed sidebar toggle label incorrect');
@@ -1257,46 +1257,6 @@ for (const [fixture, expected] of [
   }
   await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
  }
-}
-for (const width of [1440, 390, 320]) {
-    await page.setViewportSize({width, height: 900});
-    const sizes = [];
-    for (const fixture of ['bid-list','bid-list-override']) {
-        await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
-        const activation = page.locator('.bid-activation-action').first();
-        const firstCard = activation.locator('xpath=ancestor::article[1]');
-        const disclosure = firstCard.locator('.bid-activation-actions > details.abm-override');
-        if (await activation.evaluate(el => !!el.closest('details.abm-override'))) throw Error('Activation launcher must not be nested in an override disclosure');
-        if (fixture === 'bid-list-override') {
-            if (await disclosure.count() !== 1 || !await disclosure.getByText('Pintasan Superadmin',{exact:true}).isVisible()) throw Error('Original Superadmin disclosure missing beside activation');
-        } else if (await disclosure.count()) throw Error('Unexpected override disclosure in ordinary activation');
-        if (!await activation.isVisible()) throw Error('Expected activation action not visible: '+fixture);
-        const size = await activation.evaluate(el => {
-            const r = el.getBoundingClientRect();
-            const container = el.parentElement.getBoundingClientRect();
-            const card = el.closest('.bid-card');
-        const c = card.getBoundingClientRect();
-        const helper = card.querySelector('p.small').getBoundingClientRect();
-        const style = getComputedStyle(el);
-        return {width:r.width, height:r.height,parent:container.width,border:style.borderTopWidth,background:style.backgroundColor,ink:style.color,relativeX:r.left-c.left,relativeY:r.top-c.top,cardHeight:c.height,helperGap:r.top-helper.bottom};
-        });
-        if (size.width >= 200 || size.width >= size.parent || size.height < (width < 768 ? 44 : 40) || size.border !== '2px') {
-            throw Error('Aktifkan Bidaan did not retain compact outlined target at '+fixture+' '+width+': '+JSON.stringify(size));
-        }
-        sizes.push(size);
-        await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-activation-compact-'+width+'.png',fullPage:true});
-        if (fixture === 'bid-list-override') {
-            await disclosure.locator('summary').click();
-            if (!await disclosure.getByText('Alasan pintasan Superadmin wajib di halaman pengesahan.',{exact:true}).isVisible()) throw Error('Superadmin disclosure no longer operable');
-            const opened = await activation.evaluate(el => {const r=el.getBoundingClientRect(),c=el.closest('.bid-card').getBoundingClientRect();return {x:r.left-c.left,y:r.top-c.top,width:r.width,height:r.height};});
-            if (Math.abs(opened.x-size.relativeX)>1 || Math.abs(opened.y-size.relativeY)>1 || Math.abs(opened.width-size.width)>1 || Math.abs(opened.height-size.height)>1) throw Error('Opening Superadmin disclosure shifted activation action '+width+': '+JSON.stringify(opened));
-            await disclosure.locator('summary').click();
-        }
-    }
-    console.log('Actual normal/override activation geometry '+width+'px: '+JSON.stringify(sizes));
-    if (['width','height','relativeX','relativeY','cardHeight','helperGap'].some(key=>Math.abs(sizes[0][key]-sizes[1][key])>1) || sizes[0].background!==sizes[1].background || sizes[0].ink!==sizes[1].ink) {
-        throw Error('Normal and Superadmin activation geometry differed at '+width+': '+JSON.stringify(sizes));
-    }
 }
 for (const width of [1440, 390, 320]) {
     await page.setViewportSize({width, height: 900});

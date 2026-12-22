@@ -17,7 +17,7 @@
     @if(! $activation['open'])<p>Tiada Fasa dibuka dalam tempoh bagi konteks ini.</p>@endif
 </x-abm-override-reason>
 @endif
-<div class="form-actions"><button class="button {{ (($deactivating ?? false) || $activation['needs_reason']) ? 'caution' : 'positive-action' }}" type="submit">@if(! ($deactivating ?? false))<x-abm-icon name="plus"/>@endif{{ ($deactivating ?? false) ? 'Nyahaktifkan OS' : ($os ? 'Aktifkan OS' : 'Aktifkan Bidaan') }}</button><a class="button" href="{{ $backUrl }}">Batal</a></div>
+<div class="form-actions"><button class="button {{ ($deactivating ?? false) ? 'caution' : 'positive-action' }}" type="submit">@if(! ($deactivating ?? false))<x-abm-icon name="plus"/>@endif{{ ($deactivating ?? false) ? 'Nyahaktifkan OS' : ($os ? 'Aktifkan OS' : 'Aktifkan Bidaan') }}</button><a class="button" href="{{ $backUrl }}">Batal</a></div>
 </form>
 </section>
 @endsection
