@@ -10,7 +10,8 @@ Owner direction: all system master references and shared rates are manageable by
 | --- | --- |
 | OS21000 travel and transfer | First slice: active-Kitaran publication and current read totals. Effective list and label management is not yet complete. |
 | OS29000 Umum | 18 shared rates and display labels covered by pilot; verify remaining category/reference and lifecycle cases. |
-| OS15000, OS22000 | Wire grade- and claim-specific fixed rates to publication without treating manual or unresolved entries as official rates. |
+| OS15000 | Wire grade-specific fixed benefits, KGT and HPA to publication; preserve manual medical rates and unresolved percentages. |
+| OS22000 | 104 mapped fixed rates now use active-cycle publication. Effective category and manual-reference lifecycle management remains open. |
 | OS26000, OS27000 office supplies, OS28000 | Approved catalogue fixed rates have an active-Kitaran editor. Effective option/unit management and separately approved new items remain open. |
 | OS29000 MySTEP and OS42000 TASKA | Shared monthly rate publication added for all three MySTEP variants and TASKA. MySTEP category and purpose list management remains open. |
 | OS11000–14000 payroll, overtime and statutory components | Trace shared scales, allowances and statutory rule inputs through payroll/OT separately. Do not alter the governing formulas. |
@@ -42,3 +43,10 @@ Relevant decisions: AD-003/005/006/009/011/013, Batch 125 for the original OS210
 - Headless Chrome rendered four representative rate-table states at 1440, 800 and 390 CSS px. Desktop OS29000 outer cell padding changed from 8 to 16 px (17 px from the outside of the 1 px border), headers and values remained aligned, and 390 px mobile geometry was unchanged. This used representative markup, not a signed-in UAT session.
 
 - Expanded the spacing audit to the full seeded OS catalogue: 28 eligible entries and two excluded entries, with 35 original-source views and 12 Kadar Rujukan routes identified. Between 768 and 1000 CSS px the general table rule also reduced the OS listing and original-source tables to 8 px. All three OS table variants now use 16 px outer and 12 px interior desktop padding; document-style sources keep their panel padding and mobile styling is unchanged. Expanded route regression included; latest CI and signed-in Windows 8001 layout verification pending.
+
+
+## OS22000 mapped shared rates
+- Reuse the existing Superadmin rate management and active-cycle impact/publication protocol. 104 effective fixed source rows are identified by location, family status, numeric source grade and claim, with the existing mapping reused across job grades; 16 unmapped C/15 and six blank/manual source rows remain excluded. Original source file and Kadar times one calculation are retained.
+- The separate Pengangkutan Barang price and the manual claims remain bid-entered. No invented grade mappings, manual rate publication, or actual reference publication.
+- Isolated Windows PostgreSQL regression: 16 tests, 427 assertions passed, including all 35 original-source routes, 13 rate routes, shared publication, and existing OS22000 workflows. A stale orphaned function in the isolated test database was removed without cascade after verifying its identity and zero concurrent sessions; tests then passed. PHP lint and diff checks passed.
+- Test publication of RM350 to RM375 repriced draft, Dalam Semakan and Muktamad in the active cycle while submitted snapshots and other Kitaran remained unchanged; same numeric source grade across DG9/N9, other status and manual rates were checked. Full CI and signed-in Windows 8001 acceptance remain pending.

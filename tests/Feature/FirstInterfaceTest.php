@@ -615,7 +615,7 @@ class FirstInterfaceTest extends TestCase
                 }
             }
         }
-        $this->assertSame(12, $ratePages);
+        $this->assertSame(13, $ratePages);
         $this->assertSame(35, $sourcePages);
         $excluded = RujukanOs::query()->where('dikecualikan', true)->get();
         $this->assertCount(2, $excluded);

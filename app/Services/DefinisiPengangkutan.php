@@ -18,6 +18,19 @@ class DefinisiPengangkutan extends DefinisiAnggaran
     public const GOODS='Pengangkutan Barang';
     private const FIELDS=['kategori1','kategori2','kategori3','lokasi','tujuan','nama','jawatan','gred','kadar'];
 
+    public function __construct(private array $publishedRates = []) {}
+
+    public static function sourceGrade(string $grade): ?string
+    {
+        return $grade !== 'VU7' && preg_match('/^[A-Z]+([1-9]|1[0-5])$/D', $grade, $matches) ? $matches[1] : null;
+    }
+
+    public function effectiveFixedRows(): array
+    {
+        $levels = array_unique(array_filter(array_map(self::sourceGrade(...), array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades()))))));
+        return array_values(array_filter($this->rateRows(), fn (array $r) => $r[4] !== '' && in_array($r[2], $levels, true)));
+    }
+
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='22000'&&$os->butiran_perbelanjaan===self::LABEL&&!$os->dikecualikan;}
     public function childSelector(): string {return 'kategori2';}
     public function inputHelp(): string {return 'Pertukaran/ Penempatan menggunakan Lokasi Pertukaran, status keluarga dan gred. Pengangkutan Barang memerlukan Tujuan dan Kadar sahaja. Jumlah = Kadar × 1; tiada kuantiti atau jarak. Kadar yang tiada padanan gred tidak diandaikan.';}
@@ -59,9 +72,9 @@ class DefinisiPengangkutan extends DefinisiAnggaran
         $grades=array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades())));
         foreach($this->rateRows() as $r){$ref=&$refs[self::TRANSFER][$r[1]][$r[3]][$r[0]];
             $ref??=['mode'=>'NO_MATCH','kadar'=>null,'matched'=>false,'personnel'=>true,'requires_purpose'=>false,'basis'=>'Tiada padanan kadar bagi gred yang dipilih.','ratesByGrade'=>[]];
-            foreach($grades as $grade){$level=$grade!=='VU7'&&preg_match('/^[A-Z]+([1-9]|1[0-5])$/D',$grade,$m)?$m[1]:null;
+            foreach($grades as $grade){$level=self::sourceGrade($grade);
                 if($r[2]!==''&&($level===null||$r[2]!==$level))continue;
-                $ref['ratesByGrade'][$grade]=['mode'=>$r[4]===''?'USER_INPUT_KADAR':'FIXED_REFERENCE','kadar'=>$r[4]===''?null:$r[4],'matched'=>true,'basis'=>$r[4]===''?'Isi kadar bagi padanan rujukan ini.':'Kadar × 1'];
+                $ref['ratesByGrade'][$grade]=['mode'=>$r[4]===''?'USER_INPUT_KADAR':'FIXED_REFERENCE','kadar'=>$r[4]===''?null:($this->publishedRates[RujukanKadarBerkongsi::pathKey($r[0], $r[1], $r[2], $r[3])] ?? $r[4]),'matched'=>true,'basis'=>$r[4]===''?'Isi kadar bagi padanan rujukan ini.':'Kadar × 1'];
             }unset($ref);
         }return $refs;
     }

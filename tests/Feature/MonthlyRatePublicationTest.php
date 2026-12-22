@@ -34,6 +34,7 @@ class MonthlyRatePublicationTest extends TestCase
             'OS26000 loose supplies' => ['raw', ['Bukan Pukal', 'Alat Ganti Elektrik', 'Alat Ganti Kipas'], '26.00', '50', '52'],
             'OS26000 bulk fuel' => ['raw', ['Pukal', 'Petrol (RON95)', 'Kereta'], '4.50', '16', '18'],
             'OS27000 office supplies' => ['office', ['Dakwat/ Toner Mesin Pencetak', 'Canon (Black)'], '141.00', '280', '282'],
+            'OS22000 grade-specific transfer' => ['transport', ['Semenanjung', 'Bujang', '9', 'Pemberian Pindahan'], '375.00', '350', '375'],
             'OS28000 fixed maintenance' => ['maintenance', ['Tebang Pokok', ''], '1501.00', '3000', '3002'],
         ];
     }
@@ -61,6 +62,10 @@ class MonthlyRatePublicationTest extends TestCase
         $reference = app(RujukanKadarBerkongsi::class);
         $record = $reference->definition($family, $cycle->tahun);
         $payload = match ($family) {
+            'transport' => ['kategori1' => \App\Services\DefinisiPengangkutan::TRANSFER, 'lokasi' => $key[0],
+                'kategori2' => $key[1], 'kategori3' => $key[3], 'nama' => 'Pegawai Ujian',
+                'jawatan' => array_key_first(array_filter(app(\App\Services\RujukanJawatan::class)->grades(), fn ($grades) => in_array('DG9', $grades, true))),
+                'gred' => 'DG9'],
             'raw' => ['kategori1' => $key[0], 'kategori2' => $key[1], 'kategori3' => $key[2], 'bil_unit' => '2']
                 + ($key[0] === 'Pukal' ? ['kekerapan' => '1', 'bil_bulan' => '2'] : []),
             'office' => ['kategori1' => $key[0], 'kategori2' => $key[1], 'bil_unit' => '2'],
@@ -125,6 +130,12 @@ class MonthlyRatePublicationTest extends TestCase
                 ->assertViewHas('records', fn ($pager) => $pager->total() === 1);
             $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id, 'q' => 'no matching example']))
                 ->assertOk()->assertSee('Tiada kadar sepadan dengan carian.');
+        } elseif ($family === 'transport') {
+            $this->assertCount(104, $reference->rows('transport', $cycle->id, 2028));
+            $manual = hash('sha256', RujukanKadarBerkongsi::pathKey('Semenanjung', 'Bujang', '9', 'Tambang Pengangkutan Barang'));
+            $this->post($route('preview'), array_replace($input, ['padanan' => $manual]))->assertNotFound();
+            $unmatched = hash('sha256', RujukanKadarBerkongsi::pathKey('Semenanjung', 'Bujang', 'C', 'Pemberian Pindahan'));
+            $this->post($route('preview'), array_replace($input, ['padanan' => $unmatched]))->assertNotFound();
         } elseif ($family === 'raw') {
             $this->assertCount(42, $reference->rows('raw', $cycle->id, 2028));
             $this->assertCount(37, $reference->rows('raw', $other->id, 2029));
@@ -143,6 +154,16 @@ class MonthlyRatePublicationTest extends TestCase
             $manualSource = $record->source(['kategori1' => 'Penyelenggaraan Kenderaan Jabatan', 'kategori2' => 'Sedan',
                 'bil_unit' => '2', 'kadar' => '25.00', 'kekerapan' => '1', 'bil_bulan' => '1']);
             $this->assertSame('50', $effective->preview($manualSource));
+        }
+        if ($family === 'transport') {
+            $manualSource = $record->source(['kategori1' => \App\Services\DefinisiPengangkutan::GOODS,
+                'tujuan' => 'Angkut barang', 'kadar' => '123.45']);
+            $this->assertSame('123.45', $effective->preview($manualSource));
+            $anotherJob = array_key_first(array_filter(app(\App\Services\RujukanJawatan::class)->grades(), fn ($grades) => in_array('N9', $grades, true)));
+            $sameGrade = $record->source(array_replace($payload, ['jawatan' => $anotherJob, 'gred' => 'N9']));
+            $this->assertSame('375', $effective->preview($sameGrade));
+            $otherStatus = $record->source(array_replace($payload, ['kategori2' => 'Keluarga']));
+            $this->assertSame($record->preview($otherStatus), $effective->preview($otherStatus));
         }
         $unpublished = $reference->definition($family, 2029)->preview($source);
         $this->assertSame($unpublished, $reference->forCycle($family, 2029, $other->id)->preview($source));
