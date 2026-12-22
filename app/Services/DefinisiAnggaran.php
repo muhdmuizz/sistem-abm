@@ -44,12 +44,13 @@ class DefinisiAnggaran
         usort($columns, static fn (array $left, array $right): int =>
             $position($left) <=> $position($right));
 
-        return array_map(static function (array $column): array {
+        $columns = array_map(static function (array $column): array {
             $label = preg_replace('/^Kategori\s*[123](?:\s+—\s+|$)/u', '', $column['label']);
             $column['label'] = $label === 'Tempoh (Hari)' ? 'Tempoh' : ($label === '' ? 'Kategori' : $label);
 
             return $column;
         }, $columns);
+        return app(RujukanJawatan::class)->decorateColumns($columns);
     }
 
     public function supports(RujukanOs $os): bool

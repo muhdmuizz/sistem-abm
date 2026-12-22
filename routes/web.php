@@ -147,6 +147,13 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
     Route::get('/pentadbiran/rujukan/os/{os}/sumber', [\App\Http\Controllers\SumberRujukanOsController::class, 'show'])
         ->whereNumber('os')->name('os-catalogue.source');
+    Route::get('/pentadbiran/rujukan/personel', [\App\Http\Controllers\RujukanPersonelController::class, 'index'])->name('personnel.index');
+    Route::get('/pentadbiran/rujukan/personel/tambah', [\App\Http\Controllers\RujukanPersonelController::class, 'create'])->name('personnel.create');
+    Route::post('/pentadbiran/rujukan/personel', [\App\Http\Controllers\RujukanPersonelController::class, 'store'])->middleware('throttle:30,1')->name('personnel.store');
+    Route::get('/pentadbiran/rujukan/personel/{record}/pinda', [\App\Http\Controllers\RujukanPersonelController::class, 'edit'])->whereNumber('record')->name('personnel.edit');
+    Route::put('/pentadbiran/rujukan/personel/{record}', [\App\Http\Controllers\RujukanPersonelController::class, 'update'])->whereNumber('record')->middleware('throttle:30,1')->name('personnel.update');
+    Route::get('/pentadbiran/rujukan/personel/{record}/tindakan/{action}', [\App\Http\Controllers\RujukanPersonelController::class, 'confirm'])->whereNumber('record')->whereIn('action', ['nyahaktifkan','aktifkan-semula'])->name('personnel.confirm');
+    Route::post('/pentadbiran/rujukan/personel/{record}/tindakan/{action}', [\App\Http\Controllers\RujukanPersonelController::class, 'apply'])->whereNumber('record')->whereIn('action', ['nyahaktifkan','aktifkan-semula'])->middleware('throttle:30,1')->name('personnel.apply');
     Route::get('/pentadbiran/rujukan/os/kadar', [KadarOsController::class, 'index'])->name('os-rates.index');
     Route::get('/pentadbiran/rujukan/os/kadar/{kitaran}/pinda', [KadarOsController::class, 'edit'])
         ->whereNumber('kitaran')->name('os-rates.edit');

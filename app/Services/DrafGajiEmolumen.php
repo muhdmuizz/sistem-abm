@@ -46,6 +46,7 @@ class DrafGajiEmolumen
             }
             abort_unless($revision === $current, 409, 'Draf Gaji & Emolumen telah berubah. Muat semula sebelum meneruskan.');
             $before = $draft;
+            app(RujukanJawatan::class)->validatePayroll($draft[$key] ?? [], $validatedDraft);
             $draft[$key] = $validatedDraft;
             KitarHayatRujukanOrganisasi::rekodPilihanGaji($bid->ptj_id, $before, $draft);
             return $this->persist($bid, $workplaceId, $saved, $draft, $current, $authority, $overrides);

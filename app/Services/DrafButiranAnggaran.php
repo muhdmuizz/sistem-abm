@@ -81,6 +81,7 @@ class DrafButiranAnggaran
             }
             $this->currentSource($bid, $estimate, $source, $data);
             $this->validateProgrammeContext($os, $data['data_sumber'], $programId !== null, $source?->data_sumber);
+            app(RujukanJawatan::class)->validatePayload($data['data_sumber'], $source?->data_sumber);
             // Explicit parent and concrete workplace; IDs in opaque data cannot affect ownership.
             TempatBertugas::whereKey($workplaceId)->where('ptj_id', $bid->ptj_id)->sharedLock()->firstOrFail();
             app(PautanFotostat::class)->beforeSave($bid,$estimate,$source,$data['data_sumber'],$workplaceId,$data['reason'] ?? null);
@@ -208,6 +209,7 @@ class DrafButiranAnggaran
             }
             $encoded = $this->sourceJson($payload);
             $this->validateProgrammeContext($copyOs, $payload, $source->program_aktiviti_id !== null);
+            app(RujukanJawatan::class)->validatePayload($payload);
             $before = ['exists' => false, 'disalin_daripada' => $source->id, 'semakan_sumber_asal' => $source->semakan,
                 'tempat_bertugas_id' => $workplaceId, 'semakan_bidaan' => $bid->semakan, 'semakan_anggaran' => $estimate->semakan];
             $copy = null;

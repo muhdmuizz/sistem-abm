@@ -94,7 +94,7 @@ final class RujukanKadarBerkongsi
     public function rows(string $family, ?int $cycleId, int $year = 0): array
     {
         if ($family === 'personnel') {
-            return app(RujukanJawatan::class)->managedRows($cycleId === null ? [] : $this->overrides($family, $cycleId));
+            return app(RujukanJawatan::class)->managedRows($cycleId === null ? [] : $this->overrides($family, $cycleId), $cycleId === null);
         }
         if ($family === 'benefit') {
             $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
