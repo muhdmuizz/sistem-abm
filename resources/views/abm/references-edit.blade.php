@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda {{ $title }}</h1></div>
-    <a class="button subtle" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
 </div>
 <p class="notice">Medan identiti dan skop hanya boleh dipinda sebelum rekod digunakan. Pemetaan kewangan dan akses sedia ada tidak diubah melalui borang ini.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">
@@ -53,7 +53,7 @@
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
         <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan Pindaan</button>
-        <a class="button" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
+        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
     </div>
 </form>
 @endsection

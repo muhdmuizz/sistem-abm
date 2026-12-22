@@ -20,7 +20,7 @@
                                 <strong>{{ $item->ptj }} · {{ $item->activity }}</strong>
                                 <p class="small">Kitaran {{ $item->year }}</p>
                             </div>
-                            <a class="button" href="{{ route('bids.show', $item->id) }}">Buka Bidaan<span class="sr-only"> {{ $item->ptj }} · {{ $item->activity }} · Kitaran {{ $item->year }}</span></a>
+                            <a class="button info-action" href="{{ route('bids.show', $item->id) }}">Buka Bidaan<span class="sr-only"> {{ $item->ptj }} · {{ $item->activity }} · Kitaran {{ $item->year }}</span></a>
                         </div>
                         <x-abm-authored-note label="Alasan Dikembalikan" :message="$item->alasan"
                             :author="$item->pelaku" :timestamp="$item->berlaku_pada" />
@@ -36,14 +36,14 @@
                 <article class="home-panel">
                     <h2>Bida Peruntukan</h2>
                     <p>Buka Bidaan, Program/ Aktiviti dan Anggaran mengikut Kitaran ABM dan PTJ.</p>
-                    <a class="button" href="{{ route('bids.index') }}">Buka Bida Peruntukan <x-abm-icon name="chevron"/></a>
+                    <a class="button info-action" href="{{ route('bids.index') }}">Buka Bida Peruntukan <x-abm-icon name="chevron"/></a>
                 </article>
             @endif
             @if($canReview)
                 <article class="home-panel">
                     <h2>Semakan Bidaan</h2>
                     <p>{{ $openDiscussions ? $openDiscussions.' Ulasan/ Kuiri terbuka' : 'Tiada Ulasan/ Kuiri terbuka' }}</p>
-                    <a class="button" href="{{ route('reviews.index') }}">Buka Semakan Bidaan <x-abm-icon name="chevron"/></a>
+                    <a class="button info-action" href="{{ route('reviews.index') }}">Buka Semakan Bidaan <x-abm-icon name="chevron"/></a>
                 </article>
             @endif
         </section>
@@ -76,7 +76,7 @@
         <summary>Sesi Akaun</summary>
         <form method="post" action="{{ route('session.logout-all') }}" data-confirm="Log keluar semua peranti ABM anda?">
             @csrf
-            <button class="button" type="submit"><x-abm-icon name="logout"/>Log Keluar Semua Peranti</button>
+            <button class="button caution" type="submit"><x-abm-icon name="logout"/>Log Keluar Semua Peranti</button>
         </form>
     </details>
 </div>

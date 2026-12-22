@@ -120,7 +120,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 :is(.sidebar,#mobile-navigation) .nav-link:focus-visible{outline-offset:-3px}.button[aria-busy=true]::after{content:'…'}
 
 /* One searchable PTJ selector; constrained results scroll independently. */
-.ptj-picker{position:relative}.ptj-picker input{padding-right:42px}.ptj-picker-toggle{position:absolute;right:1px;top:1px;min-height:38px;width:38px;padding:8px;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px}
+.ptj-picker{position:relative}.ptj-picker input{padding-right:42px}.ptj-picker-toggle{position:absolute;right:1px;top:1px;min-height:38px;width:38px;padding:8px;border:1px solid #697b90;border-radius:4px;background:#edf1f5;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px}
 .ptj-options{position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;list-style:none;margin:0;padding:6px;max-height:240px;overflow-y:auto;border:1px solid #bdc9d5;border-radius:5px;background:#fff;box-shadow:0 4px 12px #1f334414}.ptj-options[hidden]{display:none}.ptj-options [role=option]{padding:10px 12px;cursor:pointer;border-radius:3px;overflow-wrap:anywhere}.ptj-options [role=option]:hover,.ptj-options .is-active{background:#eaf1f8;color:#234f78}.ptj-options [aria-selected=true]{font-weight:600}.ptj-no-results{padding:14px 12px;color:var(--muted)}
 
 
@@ -626,79 +626,65 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .app-body .sidebar-toggle{align-self:flex-end;width:40px;min-width:40px;padding:8px}
 .sidebar-collapsed .sidebar-toggle{align-self:center}
 .sidebar-collapsed .sidebar-toggle>.icon{transform:rotate(180deg)}
-/* One hierarchy for all app buttons; semantic intent overrides visual priority. */
+/* ABM-BTN-01: effect determines hue; visual priority is independent. */
 .app-body {
-    --action-primary: #315f8d;
-    --action-primary-hover: #204a73;
-    --action-secondary-ink: #33445a;
-    --action-secondary-border: #7c8da1;
-    --action-utility-ink: #526175;
-    --action-hover: #e5eff9;
-    --action-positive-ink: #164a2c;
-    --action-positive-surface: #d4eddd;
-    --action-positive-border: #56866a;
-    --action-positive-hover: #b9dec6;
-    --action-caution-ink: #654000;
-    --action-caution-surface: #ffebb9;
-    --action-caution-border: #a67e38;
-    --action-caution-hover: #f5d78d;
-    --action-danger-ink: #83271f;
-    --action-danger-surface: #fbdedb;
-    --action-danger-border: #bd7169;
-    --action-danger-hover: #f5c3bd;
+    --action-primary:#315f8d; --action-primary-hover:#204a73;
+    --action-secondary-ink:#33445a; --action-secondary-border:#697b90;
+    --action-utility-ink:#435266; --action-hover:#dfe7ef;
+    --action-positive-ink:#fff; --action-positive-surface:#256343;
+    --action-positive-border:#184a30; --action-positive-hover:#184f34;
+    --action-caution-ink:#fff; --action-caution-surface:#a33e36;
+    --action-caution-border:#78302b; --action-caution-hover:#87332c;
+    --action-danger-ink:#fff; --action-danger-surface:#78251f;
+    --action-danger-border:#571914; --action-danger-hover:#591a16;
 }
 .app-body .button {
-    --button-ink: var(--action-secondary-ink);
-    --button-surface: #fff;
-    --button-border: var(--action-secondary-border);
-    --button-hover: var(--action-hover);
-    color: var(--button-ink);
-    background-color: var(--button-surface);
-    border-color: var(--button-border);
+    --button-ink:var(--action-secondary-ink);
+    --button-surface:#edf1f5;
+    --button-border:var(--action-secondary-border);
+    --button-hover:var(--action-hover);
+    color:var(--button-ink); background-color:var(--button-surface); border:1px solid var(--button-border);
+    border-radius:4px;
 }
 .app-body .button.subtle {
-    --button-ink: var(--action-utility-ink);
-    --button-surface: transparent;
-    --button-border: transparent;
+    --button-ink:var(--action-utility-ink);
+    --button-surface:#f1f4f7;
 }
 .app-body .button.primary {
-    --button-ink: #fff;
-    --button-surface: var(--action-primary);
-    --button-border: var(--action-primary);
-    --button-hover: var(--action-primary-hover);
+    --button-ink:#fff;
+    --button-surface:var(--action-primary);
+    --button-border:#244868;
+    --button-hover:var(--action-primary-hover);
+}
+.app-body .button.info-action {
+    --button-ink:#254d77; --button-surface:#dce9f6;
+    --button-border:#557da4; --button-hover:#c6dcf0;
 }
 .app-body .button.positive-action {
-    --button-ink: var(--action-positive-ink);
-    --button-surface: var(--action-positive-surface);
-    --button-border: var(--action-positive-border);
-    --button-hover: var(--action-positive-hover);
+    --button-ink:var(--action-positive-ink); --button-surface:var(--action-positive-surface);
+    --button-border:var(--action-positive-border); --button-hover:var(--action-positive-hover);
+}
+.app-body .button.return-action {
+    --button-ink:#83271f; --button-surface:#fceae8;
+    --button-border:#ae6a64; --button-hover:#f7d6d3;
 }
 .app-body .button.caution {
-    --button-ink: var(--action-caution-ink);
-    --button-surface: var(--action-caution-surface);
-    --button-border: var(--action-caution-border);
-    --button-hover: var(--action-caution-hover);
+    --button-ink:var(--action-caution-ink); --button-surface:var(--action-caution-surface);
+    --button-border:var(--action-caution-border); --button-hover:var(--action-caution-hover);
 }
 .app-body .button.danger {
-    --button-ink: var(--action-danger-ink);
-    --button-surface: var(--action-danger-surface);
-    --button-border: var(--action-danger-border);
-    --button-hover: var(--action-danger-hover);
-}
-.app-body .button.danger.subtle {
-    --button-surface: transparent;
-    --button-border: transparent;
-    --button-hover: var(--action-danger-surface);
+    --button-ink:var(--action-danger-ink); --button-surface:var(--action-danger-surface);
+    --button-border:var(--action-danger-border); --button-hover:var(--action-danger-hover);
 }
 .app-body .button:hover:not(:disabled):not([aria-busy="true"]),
-.app-body .button[aria-expanded="true"]:not(:disabled) { background-color: var(--button-hover); }
-.app-body .button:is(:disabled, [aria-busy="true"]) {
-    color: #627084;
-    background-color: #e4eaf0;
-    border-color: #d1dbe5;
-    cursor: not-allowed;
-    transform: none;
+.app-body .button[aria-expanded="true"]:not(:disabled) { background-color:var(--button-hover); }
+.app-body .button:is(:disabled,[aria-busy="true"]) {
+    color:#526175; background-color:#e4eaf0; border-color:#7c8da1;
+    cursor:not-allowed; transform:none;
 }
+.button.icon-button { height:var(--control-height); padding:0; }
+.bid-card-actions { align-items:center; }
+.bid-card-actions > .button { flex:0 1 auto; width:auto; max-width:100%; min-width:0; }
 
 .workspace-footer{text-align:center}
 .workspace-footer .abm-footer-credit{display:block}
@@ -884,7 +870,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .abm-override-body p { margin: 0; }
 .abm-override-body textarea { width: 100%; max-width: 720px; min-width: 0; }
 .abm-override-body textarea:is([aria-invalid=true], :user-invalid) { border-color: #a53832; }
-.bid-card-actions > .abm-override { flex-basis: 100%; margin: 0; }
+
 
 /* Balance short UI text and keep the last line of longer copy readable.
    Only change the wrapping style so existing nowrap and preformatted values survive. */

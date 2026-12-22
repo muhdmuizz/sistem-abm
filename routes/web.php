@@ -58,6 +58,10 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/bida-peruntukan', [BidaPeruntukanController::class, 'index'])->name('bids.index');
     Route::get('/bida-peruntukan/kitaran/{cycle}/ptj/{ptj}/aktiviti/{activity}/aktifkan', [BidaPeruntukanController::class, 'bidForm'])->whereNumber(['cycle','ptj','activity'])->name('bids.activate-form');
     Route::post('/bida-peruntukan/kitaran/{cycle}/ptj/{ptj}/aktiviti/{activity}/aktifkan', [BidaPeruntukanController::class, 'activateBid'])->whereNumber(['cycle','ptj','activity'])->middleware('throttle:30,1')->name('bids.activate');
+    Route::get('/bida-peruntukan/{bid}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateBidForm'])
+        ->whereNumber('bid')->name('bids.deactivate-form');
+    Route::post('/bida-peruntukan/{bid}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateBid'])
+        ->whereNumber('bid')->middleware('throttle:30,1')->name('bids.deactivate');
     Route::post('/bida-peruntukan/{bid}/hantar', [BidaPeruntukanController::class, 'submit'])
         ->whereNumber('bid')->name('bids.submit');
     Route::get('/bida-peruntukan/{bid}/os/{os}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateOsForm'])

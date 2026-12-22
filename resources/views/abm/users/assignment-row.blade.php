@@ -10,5 +10,5 @@
 <div><label for="scope-workplace-{{ $key }}-{{ $index }}">Skop Tempat Bertugas</label><select id="scope-workplace-{{ $key }}-{{ $index }}" name="{{ $prefix }}[tempat_bertugas_id]" data-own-workplace><option value="">Semua di bawah PTJ penugasan</option>@foreach($workplaces as $place)<option value="{{ $place->id }}" data-parent="{{ $place->ptj_id }}" @selected(($row['tempat_bertugas_id'] ?? '') == $place->id)>{{ $place->nama }} — {{ $place->ptj->nama }}</option>@endforeach</select><p class="small">Skop khusus hanya untuk Tempat Bertugas pengguna sendiri.</p></div>
 @endif
 </div>
-<button class="button subtle remove-assignment" type="button" aria-label="Buang baris penugasan"><x-abm-icon name="trash"/>Buang Baris</button>
+<button class="button subtle remove-assignment caution" type="button" aria-label="Buang baris penugasan"><x-abm-icon name="trash"/>Buang Baris</button>
 </div>

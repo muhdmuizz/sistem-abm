@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>OS{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h1></div>
-    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
 </div>
 <p class="notice">Paparan baca sahaja bagi sumber asal.
     @if(\App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBerkongsi::family($os) !== null)

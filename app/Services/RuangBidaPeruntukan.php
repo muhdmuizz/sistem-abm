@@ -24,6 +24,7 @@ class RuangBidaPeruntukan
     private array $eligibility = [];
     private array $windows = [];
     private array $osPermissions = [];
+    private array $roleOverrides = [];
 
     public function __construct(private SkopPeranan $roles, private AksesPeruntukan $permissions, private PembukaanFasa $phases) {}
 
@@ -106,6 +107,31 @@ class RuangBidaPeruntukan
             ->filter(fn ($os) => $admin || $this->osAllowed($bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id))->values();
     }
 
+    public function roleOverride(User $actor, Peranan $role, int $ptj, int $activity, bool $wholeActivity = false): bool
+    {
+        $workplace = $wholeActivity ? null : $actor->tempat_bertugas_id;
+        $key = implode('/', [$actor->id, $role->value, $ptj, $activity, $workplace]);
+        return $this->roleOverrides[$key] ??= $this->admin($actor) && ! $this->roles->meliputi(
+            $actor->id, $role, $ptj, $activity, $workplace, false,
+        );
+    }
+
+    public function bidDeactivation(User $actor, Bidaan $bid): array
+    {
+        $admin = $this->admin($actor);
+        $assigned = $this->assigned($actor, Peranan::PenyediaBidaan, $bid->ptj_id, $bid->aktiviti_kewangan_id);
+        $central = $this->permissions->bolehAksesAktiviti($bid->ptj_id, $bid->aktiviti_kewangan_id);
+        $open = $this->open($bid->kitaran_id, $bid->ptj_id, $bid->aktiviti_kewangan_id);
+        $roleOverride = $this->roleOverride($actor, Peranan::PenyediaBidaan, $bid->ptj_id, $bid->aktiviti_kewangan_id);
+        return [
+            'allowed' => $bid->diaktifkan && $bid->status === StatusBidaan::DalamPenyediaan
+                && $assigned && ($admin || ($central && $open)),
+            'blocked' => $bid->anggaran()->where('diaktifkan', true)->exists(),
+            'needs_reason' => $admin && (! $central || ! $open || $roleOverride),
+            'role_override' => $roleOverride, 'central' => $central, 'open' => $open,
+        ];
+    }
+
     public function activation(User $actor, int $cycle, int $ptj, int $activity, ?Bidaan $bid, ?RujukanOs $os = null, ?Anggaran $estimate = null): array
     {
         $admin = $this->admin($actor);
@@ -129,7 +155,7 @@ class RuangBidaPeruntukan
             $explanation = 'Aktifkan Bidaan terlebih dahulu.';
         } elseif (($os && $estimate?->diaktifkan) || (! $os && $bid?->diaktifkan)) {
             $explanation = 'Rekod telah diaktifkan.';
-        } elseif (($os && !$linked && $estimate && $estimate->butiran()->exists()) || (! $os && $bid && $bid->anggaran()->exists())) {
+        } elseif (($os && !$linked && $estimate && $estimate->butiran()->exists()) || (! $os && $bid && ($bid->anggaran()->where('diaktifkan', true)->exists() || ($bid->anggaran()->exists() && ! PengaktifanKewangan::previouslyDeactivated($bid))))) {
             $explanation = 'Rekod sedia ada memerlukan semakan sebelum pengaktifan.';
         } elseif (! $assigned) {
             $explanation = $os ? 'Pengaktifan oleh Penyedia Anggaran.' : 'Pengaktifan oleh Penyedia Bidaan.';
@@ -139,7 +165,8 @@ class RuangBidaPeruntukan
             $explanation = 'Fasa belum dibuka atau di luar tempoh pembukaan.';
         }
         return ['allowed' => $explanation === null, 'explanation' => $explanation,
-            'open' => $open, 'needs_reason' => $admin && (! $central || ! $open),
+            'open' => $open, 'needs_reason' => $admin && (! $central || ! $open || $this->roleOverride($actor, $role, $ptj, $activity)),
+            'role_override' => $this->roleOverride($actor, $role, $ptj, $activity),
             'central' => $central, 'admin' => $admin];
     }
 }

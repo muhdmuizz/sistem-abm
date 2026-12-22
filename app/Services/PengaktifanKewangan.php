@@ -40,7 +40,7 @@ class PengaktifanKewangan
             $this->guard->prepareLocks($cycleId);
             Ptj::findOrFail($ptjId);
             AktivitiKewangan::findOrFail($activityId);
-            $authority = $this->guard->authorise($actor, Peranan::PenyediaBidaan, $cycleId, $ptjId, $activityId, null, $reason);
+            $authority = $this->guard->authorise($actor, Peranan::PenyediaBidaan, $cycleId, $ptjId, $activityId, null, $reason, lifecycle: true);
             $bid = Bidaan::where('kitaran_id', $cycleId)->where('ptj_id', $ptjId)
                 ->where('aktiviti_kewangan_id', $activityId)->lockForUpdate()->first();
             if ($bid) {
@@ -48,7 +48,9 @@ class PengaktifanKewangan
                 if ($bid->diaktifkan) {
                     return $bid;
                 }
-                abort_if($bid->anggaran()->exists(), 409, 'Bidaan belum aktif mempunyai rekod OS; semakan pentadbiran diperlukan.');
+                abort_if($bid->anggaran()->where('diaktifkan', true)->exists()
+                    || ($bid->anggaran()->exists() && ! self::previouslyDeactivated($bid)),
+                    409, 'Bidaan belum aktif mempunyai rekod OS; semakan pentadbiran diperlukan.');
             } else {
                 abort_unless($expectedRevision === 0, 409, 'Konteks Bidaan telah berubah.');
             }
@@ -70,6 +72,40 @@ class PengaktifanKewangan
         });
     }
 
+    /** An inactive bid with retained estimates may be restored only after audited deactivation. */
+    public static function previouslyDeactivated(Bidaan $bid): bool
+    {
+        return \App\Models\RekodAudit::where('jenis_entiti', Bidaan::class)
+            ->where('id_entiti', (string) $bid->id)->where('tindakan', 'bid.deactivated')->exists();
+    }
+
+    public function nyahaktifkanBidaan(int $bidId, int $expectedRevision, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($bidId, $expectedRevision, $reason) {
+            $actor = $this->guard->actor();
+            $context = Bidaan::findOrFail($bidId);
+            $this->guard->prepareLocks($context->kitaran_id);
+            $bid = Bidaan::whereKey($bidId)->lockForUpdate()->firstOrFail();
+            $authority = $this->guard->authorise($actor, Peranan::PenyediaBidaan, $bid->kitaran_id,
+                $bid->ptj_id, $bid->aktiviti_kewangan_id, null, $reason, lifecycle: true);
+            $this->guard->current($bid, $expectedRevision);
+            abort_unless($bid->diaktifkan, 409, 'Bidaan tidak aktif.');
+            // All OS activation paths also lock this Bidaan parent, serialising both commands.
+            abort_if($bid->anggaran()->where('diaktifkan', true)->exists(), 409,
+                'Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.');
+            $before = $this->state($bid);
+            $this->audit->jalankan(Peranan::PenyediaBidaan, function () use ($bid, $authority, $before) {
+                $bid->diaktifkan = false;
+                $bid->semakan++;
+                $bid->save();
+                return new PeristiwaAudit('bid.deactivated', Bidaan::class, (string) $bid->id,
+                    $before, $this->state($bid) + ['pintasan' => $authority['override']],
+                    $authority['reason'] ?: 'Nyahaktifkan Bidaan.',
+                    ptjId: $bid->ptj_id, aktivitiId: $bid->aktiviti_kewangan_id, kitaranId: $bid->kitaran_id);
+            });
+        });
+    }
+
     public function aktifkanOs(int $bidId,int $osId,int $expectedBidRevision,?string $reason=null): Anggaran
     {
         return DB::transaction(function()use($bidId,$osId,$expectedBidRevision,$reason){
@@ -78,7 +114,7 @@ class PengaktifanKewangan
             if(!$links->rental($os))return $this->aktifkanSatuOs($bidId,$osId,$expectedBidRevision,$reason);
             $this->guard->actor();$context=Bidaan::findOrFail($bidId);$this->guard->prepareLocks($context->kitaran_id);
             $bid=Bidaan::whereKey($bidId)->lockForUpdate()->firstOrFail();$this->guard->current($bid,$expectedBidRevision,[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan]);
-            [$r,$m]=$links->pair($bid);$links->authority($bid,$reason);
+            [$r,$m]=$links->pair($bid); $links->authority($bid,$reason,lifecycle:true);
             foreach([$r,$m] as $ref)abort_if($bid->anggaran()->where('rujukan_os_id',$ref->id)->whereHas('butiran',fn($q)=>$q->whereHas('hasilPengiraan'))->exists(),409,'Pasangan berpengiraan memerlukan semakan pengiraan.');
             $rental=$this->aktifkanSatuOs($bidId,$r->id,$bid->semakan,$reason,true);
             $this->aktifkanSatuOs($bidId,$m->id,$bid->fresh()->semakan,$reason,true);
@@ -135,7 +171,7 @@ class PengaktifanKewangan
             foreach ($estimates as $estimate) {
                 $this->guard->catalogue($bid, $estimate->rujukan_os_id);
                 $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id,
-                    $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $reason);
+                    $bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $reason, lifecycle: true, wholeActivity: true);
                 abort_if($estimate->butiran()->exists() ||
                     \App\Models\ProgramAktiviti::where('bidaan_id', $bidId)
                         ->whereJsonContains('os_terpilih', $estimate->rujukan_os_id)->exists(),
@@ -163,7 +199,7 @@ class PengaktifanKewangan
             $this->guard->actor();$context=Bidaan::findOrFail($bidId);$this->guard->prepareLocks($context->kitaran_id);
             $bid=Bidaan::whereKey($bidId)->lockForUpdate()->firstOrFail();
             $this->guard->current($bid,$revision,[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan]);
-            $links=app(PautanFotostat::class);$links->authority($bid,$reason);
+            $links=app(PautanFotostat::class);$links->authority($bid,$reason,lifecycle:true);
             [$r,$m]=$links->pair($bid);
             foreach([$r,$m] as $os){
                 $estimate=$bid->anggaran()->where('rujukan_os_id',$os->id)->lockForUpdate()->first();
@@ -185,7 +221,7 @@ class PengaktifanKewangan
             abort_if($cycleId === null, 404);
             $this->guard->prepareLocks($cycleId);
             $bid = Bidaan::whereKey($bidId)->where('kitaran_id', $cycleId)->lockForUpdate()->firstOrFail();
-            $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycleId, $bid->ptj_id, $bid->aktiviti_kewangan_id, $osId, $reason);
+            $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycleId, $bid->ptj_id, $bid->aktiviti_kewangan_id, $osId, $reason, lifecycle: true);
             $this->guard->current($bid, $expectedBidRevision,$retained?[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan]:[StatusBidaan::DalamPenyediaan]);
             abort_unless($bid->diaktifkan, 409, 'Aktifkan Bidaan terlebih dahulu.');
             // Superadmin overrides permission/time scope, never catalogue exclusion or activity parentage.

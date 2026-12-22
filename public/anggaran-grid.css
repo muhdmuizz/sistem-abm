@@ -371,3 +371,7 @@
 }
 .grid-contract-reference summary { cursor: pointer; }
 .grid-contract-reference ul { margin-block-end: 0; padding-inline-start: var(--space-5); }
+
+/* ABM-BTN-01: compact action buttons within the payroll editor. */
+.gaji-drag-handle{border:1px solid #697b90;border-radius:4px;background:#edf1f5;color:#33445a}
+.gaji-remove-workplace{border:1px solid #ae6a64;border-radius:4px;background:#fceae8;color:#83271f}

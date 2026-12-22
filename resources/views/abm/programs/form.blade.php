@@ -42,7 +42,7 @@ $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
 $rows = old('maklumat.'.$group,$program?->bilangan->where('kumpulan',$group)->sortBy('turutan')->map(fn($r)=>$r->only(['kategori','klasifikasi','catatan','bilangan']))->values()->all() ?? []);
 $rows = is_array($rows) ? array_values($rows) : [];
 @endphp
-<div class="program-people" data-person-group="{{ $group }}"><div class="bid-section-heading"><h3>{{ $label }}</h3><p>Jumlah: <output data-person-total>{{ $program?->jumlah($group) ?? '0' }}</output></p></div><div data-person-rows>@foreach($rows as $index=>$row)@include('abm.programs.headcount-row')@endforeach</div><p class="small" data-no-person>Belum ada baris.</p>@if($editable)<button type="button" class="button" data-add-person>Tambah {{ $label }}</button>@endif<template>@include('abm.programs.headcount-row',['index'=>'NEWROW','row'=>[]])</template></div>
+<div class="program-people" data-person-group="{{ $group }}"><div class="bid-section-heading"><h3>{{ $label }}</h3><p>Jumlah: <output data-person-total>{{ $program?->jumlah($group) ?? '0' }}</output></p></div><div data-person-rows>@foreach($rows as $index=>$row)@include('abm.programs.headcount-row')@endforeach</div><p class="small" data-no-person>Belum ada baris.</p>@if($editable)<button type="button" class="button info-action" data-add-person>Tambah {{ $label }}</button>@endif<template>@include('abm.programs.headcount-row',['index'=>'NEWROW','row'=>[]])</template></div>
 @endforeach
 </section>
 <section class="program-section" id="program-budget">
@@ -76,8 +76,8 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 @if($summary['os'][$choice->id]['issue'])<div class="small">{{ $summary['os'][$choice->id]['issue'] }}</div>@endif
 @else — @endif</td><td @class(['grid-numeric', 'program-os-amount', 'program-os-empty-cell' => !isset($summary['os'][$choice->id])])>@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td @class(['program-os-action', 'program-os-empty-cell' => !$program || !in_array($choice->id, $savedOs, true)])>
 @if($program && in_array($choice->id, $savedOs, true))
-@if($estimate?->diaktifkan)<a class="button" aria-label="Buka OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}">Buka</a>
-@else<a class="button" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
+@if($estimate?->diaktifkan)<a class="button info-action" aria-label="Buka OS{{ $choice->kod_objek }} {{ $choice->butiran_perbelanjaan }}" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}">Buka</a>
+@else<a class="button positive-action" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
 @else — @endif
 </td></tr>
 @if($isPackage || $isIktisas)

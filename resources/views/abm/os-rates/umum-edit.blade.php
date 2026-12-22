@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Pinda Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
-    <a class="button subtle" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
+    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
 </div>
 <section class="form-section">
     <h2>{{ $rate['label'] }}</h2>

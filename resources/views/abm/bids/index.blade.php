@@ -6,7 +6,7 @@
 @include('abm.bids.feedback')
 @if($cycles->isEmpty())
 <section class="empty-state" aria-label="Kitaran belum tersedia"><h2>Belum ada Kitaran ABM.</h2><p>Pentadbir perlu menambah Kitaran sebelum Bidaan boleh disediakan.</p>
-@if(app(\App\Services\RuangBidaPeruntukan::class)->admin(auth()->user()))<a class="button" href="{{ route('cycles.create') }}"><x-abm-icon name="plus"/>Tambah Kitaran</a>@endif</section>
+@if(app(\App\Services\RuangBidaPeruntukan::class)->admin(auth()->user()))<a class="button info-action" href="{{ route('cycles.create') }}"><x-abm-icon name="plus"/>Tambah Kitaran</a>@endif</section>
 @elseif($ptjs->isEmpty())
 <section class="empty-state"><h2>Tiada PTJ dalam skop anda.</h2><p>Hubungi pentadbir untuk menyemak penugasan peranan.</p></section>
 @else
@@ -26,11 +26,24 @@
 @php($bid=$card['bid'])
 <article @class(['bid-card','inactive'=>!$bid?->diaktifkan])>
 <div class="bid-card-heading"><h3>{{ $card['activity']->nama }}</h3><span class="status-pill {{ $bid?->diaktifkan ? 'positive' : '' }}">{{ $bid?->diaktifkan ? 'Diaktifkan' : 'Belum Aktif' }}</span></div>
-@if($bid?->diaktifkan)<p class="bid-state">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</p>
-<div class="bid-card-actions"><a class="button primary" href="{{ route('bids.show',$bid->id) }}">Buka Bidaan<x-abm-icon name="chevron"/></a></div>
+@if($bid?->diaktifkan)
+<p class="bid-state">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</p>
+<div class="bid-card-actions">
+    <a class="button primary" href="{{ route('bids.show',$bid->id) }}">Buka Bidaan<x-abm-icon name="chevron"/></a>
+    @if($card['deactivation']['allowed'])
+        @if($card['deactivation']['blocked'])
+            <button class="button caution" type="button" disabled aria-describedby="bid-blocked-{{ $bid->id }}">Nyahaktifkan Bidaan</button>
+        @else
+            <a class="button caution" href="{{ route('bids.deactivate-form', $bid->id) }}">Nyahaktifkan Bidaan</a>
+        @endif
+    @endif
+</div>
+@if($card['deactivation']['allowed'] && $card['deactivation']['blocked'])
+    <p class="small" id="bid-blocked-{{ $bid->id }}">Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.</p>
+@endif
 @elseif($card['activation']['allowed'])
-@unless($card['activation']['needs_reason'])<p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>@endunless
-<div class="bid-card-actions"><x-abm-override :active="$card['activation']['needs_reason']" label="Aktifkan Bidaan"><a @class(['button', 'primary' => ! $card['activation']['needs_reason']]) href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}"><x-abm-icon name="plus"/>Aktifkan Bidaan</a></x-abm-override></div>
+<p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>
+<div class="bid-card-actions"><a class="button positive-action" href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}">Aktifkan Bidaan</a></div>
 @else<p class="small">{{ $card['activation']['explanation'] }}</p>@endif
 </article>
 @endforeach

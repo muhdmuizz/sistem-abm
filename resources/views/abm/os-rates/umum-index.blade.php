@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <div><h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p></div>
-    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}">

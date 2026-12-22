@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('pakej-grid.js').'?v=131' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if($program && $groupLabel === 'Pakej')
 <p class="small">Kuantiti Makan Minum diisi daripada jumlah Peserta dan Jemputan/ Urus Setia dalam Program/ Aktiviti.</p>
@@ -30,11 +30,11 @@
 @if($editable)
 <div class="grid-toolbar">
     @if($groupLabel === 'Umum' && $program)
-        <button type="button" class="button" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button>
+        <button type="button" class="button info-action" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button>
     @else
         <a class="button" data-create-programme href="{{ route('programs.create', [$bid->id, 'asal_anggaran'=>$estimate->id] + ($groupLabel === 'Pakej' ? ['pakej'=>1] : [])) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>
     @endif
-    <button type="button" class="button" data-undo-activity hidden>Batal Padam</button>
+    <button type="button" class="button positive-action" data-undo-activity hidden>Batal Padam</button>
 </div>
 @endif
 <div data-activities></div>

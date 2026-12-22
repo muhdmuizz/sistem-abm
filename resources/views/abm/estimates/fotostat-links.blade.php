@@ -3,7 +3,7 @@
 @section('content')
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}"><script src="{{ asset('abm-money.js') }}" defer></script><script src="{{ asset('fotostat-review.js') }}" defer></script><link rel="stylesheet" href="{{ asset('fotostat-review.css') }}">
 <div class="page-heading"><div><p class="eyebrow">OS24000/ OS29000</p><h1>Pautan Bacaan Meter</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div>
-<div class="form-actions"><a class="button subtle" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Sewaan</a><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$meter->id]) }}">Buka Bacaan Meter</a></div></div>
+<div class="form-actions"><a class="button subtle return-action" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Sewaan</a><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$meter->id]) }}">Buka Bacaan Meter</a></div></div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 <p class="notice">Pilih rekod sedia ada secara nyata. Nilai salinan, kadar sesalinan dan bulan meter dikekalkan. Tempat Bertugas, Jenis Cetakan, Lokasi dan kedua-dua tempoh kontrak akan mengikut sewaan.</p>
@@ -25,6 +25,6 @@
 <form method="post" action="{{ route('fotostat.attach',$bid->id) }}">@csrf
 <input type="hidden" name="sewaan_id" value="{{ $r->id }}"><input type="hidden" name="meter_id" value="{{ $m->id }}"><input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}"><input type="hidden" name="semakan_sewaan" value="{{ $r->semakan }}"><input type="hidden" name="semakan_meter" value="{{ $m->semakan }}">
 @if($needsReason)<x-abm-override-reason id="fotostat-links-reason" />@endif
-<label><input type="checkbox" name="sahkan" value="1" required> Saya mengesahkan perubahan butiran bersama dan penggantian pautan yang dipaparkan.</label><button class="button primary" type="submit">Sahkan Pautan</button>
+<label><input type="checkbox" name="sahkan" value="1" required> Saya mengesahkan perubahan butiran bersama dan penggantian pautan yang dipaparkan.</label><button class="button positive-action" type="submit">Sahkan Pautan</button>
 </form></section>@endif
 @endsection

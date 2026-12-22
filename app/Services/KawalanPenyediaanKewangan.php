@@ -57,7 +57,7 @@ class KawalanPenyediaanKewangan
         return Kitaran::whereKey($cycleId)->lockForUpdate()->firstOrFail();
     }
 
-    public function authorise(User $actor, Peranan $role, int $cycle, int $ptj, int $activity, ?int $os, ?string $reason, ?int $workplaceId = null): array
+    public function authorise(User $actor, Peranan $role, int $cycle, int $ptj, int $activity, ?int $os, ?string $reason, ?int $workplaceId = null, bool $lifecycle = false, bool $wholeActivity = false): array
     {
         $this->transaction();
         $admin = $actor->penugasanPeranan->contains('peranan', Peranan::Superadmin);
@@ -70,7 +70,12 @@ class KawalanPenyediaanKewangan
         abort_unless($admin || ($central && $open), 403);
         $reason = trim($reason ?? '');
         $override = ['kebenaran_pusat' => ! $central, 'fasa' => ! $open];
-        if (strlen($reason) > 4000 || mb_strlen($reason) > 1000 || ($admin && (! $central || ! $open) && $reason === '')) {
+        // Only the approved activation/deactivation workflow adds an ordinary-role override.
+        $roleOverride = $lifecycle && $admin && ! $this->roles->meliputi(
+            $actor->id, $role, $ptj, $activity, $wholeActivity ? null : ($workplaceId ?? $actor->tempat_bertugas_id), false,
+        );
+        if ($lifecycle) { $override['peranan'] = $roleOverride; }
+        if (strlen($reason) > 4000 || mb_strlen($reason) > 1000 || ($admin && (! $central || ! $open || $roleOverride) && $reason === '')) {
             throw ValidationException::withMessages(['reason' => 'Alasan sah diperlukan bagi pintasan Superadmin (maksimum 1000 aksara).']);
         }
         return ['override' => $override, 'reason' => $reason];

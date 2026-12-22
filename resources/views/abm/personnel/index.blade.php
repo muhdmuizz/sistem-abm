@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1 id="personnel-heading">Jawatan dan Gred</h1><p class="intro">Rujukan bersama bagi semua OS berkaitan.</p></div>
-    <a class="button subtle" href="{{ route('references', ['section' => 'os']) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os']) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <p class="notice">Kod asal dikekalkan untuk pengiraan dan rekod sedia ada. Nyahaktifkan menghalang penggunaan baharu tanpa memadam rekod terdahulu.</p>

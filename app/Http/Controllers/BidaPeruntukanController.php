@@ -37,7 +37,9 @@ class BidaPeruntukanController extends Controller
             $bids = Bidaan::where('kitaran_id', $cycle->id)->where('ptj_id', $ptj->id)
                 ->whereIn('aktiviti_kewangan_id', $activities->pluck('id'))->get()->keyBy('aktiviti_kewangan_id');
             $cards = $activities->map(fn ($activity) => ['activity' => $activity, 'bid' => $bids->get($activity->id),
-                'activation' => $workspace->activation($request->user(), $cycle->id, $ptj->id, $activity->id, $bids->get($activity->id))]);
+                'activation' => $workspace->activation($request->user(), $cycle->id, $ptj->id, $activity->id, $bids->get($activity->id)),
+                'deactivation' => $bids->get($activity->id)?->diaktifkan
+                    ? $workspace->bidDeactivation($request->user(), $bids->get($activity->id)) : null]);
         }
         return view('abm.bids.index', compact('cycles', 'ptjs', 'cycle', 'ptj', 'cards'));
     }
@@ -133,6 +135,7 @@ class BidaPeruntukanController extends Controller
             'selector' => $pending->first()['os']->id ?? null,
             'explanation' => $mapped ? ($blocked['activation']['explanation'] ?? null) : 'Pemetaan atau akses bagi ketiga-tiga OS belum tersedia.',
             'needs_reason' => $cards->contains(fn ($card) => $card['activation']['needs_reason']),
+            'role_override' => $cards->contains(fn ($card) => $card['activation']['role_override']),
             'central' => $cards->every(fn ($card) => $card['activation']['central']),
             'open' => $cards->every(fn ($card) => $card['activation']['open']),
         ];
@@ -347,6 +350,38 @@ class BidaPeruntukanController extends Controller
             'backUrl' => route('bids.index', ['kitaran_id' => $cycle, 'ptj_id' => $ptj])]);
     }
 
+    public function deactivateBidForm(Request $request, int $bid, RuangBidaPeruntukan $workspace)
+    {
+        $record = $this->bidContext($request, $bid, $workspace);
+        $activation = $workspace->bidDeactivation($request->user(), $record);
+        abort_unless($activation['allowed'], 403);
+        abort_if($activation['blocked'], 409, 'Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.');
+        return view('abm.bids.activate', [
+            'deactivating' => true, 'cycle' => $record->kitaran, 'ptj' => $record->ptj,
+            'activity' => $record->aktivitiKewangan, 'bid' => $record, 'os' => null,
+            'activation' => $activation, 'context' => 'deactivate-bid/'.$bid,
+            'postUrl' => route('bids.deactivate', $bid),
+            'backUrl' => route('bids.index', ['kitaran_id' => $record->kitaran_id, 'ptj_id' => $record->ptj_id]),
+        ]);
+    }
+
+    public function deactivateBid(Request $request, int $bid, PengaktifanKewangan $service)
+    {
+        $data = $request->validate(['semakan' => 'required|integer|min:0', 'reason' => 'nullable|string|max:1000']);
+        try {
+            $service->nyahaktifkanBidaan($bid, (int) $data['semakan'], $data['reason'] ?? null);
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) { throw $exception; }
+            $record = Bidaan::findOrFail($bid);
+            return redirect()->route('bids.index', ['kitaran_id' => $record->kitaran_id, 'ptj_id' => $record->ptj_id])
+                ->withErrors(['save' => $exception->getMessage()]);
+        }
+        $record = Bidaan::findOrFail($bid);
+        return $request->expectsJson() ? response()->noContent()
+            : redirect()->route('bids.index', ['kitaran_id' => $record->kitaran_id, 'ptj_id' => $record->ptj_id])
+                ->with('status', 'Bidaan dinyahaktifkan.');
+    }
+
     public function osForm(Request $request, int $bid, int $os, RuangBidaPeruntukan $workspace)
     {
         $record = $this->bidContext($request, $bid, $workspace);
@@ -378,9 +413,15 @@ class BidaPeruntukanController extends Controller
         $links = app(\App\Services\PautanFotostat::class);
         abort_if($links->meter($reference) || $links->rental($reference), 404);
         $activation = $card['activation'];
+        // Normal OS deactivation already requires a whole-activity assignment.
+        // Preserve that scope when determining if Superadmin must supply a reason.
+        $activation['role_override'] = $workspace->roleOverride(
+            $request->user(), Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id, true,
+        );
+        $activation['needs_reason'] = $activation['needs_reason'] || $activation['role_override'];
         $payrollGroup = in_array($reference->kod_objek, PengaktifanKewangan::PAYROLL_OS, true);
         if ($payrollGroup) {
-            $activation['needs_reason'] = $cards->contains(fn ($row) =>
+            $activation['needs_reason'] = $activation['role_override'] || $cards->contains(fn ($row) =>
                 in_array($row['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true)
                 && $row['activation']['needs_reason']);
         }

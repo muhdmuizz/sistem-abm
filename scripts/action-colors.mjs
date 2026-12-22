@@ -10,7 +10,8 @@ const markup = `<!doctype html><html lang="ms"><head><meta name="viewport" conte
   <form data-track-unsaved><label>Catatan <input id="draft"></label></form>
   <form data-confirm="Uji tindakan.">
     <button class="button primary" type="submit" id="primary">Simpan</button>
-    <button class="button" type="button" id="secondary">Batal</button>
+    <button class="button return-action" type="button" id="secondary">Batal</button>
+    <button class="button info-action" type="button" id="info">Pinda</button>
     <button class="button subtle" type="button" id="tertiary">Tindakan lain</button>
     <button class="button positive-action" type="submit" id="positive">Aktifkan Semula</button>
     <button class="button caution" type="submit" id="caution">Nyahaktifkan</button>
@@ -22,7 +23,7 @@ const markup = `<!doctype html><html lang="ms"><head><meta name="viewport" conte
 </main>
 <dialog id="action-confirmation" aria-labelledby="action-confirmation-title" aria-describedby="action-confirmation-message">
   <h2 id="action-confirmation-title">Pengesahan tindakan</h2><p id="action-confirmation-message"></p>
-  <div class="confirmation-actions"><button class="button" type="button" data-confirm-cancel autofocus>Batal</button>
+  <div class="confirmation-actions"><button class="button return-action" type="button" data-confirm-cancel autofocus>Batal</button>
   <button class="button primary" type="button" data-confirm-accept>Teruskan</button></div>
 </dialog></body></html>`;
 
@@ -40,14 +41,15 @@ function contrast(a, b) {
 }
 const themes = {
     primary: ['rgb(49, 95, 141)', 'rgb(255, 255, 255)'],
-    secondary: ['rgb(255, 255, 255)', 'rgb(51, 68, 90)'],
-    tertiary: ['rgba(0, 0, 0, 0)', 'rgb(82, 97, 117)'],
-    positive: ['rgb(212, 237, 221)', 'rgb(22, 74, 44)'],
-    caution: ['rgb(255, 235, 185)', 'rgb(101, 64, 0)'],
-    destructive: ['rgb(251, 222, 219)', 'rgb(131, 39, 31)'],
-    'destructive-menu': ['rgba(0, 0, 0, 0)', 'rgb(131, 39, 31)'],
-    processing: ['rgb(228, 234, 240)', 'rgb(98, 112, 132)'],
-    disabled: ['rgb(228, 234, 240)', 'rgb(98, 112, 132)'],
+    secondary: ['rgb(252, 234, 232)', 'rgb(131, 39, 31)'],
+    info: ['rgb(220, 233, 246)', 'rgb(37, 77, 119)'],
+    tertiary: ['rgb(241, 244, 247)', 'rgb(67, 82, 102)'],
+    positive: ['rgb(37, 99, 67)', 'rgb(255, 255, 255)'],
+    caution: ['rgb(163, 62, 54)', 'rgb(255, 255, 255)'],
+    destructive: ['rgb(120, 37, 31)', 'rgb(255, 255, 255)'],
+    'destructive-menu': ['rgb(120, 37, 31)', 'rgb(255, 255, 255)'],
+    processing: ['rgb(228, 234, 240)', 'rgb(82, 97, 117)'],
+    disabled: ['rgb(228, 234, 240)', 'rgb(82, 97, 117)'],
 };
 try {
     const page = await browser.newPage();
@@ -66,6 +68,11 @@ try {
             const button = page.locator('#' + variant);
             const [background, ink, border, height] = await appearance(button);
             assert.deepEqual([background, ink], expected, variant + ' at ' + width);
+            const edge = await button.evaluate(el => {
+                const style = getComputedStyle(el);
+                return [style.borderTopWidth, style.borderTopStyle, style.borderRadius];
+            });
+            assert.deepEqual(edge, ['1px','solid','4px'], variant + ' outlined square corners');
             if (!['processing', 'disabled'].includes(variant)) {
                 assert.ok(contrast(ink, background) >= 4.5, variant + ' text contrast');
                 assert.ok(height >= (width === 390 ? 44 : 38), variant + ' target size');
@@ -76,12 +83,13 @@ try {
         const secondary = page.locator('#secondary'), tertiary = page.locator('#tertiary');
         await secondary.focus();
         await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
         assert.equal(await tertiary.evaluate(el => el === document.activeElement), true);
         assert.equal((await appearance(tertiary))[4], 'solid', 'visible keyboard focus');
         await secondary.hover();
-        assert.equal((await appearance(secondary))[0], 'rgb(229, 239, 249)', 'secondary hover should be pale blue');
+        assert.equal((await appearance(secondary))[0], 'rgb(247, 214, 211)', 'return hover remains pale red');
         await tertiary.hover();
-        assert.equal((await appearance(tertiary))[0], 'rgb(229, 239, 249)', 'tertiary hover should be pale blue');
+        assert.equal((await appearance(tertiary))[0], 'rgb(223, 231, 239)', 'tertiary hover stays slate');
 
         const dialog = page.getByRole('dialog');
         const accept = dialog.locator('[data-confirm-accept]');
@@ -89,7 +97,7 @@ try {
         await page.locator('#draft').fill('Perubahan belum disimpan');
         await page.locator('#destructive').click();
         await dialog.waitFor();
-        assert.equal((await appearance(accept))[0], themes.caution[0], 'unsaved-change prompt is caution, not red');
+        assert.equal((await appearance(accept))[0], themes.caution[0], 'unsaved-change prompt is a reversible red warning');
         await accept.click();
         await dialog.getByText('Uji tindakan.').waitFor();
         assert.equal(await accept.textContent(), 'Sahkan Padam');

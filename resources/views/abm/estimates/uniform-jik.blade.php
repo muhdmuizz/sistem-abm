@@ -5,7 +5,7 @@
 <div class="page-heading">
     <div><p class="eyebrow">Anggaran</p><h1>OS27000 · Pakaian Seragam</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p></div>
-    <a class="button subtle" href="{{ route('bids.show', $bid->id) }}">Kembali ke Senarai Anggaran</a>
+    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}">Kembali ke Senarai Anggaran</a>
 </div>
 @include('abm.estimates.navigation')
 <section class="section" aria-labelledby="uniform-heading">

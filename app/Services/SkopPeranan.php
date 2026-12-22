@@ -12,7 +12,7 @@ use App\Models\User;
 /** Role-scope eligibility only; callers must also enforce permissions and workflow state. */
 class SkopPeranan
 {
-    public function meliputi(int $userId, Peranan $role, int $ptjId, int $activityId, ?int $workplaceId = null): bool
+    public function meliputi(int $userId, Peranan $role, int $ptjId, int $activityId, ?int $workplaceId = null, bool $allowSuperadmin = true): bool
     {
         $user = User::with('ptj')->find($userId);
         if ($user === null || ! $user->is_active || $user->ptj === null ||
@@ -23,7 +23,7 @@ class SkopPeranan
             return false;
         }
         // Reload actual actor and assignments each time; never impersonate another user.
-        if (PenugasanPeranan::where('user_id', $userId)->where('peranan', Peranan::Superadmin->value)->exists()) {
+        if ($allowSuperadmin && PenugasanPeranan::where('user_id', $userId)->where('peranan', Peranan::Superadmin->value)->exists()) {
             return true;
         }
         if ($role === Peranan::KetuaBidaan && $user->ptj->kategori !== 'JPNT') {
