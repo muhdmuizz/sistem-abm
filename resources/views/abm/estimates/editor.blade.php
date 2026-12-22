@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('anggaran-grid.js').'?v=137' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : (($mystepFamily ?? false) ? route('mystep.show',$bid->id) : route('estimates.show',[$bid->id,$estimate->id])) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : (($mystepFamily ?? false) ? route('mystep.show',$bid->id) : route('estimates.show',[$bid->id,$estimate->id])) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($standaloneUmum ?? false)
 <section class="grid-toolbar" aria-label="Paparan Anggaran Umum">
     <h2>Butiran Bebas</h2>
@@ -31,7 +31,7 @@
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tertakluk pada peranan, kebenaran OS, status Bidaan dan Fasa semasa.</p>@endif
 @if($photocopier ?? false)
 <p class="notice">Butiran sewaan ini dipautkan kepada Bacaan Meter. Butiran bersama dikemas kini melalui sewaan; nilai kewangan meter diisi berasingan.</p>
-@if($editable)<div class="grid-toolbar"><a class="button" href="{{ route('fotostat.links',$bid->id) }}">Pautan Bacaan Meter</a><a class="button" href="{{ route('fotostat.deactivate-form',$bid->id) }}">Nyahaktifkan Pasangan</a></div>@endif
+@if($editable)<div class="grid-toolbar"><a class="button" href="{{ route('fotostat.links',$bid->id) }}">Pautan Bacaan Meter</a><a class="button caution" href="{{ route('fotostat.deactivate-form',$bid->id) }}">Nyahaktifkan Pasangan</a></div>@endif
 @endif
 @if(($dependentMeter ?? false) && !($pairActive ?? true))<p class="notice">Aktifkan pasangan melalui OS24000 Sewaan Mesin Fotostat dan Riso sebelum menyediakan Bacaan Meter.</p>@endif
 <form data-anggaran-grid data-track-unsaved method="post" action="{{ ($mystepFamily ?? false) ? route('mystep.save',$bid->id) : route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] + $origin : (($standaloneUmum ?? false) ? ['bebas'=>1] : []))) }}"
@@ -41,7 +41,7 @@
 @csrf
 <div class="notice error" role="alert" tabindex="-1" data-grid-error hidden></div>
 @if($editable)
-@if($program && in_array($os->kod_objek,['14000','21000'],true))<p class="notice">Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti. Ubah bilangan di Program/ Aktiviti.</p>@else<div class="grid-toolbar">@unless($dependentMeter ?? false)<label>Tambah baris<input type="number" min="1" step="1" value="5" data-grid-add-count></label><button type="button" class="button" data-grid-add><x-abm-icon name="plus"/>Tambah Baris</button><button type="button" class="button" data-grid-copy>Salin Baris Dipilih</button>@endunless<button type="button" class="button caution" data-grid-remove>Padam Baris Dipilih</button><button type="button" class="button" data-grid-undo hidden>Batal Padam</button>
+@if($program && in_array($os->kod_objek,['14000','21000'],true))<p class="notice">Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti. Ubah bilangan di Program/ Aktiviti.</p>@else<div class="grid-toolbar">@unless($dependentMeter ?? false)<label>Tambah baris<input type="number" min="1" step="1" value="5" data-grid-add-count></label><button type="button" class="button info-action" data-grid-add><x-abm-icon name="plus"/>Tambah Baris</button><button type="button" class="button info-action" data-grid-copy>Salin Baris Dipilih</button>@endunless<button type="button" class="button caution" data-grid-remove>Padam Baris Dipilih</button><button type="button" class="button positive-action" data-grid-undo hidden>Batal Padam</button>
 @if($canPropose ?? false)
     <a class="button grid-proposal-action" href="{{ route('estimates.item-proposals', [$bid->id, $estimate->id]) }}">Cadangan Item Baharu</a>
 @endif

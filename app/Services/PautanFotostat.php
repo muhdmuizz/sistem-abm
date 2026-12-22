@@ -29,8 +29,8 @@ class PautanFotostat
   abort_unless($rental?->diaktifkan&&$meter?->diaktifkan,409,'Aktifkan pasangan melalui OS24000 Sewaan Mesin Fotostat dan Riso.');
   return [$rental,$meter];
  }
- public function authority(Bidaan $bid,?string $reason,?int $place=null): void {
-  $actor=$this->guard->actor();foreach($this->pair($bid) as $os)$this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$os->id,$reason,$place);
+ public function authority(Bidaan $bid,?string $reason,?int $place=null,bool $lifecycle=false): void {
+  $actor=$this->guard->actor();foreach($this->pair($bid) as $os)$this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$os->id,$reason,$place,$lifecycle);
  }
  public function beforeSave(Bidaan $bid,Anggaran $estimate,?ButiranAnggaran $source,stdClass $data,int $place,?string $reason): void {
   $os=$estimate->rujukanOs;if(!$this->rental($os)&&!$this->meter($os))return;

@@ -138,14 +138,14 @@ These notes capture the owner's requested direction, not a completed implementat
 ## Section 04 — Buttons & Action Controls (Approved; complete)
 
 1. **Action hierarchy:** One clearly dominant primary action per context; visually quieter secondary and tertiary actions.
-2. **Semantic colours:** Muted blue for primary actions, green for positive confirmation, amber for caution, red for destructive actions; use colours consistently and meaningfully.
+2. **Semantic colours:** The owner-approved ABM-BTN-01 refinement (22 December 2026) distinguishes effect from visual priority. Blue for Tambah/Pinda/Simpan/Buka; green for Aktifkan/Aktifkan Semula/Sahkan/Luluskan; slate for Lihat/Tindakan lain/filter Set Semula; pale red for Kembali/Batal; medium red for Nyahaktifkan/Tarik Balik and reversible warnings; deep red only for the final irreversible Padam confirmation. Following owner UAT, use subdued filled button surfaces with dark matching text and visible outlines: steel blue #E4EDF6, sage green #E2EEE5, slate #EDF0F3, pale red #FBEDED for Kembali/Batal and routine Padam launchers, medium red #F1D5D2 for Nyahaktifkan/Tarik Balik, and solid deep red #78251F with white text for final irreversible confirmation. Priority remains independent from effect (stronger text/border within the same hue). Apply by consequence, not text alone; preserve informational status badges, usable contrast and focus. This is a colour-only refinement; existing layout, size, labels, placement, permissions, confirmation and behaviour remain unchanged.
 3. **Labels and icons:** Labelled buttons for primary actions; compact Lucide icon-only controls for row actions, with accessible names and tooltips.
-4. **Dimensions:** Consistent button heights and minimum widths; compact desktop presentation with adequate mobile touch targets.
+4. **Dimensions:** Visible outline and semantic fill on every action button, formal 4px corners, content-width labelled controls and square icon-only controls. Sidebar collapse alone remains borderless. Retain consistent heights, spacing and touch targets. Do not stretch card action buttons to card width.
 5. **Placement:** Page-level actions near headings, form actions at the relevant footer and row actions beside their records.
 6. **Interaction states:** Visible hover, focus, pressed, disabled and processing states; prevent duplicate submissions while processing.
 7. **Destructive actions:** Clear record-specific confirmation for consequential deletion and irreversible actions; avoid unnecessary confirmation for routine actions.
 
-These standards do not introduce new functions, change role permissions or override approved business workflows.
+**Bida Peruntukan (ABM-BTN-01):** Inactive activity cards show a direct green Aktifkan Bidaan without a plus icon. Active cards show blue Buka Bidaan beside medium-red Nyahaktifkan Bidaan. Deactivation must be blocked when any Anggaran (OS) remains active, including Superadmin. Normal actions for authorized Penyedia Bidaan have the same layout across Kitaran and roles. Pintasan Superadmin is an existing reason/audit pathway invoked for exceptional authority, not a card layout or nested action container. Apply compact direct Aktifkan OS, Buka and Nyahaktifkan OS to all OS including MySTEP, preserving existing safeguards. Table three-dot actions, icons and tooltips remain. AD-003 governs functional safeguards.
 
 ## Section 05 — Forms & Data Entry (Approved; complete)
 

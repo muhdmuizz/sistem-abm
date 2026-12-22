@@ -15,7 +15,7 @@ class DefinisiBahanMentah extends DefinisiAnggaran
     public const VERSION='os26000.v1';
     public const GENERAL='Bekalan Bahan Mentah dan Bahan-bahan Untuk Penyelenggaraan dan Pembaikan';
     private const FIELDS=['tujuan','kategori1','kategori2','kategori3','bil_unit','kekerapan','bil_bulan'];
-    public function __construct(private int $year,private array $branches = ['Bukan Pukal','Pukal'],private ?int $ptj = null) {}
+    public function __construct(private int $year,private array $branches = ['Bukan Pukal','Pukal'],private ?int $ptj = null, private array $publishedRates = [], private bool $includeProposals = true) {}
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='26000'&&!$os->dikecualikan&&$os->butiran_perbelanjaan===self::GENERAL;}
     public function childSelector(): string {return 'kategori2';}
     public function inputHelp(): string {return 'Unit dan Kadar diisi daripada rujukan. Label kuantiti mengikut unit bekalan. Kekerapan dan Bilangan Bulan hanya untuk Pukal. Kadar bahan api ialah andaian perancangan bagi kitaran yang diluluskan, bukan harga pam semasa.';}
@@ -57,10 +57,10 @@ class DefinisiBahanMentah extends DefinisiAnggaran
                 $seen[$key]=true;$counts[$r[0]]++;$fuel=str_starts_with($r[5],'Anggaran tanpa subsidi 2027');$fuelCount+=(int)$fuel;
                 if($fuel&&$r[3]!== (str_contains($r[5],'RON95')?'4.00':'5.00'))throw new RuntimeException('Andaian bahan api tidak sepadan.');
                 if(!in_array($r[0],$this->branches,true))continue;$approved=!$fuel||in_array($this->year,[2027,2028],true);
-                $refs[$r[0]][$r[1]][$r[2]]=['unit'=>$units[$key],'quantity_label'=>'Bil. '.$units[$key],'kadar'=>$approved?$r[3]:null,'basis'=>$fuel?($approved?'Kadar perancangan tanpa subsidi '.$this->year:'Kadar bahan api belum ditetapkan bagi kitaran ini.'):$r[5],'fuel'=>$fuel,'factors'=>$r[0]==='Pukal'?['bil_unit','kadar','kekerapan','bil_bulan']:['bil_unit','kadar']];
+                $refs[$r[0]][$r[1]][$r[2]]=['unit'=>$units[$key],'quantity_label'=>'Bil. '.$units[$key],'kadar'=>$approved?($this->publishedRates[RujukanKadarBerkongsi::pathKey($r[0], $r[1], $r[2])] ?? $r[3]):null,'basis'=>$fuel?($approved?'Kadar perancangan tanpa subsidi '.$this->year:'Kadar bahan api belum ditetapkan bagi kitaran ini.'):$r[5],'fuel'=>$fuel,'factors'=>$r[0]==='Pukal'?['bil_unit','kadar','kekerapan','bil_bulan']:['bil_unit','kadar']];
             }
             if($counts!==['Pukal'=>3,'Bukan Pukal'=>39]||count($seen)!==count($units)||$fuelCount!==5)throw new RuntimeException('Rujukan OS26000 tidak lengkap.');
-            if (isset($refs['Bukan Pukal'])) {
+            if ($this->includeProposals && isset($refs['Bukan Pukal'])) {
                 $refs['Bukan Pukal'] = app(RujukanCadanganItem::class)->tambah($refs['Bukan Pukal'], '26000', $this->ptj);
             }
             return $refs;

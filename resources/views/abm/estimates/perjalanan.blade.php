@@ -27,7 +27,7 @@
         <h1>OS21000 — {{ $os->butiran_perbelanjaan }}</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
     </div>
-    <a class="button subtle" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a>
+    <a class="button subtle return-action" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
@@ -134,7 +134,7 @@
         @if($needsReason)<x-abm-override-reason id="perjalanan-reason" :restore="old('tindakan') !== 'padam'" />@endif
         <div class="program-save">
             <button class="button primary" type="submit">Simpan Draf</button>
-            @if($record)<a class="button" href="{{ route('estimates.editor', $context) }}">Batal</a>@endif
+            @if($record)<a class="button return-action" href="{{ route('estimates.editor', $context) }}">Batal</a>@endif
         </div>
     </form>
     @endif
@@ -195,9 +195,9 @@
                         <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
                         <input type="hidden" name="semakan_anggaran" value="{{ $estimate->semakan }}">
                     <div class="program-save travel-claim-actions">
-                        <a class="button" href="{{ route('estimates.editor', $context + ['pinda' => $row->id]) }}">Pinda</a>
+                        <a class="button info-action" href="{{ route('estimates.editor', $context + ['pinda' => $row->id]) }}">Pinda</a>
                         @if(!empty($available[$data->group]))
-                            <a class="button" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
+                            <a class="button info-action" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
                         @endif
                         @if($needsReason)
                             <button class="button subtle danger" type="button" data-travel-delete hidden

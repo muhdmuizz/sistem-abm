@@ -68,7 +68,14 @@ public function create(Request $request, string $section)
         $this->authorizeAdmin($request);
         [, $title, $labels] = UrusRujukanOrganisasi::SECTIONS[$section];
         $context = $this->context($request);
-        $options = match ($section) {
+        $options = $this->options($section);
+
+        return view('abm.references-create', compact('section', 'title', 'labels', 'context', 'options'));
+    }
+
+    private function options(string $section): array
+    {
+        return match ($section) {
             'ptj' => ['kategori' => array_combine(UrusRujukanOrganisasi::KATEGORI, UrusRujukanOrganisasi::KATEGORI),
                 'daerah' => $this->service->daerah()],
             'tempat-bertugas' => ['jenis' => UrusRujukanOrganisasi::JENIS,
@@ -76,8 +83,6 @@ public function create(Request $request, string $section)
                     ->get()->mapWithKeys(fn ($ptj) => [$ptj->id => $ptj->nama.' ('.$ptj->kod_ptj.')'])->all()],
             default => [],
         };
-
-        return view('abm.references-create', compact('section', 'title', 'labels', 'context', 'options'));
     }
 
     public function store(Request $request, string $section)
@@ -131,7 +136,9 @@ public function create(Request $request, string $section)
         $revision = $this->service->revision($section, $model);
         $context = $this->context($request);
 
-        return view('abm.references-edit', compact('model', 'section', 'title', 'labels', 'editable', 'revision', 'context'));
+        $options = array_intersect_key($this->options($section), array_flip($editable));
+
+        return view('abm.references-edit', compact('model', 'section', 'title', 'labels', 'editable', 'revision', 'context', 'options'));
     }
 
     public function update(Request $request, string $section, int $record)
@@ -139,7 +146,12 @@ public function create(Request $request, string $section)
         $this->authorizeAdmin($request);
         $model = $this->service->model($section, $record);
         $editable = $this->service->editable($model);
-        $known = ['nama', 'singkatan', 'kod_ptj', 'kategori', 'daerah', 'jenis', 'ptj_id', 'nama_kanonik', 'singkatan_kanonik'];
+        $submittedRevision = $request->input('semakan');
+        if (is_string($submittedRevision) && strlen($submittedRevision) === 64) {
+            abort_unless(hash_equals($this->service->revision($section, $model), $submittedRevision), 409,
+                'Rekod atau penggunaannya telah berubah. Muat semula sebelum menyimpan.');
+        }
+        $known = ['nama', 'singkatan', ...UrusRujukanOrganisasi::STRUKTUR, 'nama_kanonik', 'singkatan_kanonik'];
         $rules = [
             'semakan' => ['required', 'string', 'size:64'],
             'alasan' => ['required', 'string', 'max:1000'],
@@ -147,6 +159,15 @@ public function create(Request $request, string $section)
         foreach ($known as $field) {
             $rules[$field] = in_array($field, $editable, true) ? ['required', 'string', 'max:255'] : ['prohibited'];
         }
+        $options = $this->options($section);
+        $structuralRules = [
+            'kod_ptj' => ['sometimes', 'required', 'string', 'regex:/^[A-Za-z0-9]{8}$/D'],
+            'kategori' => ['sometimes', 'required', Rule::in(UrusRujukanOrganisasi::KATEGORI)],
+            'daerah' => ['sometimes', 'required', Rule::in(array_keys($options['daerah'] ?? []))],
+            'jenis' => ['sometimes', 'required', Rule::in(array_keys(UrusRujukanOrganisasi::JENIS))],
+            'ptj_id' => ['sometimes', 'required', 'integer'],
+        ];
+        $rules = array_replace($rules, array_intersect_key($structuralRules, array_flip($editable)));
         if (in_array('singkatan', $editable, true)) {
             $rules['singkatan'] = ['present', 'nullable', 'string', 'max:30'];
         }
@@ -154,7 +175,10 @@ public function create(Request $request, string $section)
             $rules['nama'][] = Rule::unique('aktiviti_kewangans', 'nama')->ignore($model);
             $rules['nama'][] = Rule::unique('aktiviti_kewangans', 'nama_kanonik')->ignore($model);
         }
-        if ($section === 'tempat-bertugas') {
+        $changingWorkplaceScope = $section === 'tempat-bertugas' && in_array('jenis', $editable, true)
+            && (($request->has('jenis') && $request->input('jenis') !== $model->jenis)
+                || ($request->has('ptj_id') && filter_var($request->input('ptj_id'), FILTER_VALIDATE_INT) !== $model->ptj_id));
+        if ($section === 'tempat-bertugas' && ! $changingWorkplaceScope) {
             $rules['nama'][] = Rule::unique('tempat_bertugas', 'nama')->ignore($model)
                 ->where('ptj_id', $model->ptj_id)->where('jenis', $model->jenis);
             $rules['nama'][] = Rule::unique('tempat_bertugas', 'nama_kanonik')->ignore($model)

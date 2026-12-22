@@ -57,7 +57,7 @@
                                 @endif
                             </td>
                             <td role="cell"><span class="review-mobile-label" aria-hidden="true">Status Bidaan</span><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></td>
-                            <td role="cell" class="review-queue-action"><a class="button" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}">Buka Semakan</a></td>
+                            <td role="cell" class="review-queue-action"><a class="button info-action" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}">Buka Semakan</a></td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -46,6 +46,7 @@ class DrafGajiEmolumen
             }
             abort_unless($revision === $current, 409, 'Draf Gaji & Emolumen telah berubah. Muat semula sebelum meneruskan.');
             $before = $draft;
+            app(RujukanJawatan::class)->validatePayroll($draft[$key] ?? [], $validatedDraft);
             $draft[$key] = $validatedDraft;
             KitarHayatRujukanOrganisasi::rekodPilihanGaji($bid->ptj_id, $before, $draft);
             return $this->persist($bid, $workplaceId, $saved, $draft, $current, $authority, $overrides);
@@ -64,7 +65,7 @@ class DrafGajiEmolumen
             return [
                 'revision' => (int) ($saved->revision ?? 0),
                 'draft' => $draft[$key] ?? null,
-                'totals' => $draft['totals'][$key] ?? (isset($draft[$key]) ? $this->calculator->kira($draft[$key], $this->district($bid)) : null),
+                'totals' => $draft['totals'][$key] ?? (isset($draft[$key]) ? $this->calculator->kira($draft[$key], $this->district($bid), $this->personnelRates($bid), $this->allowanceRates($bid)) : null),
             ];
         });
     }
@@ -90,8 +91,9 @@ class DrafGajiEmolumen
         $district = $this->district($bid);
         $keys = $bid->ptj->kategori === 'PPD' ? $this->summaryKeys($bid) : ['default'];
         $draft['totals'] = [];
+        $personnelRates = $this->personnelRates($bid);
         foreach (array_intersect_key($draft, array_flip($keys)) as $key => $workplaceDraft) {
-            $draft['totals'][$key] = $this->calculator->kira($workplaceDraft, $district);
+            $draft['totals'][$key] = $this->calculator->kira($workplaceDraft, $district, $personnelRates, $this->allowanceRates($bid));
         }
         $selected = $bid->ptj->kategori === 'PPD'
             ? array_values(array_intersect($draft['included'] ?? array_keys($draft['totals']), $keys))
@@ -161,9 +163,10 @@ class DrafGajiEmolumen
             $stored = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : [];
             $included = array_values(array_intersect($stored['included'] ?? array_map('strval', array_keys($stored)), $allowed));
             $totals = array_intersect_key($stored['totals'] ?? [], array_flip($included));
+            $personnelRates = $this->personnelRates($bid);
             foreach ($included as $key) {
                 if (! isset($totals[$key]) && isset($stored[$key])) {
-                    $totals[$key] = $this->calculator->kira($stored[$key], $this->district($bid));
+                    $totals[$key] = $this->calculator->kira($stored[$key], $this->district($bid), $personnelRates, $this->allowanceRates($bid));
                 }
             }
             unset($stored['included'], $stored['totals']);
@@ -210,6 +213,15 @@ class DrafGajiEmolumen
         });
     }
 
+    private function personnelRates(Bidaan $bid): array
+    {
+        return app(RujukanKadarBerkongsi::class)->overrides('personnel', $bid->kitaran_id);
+    }
+
+    private function allowanceRates(Bidaan $bid): array
+    {
+        return app(RujukanKadarBerkongsi::class)->overrides('allowance', $bid->kitaran_id);
+    }
     private function district(Bidaan $bid): string
     {
         return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');

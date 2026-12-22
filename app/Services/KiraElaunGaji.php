@@ -19,45 +19,25 @@ class KiraElaunGaji
 
     private ?array $rates = null;
 
+    public function __construct(private array $overrides = []) {}
+
+    public static function rateKey(string $type, string $grade, string $location): string
+    {
+        return RujukanKadarBerkongsi::pathKey($type, $grade, $location);
+    }
+
     /** @param list<array{?string, ?string}> $lain Named monthly allowances. */
     public function os12000(string $gred, string $daerah, bool $kosong, ?string $perumahan, ?string $saraHidup, array $lain): ?string
     {
-        $executive = preg_match('/^(?:VU|VK)([567])$/D', $gred, $match) === 1;
-        if (! $executive && ! preg_match('/^[A-Z]+(\d+)$/D', $gred, $match)) {
-            return null;
-        }
-        $group = $executive ? ['5' => 'A', '6' => 'B', '7' => 'C'][$match[1]] : $match[1];
-        $daerah = trim($daerah);
-        $bipw = in_array($daerah, ['Kuala Terengganu', 'Dungun'], true) ? $daerah
-            : (in_array($daerah, ['Kemaman', ...self::DISTRICTS_OTHER], true) ? 'Kawasan lain' : null);
-        $bish = in_array($daerah, ['Kuala Terengganu', 'Dungun', 'Kemaman'], true) ? $daerah
-            : (in_array($daerah, self::DISTRICTS_OTHER, true) ? 'Kawasan lain' : null);
-
-        $perumahan = $kosong ? 'ITP' : $perumahan;
-        $saraHidup = $kosong ? 'BISH' : $saraHidup;
+        $paths = $this->referencePaths($gred, $daerah, $kosong, $perumahan, $saraHidup);
+        if ($paths === null) { return null; }
         $rates = $this->rates();
-        $housing = match ($perumahan) {
-            'ITP' => $rates[self::ITP][$group]['Tidak berkenaan'] ?? null,
-            'BIPW' => $rates[self::BIPW][$group][$bipw] ?? null,
-            default => null,
-        };
-        $living = match ($saraHidup) {
-            'BISH' => $rates[self::BISH][$group][$bish] ?? null,
-            'BIW' => $rates[self::BIW][$group]['Tidak berkenaan'] ?? null,
-            default => null,
-        };
-        if ((trim($perumahan ?? '') !== '' && $housing === null)
-            || (trim($saraHidup ?? '') !== '' && $living === null)) {
+        $monthly = array_map(fn ($path) => $path === null ? null : ($rates[$path[0]][$path[1]][$path[2]] ?? null), $paths);
+        if ((trim(($kosong ? 'ITP' : $perumahan) ?? '') !== '' && $monthly['housing'] === null)
+            || (trim(($kosong ? 'BISH' : $saraHidup) ?? '') !== '' && $monthly['living'] === null)) {
             return null;
         }
 
-        $monthly = [
-            $executive ? ($rates[self::ITJU][$gred]['Tidak berkenaan'] ?? null) : null,
-            $group === '11' ? null : ($rates[self::ITK][$group]['Tidak berkenaan']
-                ?? $rates[self::ITKA][$group]['Tidak berkenaan'] ?? null),
-            $housing,
-            $living,
-        ];
         foreach ($lain as [$name, $amount]) {
             if (trim($name ?? '') === '' && trim($amount ?? '') === '') {
                 continue;
@@ -76,6 +56,75 @@ class KiraElaunGaji
         }
 
         return $this->annual($total, $kosong);
+    }
+
+    /** Exact REF-08 rate determinants. No new grade, district or eligibility assumptions. */
+    private function referencePaths(string $gred, string $daerah, bool $kosong, ?string $perumahan, ?string $saraHidup): ?array
+    {
+        $executive = preg_match('/^(?:VU|VK)([567])$/D', $gred, $match) === 1;
+        if (! $executive && ! preg_match('/^[A-Z]+(\d+)$/D', $gred, $match)) { return null; }
+        $group = $executive ? ['5' => 'A', '6' => 'B', '7' => 'C'][$match[1]] : $match[1];
+        $daerah = trim($daerah);
+        $bipw = in_array($daerah, ['Kuala Terengganu', 'Dungun'], true) ? $daerah
+            : (in_array($daerah, ['Kemaman', ...self::DISTRICTS_OTHER], true) ? 'Kawasan lain' : null);
+        $bish = in_array($daerah, ['Kuala Terengganu', 'Dungun', 'Kemaman'], true) ? $daerah
+            : (in_array($daerah, self::DISTRICTS_OTHER, true) ? 'Kawasan lain' : null);
+        $perumahan = $kosong ? 'ITP' : $perumahan;
+        $saraHidup = $kosong ? 'BISH' : $saraHidup;
+        $rates = $this->rates();
+        $paths = [
+            'executive' => $executive ? [self::ITJU, $gred, 'Tidak berkenaan'] : null,
+            'service' => $group === '11' ? null : (isset($rates[self::ITK][$group]['Tidak berkenaan'])
+                ? [self::ITK, $group, 'Tidak berkenaan'] : [self::ITKA, $group, 'Tidak berkenaan']),
+            'housing' => match ($perumahan) {
+                'ITP' => [self::ITP, $group, 'Tidak berkenaan'],
+                'BIPW' => $bipw === null ? null : [self::BIPW, $group, $bipw],
+                default => null,
+            },
+            'living' => match ($saraHidup) {
+                'BISH' => $bish === null ? null : [self::BISH, $group, $bish],
+                'BIW' => [self::BIW, $group, 'Tidak berkenaan'],
+                default => null,
+            },
+        ];
+        return $paths;
+    }
+
+    public function referenceKeys(string $gred, string $daerah, bool $kosong, ?string $perumahan, ?string $saraHidup): array
+    {
+        $rates = $this->rates();
+        $keys = [];
+        foreach ($this->referencePaths($gred, $daerah, $kosong, $perumahan, $saraHidup) ?? [] as $path) {
+            if ($path !== null && isset($rates[$path[0]][$path[1]][$path[2]])) {
+                $keys[] = self::rateKey(...$path);
+            }
+        }
+        return $keys;
+    }
+
+    /** Only currently matched fixed-rate source rows, not manual Elaun Lain or unmapped policy entries. */
+    public function managedRows(): array
+    {
+        $rates = $this->rates();
+        $codes = array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades())));
+        $groups = [];
+        foreach ($codes as $code) {
+            $groups[] = $code === 'VU7' ? 'C' : RujukanJawatan::sourceGrade($code);
+        }
+        $rows = [];
+        foreach ($rates as $type => $grades) {
+            foreach ($grades as $grade => $locations) {
+                $grade = (string) $grade;
+                if ($type === self::ITJU ? !in_array($grade, $codes, true) : (!in_array($grade, $groups, true) || ($type === self::ITK && $grade === '11'))) { continue; }
+                foreach ($locations as $location => $amount) {
+                    $key = self::rateKey($type, $grade, $location);
+                    $token = hash('sha256', $key);
+                    $rows[$token] = ['key'=>$token, 'sourceKey'=>$key, 'label'=>$type.' / '.$grade.' / '.$location,
+                        'category'=>$type, 'grade'=>null, 'amount'=>(string)BigDecimal::of($amount)->toScale(2), 'unit'=>'sebulan'];
+                }
+            }
+        }
+        return $rows;
     }
 
     public function os13000(?string $monthly, bool $kosong): ?string
@@ -120,7 +169,7 @@ class KiraElaunGaji
                 throw new RuntimeException('Kadar elaun REF-08 tidak sah.');
             }
             [$type, $grade, $district] = $cells;
-            $result[$type][$grade][$district] = $amount;
+            $result[$type][$grade][$district] = $this->overrides[self::rateKey($type, $grade, $district)] ?? $amount;
         }
         if (count($result) !== 7) {
             throw new RuntimeException('Rujukan elaun REF-08 tidak lengkap.');

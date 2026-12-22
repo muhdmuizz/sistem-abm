@@ -24,6 +24,7 @@ final class PenerbitanKadarOs21000
 
     public function preview(Kitaran $cycle, string $key, string $amount): array
     {
+        abort_unless($this->reference->active($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
         $before = $this->reference->rows($cycle->id);
         $index = array_search($key, array_map(RujukanKadarPerjalanan::key(...), $before), true);
         abort_if($index === false || !RujukanKadarPerjalanan::publishable($before[$index]), 404);
@@ -39,12 +40,17 @@ final class PenerbitanKadarOs21000
         $bids = [];
         $affectedEstimates = [];
         $affectedBids = [];
+        $locked = [];
         $query = Anggaran::query()->with(['bidaan.kitaran', 'bidaan.aktivitiKewangan', 'bidaan.ptj', 'rujukanOs'])
             ->whereHas('rujukanOs', fn ($os) => $os->where('kod_objek', '21000')->where('dikecualikan', false))
-            ->whereHas('bidaan', fn ($bid) => $bid->where('kitaran_id', $cycle->id)
-                ->whereIn('status', [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]));
+            ->whereHas('bidaan', fn ($bid) => $bid->where('kitaran_id', $cycle->id));
         foreach ($query->lazyById() as $estimate) {
             $bid = $estimate->bidaan;
+            if (in_array($bid->status, [StatusBidaan::DalamSemakan, StatusBidaan::Muktamad], true)) {
+                $locked[$bid->id] = $bid;
+
+                continue;
+            }
             $current = $this->catalogue->untuk($estimate->rujukanOs, $bid, $before);
             if ($current === null) {
                 continue;
@@ -64,20 +70,101 @@ final class PenerbitanKadarOs21000
                     $changes[] = [
                         'id' => $row->id, 'ptj' => $bid->ptj->nama,
                         'os' => $estimate->rujukanOs->butiran_perbelanjaan,
-                        'active' => $estimate->diaktifkan && $bid->diaktifkan,
+                        'active' => $estimate->diaktifkan && $bid->diaktifkan, 'status' => $bid->status,
                         'old' => $old, 'new' => $new,
                     ];
                 }
             }
         }
 
-        $state = [$cycle->id, $key, $rate[3], $rate[4] ?? null, $amount, $estimates, $bids, $changes];
+        foreach ($locked as $bid) {
+            $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->orderByDesc('versi')->first();
+            if ($submission === null) {
+                continue;
+            }
+
+            $snapshot = app(AliranSemakanBidaan::class)->snapshot($submission);
+            $pinned = $submission->penerbitan_kadar_os21000_id === null ? null : (int) $submission->penerbitan_kadar_os21000_id;
+            $current = $this->currentSnapshot($bid, $pinned, $snapshot);
+            $proposed = $this->currentSnapshot($bid, $pinned, $snapshot, ['key' => $key, 'amount' => $amount]);
+            $bids[$bid->id] = [$bid->semakan, $bid->status->value, $submission->id];
+            foreach ($proposed['anggaran'] as $i => $estimate) {
+                if ($estimate['kod_os'] !== '21000') {
+                    continue;
+                }
+                foreach ($estimate['butiran'] as $j => $row) {
+                    if (count($row['hasil']) !== 1) {
+                        continue;
+                    }
+                    $old = (string) $current['anggaran'][$i]['butiran'][$j]['hasil'][0]['amaun'];
+                    $new = (string) $row['hasil'][0]['amaun'];
+                    if (BigDecimal::of($old)->isEqualTo($new)) {
+                        continue;
+                    }
+                    $affectedEstimates[$estimate['id']] = true;
+                    $affectedBids[$bid->id] = true;
+                    $changes[] = [
+                        'id' => $row['id'], 'ptj' => $bid->ptj->nama, 'os' => $estimate['tajuk_os'],
+                        'active' => true, 'status' => $bid->status, 'old' => $old, 'new' => $new,
+                    ];
+                }
+            }
+        }
+
+        $publicationVersion = DB::table('penerbitan_kadar_os21000')->where('kitaran_id', $cycle->id)->max('id');
+        $state = [$cycle->id, $publicationVersion, $key, $rate[3], $amount, $estimates, $bids, $changes];
 
         return [
             'rate' => $rate, 'amount' => $amount, 'changes' => $changes,
             'estimates' => array_keys($affectedEstimates), 'bids' => array_keys($affectedBids),
             'fingerprint' => hash('sha256', json_encode($state, JSON_THROW_ON_ERROR)),
         ];
+    }
+
+    /** Apply only eligible post-submission publications to a copy of the immutable inputs. */
+    public function currentSnapshot(Bidaan $bid, ?int $pinned, array $snapshot, ?array $proposed = null): array
+    {
+        if (! collect($snapshot['anggaran'])->contains('kod_os', '21000')) {
+            return $snapshot;
+        }
+        [$rates, $eligibleIds] = $this->reference->forSubmitted($bid->kitaran_id, $pinned, $proposed);
+        if ($eligibleIds === []) {
+            return $snapshot;
+        }
+
+        $travel = new DefinisiPerjalanan($bid->kitaran->tahun, $rates);
+        $transfer = new DefinisiPertukaran($rates);
+        foreach ($snapshot['anggaran'] as &$estimate) {
+            if ($estimate['kod_os'] !== '21000') {
+                continue;
+            }
+            foreach ($estimate['butiran'] as &$row) {
+                if (count($row['hasil']) !== 1) {
+                    continue;
+                }
+                $source = json_decode(json_encode($row['data_sumber'], JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
+                $definition = match ($source->definition ?? null) {
+                    DefinisiPerjalanan::VERSION, TuntutanPerjalananBerkumpulan::VERSION => $travel,
+                    DefinisiPertukaran::VERSION => $transfer,
+                    default => null,
+                };
+                if ($definition === null || ! $definition->readable($source)) {
+                    continue;
+                }
+                $amount = $definition->preview($source);
+                if ($amount === null) {
+                    continue;
+                }
+                $result = $definition->hasilRasmi($source, $amount)[0];
+                if (in_array($result['data_output']['penerbitan_kadar_id'] ?? null, $eligibleIds, true)) {
+                    $row['hasil'][0]['amaun'] = $result['amaun'];
+                }
+            }
+            unset($row);
+        }
+        unset($estimate);
+
+        return $snapshot;
     }
 
     public function publish(int $cycleId, array $pending): void
@@ -88,11 +175,12 @@ final class PenerbitanKadarOs21000
             $cycle = $this->guard->prepareLocks($cycleId);
             $result = $this->preview($cycle, $pending['key'], $pending['amount']);
             abort_unless($result['fingerprint'] === $pending['fingerprint'], 409,
-                'Kadar atau draf telah berubah. Semak impak semula sebelum menerbitkan kadar.');
+                'Kadar atau bidaan telah berubah. Semak impak semula sebelum menerbitkan kadar.');
 
             $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $pending, $result) {
                 $id = DB::table('penerbitan_kadar_os21000')->insertGetId([
                     'kitaran_id' => $cycle->id, 'padanan' => $pending['key'], 'kadar' => $pending['amount'],
+                    'kemas_kini_bidaan' => true,
                     'diterbitkan_pada' => CarbonImmutable::now('UTC')->format('Y-m-d H:i:s.uP'),
                 ]);
                 // Invalidate open financial editors that still show the previous reference.

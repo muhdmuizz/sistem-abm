@@ -2,7 +2,7 @@
 @section('title', 'Bidaan — '.$bid->aktivitiKewangan->nama)
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $bid->aktivitiKewangan->nama }}</h1></div><a class="button subtle" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}">Kembali ke Bidaan</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $bid->aktivitiKewangan->nama }}</h1></div><a class="button subtle return-action" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}">Kembali ke Bidaan</a></div>
 @include('abm.bids.feedback')
 @if($isReviewPreparer && in_array($bid->status->value, ['dalam_semakan', 'dikembalikan', 'muktamad'], true))
     <section class="bid-readiness bid-review-handoff" aria-label="Semakan Bidaan">
@@ -105,7 +105,7 @@
         @endif
     </section>
 @endif
-<div class="bid-section-heading"><h2>Program/ Aktiviti</h2><a class="button" href="{{ route('programs.index',$bid->id) }}">Buka Program/ Aktiviti</a></div>
+<div class="bid-section-heading"><h2>Program/ Aktiviti</h2><a class="button info-action" href="{{ route('programs.index',$bid->id) }}">Buka Program/ Aktiviti</a></div>
 <div class="bid-section-heading"><h2>OS tersedia</h2><p class="small">{{ $cards->count() }} OS</p></div>
 @if(! $bid->diaktifkan)<p class="notice">Bidaan belum diaktifkan. Pengaktifan OS belum tersedia.</p>@endif
 @if($cards->isEmpty())
@@ -123,15 +123,15 @@
         </div>
         @if($payrollActivation['active'])
             <div class="bid-card-actions">
-                <a class="button" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                <a class="button primary" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> Gaji &amp; Emolumen</span></a>
                 <a class="button" href="{{ route('gaji.preview', $bid->id) }}">Pratonton</a>
                 @if(($payrollCards->first()['deactivation'] ?? false) && ($payrollActivation['open'] && $payrollActivation['central'] || $payrollActivation['needs_reason']))
-                    <x-abm-override :active="$payrollActivation['needs_reason']" label="Nyahaktifkan OS"><a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a></x-abm-override>
+                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}">Nyahaktifkan OS</a>
                 @endif
             </div>
         @elseif($payrollActivation['allowed'])
             <div class="bid-card-actions">
-                <x-abm-override :active="$payrollActivation['needs_reason']" label="Aktifkan OS"><a @class(['button', 'primary' => ! $payrollActivation['needs_reason']]) href="{{ route('bids.os-form', [$bid->id, $payrollActivation['selector']]) }}"><x-abm-icon name="plus"/>Aktifkan OS<span class="sr-only"> Gaji &amp; Emolumen</span></a></x-abm-override>
+                <a class="button positive-action" href="{{ route('bids.os-form', [$bid->id, $payrollActivation['selector']]) }}"><x-abm-icon name="plus"/>Aktifkan OS<span class="sr-only"> Gaji &amp; Emolumen</span></a>
             </div>
         @else
             <p class="small">{{ $payrollActivation['explanation'] }}</p>
@@ -158,7 +158,7 @@
         <p class="small">Sediakan butiran melalui jadual draf.</p>
     @endif
     <div class="bid-card-actions">
-        <a class="button" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
+        <a class="button primary" href="{{ route('mystep.show', $bid->id) }}"><x-abm-icon name="chevron"/>Buka<span class="sr-only"> OS29000 MySTEP</span></a>
         @foreach($mystepCards as $mapped)
             @php
                 $mappedEstimate = $mapped['estimate'];
@@ -167,13 +167,9 @@
                 $suffix = $mystepCards->count() > 1 ? ' · '.$category : '';
             @endphp
             @if($mappedEstimate?->diaktifkan && ($mapped['deactivation'] ?? false) && ($activation['admin'] || ($activation['central'] && $activation['open'])))
-                <x-abm-override :active="$activation['needs_reason']" :label="'Nyahaktifkan OS'.$suffix">
-                    <a class="button" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}">Nyahaktifkan OS{{ $suffix }}</a>
-                </x-abm-override>
+                    <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}">Nyahaktifkan OS{{ $suffix }}</a>
             @elseif(! $mappedEstimate?->diaktifkan && $activation['allowed'])
-                <x-abm-override :active="$activation['needs_reason']" :label="'Aktifkan OS'.$suffix">
-                    <a @class(['button', 'primary' => ! $activation['needs_reason']]) href="{{ route('bids.os-form', [$bid->id, $mapped['os']->id]) }}"><x-abm-icon name="plus"/>{{ $mappedEstimate ? 'Aktifkan Semula OS' : 'Aktifkan OS' }}{{ $suffix }}</a>
-                </x-abm-override>
+                    <a class="button positive-action" href="{{ route('bids.os-form', [$bid->id, $mapped['os']->id]) }}"><x-abm-icon name="plus"/>{{ $mappedEstimate ? 'Aktifkan Semula OS' : 'Aktifkan OS' }}{{ $suffix }}</a>
             @endif
         @endforeach
     </div>

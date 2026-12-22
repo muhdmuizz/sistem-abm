@@ -447,8 +447,9 @@ class FirstInterfaceTest extends TestCase
         $bid->setRelation('kitaran', new Kitaran(['tahun' => 2028]));
         $bid->setRelation('aktivitiKewangan', $activity->fresh());
         $os = RujukanOs::where('butiran_perbelanjaan', 'Bekalan Alat Pejabat')->sole();
-        $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class,
-            app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid));
+        $definition = app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os, $bid);
+        $this->assertInstanceOf(\App\Services\DefinisiAlatPejabat::class, $definition);
+        $this->assertSame('140.00', $definition->references()['Dakwat/ Toner Mesin Pencetak']['Canon (Black)']['kadar']);
         $this->seed([OrganisationalReferenceSeeder::class, TempatBertugasReferenceSeeder::class, OsReferenceSeeder::class]);
         $this->assertSame('JPNT · nama paparan ujian', $ptj->fresh()->nama);
         $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
@@ -477,6 +478,56 @@ class FirstInterfaceTest extends TestCase
                 ->assertUnprocessable()->assertJsonValidationErrors($locked);
         }
         $this->assertDatabaseMissing('rekod_audit', ['tindakan' => 'organisation.reference.updated']);
+    }
+
+    public function test_superadmin_can_correct_structural_fields_only_before_first_use(): void
+    {
+        $this->signedIn($this->registered());
+        $jpnt = Ptj::where('kod_ptj', '41620101')->sole();
+        $ppd = Ptj::where('kategori', 'PPD')->firstOrFail();
+        $ptj = Ptj::create(['kod_ptj' => 'TEST0001', 'nama' => 'Rujukan bebas ujian',
+            'kategori' => 'PPD', 'daerah' => 'Dungun']);
+        $ptjArgs = ['section' => 'ptj', 'record' => $ptj->id];
+        $ptjUrl = route('organisational-references.update', $ptjArgs);
+        $ptjForm = $this->get(route('organisational-references.edit', $ptjArgs))->assertOk()
+            ->assertSee('name="kod_ptj"', false)->assertSee('name="daerah"', false);
+        $payload = ['nama' => $ptj->nama, 'semakan' => $ptjForm->viewData('revision'), 'alasan' => 'Pembetulan sebelum guna'];
+        $this->putJson($ptjUrl, $payload + ['kod_ptj' => $jpnt->kod_ptj])
+            ->assertUnprocessable()->assertJsonValidationErrors('kod_ptj');
+        $this->putJson($ptjUrl, $payload + ['kategori' => 'JPNT'])
+            ->assertUnprocessable()->assertJsonValidationErrors('daerah');
+        $this->put($ptjUrl, $payload + ['kod_ptj' => 'test0002', 'daerah' => 'Besut'])
+            ->assertRedirect(route('references', 'ptj'));
+        $this->assertSame('TEST0002', $ptj->fresh()->kod_ptj);
+        $this->assertSame('Besut', $ptj->fresh()->daerah);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'organisation.reference.updated',
+            'jenis_entiti' => Ptj::class, 'id_entiti' => (string) $ptj->id, 'alasan' => $payload['alasan']]);
+        $this->putJson($ptjUrl, $payload + ['kod_ptj' => 'TEST0003'])->assertConflict();
+
+        $ptjForm = $this->get(route('organisational-references.edit', $ptjArgs))->assertOk();
+        $workplace = \App\Models\TempatBertugas::create(['ptj_id' => $ptj->id, 'nama' => 'Sektor bebas ujian', 'jenis' => 'sektor']);
+        $this->putJson($ptjUrl, array_replace($payload, ['semakan' => $ptjForm->viewData('revision'), 'kategori' => 'SMK PTJ']))
+            ->assertConflict();
+        $this->assertSame('PPD', $ptj->fresh()->kategori);
+
+        $placeArgs = ['section' => 'tempat-bertugas', 'record' => $workplace->id];
+        $placeUrl = route('organisational-references.update', $placeArgs);
+        $placeForm = $this->get(route('organisational-references.edit', $placeArgs))->assertOk()
+            ->assertSee('name="ptj_id"', false)->assertSee('name="jenis"', false);
+        $placePayload = ['nama' => $workplace->nama, 'semakan' => $placeForm->viewData('revision'), 'alasan' => 'Betulkan pemilik sebelum guna'];
+        $this->putJson($placeUrl, $placePayload + ['ptj_id' => $jpnt->id, 'jenis' => 'sekolah_non_ptj'])
+            ->assertUnprocessable()->assertJsonValidationErrors('ptj_id');
+        $this->put($placeUrl, $placePayload + ['ptj_id' => $ppd->id, 'jenis' => 'sekolah_non_ptj'])
+            ->assertRedirect(route('references', 'tempat-bertugas'));
+        $this->assertSame($ppd->id, $workplace->fresh()->ptj_id);
+        $this->assertSame('sekolah_non_ptj', $workplace->fresh()->jenis);
+
+        $placeForm = $this->get(route('organisational-references.edit', $placeArgs))->assertOk();
+        User::factory()->create(['ptj_id' => $ppd->id, 'tempat_bertugas_id' => $workplace->id]);
+        $this->putJson($placeUrl, array_replace($placePayload, ['semakan' => $placeForm->viewData('revision'),
+            'ptj_id' => $jpnt->id, 'jenis' => 'sektor']))->assertConflict();
+        $this->assertSame($ppd->id, $workplace->fresh()->ptj_id);
+        $this->get(route('organisational-references.edit', $placeArgs))->assertOk()->assertDontSee('name="ptj_id"', false);
     }
 
     public function test_reference_presentation_preserves_rate_precision_and_read_only_data(): void
@@ -510,7 +561,10 @@ class FirstInterfaceTest extends TestCase
         $context = ['q' => 'Bekalan Alat Pejabat', 'page' => 1];
 
         $this->get(route('references', ['section' => 'os', 'q' => $fixed->butiran_perbelanjaan]))
-            ->assertOk()->assertSee('Lihat Rujukan')
+            ->assertOk()->assertSee('Kadar Rujukan Bekalan Alat Pejabat')
+            ->assertSee(route('os-rates.index', ['os' => $fixed->id, 'senarai' => $context]));
+        $this->get(route('os-rates.index', ['os' => $fixed->id, 'senarai' => $context]))
+            ->assertOk()->assertSee('Lihat Sumber Asal')
             ->assertSee(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]));
         $table = $this->get(route('os-catalogue.source', ['os' => $fixed->id, 'senarai' => $context]))
             ->assertOk()->assertSee('Kategori dan Kadar')->assertSee('Paparan baca sahaja')
@@ -534,15 +588,45 @@ class FirstInterfaceTest extends TestCase
         $this->signedIn($this->registered());
         $catalogue = app(\App\Services\SumberRujukanOs::class);
         $eligible = RujukanOs::query()->untukPelaksanaan()->get();
-        $managed = $eligible->filter(fn (RujukanOs $os) => $os->adaKadarTerurus());
-        $readable = $eligible->reject(fn (RujukanOs $os) => $os->adaKadarTerurus());
-        $this->assertCount(4, $managed);
-        $this->assertCount(24, $readable);
-        foreach ($readable as $os) {
+        $capture = getenv('ABM_UI_CAPTURE') === '1';
+        $this->assertCount(28, $eligible);
+        $ratePages = $sourcePages = 0;
+        foreach ($eligible as $os) {
+            $label = $os->butiran_perbelanjaan;
+            $managed = $os->adaKadarTerurus()
+                || \App\Services\RujukanKadarUmum::supports($os)
+                || \App\Services\RujukanKadarBerkongsi::family($os) !== null;
             $sources = $catalogue->sourcesFor($os);
-            $this->assertNotEmpty($sources, $os->butiran_perbelanjaan);
+            $this->assertTrue($managed || $sources !== [], $label);
+            if ($managed) {
+                $page = $this->get(route('os-rates.index', ['os' => $os->id]))
+                    ->assertOk()->assertSee('os-rate-table', false);
+                $ratePages++;
+                if ($capture) {
+                    $this->capture('os-inset-audit-rate-'.$os->kod_objek.'-'.$os->id, $page->getContent());
+                }
+            }
             foreach (array_keys($sources) as $source) {
-                $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))->assertOk();
+                $page = $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))
+                    ->assertOk()->assertSee('Paparan baca sahaja bagi sumber asal');
+                $sourcePages++;
+                if ($capture) {
+                    $this->capture('os-inset-audit-source-'.$os->kod_objek.'-'.$os->id.'-'.$source, $page->getContent());
+                }
+            }
+        }
+        $this->assertSame(19, $ratePages);
+        $this->assertSame(35, $sourcePages);
+        $excluded = RujukanOs::query()->where('dikecualikan', true)->get();
+        $this->assertCount(2, $excluded);
+        foreach ($excluded as $os) {
+            $this->get(route('os-catalogue.source', ['os' => $os->id]))->assertNotFound();
+            $this->get(route('os-rates.index', ['os' => $os->id]))->assertNotFound();
+        }
+        if ($capture) {
+            foreach ([1, 2] as $offset) {
+                $page = $this->get(route('references', ['section' => 'os', 'page' => $offset]))->assertOk();
+                $this->capture('os-inset-audit-list-'.$offset, $page->getContent());
             }
         }
     }
@@ -619,7 +703,11 @@ class FirstInterfaceTest extends TestCase
         $listing->assertSee('href="'.e($url).'"', false);
         $rates = $this->get($url)->assertOk()->assertSee('Perjalanan Sara Hidup (Sukan)')
             ->assertSee('Rujukan ini dikongsi')->assertSee('name="os" value="'.$os->id.'"', false);
-        $other = RujukanOs::where('kod_objek', '11000')->firstOrFail();
+        $personnel = RujukanOs::where('kod_objek', '11000')->where('butiran_perbelanjaan', 'Gaji dan Upahan')->sole();
+        $this->get(route('os-rates.index', ['os' => $personnel->id]))->assertOk()->assertSee('Gaji Median');
+        // Medical prices are per-bid inputs, not shared fixed rates. Keep the
+        // negative route-scope check for a genuinely unsupported rate identity.
+        $other = RujukanOs::where('kod_objek', '15000')->where('butiran_perbelanjaan', 'Bayaran Perubatan')->sole();
         $this->get(route('os-rates.index', ['os' => $other->id]))->assertNotFound();
         $this->get(route('os-catalogue.edit', $os))->assertConflict();
         $this->get(route('os-catalogue.delete-form', $os))->assertConflict();
@@ -636,9 +724,16 @@ class FirstInterfaceTest extends TestCase
 
     public function test_os_rates_use_compact_paging_and_keep_cycle_variant_and_filters_on_return(): void
     {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2028-05-15 12:00:00', 'Asia/Kuala_Lumpur'));
         $this->signedIn($this->registered());
         $os = RujukanOs::where('kod_objek', '21000')->where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Sukan)')->sole();
         $cycle = Kitaran::create(['tahun' => 2028]);
+        $phase = \App\Models\Fasa::forceCreate([
+            'kitaran_id' => $cycle->id, 'tahun_kitaran' => 2028, 'jenis' => 'bidaan_awal',
+            'tarikh_mula' => '2028-05-01', 'tarikh_tamat' => '2028-05-31', 'jenis_skop' => 'global',
+            'dibuka' => true, 'pernah_dibuka' => true,
+        ]);
+        $phase->skop()->create(['jenis_skop' => 'global']);
         $query = ['os' => $os->id, 'senarai' => ['q' => '21000', 'status' => 'tersedia', 'susun' => 'kod-turun'],
             'kategori' => 'Penginapan', 'kitaran' => $cycle->id];
         $firstUrl = route('os-rates.index', $query);

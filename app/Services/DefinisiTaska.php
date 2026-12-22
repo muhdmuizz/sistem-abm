@@ -13,6 +13,8 @@ class DefinisiTaska extends DefinisiAnggaran
 {
     public const VERSION = 'os42000.taska.v1';
 
+    public function __construct(private array $publishedRates = []) {}
+
     public function supports(RujukanOs $os): bool
     {
         return $os->kod_objek === '42000' && ! $os->dikecualikan &&
@@ -52,7 +54,7 @@ class DefinisiTaska extends DefinisiAnggaran
                 fgetcsv($handle, 0, ',', '"', '') !== false) {
                 throw new RuntimeException('Rujukan TASKA tidak sah.');
             }
-            return ['TASKA'=>['kadar'=>$row[1]]];
+            return ['TASKA'=>['kadar'=>$this->publishedRates['TASKA'] ?? $row[1]]];
         } finally { fclose($handle); }
     }
 

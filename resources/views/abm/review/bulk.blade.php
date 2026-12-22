@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Muktamadkan Bidaan Pukal')
 @section('content')
-<div class="page-heading"><h1>{{ $confirm ? 'Keputusan Pemuktamadan' : 'Sahkan Pemuktamadan Bidaan' }}</h1><a class="button subtle" href="{{ route('reviews.index') }}">Kembali ke Semakan Bidaan</a></div>
+<div class="page-heading"><h1>{{ $confirm ? 'Keputusan Pemuktamadan' : 'Sahkan Pemuktamadan Bidaan' }}</h1><a class="button subtle return-action" href="{{ route('reviews.index') }}">Kembali ke Semakan Bidaan</a></div>
 @php
     $eligible = collect($results)->whereNull('issue');
 @endphp

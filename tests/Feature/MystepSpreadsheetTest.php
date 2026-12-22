@@ -230,13 +230,14 @@ class MystepSpreadsheetTest extends TestCase
 
         $this->workspaceRole(Peranan::Superadmin);
         $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
-        $this->get($url)->assertOk()->assertSee('Pintasan Superadmin · Nyahaktifkan OS')->assertSee($deactivate);
+        $this->get($url)->assertOk()->assertDontSee('Pintasan Superadmin · Nyahaktifkan OS')->assertSee($deactivate);
         $this->get($deactivate)->assertOk()->assertSee('name="reason"', false);
         $this->assertTrue($estimate->fresh()->diaktifkan);
 
         $estimate->forceFill(['diaktifkan' => false])->save();
         $this->get($url)->assertOk()->assertDontSee($deactivate)
-            ->assertSee('Pintasan Superadmin · Aktifkan OS')->assertSee('Aktifkan Semula OS')->assertSee($activate);
+            ->assertDontSee('Pintasan Superadmin · Aktifkan OS')->assertSee('Aktifkan Semula OS')->assertSee($activate);
+        $this->get($activate)->assertOk()->assertSee('Alasan pintasan Superadmin');
     }
 
     public function test_unified_mystep_routes_new_rows_atomically_and_keeps_saved_rows_on_their_code(): void

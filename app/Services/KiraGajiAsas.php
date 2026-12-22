@@ -10,7 +10,7 @@ class KiraGajiAsas
 {
     private ?array $rates = null;
 
-    public function __construct(private RujukanJawatan $references) {}
+    public function __construct(private RujukanJawatan $references, private array $publishedRates = []) {}
 
     public function kira(string $jawatan, ?string $gred, bool $kosong, ?string $tpg, ?string $gajiAsal): ?string
     {
@@ -57,7 +57,7 @@ class KiraGajiAsas
 
     private function grades(string $jawatan): array
     {
-        $this->rates ??= $this->references->salaryRates();
+        $this->rates ??= $this->references->salaryRates($this->publishedRates);
 
         return $this->rates[$jawatan] ?? [];
     }

@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $label }} {{ $title }}</h1></div>
-    <a class="button subtle" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
 </div>
 <p class="notice {{ $action === 'padam' ? 'error' : '' }}">{{ $message }}</p>
 <form class="form-section" method="post" action="{{ route('organisational-references.lifecycle-apply', ['section' => $section, 'record' => $model->id, 'action' => $action] + $context) }}">
@@ -17,8 +17,8 @@
     @error('disahkan')<p class="field-error">{{ $message }}</p>@enderror
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
-        <button @class(['button', 'danger' => $action === 'padam', 'caution' => $action === 'nyahaktifkan', 'positive-action' => $action === 'aktifkan-semula']) type="submit"><x-abm-icon :name="$icon"/>{{ $label }}</button>
-        <a class="button" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
+        <button @class(['button', 'danger' => $action === 'padam', 'caution' => $action === 'nyahaktifkan', 'positive-action' => $action === 'aktifkan-semula']) @if($action === 'padam') data-destructive-confirm @endif type="submit"><x-abm-icon :name="$icon"/>{{ $label }}</button>
+        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
     </div>
 </form>
 @endsection

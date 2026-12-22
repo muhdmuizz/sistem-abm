@@ -12,7 +12,7 @@
         <h1>Gaji &amp; Emolumen</h1>
         <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
     </div>
-    <a class="button subtle" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
+    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
 </div>
 @if($permanent ?? false)
     @if(($permanentPlaces ?? []) !== [])
@@ -23,7 +23,7 @@
                     <option value="{{ $id }}" @selected((string) $id === (string) $selectedPlace)>{{ $name }}</option>
                 @endforeach
             </select>
-            <button class="button" type="submit" data-live-filter-submit>Buka Tempat Bertugas</button>
+            <button class="button info-action" type="submit" data-live-filter-submit>Buka Tempat Bertugas</button>
         </form>
     @endif
     @isset($summaryPlace)
@@ -33,7 +33,7 @@
     <p class="notice">Gunakan data contoh sahaja. Draf pratonton disimpan secara automatik untuk akaun anda.</p>
 @endif
 
-<div data-gaji-preview data-year="{{ $year }}" data-salary-rates="{{ json_encode($salaryRates, JSON_THROW_ON_ERROR) }}"
+<div data-gaji-preview data-year="{{ $year }}" data-salary-rates="{{ json_encode($salaryRates, JSON_THROW_ON_ERROR) }}" data-personnel-active="{{ json_encode(app(\App\Services\RujukanJawatan::class)->activeGrades(), JSON_THROW_ON_ERROR) }}" data-personnel-labels="{{ json_encode(app(\App\Services\RujukanJawatan::class)->labels(), JSON_THROW_ON_ERROR) }}"
     data-allowance-rates="{{ json_encode($allowanceRows, JSON_THROW_ON_ERROR) }}"
     data-workplace-district="{{ $workplaceDistrict }}"
     data-draft="{{ json_encode($draft, JSON_THROW_ON_ERROR) }}" data-draft-revision="{{ $draftVersion }}"
@@ -170,7 +170,7 @@
             </div>
             <p class="empty-state" data-jik-empty hidden>Belum ada Jawatan. Klik Tambah Jawatan untuk mula.</p>
             <div class="grid-toolbar">
-                <button type="button" class="button" data-jik-add>Tambah Jawatan</button>
+                <button type="button" class="button info-action" data-jik-add>Tambah Jawatan</button>
                 <button class="button primary" type="submit">Jana Baris Wizard</button>
             </div>
             <p class="notice error" role="alert" data-jik-error hidden></p>
@@ -356,7 +356,7 @@
             <details data-other-allowances>
                 <summary>Elaun-elaun Lain</summary>
                 <div data-other-items></div>
-                <button type="button" class="button" data-other-add>Tambah Elaun</button>
+                <button type="button" class="button info-action" data-other-add>Tambah Elaun</button>
             </details>
         </td>
         <td class="gaji-other-year-cell grid-numeric">

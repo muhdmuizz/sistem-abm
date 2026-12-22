@@ -494,6 +494,40 @@ for (const name of ['bid-context','bid-list','bid-os','bid-empty','bid-no-result
 }
 
 
+// ABM-BTN-01: actual server-rendered role/cycle fixtures, not synthetic template markup.
+for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
+    const dimensions = [];
+    for (const name of ['btn-01-preparer-2028', 'btn-01-admin-2028', 'btn-01-admin-2029']) {
+        await page.goto('http://127.0.0.1:4173/' + name + '.html');
+        const action = page.locator('.bid-card-actions > a.button').first();
+        const size = await action.evaluate(el => {
+            const box = el.getBoundingClientRect(), card = el.closest('.bid-card').getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return {width:box.width,height:box.height,x:box.left-card.left,y:box.top-card.top,bg:style.backgroundColor,radius:style.borderRadius,border:style.borderTopWidth,icons:el.querySelectorAll('svg').length,compact:box.width < card.width};
+        });
+        if (size.icons || !size.compact || size.bg !== 'rgb(226, 238, 229)' || size.radius !== '4px' || size.border !== '1px') throw Error('Incorrect Aktifkan Bidaan at '+name);
+        dimensions.push(size);
+    }
+    if (JSON.stringify(dimensions[0]) !== JSON.stringify(dimensions[1]) || JSON.stringify(dimensions[1]) !== JSON.stringify(dimensions[2])) throw Error('Bidaan activation card differs across role or cycle at '+width);
+    await page.goto('http://127.0.0.1:4173/btn-01-bid-active.html');
+    const open = page.locator('.bid-card-actions > a.button.primary').first();
+    const off = page.locator('.bid-card-actions > a.button.caution').first();
+    const measured = await Promise.all([open,off].map(node=>node.evaluate(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {background:s.backgroundColor,width:b.width,y:b.y,right:b.right,left:b.left};})));
+    if (measured[0].background !== 'rgb(228, 237, 246)' || measured[1].background !== 'rgb(241, 213, 210)' || (width===1440 && (Math.abs(measured[0].y-measured[1].y)>1 || measured[1].left<measured[0].right))) throw Error('Enabled bid action row not aligned/semantic');
+    await page.goto('http://127.0.0.1:4173/btn-01-bid-blocked.html');
+    if (!await page.getByRole('button',{name:'Nyahaktifkan Bidaan'}).isDisabled() || !await page.getByText('Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.').isVisible()) throw Error('Blocked bid action not explained');
+    if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw Error('ABM-BTN-01 mobile overflow');
+    if(width===1440){const sidebar=page.locator('#sidebar-toggle');if(await sidebar.evaluate(el=>getComputedStyle(el).borderTopWidth)!=='0px')throw Error('Sidebar collapse must remain borderless');}
+    await page.goto('http://127.0.0.1:4173/program-list-delete.html');
+    const launcher = page.locator('a.button.danger').first();
+    if (await launcher.evaluate(el=>getComputedStyle(el).backgroundColor) !== 'rgb(251, 237, 237)') throw Error('Routine Padam launcher is not pale red');
+    await page.goto('http://127.0.0.1:4173/program-delete.html');
+    const finalConfirm = page.locator('button.button.danger[data-destructive-confirm]');
+    if (await finalConfirm.evaluate(el=>getComputedStyle(el).backgroundColor) !== 'rgb(120, 37, 31)') throw Error('Final destructive confirmation is not deep red');
+}
+await page.setViewportSize({width:1440,height:1000});
+
 for (const name of ['estimate-empty','estimate-populated','estimate-workplace','estimate-readonly','estimate-closed','estimate-validation']) {
     await page.goto('http://127.0.0.1:4173/' + name + '.html');
     if (await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed'))) await page.locator('#sidebar-toggle').click();

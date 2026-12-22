@@ -39,7 +39,7 @@
                 </div>
                 <form method="post" action="{{ route('role-test.stop') }}">
                     @csrf
-                    <button class="button" type="submit">Kembali ke Superadmin</button>
+                    <button class="button return-action" type="submit">Kembali ke Superadmin</button>
                 </form>
             </aside>
         @endif
@@ -52,7 +52,7 @@
     <h2 id="action-confirmation-title">Pengesahan tindakan</h2>
     <p id="action-confirmation-message"></p>
     <div class="confirmation-actions">
-        <button class="button" type="button" data-confirm-cancel autofocus>Batal</button>
+        <button class="button return-action" type="button" data-confirm-cancel autofocus>Batal</button>
         <button class="button primary" type="button" data-confirm-accept>Teruskan</button>
     </div>
 </dialog>

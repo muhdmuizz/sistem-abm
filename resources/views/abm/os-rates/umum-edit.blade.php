@@ -1,9 +1,9 @@
 @extends('abm.layout')
-@section('title', 'Pinda Rujukan OS29000 Umum')
+@section('title', 'Pinda Rujukan '.($familyTitle ?? 'OS29000 Umum'))
 @section('content')
 <div class="page-heading proposal-heading">
-    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Pinda Rujukan OS29000 Umum</h1></div>
-    <a class="button subtle" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
+    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Pinda Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
+    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
 </div>
 <section class="form-section">
     <h2>{{ $rate['label'] }}</h2>
@@ -15,12 +15,14 @@
     <form class="proposal-fields" method="post" action="{{ route('os-rates.preview', [$kitaran] + $osContext) }}" data-track-unsaved>
         @csrf
         <input type="hidden" name="padanan" value="{{ $key }}">
+        @empty($rateOnly)
         <div>
             <label for="revised-label">Nama paparan perkhidmatan</label>
             <input id="revised-label" name="label" maxlength="255" value="{{ old('label', $rate['label']) }}" required>
             @if($rate['grade'])<p class="small">Nama paparan ini dikongsi oleh semua gred bagi perkhidmatan ini.</p>@endif
             @error('label')<p class="field-error">{{ $message }}</p>@enderror
         </div>
+        @endempty
         @if($rate['amount'] !== null)
             <div>
                 <label for="revised-rate">Kadar Baharu (RM)</label>

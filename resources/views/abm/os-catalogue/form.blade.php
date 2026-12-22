@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <h1>{{ $os ? 'Pinda OS' : 'Tambah OS' }}</h1>
-    <a class="button subtle" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
 </div>
 <form class="form-section" method="post" data-track-unsaved
     action="{{ $os ? route('os-catalogue.update', [$os] + $filters) : route('os-catalogue.store', $filters) }}">
@@ -29,7 +29,7 @@
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
         <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan OS</button>
-        <a class="button" href="{{ route('references', ['section' => 'os'] + $filters) }}">Batal</a>
+        <a class="button return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}">Batal</a>
     </div>
 </form>
 @endsection

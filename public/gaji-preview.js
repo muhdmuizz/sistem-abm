@@ -37,6 +37,8 @@
     const addButton = preview.querySelector('[data-jik-add]');
     const positions = new Set([...preview.querySelectorAll('#jik-jawatan-options option')].map(option => option.value));
     const rates = JSON.parse(preview.dataset.salaryRates);
+    const activePersonnel = preview.dataset.personnelActive ? JSON.parse(preview.dataset.personnelActive) : Object.fromEntries(Object.entries(rates).map(([job, grades])=>[job,Object.keys(grades)]));
+    const personnelLabels = JSON.parse(preview.dataset.personnelLabels || '{}');
     // PP 9/1991 (Utama) and SPP 10/2008 (Khas), matched to the MOF grade codes.
     const district = preview.dataset.workplaceDistrict.trim();
     const lookupAllowance = AbmPayroll.allowanceLookup(JSON.parse(preview.dataset.allowanceRates), district);
@@ -294,7 +296,7 @@
         }
 
         function choose(option) {
-            input.value = option.textContent;
+            input.value = option.dataset.value || option.textContent;
             input.dispatchEvent(new Event('change', { bubbles: true }));
             close();
             input.focus();
@@ -305,13 +307,13 @@
             const query = input.value.trim().toLocaleLowerCase();
             if (!query) return;
 
-            const matches = [...positions].filter(title => title.toLocaleLowerCase().includes(query));
+            const matches = [...positions].filter(title => activePersonnel[title] && (title.toLocaleLowerCase().includes(query) || (personnelLabels.jobs?.[title] || '').toLocaleLowerCase().includes(query)));
             list.replaceChildren(...matches.map((title, index) => {
                 const option = document.createElement('li');
                 option.id = list.id + '-' + index;
                 option.setAttribute('role', 'option');
                 option.setAttribute('aria-selected', 'false');
-                option.textContent = title;
+                option.dataset.value = title; option.textContent = personnelLabels.jobs?.[title] || title;
                 return option;
             }));
             list.scrollTop = 0;
@@ -370,7 +372,8 @@
         const [grade, tpg] = row.querySelectorAll('select');
         const jobRates = rates[position] ?? {};
         for (const code of Object.keys(jobRates)) {
-            grade.add(new Option(code, code));
+            if (!(activePersonnel[position] || []).includes(code) && !(saved && (saved.fields[2] === code || (vacant && code === AbmPayroll.lowestGrade(Object.keys(jobRates)))))) continue;
+            grade.add(new Option(personnelLabels.grades?.[position]?.[code] || code, code));
         }
         const allowances = [...row.querySelectorAll('[data-allowance-monthly]')];
         const [itjuMonthly, itkItkaMonthly, housingMonthly, livingMonthly] = allowances;
@@ -411,7 +414,7 @@
         row.dataset.jikId = jikId ?? '';
         row.dataset.positionId = String(wizardRows.rows.length + 1);
         row.querySelector('[data-row-number]').textContent = row.dataset.positionId;
-        row.querySelector('[data-position]').textContent = position;
+        row.querySelector('[data-position]').textContent = personnelLabels.jobs?.[position] || position;
         if (vacant) {
             row.classList.add('gaji-vacant');
             officer.disabled = true;
@@ -587,8 +590,8 @@
             const [name, establishment, occupancy] = row.querySelectorAll('input');
             return { name: name.value.trim(), total: establishment.valueAsNumber, filled: occupancy.valueAsNumber, jikId: row.dataset.jikId };
         });
-        if (entries.some(entry => !positions.has(entry.name) || entry.filled > entry.total)) {
-            error.textContent = 'Pilih Jawatan daripada senarai dan pastikan Bil. Pengisian tidak melebihi Bil. Perjawatan.';
+        if (entries.some(entry => !positions.has(entry.name) || !activePersonnel[entry.name]?.length || entry.filled > entry.total || (entry.total > entry.filled && !activePersonnel[entry.name].includes(AbmPayroll.lowestGrade(Object.keys(rates[entry.name] || {})))))) {
+            error.textContent = 'Pilih Jawatan dan Gred aktif. Pastikan Bil. Pengisian tidak melebihi Bil. Perjawatan; gred asas kekosongan mesti aktif.';
             error.hidden = false;
             return;
         }

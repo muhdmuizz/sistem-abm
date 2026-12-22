@@ -99,12 +99,53 @@ public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
         return $model::query()->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail($record);
     }
 
+    public const STRUKTUR = ['kod_ptj', 'kategori', 'daerah', 'jenis', 'ptj_id'];
+
     public function editable(Model $record): array
     {
-        return match (true) {
-            $record instanceof Ptj, $record instanceof TempatBertugas => ['nama'],
-            $record instanceof AktivitiKewangan => ['nama', 'singkatan'],
-        };
+        if ($record instanceof AktivitiKewangan) {
+            return ['nama', 'singkatan'];
+        }
+        if ($record->nyahaktif_pada !== null || DB::table('penggunaan_rujukan_organisasi')
+            ->where('jadual', $record->getTable())->where('rujukan_id', $record->getKey())->exists()) {
+            return ['nama'];
+        }
+
+        return $record instanceof Ptj ? ['nama', 'kod_ptj', 'kategori', 'daerah'] : ['nama', 'jenis', 'ptj_id'];
+    }
+
+    private function validateStructure(Model $record): void
+    {
+        $sameName = $record->newQuery()->whereKeyNot($record->getKey())->where(fn ($q) => $q
+            ->whereRaw('lower(nama) = lower(?)', [$record->nama])
+            ->orWhereRaw('lower(nama_kanonik) = lower(?)', [$record->nama]));
+        if ($record instanceof Ptj) {
+            if (($record->kategori === 'JPNT') !== ($record->daerah === 'JPNT')) {
+                throw ValidationException::withMessages(['daerah' => 'Pilih daerah yang sepadan dengan kategori PTJ.']);
+            }
+            if (Ptj::query()->whereKeyNot($record->getKey())->whereRaw('upper(kod_ptj) = ?', [$record->kod_ptj])->exists()) {
+                throw ValidationException::withMessages(['kod_ptj' => 'Kod PTJ ini sudah digunakan.']);
+            }
+        } elseif ($record instanceof TempatBertugas) {
+            $parent = Ptj::query()->whereKey($record->ptj_id)->whereNull('nyahaktif_pada')->lockForUpdate()->first();
+            $allowed = match ($record->jenis) {
+                'sektor' => $parent !== null && in_array($parent->kategori, ['JPNT', 'PPD'], true),
+                'sekolah_non_ptj' => $parent?->kategori === 'PPD',
+                'smk_ptj' => $parent?->kategori === 'SMK PTJ',
+                default => false,
+            };
+            if (! $allowed) {
+                throw ValidationException::withMessages(['ptj_id' => 'Pilih PTJ aktif dengan kategori yang sepadan dengan jenis tempat bertugas.']);
+            }
+            $sameName->where('ptj_id', $parent->id)->where('jenis', $record->jenis);
+            if ($record->jenis === 'smk_ptj' && ($record->nama !== $parent->namaKanonik()
+                || TempatBertugas::query()->whereKeyNot($record->getKey())->where('ptj_id', $parent->id)->where('jenis', 'smk_ptj')->exists())) {
+                throw ValidationException::withMessages(['nama' => 'Gunakan nama kanonik PTJ. Hanya satu tempat bertugas SMK PTJ dibenarkan bagi setiap PTJ.']);
+            }
+        }
+        if ($sameName->exists()) {
+            throw ValidationException::withMessages(['nama' => 'Nama rujukan ini sudah digunakan dalam skop yang sama.']);
+        }
     }
 
     public function revision(string $section, Model $record): string
@@ -112,6 +153,7 @@ public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
         return hash('sha256', json_encode([
             $record->getKey(), $record->only(array_keys(self::SECTIONS[$section][2])),
             $record->getRawOriginal('nyahaktif_pada'), (int) $record->semakan_kitar_hayat, $record->getRawOriginal('updated_at'),
+            $this->editable($record),
         ], JSON_THROW_ON_ERROR));
     }
 
@@ -133,7 +175,13 @@ public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
                 }
                 $record->forceFill($canonical);
             }
+            if (isset($fields['kod_ptj'])) {
+                $fields['kod_ptj'] = strtoupper($fields['kod_ptj']);
+            }
             $record->fill($fields);
+            if ($record->isDirty(self::STRUKTUR)) {
+                $this->validateStructure($record);
+            }
             $changed = array_keys($record->getDirty());
             $before = array_intersect_key($record->getOriginal(), array_flip($changed));
             $record->save();

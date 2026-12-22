@@ -13,6 +13,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(PautanFotostat::class);
+        $this->app->scoped(\App\Services\RujukanJawatan::class, fn () => new \App\Services\RujukanJawatan(true));
     }
 
     /**

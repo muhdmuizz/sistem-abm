@@ -1,14 +1,14 @@
 @extends('abm.layout')
-@section('title', 'Semak Impak Rujukan OS29000 Umum')
+@section('title', 'Semak Impak Rujukan '.($familyTitle ?? 'OS29000 Umum'))
 @section('content')
 <div class="page-heading proposal-heading">
-    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan OS29000 Umum</h1></div>
-    <a class="button subtle" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
+    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
+    <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
 </div>
 <section class="form-section">
     <h2>{{ $result['rate']['label'] }}</h2>
     <dl class="proposal-facts">
-        <div><dt>Nama paparan selepas pindaan</dt><dd>{{ $result['label'] }}</dd></div>
+        @empty($rateOnly)<div><dt>Nama paparan selepas pindaan</dt><dd>{{ $result['label'] }}</dd></div>@endempty
         @if($result['rate']['grade'])<div><dt>Kumpulan Gred</dt><dd>{{ $result['rate']['grade'] }}</dd></div>@endif
         @if($result['amount'] !== null)
             <div><dt>Kadar Semasa</dt><dd><x-abm-money :amount="$result['rate']['amount']"/></dd></div>
@@ -26,7 +26,7 @@
                 <thead><tr><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
                 <tbody>@foreach($result['changes'] as $row)
                     <tr>
-                        <th scope="row" data-label="Butiran">#{{ $row['id'] }}</th>
+                        <th scope="row" data-label="Butiran">{{ $row['label'] ?? '#'.$row['id'] }}</th>
                         <td data-label="PTJ">{{ $row['ptj'] }}</td>
                         <td data-label="Status Bidaan">{{ \App\Services\RuangBidaPeruntukan::STATUS[$row['status']] }}@unless($row['active'])<div class="small">Tidak aktif</div>@endunless</td>
                         <td class="numeric" data-label="Sebelum"><x-abm-money :amount="$row['old']"/></td>
@@ -39,8 +39,8 @@
     <form class="form-actions" method="post" action="{{ route('os-rates.publish', [$kitaran] + $osContext) }}">
         @csrf
         <input type="hidden" name="confirmation" value="{{ $confirmation }}">
-        <button class="button primary" type="submit">Sahkan dan Terbitkan Rujukan</button>
-        <a class="button" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}">Batal</a>
+        <button class="button positive-action" type="submit">Sahkan dan Terbitkan Rujukan</button>
+        <a class="button return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}">Batal</a>
     </form>
 </section>
 @endsection

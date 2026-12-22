@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Tambah {{ $title }}</h1></div>
-    <a class="button subtle" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
 </div>
 <p class="notice">Rekod ini tidak memberikan akses pengguna atau menambah pemetaan kewangan secara automatik.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.store', ['section' => $section] + $context) }}">
@@ -35,7 +35,7 @@
     </div>
     <div class="form-actions">
         <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan Rujukan</button>
-        <a class="button" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
+        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
     </div>
 </form>
 @endsection

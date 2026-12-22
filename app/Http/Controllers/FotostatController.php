@@ -36,7 +36,15 @@ class FotostatController extends Controller {
   $data['sahkan']=true;app(PautanFotostat::class)->attach((int)$data['sewaan_id'],(int)$data['meter_id'],$data);
   return redirect()->route('fotostat.links',$bid)->with('status','Bacaan Meter dipautkan. Nilai kewangan dikekalkan.');
  }
- public function deactivateForm(Request $request,int $bid) {return view('abm.estimates.fotostat-deactivate',$this->context($request,$bid));}
+ public function deactivateForm(Request $request,int $bid) {
+  $context=$this->context($request,$bid);$record=$context['bid'];
+  $workspace=app(RuangBidaPeruntukan::class);
+  foreach([$context['rental'],$context['meter']] as $estimate) {
+   $activation=$workspace->activation($request->user(),$record->kitaran_id,$record->ptj_id,$record->aktiviti_kewangan_id,$record,$estimate->rujukanOs,$estimate);
+   $context['needsReason']=$context['needsReason']||$activation['needs_reason'];
+  }
+  return view('abm.estimates.fotostat-deactivate',$context);
+ }
  public function deactivate(Request $request,int $bid) {
   $this->context($request,$bid);$data=$request->validate(['semakan_bidaan'=>'required|integer|min:0','reason'=>'nullable|string|max:1000','sahkan'=>'required|accepted']);
   app(PengaktifanKewangan::class)->nyahaktifkanFotostat($bid,(int)$data['semakan_bidaan'],$data['reason']??null);

@@ -36,7 +36,7 @@ class KesediaanPenghantaran
             $issue = in_array($os->kod_objek, PengaktifanKewangan::PAYROLL_OS, true)
                 ? (($payroll[$estimate->id]->amaun ?? null) === null ? 'Lengkapkan draf Gaji & Emolumen dan semak hasil pengiraan.' : null)
                 : ($this->uniform->applies($bid, $os)
-                    ? $this->uniform->fromDraft($payrollDraft)['issue']
+                    ? $this->uniform->fromDraft($payrollDraft, $this->uniform->ratesFor($bid))['issue']
                     : $this->semakButiran($bid, $estimate, $simpanHasil, $projected));
             $rows[] = ['label' => $os->kod_objek.' — '.$os->butiran_perbelanjaan, 'issue' => $issue, 'estimate_id' => $estimate->id];
         }

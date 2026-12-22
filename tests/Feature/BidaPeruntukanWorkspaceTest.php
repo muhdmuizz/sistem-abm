@@ -118,6 +118,83 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $this->workspaceCapture('bid-list', $cards);
     }
 
+    public function test_abm_btn_01_bid_deactivation_retains_records_blocks_active_os_and_reactivates_same_bid(): void
+    {
+        $bid = $this->workspaceBid();
+        $estimate = $this->workspaceEstimate($bid);
+        $url = route('bids.deactivate', $bid->id);
+        $blocked = $this->get($this->workspaceIndex())->assertOk()
+            ->assertSee('Nyahaktifkan Bidaan')->assertSee('Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.');
+        $this->workspaceCapture('btn-01-bid-blocked', $blocked);
+        $this->get($url)->assertConflict();
+        $this->postJson($url, ['semakan' => 1])->assertConflict();
+        $this->assertTrue($bid->fresh()->diaktifkan);
+        $this->assertDatabaseCount('rekod_audit', 0);
+
+        $this->postJson(route('bids.os-deactivate', [$bid->id, $this->os->id]), ['semakan' => 1])->assertNoContent();
+        $this->assertFalse($estimate->fresh()->diaktifkan);
+        $active = $this->get($this->workspaceIndex())->assertOk()->assertSee($url);
+        $this->workspaceCapture('btn-01-bid-active', $active);
+        $this->get($url)->assertOk()->assertSee('Nyahaktifkan Bidaan');
+        $this->postJson($url, ['semakan' => 1])->assertConflict();
+        $this->postJson($url, ['semakan' => 2])->assertNoContent();
+        $this->assertFalse($bid->fresh()->diaktifkan);
+        $this->assertDatabaseHas('rekod_audit', ['tindakan' => 'bid.deactivated']);
+        $this->assertDatabaseCount('anggaran', 1);
+        $this->post($this->workspaceActivateUrl(), ['semakan' => 3])->assertRedirect(route('bids.show', $bid->id));
+        $this->assertTrue($bid->fresh()->diaktifkan);
+        $this->assertFalse($estimate->fresh()->diaktifkan);
+        $this->assertDatabaseCount('bidaan', 1);
+        $this->assertDatabaseCount('anggaran', 1);
+    }
+
+    public function test_abm_btn_01_role_only_override_is_required_in_form_not_card_and_never_bypasses_active_os(): void
+    {
+        $ordinary = $this->get($this->workspaceIndex())->assertOk()->assertDontSee('Pintasan Superadmin');
+        $this->workspaceCapture('btn-01-preparer-2028', $ordinary);
+        $this->operator->penugasanPeranan()->delete();
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+        $admin = $this->get($this->workspaceIndex())->assertOk()->assertDontSee('Pintasan Superadmin · Aktifkan Bidaan');
+        $this->workspaceCapture('btn-01-admin-2028', $admin);
+        $next = Kitaran::create(['tahun' => 2029]);
+        $closed = $this->get(route('bids.index', ['kitaran_id' => $next->id, 'ptj_id' => $this->owner->id]))
+            ->assertOk()->assertDontSee('Pintasan Superadmin · Aktifkan Bidaan');
+        $this->workspaceCapture('btn-01-admin-2029', $closed);
+        $this->get($this->workspaceActivateUrl())->assertOk()->assertSee('Alasan pintasan Superadmin')->assertSee('Peranan penyedia');
+        $this->postJson($this->workspaceActivateUrl(), ['semakan' => 0])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->post($this->workspaceActivateUrl(), ['semakan' => 0, 'reason' => 'Ujian.'])->assertRedirect();
+        $bid = Bidaan::sole();
+        $this->assertTrue(RekodAudit::sole()->selepas['pintasan']['peranan']);
+        $this->assertFalse(RekodAudit::sole()->selepas['pintasan']['fasa']);
+        $estimate = $this->workspaceEstimate($bid);
+        $this->postJson(route('bids.deactivate', $bid->id), ['semakan' => 1, 'reason' => 'Ujian.'])->assertConflict();
+        $this->assertTrue($bid->fresh()->diaktifkan);
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get(route('bids.deactivate-form', $bid->id))->assertOk()->assertSee('Alasan pintasan Superadmin');
+        $this->postJson(route('bids.deactivate', $bid->id), ['semakan' => 1])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson(route('bids.deactivate', $bid->id), ['semakan' => 1, 'reason' => 'Ujian.'])->assertNoContent();
+        $this->assertFalse($bid->fresh()->diaktifkan);
+    }
+
+    public function test_abm_btn_01_deactivation_denies_wrong_role_phase_scope_and_protected_status(): void
+    {
+        $bid = $this->workspaceBid();
+        $url = route('bids.deactivate', $bid->id);
+        $this->operator->penugasanPeranan()->where('peranan', Peranan::PenyediaBidaan)->delete();
+        $this->postJson($url, ['semakan' => 1])->assertForbidden();
+        $this->workspaceRole(Peranan::PenyediaBidaan);
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->postJson($url, ['semakan' => 1])->assertForbidden();
+        $this->phase->forceFill(['dibuka' => true])->save();
+        foreach ([StatusBidaan::DalamSemakan, StatusBidaan::Dikembalikan, StatusBidaan::Muktamad] as $status) {
+            $bid->forceFill(['status' => $status])->save();
+            $this->postJson($url, ['semakan' => 1])->assertConflict();
+        }
+        $this->assertTrue($bid->fresh()->diaktifkan);
+        $this->assertDatabaseCount('rekod_audit', 0);
+    }
+
     public function test_no_cycle_state_is_padded_and_does_not_assume_a_year(): void
     {
         $this->phase->skop()->delete();
@@ -224,7 +301,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $this->workspaceRole(Peranan::Superadmin);
         $this->phase->forceFill(['dibuka' => false])->save();
         TetapanAksesPtj::query()->update(['dibenarkan' => false]);
-        $this->get($this->workspaceIndex())->assertOk()->assertSee('Pintasan Superadmin · Aktifkan Bidaan');
+        $this->get($this->workspaceIndex())->assertOk()->assertSee('Aktifkan Bidaan')->assertDontSee('Pintasan Superadmin · Aktifkan Bidaan');
         $form = $this->get($this->workspaceActivateUrl())->assertOk()->assertSee('Alasan pintasan')
             ->assertSee('required', false)->assertSee('pintasan Superadmin');
         $this->from($this->workspaceActivateUrl())->post($this->workspaceActivateUrl(),

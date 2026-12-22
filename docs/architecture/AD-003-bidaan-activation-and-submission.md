@@ -104,3 +104,9 @@ Implementation/verification is recorded in the Batch 038 checkpoint below; local
 ## Batch 038 implementation checkpoint — 16 November 2026
 
 [PR #87](https://github.com/muhdmuizz/sistem-abm/pull/87) merged at `9f294dc9a33c6b6dbb544e0505fa7b0bfe83a42d`. The approved rental editor and dependency/linkage rules above are implemented and cloud-verified at `75809c99be402bf0d0805837286557e2519d247a`: [CI 43817060723](https://github.com/muhdmuizz/sistem-abm/actions/runs/43817060723), 521 tests / 5,233 assertions, build/exact-money/Chromium passed. See [Batch 038](../development/batch-038-fotostat-meter-linkage.md) for guard coverage and reviewed/uninspected states. One additive linkage migration and local acceptance remain pending. Programme association/inheritance and official financial outputs/totals/completeness/submission remain deferred; direct entry remains available. No reference/rate/catalogue/mapping/export-schema changes. AD-008 remains Draft; this does not mark the broader AD implemented.
+
+
+## ABM-BTN-01 — reversible Bidaan lifecycle (owner approved 22 December 2026)
+
+- Penyedia Bidaan may activate/deactivate in the existing preparation context, subject to role, scope, phase, status and revision restrictions. Superadmin uses audited Pintasan only when exercising exceptional authority, including absence of an ordinary assigned role.
+- Deactivation must refuse any Bidaan with active Anggaran (OS), even for Superadmin, within the same transaction and parent lock used for OS activation. Leave all inactive records and snapshots untouched. Reactivation preserves the same Bidaan identity. Existing OS safeguards and linked OS rules remain in force.

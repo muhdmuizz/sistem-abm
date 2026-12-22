@@ -61,7 +61,9 @@
         const housingRates = new Map();
         const livingRates = new Map();
         for (const [allowance, grade, location, , rate] of referenceRows) {
-            if (allowance === 'Imbuhan Tetap Keraian' || allowance === 'Imbuhan Tetap Khidmat Awam') {
+            if (allowance === 'Imbuhan Tetap Jawatan Utama dan Gred Khas (ITJU)') {
+                itjuRates.set(grade, rate.replaceAll(',', ''));
+            } else if (allowance === 'Imbuhan Tetap Keraian' || allowance === 'Imbuhan Tetap Khidmat Awam') {
                 itkItkaRates.set(grade, rate.replaceAll(',', ''));
             } else if (allowance === 'Imbuhan Tetap Perumahan') {
                 housingRates.set('ITP:' + grade, rate.replaceAll(',', ''));
