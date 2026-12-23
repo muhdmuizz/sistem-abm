@@ -117,9 +117,10 @@ final class CycleStructurePublicationTest extends TestCase
         $mapRoute=fn($action)=>$route($action,'pemetaan',$mapping->id);
         $mappingForm=$this->get($mapRoute('form'))->assertOk()->assertSee('Kod asal (kanonik)')->assertSee('Objek');
         if (getenv('ABM_UI_CAPTURE') === '1') {
+            // Browser fixtures use wall-clock session deadlines, not the frozen financial-cycle clock.
             $directory = storage_path('app/ui-qa');
             if (!is_dir($directory)) { mkdir($directory, 0775, true); }
-            file_put_contents($directory.'/structure-mapping-form.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $mappingForm->getContent()));
+            file_put_contents($directory.'/structure-mapping-form.html', preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 1800).'"', str_replace('http://localhost', 'http://127.0.0.1:4173', $mappingForm->getContent())));
         }
         $preview=$this->post($mapRoute('preview'),['kod_aktiviti'=>'019999','alasan'=>'Pembetulan kod ujian'])->assertOk()->assertSee('Kod pengiraan kanonik dikekalkan');
         $this->assertSame([],$preview->viewData('impact')['blocked']);
