@@ -47,7 +47,7 @@
             @endforeach
         </ul>
         @if($programmeChoices->isEmpty())
-            <a class="button" href="{{ route('programs.create', [$bid->id, 'asal_anggaran' => $estimate->id, 'jenis' => str($os->butiran_perbelanjaan)->between('(', ')')->toString()]) }}"><x-abm-action-label icon="calendar">+ Program/ Aktiviti</x-abm-action-label></a>
+            <a class="button" href="{{ route('programs.create', [$bid->id, 'asal_anggaran' => $estimate->id, 'jenis' => str($os->butiran_perbelanjaan)->between('(', ')')->toString()]) }}"><x-abm-action-label icon="calendar">Program/ Aktiviti</x-abm-action-label></a>
         @endif
     @endif
     @if($legacy)

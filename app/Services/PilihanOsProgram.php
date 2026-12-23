@@ -9,6 +9,19 @@ use Illuminate\Support\Collection;
 
 class PilihanOsProgram
 {
+    public const LEGACY_FEE = 'Bayaran Yuran';
+
+    /** Preserve the option for programmes which already selected it. */
+    public static function availableServices(array $retained = []): array
+    {
+        return array_filter(array_map(
+            fn (array $choices) => array_values(array_filter(
+                $choices, fn (string $service) => $service !== self::LEGACY_FEE || in_array($service, $retained, true)
+            )),
+            self::services(),
+        ));
+    }
+
     public const PAKEJ = 'Pakej (Mesyuarat/ Bengkel/ Kursus)';
     public const IKTISAS = 'Perkhidmatan Iktisas dan Perkhidmatan Lain Yang Dibeli dan Hospitaliti';
 

@@ -446,6 +446,12 @@ final class RujukanPilihanOs
     /** A programme selection is a new use even before a financial component is generated. */
     public function validateProgramOptions(array $components,array $services,array $previousComponents,array $previousServices): void
     {
+        if (in_array(PilihanOsProgram::LEGACY_FEE, $services, true)
+            && !in_array(PilihanOsProgram::LEGACY_FEE, $previousServices, true)) {
+            throw ValidationException::withMessages([
+                'rekod.perkhidmatan_terpilih' => 'Bayaran Yuran hanya tersedia dalam Butiran Bebas atau pilihan Program/ Aktiviti sedia ada.',
+            ]);
+        }
         if (!$components && !$services) { return; }
         DB::select('select pg_advisory_xact_lock_shared(41620101, 8080)');
         $key=$this->treeKey('pakej','kategori1',[]);

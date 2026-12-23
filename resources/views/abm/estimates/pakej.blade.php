@@ -3,7 +3,7 @@
 @section('cycle-context','Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'workspace')
 @section('content')
-<template id="pakej-action-icons"><x-abm-icon name="plus" data-action-icon="add"/><x-abm-icon name="copy" data-action-icon="copy"/><x-abm-icon name="trash" data-action-icon="delete"/><x-abm-icon name="reset" data-action-icon="undo"/></template>
+<template id="pakej-action-icons"><x-abm-icon name="plus" data-action-icon="add"/><x-abm-icon name="copy-calendar" data-action-icon="copy-activity"/><x-abm-icon name="copy-component" data-action-icon="copy-component"/><x-abm-icon name="trash" data-action-icon="delete"/><x-abm-icon name="reset" data-action-icon="undo"/></template>
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">

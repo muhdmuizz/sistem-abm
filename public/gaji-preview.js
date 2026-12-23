@@ -59,6 +59,11 @@
     const included = new Set(savedDraft?.included ?? []);
     let revision = Number(preview.dataset.draftRevision);
     const saveStatus = preview.querySelector('[data-save-status]');
+    const saveArea = preview.querySelector('[data-save-area]');
+    function showSaveStatus(state, message) {
+        saveArea.dataset.state = state;
+        saveStatus.textContent = message;
+    }
     const saveRetry = preview.querySelector('[data-save-retry]');
     let pending = false;
     let saving = false;
@@ -106,7 +111,7 @@
         saving = true;
         pending = false;
         saveRetry.hidden = true;
-        saveStatus.textContent = 'Menyimpan draf…';
+        showSaveStatus('saving', 'Menyimpan draf…');
         let success = false;
         try {
             const snapshot = captureDraft();
@@ -125,12 +130,12 @@
             if (!response.ok) throw new Error('Autosave failed');
             ({ revision } = await response.json());
             success = true;
-            saveStatus.textContent = pending ? 'Perubahan belum disimpan.' : 'Draf disimpan.';
+            showSaveStatus(pending ? 'pending' : 'saved', pending ? 'Perubahan belum disimpan.' : 'Draf disimpan.');
         } catch {
             pending = true;
-            saveStatus.textContent = conflict
+            showSaveStatus(conflict ? 'conflict' : 'failed', conflict
                 ? 'Draf telah berubah di tab lain. Perubahan di tab ini belum disimpan.'
-                : 'Draf belum disimpan. Cuba simpan semula.';
+                : 'Draf belum disimpan. Cuba simpan semula.');
             saveRetry.hidden = conflict;
         } finally {
             saving = false;
@@ -141,7 +146,7 @@
     function queueSave() {
         pending = true;
         if (conflict) return;
-        saveStatus.textContent = 'Perubahan belum disimpan.';
+        if (!saving) showSaveStatus('pending', 'Perubahan belum disimpan.');
         clearTimeout(timer);
         timer = setTimeout(saveDraft, 750);
     }
@@ -940,7 +945,7 @@
             queueMicrotask(checkForEdits);
         }
     });
-    saveStatus.textContent = revision ? 'Draf dimuatkan.' : 'Tiada draf disimpan.';
+    showSaveStatus(revision ? 'saved' : 'empty', revision ? 'Draf disimpan.' : 'Tiada draf disimpan.');
     saveRetry.addEventListener('click', saveDraft);
 
     const lockNotice = preview.querySelector('[data-editor-lock]');

@@ -1498,11 +1498,11 @@ if(await group.locator('[data-calendar-days]').textContent()!=='3 hari')throw Er
 if(await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Grouped Pakej subtotal');
 const first=group.locator('tbody tr').first();if(!(await first.locator('[data-field=bil_hari]').getAttribute('aria-label')).startsWith('Bil. Malam')||await first.locator('[data-basis]').textContent()!=='RM sebilik semalam')throw Error('Pakej night basis');
 await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await first.locator('[data-field=bil_hari]').inputValue()!=='2'||await group.locator('[data-subtotal]').textContent()!=='7,200.00')throw Error('Dates overwrote charged duration');
-await group.getByRole('button',{name:'Salin Aktiviti',exact:true}).click();if(await page.locator('.pakej-activity').count()!==2)throw Error('Pakej copy activity');
+await group.getByRole('button',{name:/^Salin Aktiviti — /}).click();if(await page.locator('.pakej-activity').count()!==2)throw Error('Pakej copy activity');
 const other=page.locator('.pakej-activity').nth(1);await other.locator('tbody tr').first().locator('[data-field=bil_unit]').fill('99');if(await first.locator('[data-field=bil_unit]').inputValue()!=='10')throw Error('Pakej activity copy shares state');
 await other.getByRole('button',{name:'Padam Aktiviti',exact:true}).click();await page.locator('[data-undo-activity]').click();if(await page.locator('.pakej-activity').count()!==2)throw Error('Pakej undo activity');
 await page.locator('.pakej-activity').nth(1).getByRole('button',{name:'Padam Aktiviti',exact:true}).click();
-await first.locator('[data-component-select]').check();await group.getByRole('button',{name:'Salin Komponen Dipilih',exact:true}).click();if(await group.locator('tbody tr').count()!==4)throw Error('Pakej copy component');
+await first.locator('[data-component-select]').check();await group.getByRole('button',{name:/^Salin Komponen Dipilih — /}).click();if(await group.locator('tbody tr').count()!==4)throw Error('Pakej copy component');
 await group.locator('tbody tr').last().locator('[data-component-select]').check();await group.getByRole('button',{name:'Padam Komponen Dipilih',exact:true}).click();await group.getByRole('button',{name:'Batal Padam Komponen',exact:true}).click();if(await group.locator('tbody tr').count()!==4)throw Error('Pakej undo component');
 await group.locator('tbody tr').last().locator('[data-component-select]').check();await group.getByRole('button',{name:'Padam Komponen Dipilih',exact:true}).click();
 await first.locator('[data-field=kadar]').focus();await first.locator('[data-field=kadar]').fill('1,234.567');await first.locator('[data-field=bil_unit]').focus();
@@ -1559,7 +1559,7 @@ if(!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled()
 await page.goto('http://127.0.0.1:4173/umum-grouped-populated.html');
 const group=page.locator('.pakej-activity').first(),first=group.locator('tbody tr').first(),second=group.locator('tbody tr').nth(1),manual=group.locator('tbody tr').nth(2);
 if(await first.locator('[data-component-amount]').textContent()!=='600.00'||await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan P&P Gred 14'||!await first.locator('[data-field=kadar]').evaluate(el=>el.readOnly))throw Error('Grouped Umum speaker rate');
-if(await second.locator('[data-field=nama]').count()||await second.locator('[data-component-amount]').textContent()!=='160.00'||await group.getByRole('button',{name:'Tambah Komponen',exact:true}).count()||await group.getByRole('button',{name:'Salin Aktiviti',exact:true}).count())throw Error('Legacy Umum controls');
+if(await second.locator('[data-field=nama]').count()||await second.locator('[data-component-amount]').textContent()!=='160.00'||await group.getByRole('button',{name:'Tambah Komponen',exact:true}).count()||await group.getByRole('button',{name:/^Salin Aktiviti — /}).count())throw Error('Legacy Umum controls');
 await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await group.locator('[data-calendar-days]').textContent()!=='10 bulan, 4 hari'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3229.134')throw Error('Grouped Umum date/quantity independence');
 await first.locator('[data-field=jawatan]').selectOption('PENGARAH PENDIDIKAN NEGERI');if(await first.locator('[data-field=gred]').inputValue()!==''||await group.locator('[data-subtotal]').textContent()!=='—')throw Error('Grouped Umum stale grade');
 await first.locator('[data-field=gred]').selectOption('VU7');if(await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan Pengurusan Tertinggi'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3529.134')throw Error('Grouped VU7 rate');
@@ -2268,6 +2268,14 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
  const response = await payrollPage.goto(url);
  if (response?.status() !== 200) throw Error('Permanent payroll fixture HTTP '+response?.status());
  await payrollPage.locator('[data-editor-lock]').waitFor({state:'hidden'});
+ const saveArea = payrollPage.locator('[data-save-area]');
+ const saveRetry = payrollPage.getByRole('button', {name:'Cuba Simpan Semula'});
+ const payrollTabs = payrollPage.getByRole('tablist', {name:'Gaji dan Emolumen'});
+ const desktopTabs = await payrollTabs.boundingBox(), desktopSave = await saveArea.boundingBox();
+ if (await saveArea.getAttribute('data-state') !== 'saved' || await saveRetry.isVisible()
+     || desktopSave.x < desktopTabs.x + desktopTabs.width || Math.abs(desktopSave.y - desktopTabs.y) > 12) {
+  throw Error('Saved payroll feedback must sit beside desktop tabs without a retry button');
+ }
  const rows = payrollPage.locator('[data-summary-rows] [data-payroll-summary]');
  try {
   await payrollPage.waitForFunction(() => Array.from(document.querySelectorAll('[data-summary-rows] [data-summary-name]'), element => element.textContent).join('|') === 'Sekolah B|Sekolah A', { }, {timeout:5000});
@@ -2309,6 +2317,11 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
  if (payload.revision !== 1 || payload.snapshot.included.length !== 1) throw Error('Permanent payroll autosave lost scope or revision');
  if (await rows.count() !== 1) throw Error('Permanent payroll conflict discarded edits');
  await payrollPage.setViewportSize({width:390,height:900});
+ const mobileTabs = await payrollTabs.boundingBox(), mobileSave = await saveArea.boundingBox();
+ if (await saveArea.getAttribute('data-state') !== 'conflict' || await saveRetry.isVisible()
+     || mobileSave.y < mobileTabs.y + mobileTabs.height) {
+  throw Error('Payroll conflict feedback must sit below mobile tabs without retrying a stale draft');
+ }
  if (await payrollPage.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Permanent payroll mobile overflow');
  await payrollPage.screenshot({path:'storage/app/ui-qa/payroll-permanent-conflict-mobile.png',fullPage:true});
  await payrollPage.close();

@@ -21,6 +21,9 @@ class DefinisiUmumBerkumpulan extends DefinisiUmum
         $original = $previous ? self::servicesByComponent($previous) : [];
         if ($linked) {
             foreach ($components as $id => $service) {
+                if ($service === PilihanOsProgram::LEGACY_FEE && ($original[$id] ?? null) !== $service) {
+                    throw ValidationException::withMessages(['rekod.data_sumber' => 'Sediakan Bayaran Yuran baharu di Butiran Bebas Anggaran.']);
+                }
                 if ($service === 'Dobi' && ($original[$id] ?? null) !== 'Dobi') {
                     throw ValidationException::withMessages(['rekod.data_sumber' => 'Sediakan Dobi di Butiran Bebas Anggaran.']);
                 }

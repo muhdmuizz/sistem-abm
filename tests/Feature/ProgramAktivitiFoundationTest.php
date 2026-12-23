@@ -230,14 +230,15 @@ SQL);
 
     public function test_progressive_draft_keeps_strict_objective_defaults_and_reports_missing_metadata_only(): void
     {
-        $program = $this->programSave($this->programObjective());
-        $this->assertNull($program->nama);
-        $this->assertContains('nama', $program->kekuranganMaklumat());
+        $minimum = $this->programObjective() + ['nama' => 'Draf minimum'];
+        $program = $this->programSave($minimum);
+        $this->assertSame('Draf minimum', $program->nama);
+        $this->assertNotContains('nama', $program->kekuranganMaklumat());
         $this->assertContains('jemputan', $program->kekuranganMaklumat());
         $this->assertContains('peserta', $program->kekuranganMaklumat());
         $this->assertSame('0', $program->jumlah('peserta'));
-        foreach (array_keys($this->programObjective()) as $field) {
-            $this->programDenied(fn () => $this->programSave(array_replace($this->programObjective(), [$field => null])), 422);
+        foreach (array_keys($minimum) as $field) {
+            $this->programDenied(fn () => $this->programSave(array_replace($minimum, [$field => null])), 422);
         }
         $this->assertDatabaseCount('program_aktiviti', 1);
         $this->assertDatabaseCount('rekod_audit', 1);
@@ -302,7 +303,7 @@ SQL);
             ['tarikh_mula' => '2026-11-14'], ['tarikh_tamat' => '2029-01-01'],
             ['tarikh_mula' => '2028-02-03'], ['tarikh_mula' => '2028-02-30'],
         ] as $bad) { $this->programDenied(fn () => $this->programSave($this->programMetadata($bad)), 422); }
-        $partial = $this->programSave($this->programObjective() + ['tarikh_mula' => '2028-02-29']);
+        $partial = $this->programSave($this->programObjective() + ['nama' => 'Draf tarikh separa', 'tarikh_mula' => '2028-02-29']);
         $this->assertSame('2028-02-29', $partial->tarikh_mula->toDateString());
         $this->assertContains('tarikh_tamat', $partial->kekuranganMaklumat());
     }

@@ -45,10 +45,6 @@
     @if(($initialTab ?? null) === 'jik') data-initial-tab="jik" @endif
     @if(!empty($payrollReason)) data-payroll-reason="{{ $payrollReason }}" @endif
     data-permanent="{{ ($permanent ?? false) ? 'yes' : 'no' }}" data-permanent-workplace="{{ $permanentWorkplaceId ?? '' }}">
-    <div class="grid-toolbar">
-        <p class="small" role="status" data-save-status></p>
-        <button class="button" type="button" data-save-retry hidden title="Cuba Simpan Semula"><x-abm-action-label icon="refresh" :compact="true">Cuba Simpan Semula</x-abm-action-label></button>
-    </div>
     <div class="notice" data-editor-lock role="status">Menyemak akses penyuntingan…</div>
     <button type="button" class="button" data-editor-reload hidden title="Muat Semula"><x-abm-action-label icon="refresh" :compact="true">Muat Semula</x-abm-action-label></button>
     @if($workplaces !== [])
@@ -59,10 +55,20 @@
             </select>
         </div>
     @endif
-    <div class="grid-toolbar" role="tablist" aria-label="Gaji dan Emolumen">
-        <button type="button" class="button primary" id="gaji-summary-tab" role="tab" aria-selected="true" aria-controls="gaji-summary-panel"><x-abm-action-label icon="list">Rumusan</x-abm-action-label></button>
-        <button type="button" class="button" id="gaji-jik-tab" role="tab" aria-selected="false" aria-controls="gaji-jik-panel" tabindex="-1"><x-abm-action-label icon="users">JIK</x-abm-action-label></button>
-        <button type="button" class="button" id="gaji-wizard-tab" role="tab" aria-selected="false" aria-controls="gaji-wizard-panel" tabindex="-1"><x-abm-action-label icon="file">Terperinci</x-abm-action-label></button>
+    <div class="gaji-tab-header">
+        <div class="grid-toolbar" role="tablist" aria-label="Gaji dan Emolumen">
+            <button type="button" class="button primary" id="gaji-summary-tab" role="tab" aria-selected="true" aria-controls="gaji-summary-panel"><x-abm-action-label icon="list">Rumusan</x-abm-action-label></button>
+            <button type="button" class="button" id="gaji-jik-tab" role="tab" aria-selected="false" aria-controls="gaji-jik-panel" tabindex="-1"><x-abm-action-label icon="users">JIK</x-abm-action-label></button>
+            <button type="button" class="button" id="gaji-wizard-tab" role="tab" aria-selected="false" aria-controls="gaji-wizard-panel" tabindex="-1"><x-abm-action-label icon="file">Terperinci</x-abm-action-label></button>
+        </div>
+        <div class="gaji-save-area" data-save-area>
+            <p class="small gaji-save-status" role="status">
+                <x-abm-icon name="check" data-save-icon="saved"/>
+                <x-abm-icon name="warning" data-save-icon="warning"/>
+                <span data-save-status></span>
+            </p>
+            <button class="button caution" type="button" data-save-retry hidden><x-abm-action-label icon="refresh">Cuba Simpan Semula</x-abm-action-label></button>
+        </div>
     </div>
     <section class="section" id="gaji-summary-panel" role="tabpanel" inert aria-labelledby="gaji-summary-tab" tabindex="0">
         <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Rumusan Gaji dan Emolumen">
