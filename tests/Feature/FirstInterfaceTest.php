@@ -175,7 +175,8 @@ class FirstInterfaceTest extends TestCase
     {
         $user = $this->registered();
         $this->signedIn($user);
-        $home = $this->get('/utama')->assertOk()->assertSee('Rujukan pentadbiran')->assertSee('Buka Semakan Bidaan')
+        $home = $this->get('/utama')->assertOk()->assertSee('Buka Semakan Bidaan')
+            ->assertSeeInOrder(['id="home-admin-heading">Pentadbiran</h2>', 'Kitaran ABM', 'Aktiviti Kewangan', 'Item Baharu', 'Pengguna &amp; Peranan', 'id="home-references-heading">Rujukan</h2>', 'Objektif RPM', 'Aktiviti', 'OS', 'PTJ', 'Tempat Bertugas'], false)
             ->assertSee('© 2026 Jabatan Pendidikan Negeri Terengganu')
             ->assertSee('Pembangunan & pengurusan sistem oleh')->assertSee('Unit Kewangan, Sektor Pengurusan');
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
