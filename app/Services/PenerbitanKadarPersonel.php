@@ -18,7 +18,7 @@ final class PenerbitanKadarPersonel
 
     private function district(Bidaan $bid): string
     {
-        return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');
+        return app(RujukanStrukturBerkitaran::class)->district($bid);
     }
 
     private function sum(array $totals, array $included): ?string
@@ -100,6 +100,19 @@ final class PenerbitanKadarPersonel
         }
         $prior = $this->reference->overrides('personnel', $cycle->id);
         $next = array_replace($prior, [$rate['sourceKey'] => $amount]);
+        if ($rate['field']==='vu7_percent' && (BigDecimal::of($amount)->isZero() || BigDecimal::of($amount)->compareTo(100)>0)) {
+            throw ValidationException::withMessages(['kadar'=>'Peratus KGT mesti lebih daripada 0 dan tidak melebihi 100.']);
+        }
+        if ($rate['field']==='vu7_kgm' && BigDecimal::of($amount)->isZero()) {
+            throw ValidationException::withMessages(['kadar'=>'KGM mesti melebihi RM0.00.']);
+        }
+        if (in_array($rate['field'],['minimum','maximum','median'],true)) {
+            $bounds=app(RujukanJawatan::class)->bounds($rate['job'],$rate['sourceGrade'],$next);
+            if (!$bounds || BigDecimal::of($bounds['minimum'])->isZero() || BigDecimal::of($bounds['minimum'])->compareTo($bounds['median'])>0 || BigDecimal::of($bounds['median'])->compareTo($bounds['maximum'])>0) {
+                throw ValidationException::withMessages(['kadar'=>'Gaji minimum, median dan maksimum mesti mengikut julat yang sah.']);
+            }
+        }
+
         $bids = $estimates = $changes = $state = $draftUpdates = [];
         foreach (Bidaan::where('kitaran_id', $cycle->id)->with(['ptj', 'anggaran.rujukanOs'])->lazyById() as $bid) {
             $salary = $bid->anggaran->filter(fn ($estimate) => $estimate->rujukanOs->kod_objek === '11000');
@@ -261,8 +274,17 @@ final class PenerbitanKadarPersonel
             foreach (array_intersect_key($payroll['workplaces'], array_flip($payroll['included'])) as $draft) {
                 foreach ($draft['wizard'] ?? [] as $row) {
                     $grade = $salary->gred($row['position'], $row['fields'][2] ?? null, (bool) $row['vacant']);
-                    if ($grade !== null && ! (! $row['vacant'] && $grade === 'VU7')
-                        && isset($overrides[RujukanJawatan::rateKey($row['vacant'] ? 'median' : 'kgt', $row['position'], $grade)])) {
+                    if ($grade === null) {
+                        continue;
+                    }
+                    if (! $row['vacant'] && $grade === 'VU7') {
+                        foreach (['vu7_percent', 'maximum', 'vu7_kgm'] as $field) {
+                            if (isset($overrides[RujukanJawatan::rateKey($field, RujukanJawatan::VU7_JOB, 'VU7')])) {
+                                $matched = true;
+                                break;
+                            }
+                        }
+                    } elseif (isset($overrides[RujukanJawatan::rateKey($row['vacant'] ? 'median' : 'kgt', $row['position'], $grade)])) {
                         $matched = true;
                     }
                 }

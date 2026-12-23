@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Utama') · Sistem ABM</title>
-    <link rel="stylesheet" href="{{ asset('abm.css').'?v=142' }}">
-    <script src="{{ asset('abm.js').'?v=131' }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('abm.css').'?v=144' }}">
+    <script src="{{ asset('abm.js').'?v=133' }}" defer></script>
 </head>
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}">
 <script>try{if(localStorage.getItem('abm.sidebar.collapsed')==='yes')document.body.classList.add('sidebar-collapsed')}catch(e){}</script>
@@ -17,11 +17,11 @@
 @php($roleTestProfile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
 <div class="workspace">
     <header class="app-header">
-        <button class="button mobile-menu" id="mobile-open" type="button">Menu</button>
+        <button class="button mobile-menu" id="mobile-open" type="button" title="Menu"><x-abm-action-label icon="menu" :compact="true">Menu</x-abm-action-label></button>
         <span class="system-name">Sistem ABM</span><span class="cycle">@yield('cycle-context', 'Kitaran belum ditetapkan')</span>
         <div class="account">
             <span>{{ auth()->user()->name }}</span>
-            <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit">Log keluar</button></form>
+            <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit" title="Log keluar"><x-abm-action-label icon="logout" :compact="true">Log keluar</x-abm-action-label></button></form>
         </div>
     </header>
     <main id="content" tabindex="-1">
@@ -39,7 +39,7 @@
                 </div>
                 <form method="post" action="{{ route('role-test.stop') }}">
                     @csrf
-                    <button class="button return-action" type="submit">Kembali ke Superadmin</button>
+                    <button class="button return-action" type="submit" title="Kembali ke Superadmin"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Superadmin</x-abm-action-label></button>
                 </form>
             </aside>
         @endif
@@ -47,13 +47,13 @@
     </main>
     <footer class="workspace-footer"><x-abm-footer /></footer>
 </div>
-<dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><strong>Sistem ABM</strong><button class="button" id="mobile-close" type="button">Tutup</button></div>@include('abm.navigation')</dialog>
+<dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><strong>Sistem ABM</strong><button class="button" id="mobile-close" type="button" title="Tutup"><x-abm-action-label icon="x" :compact="true">Tutup</x-abm-action-label></button></div>@include('abm.navigation')</dialog>
 <dialog id="action-confirmation" aria-labelledby="action-confirmation-title" aria-describedby="action-confirmation-message">
     <h2 id="action-confirmation-title">Pengesahan tindakan</h2>
     <p id="action-confirmation-message"></p>
     <div class="confirmation-actions">
-        <button class="button return-action" type="button" data-confirm-cancel autofocus>Batal</button>
-        <button class="button primary" type="button" data-confirm-accept>Teruskan</button>
+        <button class="button return-action" type="button" data-confirm-cancel autofocus><x-abm-action-label icon="x">Batal</x-abm-action-label></button>
+        <button class="button primary" type="button" data-confirm-accept><x-abm-icon name="arrow-right" data-confirm-icon="continue"/><x-abm-icon name="trash" data-confirm-icon="delete" hidden/><span class="action-label">Teruskan</span></button>
     </div>
 </dialog>
 <dialog id="session-warning" class="session-warning" aria-labelledby="session-title" aria-describedby="session-description session-limit">
@@ -62,7 +62,7 @@
     <p id="session-limit" class="small">Teruskan sesi jika anda masih bekerja. Had lapan jam tidak dilanjutkan.</p>
     <form method="post" action="{{ route('session.continue') }}">
         @csrf
-        <button class="button primary" type="submit">Teruskan Sesi</button>
+        <button class="button primary" type="submit"><x-abm-action-label icon="clock">Teruskan Sesi</x-abm-action-label></button>
     </form>
 </dialog>
 </body>

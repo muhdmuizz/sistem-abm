@@ -709,13 +709,17 @@ class FirstInterfaceTest extends TestCase
         // negative route-scope check for a genuinely unsupported rate identity.
         $other = RujukanOs::where('kod_objek', '15000')->where('butiran_perbelanjaan', 'Bayaran Perubatan')->sole();
         $this->get(route('os-rates.index', ['os' => $other->id]))->assertNotFound();
-        $this->get(route('os-catalogue.edit', $os))->assertConflict();
+        $this->get(route('os-catalogue.edit', $os))->assertOk()->assertSee('Nama Paparan')->assertSee('Rujukan asal');
         $this->get(route('os-catalogue.delete-form', $os))->assertConflict();
         $this->delete(route('os-catalogue.destroy', $os), ['semakan' => $os->semakanIdentiti(), 'disahkan' => 1])->assertConflict();
         $this->put(route('os-catalogue.update', $os), [
             'kod_objek' => $os->kod_objek, 'butiran_perbelanjaan' => 'Cuba ubah label', 'semakan' => $os->semakanIdentiti(),
         ])->assertConflict();
         $this->assertDatabaseHas('rujukan_os', ['id' => $os->id, 'butiran_perbelanjaan' => $os->butiran_perbelanjaan]);
+        $this->put(route('os-catalogue.update',$os),['nama_paparan'=>'Label Sukan Ujian','semakan'=>$os->semakanIdentiti(),'alasan'=>'Ujian label'])->assertRedirect();
+        $this->assertDatabaseHas('rujukan_os',['id'=>$os->id,'butiran_perbelanjaan'=>$os->butiran_perbelanjaan,'nama_paparan'=>'Label Sukan Ujian']);
+        $this->get(route('references',['section'=>'os','q'=>'Label Sukan Ujian']))->assertOk()->assertSee('Label Sukan Ujian');
+        $this->get($url)->assertOk()->assertSee('Label Sukan Ujian');
         if (getenv('ABM_UI_CAPTURE') === '1') {
             $this->capture('os-catalogue-rate-rows', $listing->getContent());
             $this->capture('os-catalogue-context', $rates->getContent());

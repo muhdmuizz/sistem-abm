@@ -271,13 +271,14 @@ class BidaPeruntukanController extends Controller
 
         return view('abm.estimates.gaji-preview', [
             'allowanceRows' => $allowanceRows,
-            'workplaceDistrict' => $record->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : $record->ptj->daerah,
+            'workplaceDistrict' => app(\App\Services\RujukanStrukturBerkitaran::class)->district($record),
             'draft' => $draft,
             'draftVersion' => $revision,
             'bid' => $record,
             'workplaces' => $workplaces,
             'year' => $record->kitaran->tahun,
             'salaryRates' => $jawatan->effectiveRates($record->kitaran_id),
+            'vu7Policy' => \App\Services\RujukanJawatan::vu7Policy($record->kitaran_id===null?[]:app(\App\Services\RujukanKadarBerkongsi::class)->overrides('personnel',$record->kitaran_id)),
         ]);
     }
 

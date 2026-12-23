@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda {{ $title }}</h1></div>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}">Kembali ke {{ $title }}</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke {{ $title }}</x-abm-action-label></a>
 </div>
 <p class="notice">Medan identiti dan skop hanya boleh dipinda sebelum rekod digunakan. Pemetaan kewangan dan akses sedia ada tidak diubah melalui borang ini.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">
@@ -52,8 +52,8 @@
     </div>
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
-        <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan Pindaan</button>
-        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}">Batal</a>
+        <button class="button primary" type="submit" title="Simpan Pindaan"><x-abm-action-label icon="save" :compact="true">Simpan Pindaan</x-abm-action-label></button>
+        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </div>
 </form>
 @endsection

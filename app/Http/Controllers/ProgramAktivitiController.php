@@ -143,8 +143,9 @@ class ProgramAktivitiController extends Controller
         $summary = app(\App\Services\KelengkapanProgram::class)->ringkasan($request->user(),$record,$entry,$osChoices,$estimates);
         return view('abm.programs.form', ['bid' => $record, 'program' => $entry,
             'origin' => app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record),
-            'objectives' => TerasStrategik::orderBy('nombor')->with(['strategi' => fn ($q) => $q->orderBy('nombor'),
-                'strategi.prakarsa' => fn ($q) => $q->orderBy('nombor')])->get(),
+            'objectives' => TerasStrategik::where(fn($q)=>$q->whereNull('nyahaktif_pada')->orWhere('id',$entry?->teras_strategik_id))->orderBy('nombor')->with([
+                'strategi'=>fn($q)=>$q->where(fn($x)=>$x->whereNull('nyahaktif_pada')->orWhere('id',$entry?->strategi_id))->orderBy('nombor'),
+                'strategi.prakarsa'=>fn($q)=>$q->where(fn($x)=>$x->whereNull('nyahaktif_pada')->orWhere('id',$entry?->prakarsa_id))->orderBy('nombor')])->get(),
             'restrictedOs' => $restrictedOs, 'osChoices' => $osChoices, 'estimates' => $estimates, 'summary' => $summary,
             'editable' => $editable, 'fixedWorkplace' => $this->fixedWorkplace($request, $access, $entry?->tempat_bertugas_id)] + $access);
     }

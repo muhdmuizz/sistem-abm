@@ -6,6 +6,7 @@
     <div class="page-heading proposal-heading"><h1>{{ $title }}</h1></div>
 @else
     <h1>{{ $title }}</h1>
+    @if($section==='aktiviti')<p><a class="button" href="{{ route('structure.index') }}"><x-abm-action-label icon="link">Urus Pemetaan Aktiviti–OS</x-abm-action-label></a></p>@endif
 @endif
 @if($section === 'os')<p class="notice">Status rujukan tidak memberikan kebenaran akses OS. POL dan AMal dikecualikan daripada pelaksanaan.</p>@endif
 @if($section === 'os')
@@ -26,8 +27,8 @@
                 <option value="kod-turun" @selected(isset($filters['susun']))>Kod Objek menurun</option>
             </select>
         </label>
-        <button class="button" type="submit" data-live-filter-submit>Tapis</button>
-        <a class="button subtle" href="{{ route('references', 'os') }}">Set Semula</a>
+        <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
+        <a class="button subtle" href="{{ route('references', 'os') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </form>
 @else
     <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', $section) }}" data-live-filter="reference-results">
@@ -44,8 +45,8 @@
                 </select>
             </label>
         @endforeach
-        <button class="button" type="submit" data-live-filter-submit>Tapis</button>
-        <a class="button subtle" href="{{ route('references', $section) }}">Set Semula</a>
+        <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
+        <a class="button subtle" href="{{ route('references', $section) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </form>
 @endif
 <div id="reference-results" data-live-filter-results>
@@ -53,7 +54,7 @@
 @if($section === 'os')
     <div class="bid-section-heading os-list-heading">
         <p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>
-        <a class="button primary" href="{{ route('os-catalogue.create', $filters + ['page' => $records->currentPage()]) }}"><x-abm-icon name="plus"/>Tambah OS</a>
+        <a class="button primary" href="{{ route('os-catalogue.create', $filters + ['page' => $records->currentPage()]) }}" title="Tambah OS"><x-abm-action-label icon="plus" :compact="true">Tambah OS</x-abm-action-label></a>
     </div>
 @else
     <div class="bid-section-heading os-list-heading">

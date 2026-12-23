@@ -12,7 +12,7 @@
         <h1>Gaji &amp; Emolumen</h1>
         <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
     </div>
-    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
+    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
 </div>
 @if($permanent ?? false)
     @if(($permanentPlaces ?? []) !== [])
@@ -23,7 +23,7 @@
                     <option value="{{ $id }}" @selected((string) $id === (string) $selectedPlace)>{{ $name }}</option>
                 @endforeach
             </select>
-            <button class="button info-action" type="submit" data-live-filter-submit>Buka Tempat Bertugas</button>
+            <button class="button info-action" type="submit" data-live-filter-submit title="Buka Tempat Bertugas"><x-abm-action-label icon="folder-open" :compact="true">Buka Tempat Bertugas</x-abm-action-label></button>
         </form>
     @endif
     @isset($summaryPlace)
@@ -34,6 +34,7 @@
 @endif
 
 <div data-gaji-preview data-year="{{ $year }}" data-salary-rates="{{ json_encode($salaryRates, JSON_THROW_ON_ERROR) }}" data-personnel-active="{{ json_encode(app(\App\Services\RujukanJawatan::class)->activeGrades(), JSON_THROW_ON_ERROR) }}" data-personnel-labels="{{ json_encode(app(\App\Services\RujukanJawatan::class)->labels(), JSON_THROW_ON_ERROR) }}"
+    data-vu7-policy="{{ json_encode($vu7Policy ?? \App\Services\RujukanJawatan::vu7Policy(), JSON_THROW_ON_ERROR) }}"
     data-allowance-rates="{{ json_encode($allowanceRows, JSON_THROW_ON_ERROR) }}"
     data-workplace-district="{{ $workplaceDistrict }}"
     data-draft="{{ json_encode($draft, JSON_THROW_ON_ERROR) }}" data-draft-revision="{{ $draftVersion }}"
@@ -44,10 +45,10 @@
     data-permanent="{{ ($permanent ?? false) ? 'yes' : 'no' }}" data-permanent-workplace="{{ $permanentWorkplaceId ?? '' }}">
     <div class="grid-toolbar">
         <p class="small" role="status" data-save-status></p>
-        <button class="button" type="button" data-save-retry hidden>Cuba Simpan Semula</button>
+        <button class="button" type="button" data-save-retry hidden title="Cuba Simpan Semula"><x-abm-action-label icon="refresh" :compact="true">Cuba Simpan Semula</x-abm-action-label></button>
     </div>
     <div class="notice" data-editor-lock role="status">Menyemak akses penyuntingan…</div>
-    <button type="button" class="button" data-editor-reload hidden>Muat Semula</button>
+    <button type="button" class="button" data-editor-reload hidden title="Muat Semula"><x-abm-action-label icon="refresh" :compact="true">Muat Semula</x-abm-action-label></button>
     @if($workplaces !== [])
         <div class="action-field" data-gaji-workplace-field hidden inert>
             <label for="gaji-workplace">Tempat Bertugas</label>
@@ -57,9 +58,9 @@
         </div>
     @endif
     <div class="grid-toolbar" role="tablist" aria-label="Gaji dan Emolumen">
-        <button type="button" class="button primary" id="gaji-summary-tab" role="tab" aria-selected="true" aria-controls="gaji-summary-panel">Rumusan</button>
-        <button type="button" class="button" id="gaji-jik-tab" role="tab" aria-selected="false" aria-controls="gaji-jik-panel" tabindex="-1">JIK</button>
-        <button type="button" class="button" id="gaji-wizard-tab" role="tab" aria-selected="false" aria-controls="gaji-wizard-panel" tabindex="-1">Terperinci</button>
+        <button type="button" class="button primary" id="gaji-summary-tab" role="tab" aria-selected="true" aria-controls="gaji-summary-panel"><x-abm-action-label icon="list">Rumusan</x-abm-action-label></button>
+        <button type="button" class="button" id="gaji-jik-tab" role="tab" aria-selected="false" aria-controls="gaji-jik-panel" tabindex="-1"><x-abm-action-label icon="users">JIK</x-abm-action-label></button>
+        <button type="button" class="button" id="gaji-wizard-tab" role="tab" aria-selected="false" aria-controls="gaji-wizard-panel" tabindex="-1"><x-abm-action-label icon="file">Terperinci</x-abm-action-label></button>
     </div>
     <section class="section" id="gaji-summary-panel" role="tabpanel" inert aria-labelledby="gaji-summary-tab" tabindex="0">
         <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Rumusan Gaji dan Emolumen">
@@ -118,7 +119,7 @@
                                                 @endforeach
                                             </fieldset>
                                         </div>
-                                        <button type="button" class="button primary" data-include-workplace disabled>Tambah Tempat Bertugas</button>
+                                        <button type="button" class="button primary" data-include-workplace disabled title="Tambah Tempat Bertugas"><x-abm-action-label icon="plus" :compact="true">Tambah Tempat Bertugas</x-abm-action-label></button>
                                     </div>
                                 </details>
                             </td>
@@ -170,8 +171,8 @@
             </div>
             <p class="empty-state" data-jik-empty hidden>Belum ada Jawatan. Klik Tambah Jawatan untuk mula.</p>
             <div class="grid-toolbar">
-                <button type="button" class="button info-action" data-jik-add>Tambah Jawatan</button>
-                <button class="button primary" type="submit">Jana Baris Wizard</button>
+                <button type="button" class="button info-action" data-jik-add title="Tambah Jawatan"><x-abm-action-label icon="plus" :compact="true">Tambah Jawatan</x-abm-action-label></button>
+                <button class="button primary" type="submit"><x-abm-action-label icon="settings">Jana Baris Wizard</x-abm-action-label></button>
             </div>
             <p class="notice error" role="alert" data-jik-error hidden></p>
         </form>
@@ -200,7 +201,7 @@
                     <option value="vacant">Kosong sahaja</option>
                 </select>
             </label>
-            <button type="button" class="button subtle" data-payroll-filter-clear>Set Semula</button>
+            <button type="button" class="button subtle" data-payroll-filter-clear title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></button>
             <div class="gaji-detail-review" data-incomplete-rows hidden>
                 <label>Semak baris
                     <select data-incomplete-picker></select>
@@ -301,7 +302,7 @@
         <td><input aria-label="Bil. Perjawatan" type="number" min="0" max="100" value="0" required></td>
         <td><input aria-label="Bil. Pengisian" type="number" min="0" value="0" required></td>
         <td class="grid-numeric"><output aria-label="Bil. Kekosongan">0</output></td>
-        <td><button type="button" class="button caution" data-jik-remove>Padam</button></td>
+        <td><button type="button" class="button caution" data-jik-remove title="Padam"><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></button></td>
     </tr></template>
     <template data-other-allowance-template>
         <div class="gaji-other-item" data-other-item>
@@ -309,7 +310,7 @@
             <label>Kadar/ Bulan (RM)<input data-other-monthly inputmode="decimal" maxlength="16" placeholder="0.00"></label>
             <div class="gaji-other-item-footer">
                 <span>Jumlah/ Tahun: <output data-other-item-annual>—</output></span>
-                <button type="button" class="button caution" data-other-remove>Padam Elaun</button>
+                <button type="button" class="button caution" data-other-remove title="Padam Elaun"><x-abm-action-label icon="trash" :compact="true">Padam Elaun</x-abm-action-label></button>
             </div>
         </div>
     </template>
@@ -356,7 +357,7 @@
             <details data-other-allowances>
                 <summary>Elaun-elaun Lain</summary>
                 <div data-other-items></div>
-                <button type="button" class="button info-action" data-other-add>Tambah Elaun</button>
+                <button type="button" class="button info-action" data-other-add title="Tambah Elaun"><x-abm-action-label icon="plus" :compact="true">Tambah Elaun</x-abm-action-label></button>
             </details>
         </td>
         <td class="gaji-other-year-cell grid-numeric">

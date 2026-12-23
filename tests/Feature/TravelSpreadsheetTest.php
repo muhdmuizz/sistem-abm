@@ -558,7 +558,10 @@ class TravelSpreadsheetTest extends TestCase
         $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
         $this->gridCapture('os-rates-index', $this->get($index)->assertOk()->assertSee('Elaun Makan')->assertSee('Pinda'));
         $this->gridCapture('os-rates-edit', $this->get($edit)->assertOk()->assertSee('Pinda Kadar OS21000'));
-        $this->get(route('os-rates.edit', [$this->cycle, 'padanan' => 'C|Makanan dan Minuman|Semenanjung']))->assertNotFound();
+        $this->get(route('os-rates.edit', [$this->cycle, 'padanan' => 'C|Makanan dan Minuman|Semenanjung']))->assertOk()->assertSee('belum dipadankan');
+        $unmapped=$this->post($preview,['padanan'=>'C|Makanan dan Minuman|Semenanjung','kadar'=>'116.00','alasan'=>'Ujian rujukan tanpa padanan'])->assertOk();
+        $this->assertSame([],$unmapped->viewData('result')['changes']);
+        session()->forget('abm_os21000_rate_confirmation');
         $this->post($publish, ['confirmation' => 'missing'])->assertConflict();
         $previewResponse = $this->post($preview, $input)->assertOk()->assertSee('1,350.00')->assertSee('1,500.00');
         $this->gridCapture('os-rates-preview', $previewResponse);

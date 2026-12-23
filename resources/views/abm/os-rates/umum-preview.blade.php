@@ -3,16 +3,17 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
-    <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
+    <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a>
 </div>
 <section class="form-section">
     <h2>{{ $result['rate']['label'] }}</h2>
+    @if(array_key_exists('mapped',$result['rate']) && !$result['rate']['mapped'])<p class="notice">Rujukan belum mempunyai padanan pengiraan. Pindaan ini tidak mewujudkan kelayakan baharu; tiada bidaan diubah tanpa padanan yang diluluskan.</p>@endif
     <dl class="proposal-facts">
         @empty($rateOnly)<div><dt>Nama paparan selepas pindaan</dt><dd>{{ $result['label'] }}</dd></div>@endempty
         @if($result['rate']['grade'])<div><dt>Kumpulan Gred</dt><dd>{{ $result['rate']['grade'] }}</dd></div>@endif
         @if($result['amount'] !== null)
-            <div><dt>Kadar Semasa</dt><dd><x-abm-money :amount="$result['rate']['amount']"/></dd></div>
-            <div><dt>Kadar Baharu</dt><dd><x-abm-money :amount="$result['amount']"/></dd></div>
+            <div><dt>Kadar Semasa</dt><dd>@if(($result['rate']['unit'] ?? '')==='%'){{ $result['rate']['amount'] }}% @else<x-abm-money :amount="$result['rate']['amount']"/>@endif</dd></div>
+            <div><dt>Kadar Baharu</dt><dd>@if(($result['rate']['unit'] ?? '')==='%'){{ $result['amount'] }}% @else<x-abm-money :amount="$result['amount']"/>@endif</dd></div>
         @endif
         <div class="proposal-wide"><dt>Alasan pindaan dan rujukan kelulusan</dt><dd>{{ $input['alasan'] }}</dd></div>
     </dl>
@@ -39,8 +40,8 @@
     <form class="form-actions" method="post" action="{{ route('os-rates.publish', [$kitaran] + $osContext) }}">
         @csrf
         <input type="hidden" name="confirmation" value="{{ $confirmation }}">
-        <button class="button positive-action" type="submit">Sahkan dan Terbitkan Rujukan</button>
-        <a class="button return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}">Batal</a>
+        <button class="button positive-action" type="submit"><x-abm-action-label icon="upload">Sahkan dan Terbitkan Rujukan</x-abm-action-label></button>
+        <a class="button return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </form>
 </section>
 @endsection

@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <h1>{{ $os ? 'Pinda OS' : 'Tambah OS' }}</h1>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
 </div>
 <form class="form-section" method="post" data-track-unsaved
     action="{{ $os ? route('os-catalogue.update', [$os] + $filters) : route('os-catalogue.store', $filters) }}">
@@ -12,6 +12,11 @@
         @method('PUT')
         <input type="hidden" name="semakan" value="{{ $os->semakanIdentiti() }}">
     @endif
+    @if($os && $os->sedangDigunakan())
+    <p class="notice">Kod dan butiran kanonik berkaitan aturan pengiraan dan rekod terdahulu. Pinda nama paparan tanpa mengubah identiti asal.</p>
+    <dl class="reference-locked"><dt>Rujukan asal</dt><dd>{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</dd></dl>
+    <div class="form-grid"><div><label for="os-display-name">Nama Paparan</label><input id="os-display-name" name="nama_paparan" maxlength="255" value="{{ old('nama_paparan',$os->label()) }}" required>@error('nama_paparan')<p class="field-error">{{ $message }}</p>@enderror</div><div><label for="os-display-reason">Alasan Pindaan</label><textarea id="os-display-reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>@error('alasan')<p class="field-error">{{ $message }}</p>@enderror</div></div>
+    @else
     <div class="form-grid">
         <div>
             <label for="os-code">Kod Objek</label>
@@ -26,10 +31,11 @@
             @error('butiran_perbelanjaan')<p class="field-error" id="os-name-error">{{ $message }}</p>@enderror
         </div>
     </div>
+    @endif
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
-        <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan OS</button>
-        <a class="button return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}">Batal</a>
+        <button class="button primary" type="submit" title="Simpan OS"><x-abm-action-label icon="save" :compact="true">Simpan OS</x-abm-action-label></button>
+        <a class="button return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </div>
 </form>
 @endsection

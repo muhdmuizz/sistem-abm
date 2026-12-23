@@ -102,21 +102,23 @@ final class RujukanKadarBerkongsi
     public function rows(string $family, ?int $cycleId, int $year = 0): array
     {
         if ($family === 'allowance') {
-            return (new KiraElaunGaji($cycleId === null ? [] : $this->overrides($family, $cycleId)))->managedRows();
+            return (new KiraElaunGaji($cycleId === null ? [] : $this->overrides($family, $cycleId)))->managedRows(true);
         }
         if ($family === 'personnel') {
-            return app(RujukanJawatan::class)->managedRows($cycleId === null ? [] : $this->overrides($family, $cycleId), $cycleId === null);
+            return app(RujukanJawatan::class)->administrativeRates($cycleId === null ? [] : $this->overrides($family, $cycleId), $cycleId === null);
         }
         if ($family === 'benefit') {
             $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
+            $levels=app(RujukanJawatan::class)->sourceLevels();
             $rows = [];
-            foreach ((new DefinisiFaedah)->effectiveFixedRows() as [$path, $benefit, $detail, $amount]) {
+            foreach ((new DefinisiFaedah)->effectiveFixedRows(true) as [$path, $benefit, $detail, $amount]) {
                 $key = self::pathKey(...$path);
                 $token = hash('sha256', $key);
                 $rows[$token] = [
                     'key' => $token, 'sourceKey' => $key,
                     'label' => $benefit.' / '.$detail, 'category' => $benefit,
                     'grade' => null, 'amount' => $effective[$key] ?? $amount, 'unit' => '',
+                    'mapped'=>$path[0]==='hpa'||in_array($path[2],$levels,true),
                 ];
             }
 
@@ -124,14 +126,15 @@ final class RujukanKadarBerkongsi
         }
         if ($family === 'transport') {
             $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
+            $levels=app(RujukanJawatan::class)->sourceLevels();
             $rows = [];
-            foreach ((new DefinisiPengangkutan)->effectiveFixedRows() as [$location, $status, $grade, $claim, $amount]) {
+            foreach ((new DefinisiPengangkutan)->effectiveFixedRows(true) as [$location, $status, $grade, $claim, $amount]) {
                 $key = self::pathKey($location, $status, $grade, $claim);
                 $token = hash('sha256', $key);
                 $rows[$token] = [
                     'key' => $token, 'sourceKey' => $key,
                     'label' => $claim.' / '.$location.' / '.$status.' / Gred '.$grade,
-                    'category' => $status, 'grade' => null,
+                    'category' => $status, 'grade' => null, 'mapped'=>in_array($grade,$levels,true),
                     'amount' => $effective[$key] ?? $amount, 'unit' => '',
                 ];
             }

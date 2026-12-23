@@ -2,8 +2,8 @@
 @section('title', 'Kadar Rujukan '.($familyTitle ?? 'OS29000 Umum'))
 @section('content')
 <div class="page-heading proposal-heading">
-    <div><h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p></div>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <div><h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->label() }}</p></div>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}">
@@ -20,14 +20,14 @@
             <x-abm-reference-search id="shared-rate-search" :value="$search" :placeholder="($family ?? null) === 'personnel' ? 'Jawatan atau gred' : 'Nama rujukan'"/>
         </label>
     @endisset
-    <button class="button" type="submit">Lihat</button>
-    <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}">Lihat Sumber Asal</a>
+    <button class="button" type="submit" title="Lihat"><x-abm-action-label icon="eye" :compact="true">Lihat</x-abm-action-label></button>
+    <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}" title="Lihat Sumber Asal"><x-abm-action-label icon="file" :compact="true">Lihat Sumber Asal</x-abm-action-label></a>
 </form>
 @if(($family ?? null) === 'personnel')
-    <p><a class="button" href="{{ route('personnel.index') }}">Urus Jawatan dan Gred</a></p>
-    <p class="small">Rujukan bersama bagi Gaji &amp; Emolumen (OS11000), Bayaran Lebih Masa (OS14000) dan BIPs (OS15000). Jawatan dan gred asal kekal; KGT VU7 berasaskan formula tidak diisi sebagai kadar tetap.</p>
+    <p><a class="button" href="{{ route('personnel.index') }}"><x-abm-action-label icon="users">Urus Jawatan dan Gred</x-abm-action-label></a></p>
+    <p class="small">Rujukan bersama bagi Gaji &amp; Emolumen (OS11000), Bayaran Lebih Masa (OS14000) dan BIPs (OS15000). Jawatan dan gred asal kekal; KGT VU7 menggunakan parameter peratus dan KGM berasingan, bukan kadar RM tetap.</p>
 @elseif(($family ?? null) === 'allowance')
-    <p class="small">Kadar bulanan REF-08 yang telah dipadankan dengan pengiraan Gaji &amp; Emolumen. Elaun Lain kekal diisi dalam bidaan; kadar tanpa padanan tidak diterbitkan melalui jadual ini.</p>
+    <p class="small">Kadar bulanan REF-08. Kadar yang belum mempunyai padanan boleh diurus tanpa mewujudkan kelayakan atau padanan baharu. Elaun Lain kekal diisi dalam bidaan.</p>
 @elseif(!empty($personnelOs))
     <p class="small">KGT bagi BIPs menggunakan <a href="{{ route('os-rates.index', ['os' => $personnelOs->id] + ($cycle ? ['kitaran' => $cycle->id] : [])) }}">Rujukan Jawatan, Gred, Gaji dan KGT</a> yang dikongsi bersama OS11000.</p>
 @endif
@@ -42,10 +42,18 @@
         <tbody>
         @forelse($rows as $row)
             <tr>
-                <th scope="row" data-label="{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}">{{ $row['label'] }}</th>
+                <th scope="row" data-label="{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}">{{ $row['label'] }}@if(array_key_exists('mapped',$row) && !$row['mapped'])<div class="small">Belum dipadankan</div>@endif</th>
                 @empty($rateOnly)<td data-label="Kategori">{{ $row['category'] }}</td>
                 <td data-label="Kumpulan Gred">{{ $row['grade'] ?? '–' }}</td>@endempty
-                <td class="numeric" data-label="Kadar">@if($row['amount'] !== null)<x-abm-money :amount="$row['amount']"/> <span class="small">{{ $row['unit'] }}</span>@else<span class="small">Diisi dalam bidaan</span>@endif</td>
+                <td class="numeric" data-label="Kadar">
+                    @if($row['amount'] === null)
+                        <span class="small">Diisi dalam bidaan</span>
+                    @elseif($row['unit'] === '%')
+                        {{ $row['amount'] }}%
+                    @else
+                        <x-abm-money :amount="$row['amount']"/> <span class="small">{{ $row['unit'] }}</span>
+                    @endif
+                </td>
                 @if($canEdit)
                     <td class="reference-action-cell" data-label="Tindakan">
                         <x-abm-reference-row-action :href="route('os-rates.edit', [$cycle, 'padanan' => $row['key']] + $osContext)"

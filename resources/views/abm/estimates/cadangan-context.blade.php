@@ -1,6 +1,6 @@
 <div class="page-heading">
     <h1>{{ $title }}</h1>
-    <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Jadual</a>
+    <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}" title="Kembali ke Jadual"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jadual</x-abm-action-label></a>
 </div>
 @if($canCreate)
     <nav class="proposal-nav" aria-label="Ruang cadangan item">
@@ -15,6 +15,6 @@
         <div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>
         <div><dt>Aktiviti Kewangan</dt><dd>{{ $bid->aktivitiKewangan->nama }}</dd></div>
         <div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>
-        <div><dt>OS</dt><dd>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</dd></div>
+        <div><dt>OS</dt><dd>OS{{ $os->kod_objek }} — {{ $os->label() }}</dd></div>
     </dl>
 </section>

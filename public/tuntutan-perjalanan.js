@@ -113,6 +113,7 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
         const group = groups[field('group').value];
         for (const option of locations.options) {
             option.disabled = option.value !== '' && !choice?.locations.includes(option.value);
+            if (option.value !== '') option.textContent = choice?.locationLabels?.[option.value] ?? option.value;
         }
         if (locations.selectedOptions[0]?.disabled) locations.value = '';
 

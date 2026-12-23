@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title', ($row ? 'Pinda' : 'Tambah').' Jawatan dan Gred')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Jawatan dan Gred</h1></div><a class="button subtle return-action" href="{{ route('personnel.index') }}">Kembali ke Jawatan dan Gred</a></div>
+<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Jawatan dan Gred</h1></div><a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a></div>
 <p class="notice">{{ $row ? 'Nama paparan Jawatan dikongsi bagi semua grednya. Kod asal dan kadar rujukan tidak berubah melalui borang ini.' : 'Masukkan maklumat daripada rujukan rasmi. Tambahan gred yang mengubah asas kekosongan atau pemetaan rasmi memerlukan semakan dasar.' }}</p>
 <form class="form-section reference-edit-form" data-track-unsaved method="post" action="{{ $row ? route('personnel.update', $row->id) : route('personnel.store') }}">
 @csrf
@@ -24,6 +24,6 @@
 @endif
 <div class="reference-edit-reason"><label for="reason">Alasan {{ $row ? 'pindaan' : 'penambahan' }}</label><textarea id="reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>@error('alasan')<p class="field-error">{{ $message }}</p>@enderror</div>
 </div>
-<div class="form-actions"><button class="button primary" type="submit"><x-abm-icon name="save"/>{{ $row ? 'Simpan Pindaan' : 'Simpan Rujukan' }}</button><a class="button return-action" href="{{ route('personnel.index') }}">Batal</a></div>
+<div class="form-actions"><button class="button primary" type="submit"><x-abm-action-label icon="save" :compact="true">{{ $row ? 'Simpan Pindaan' : 'Simpan Rujukan' }}</x-abm-action-label></button><a class="button return-action" href="{{ route('personnel.index') }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div>
 </form>
 @endsection

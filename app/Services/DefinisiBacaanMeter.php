@@ -34,7 +34,7 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
                 $rows[$row[0]]=['mode'=>$row[1]];
             }
             if (array_keys($rows)!==['Berwarna','Hitam dan Putih']) throw new RuntimeException('Rujukan Jenis Cetakan tidak lengkap.');
-            return $rows;
+            return app(RujukanPilihanOs::class)->addManual('print', $rows, ['mode'=>'USER_INPUT_KADAR']);
         } finally { fclose($handle); }
     }
 

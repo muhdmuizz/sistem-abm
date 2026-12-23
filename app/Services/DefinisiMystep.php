@@ -33,8 +33,8 @@ class DefinisiMystep extends DefinisiAnggaran
             if($count!==11)throw new RuntimeException('Rujukan MySTEP tidak lengkap.');return array_values(array_unique($values));
         }finally{fclose($handle);}
     }
-    public function categories(): array {return $this->choices('OS29000-mystep-kategori1-source.csv','Kategori1');}
-    public function purposes(): array {return $this->choices('OS29000-mystep-tujuan-source.csv','Tujuan Lantikan');}
+    public function categories(): array {return app(RujukanPilihanOs::class)->choices('mystep-category', $this->choices('OS29000-mystep-kategori1-source.csv','Kategori1'));}
+    public function purposes(): array {return app(RujukanPilihanOs::class)->choices('mystep-purpose', $this->choices('OS29000-mystep-tujuan-source.csv','Tujuan Lantikan'));}
     public function selector(): string {return 'kategori2';}
     public function inputHelp(): string {return 'Semua tujuan lantikan tersedia bagi setiap kategori. Kadar bulanan menggunakan JUMLAH rujukan Taraf Akademik. Isi bilangan orang dan julat bulan kalendar penuh. Tempoh dikira daripada tarikh; bilangan bulan untuk rekod lama dikekalkan selagi tarikh tidak dipinda.';}
     public function columns(): array

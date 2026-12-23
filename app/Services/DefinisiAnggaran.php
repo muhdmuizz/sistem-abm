@@ -50,7 +50,7 @@ class DefinisiAnggaran
 
             return $column;
         }, $columns);
-        return app(RujukanJawatan::class)->decorateColumns($columns);
+        return app(RujukanPilihanOs::class)->decorate($this, app(RujukanJawatan::class)->decorateColumns($columns));
     }
 
     public function supports(RujukanOs $os): bool

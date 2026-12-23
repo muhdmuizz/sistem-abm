@@ -36,6 +36,11 @@ final class PenerbitanKadarBerkongsi
             throw ValidationException::withMessages(['kadar' => 'Masukkan kadar yang berbeza daripada kadar semasa.']);
         }
 
+        if (array_key_exists('mapped',$rate) && !$rate['mapped']) {
+            $revision=DB::table(RujukanKadarBerkongsi::TABLE)->where('kitaran_id',$cycle->id)->where('keluarga',$family)->max('id');
+            return ['rate'=>$rate,'amount'=>$amount,'changes'=>[],'estimates'=>[],'bids'=>[],
+                'fingerprint'=>hash('sha256',json_encode([$cycle->id,$family,$key,$amount,$revision,'unmapped'],JSON_THROW_ON_ERROR))];
+        }
         $overrides = $this->reference->overrides($family, $cycle->id);
         $original = $this->reference->definition($family, $cycle->tahun, $overrides);
         $proposed = $this->reference->definition($family, $cycle->tahun, array_replace($overrides, [$rate['sourceKey'] => $amount]));

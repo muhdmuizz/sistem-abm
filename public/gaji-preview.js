@@ -37,6 +37,7 @@
     const addButton = preview.querySelector('[data-jik-add]');
     const positions = new Set([...preview.querySelectorAll('#jik-jawatan-options option')].map(option => option.value));
     const rates = JSON.parse(preview.dataset.salaryRates);
+    const vu7Policy = JSON.parse(preview.dataset.vu7Policy || 'null');
     const activePersonnel = preview.dataset.personnelActive ? JSON.parse(preview.dataset.personnelActive) : Object.fromEntries(Object.entries(rates).map(([job, grades])=>[job,Object.keys(grades)]));
     const personnelLabels = JSON.parse(preview.dataset.personnelLabels || '{}');
     // PP 9/1991 (Utama) and SPP 10/2008 (Khas), matched to the MOF grade codes.
@@ -434,7 +435,7 @@
                 tpg: tpg.value,
                 salary: parseMoney(salary.value),
                 median: parseMoney(rate?.median ?? ''),
-                fixedIncrement: parseMoney(rate?.kgt ?? ''),
+                fixedIncrement: parseMoney(rate?.kgt ?? ''), vu7Policy,
             });
             if (vacant) salary.value = asal === null ? '' : money(asal);
             setTotal('salary', salaryTotal);

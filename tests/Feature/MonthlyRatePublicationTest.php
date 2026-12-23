@@ -137,17 +137,22 @@ class MonthlyRatePublicationTest extends TestCase
             $this->get(route('os-rates.index', ['os' => $os->id, 'kitaran' => $cycle->id, 'q' => 'no matching example']))
                 ->assertOk()->assertSee('Tiada kadar sepadan dengan carian.');
         } elseif ($family === 'benefit') {
-            $this->assertCount(104, $reference->rows('benefit', $cycle->id, 2028));
+            $benefitRates=$reference->rows('benefit',$cycle->id,2028);
+            $this->assertCount(128,$benefitRates);
+            $this->assertCount(104,array_filter($benefitRates,fn($row)=>$row['mapped']));
             foreach (['Bayaran Balik Yuran', 'Bayaran Insentif Berasaskan Prestasi (BIPs)'] as $nonDirect) {
                 $manual = hash('sha256', RujukanKadarBerkongsi::pathKey('grade', $nonDirect, '9'));
                 $this->post($route('preview'), array_replace($input, ['padanan' => $manual]))->assertNotFound();
             }
         } elseif ($family === 'transport') {
-            $this->assertCount(104, $reference->rows('transport', $cycle->id, 2028));
+            $transportRates=$reference->rows('transport',$cycle->id,2028);
+            $this->assertCount(120,$transportRates);
+            $this->assertCount(104,array_filter($transportRates,fn($row)=>$row['mapped']));
             $manual = hash('sha256', RujukanKadarBerkongsi::pathKey('Semenanjung', 'Bujang', '9', 'Tambang Pengangkutan Barang'));
             $this->post($route('preview'), array_replace($input, ['padanan' => $manual]))->assertNotFound();
             $unmatched = hash('sha256', RujukanKadarBerkongsi::pathKey('Semenanjung', 'Bujang', 'C', 'Pemberian Pindahan'));
-            $this->post($route('preview'), array_replace($input, ['padanan' => $unmatched]))->assertNotFound();
+            $unmatchedPreview=$this->post($route('preview'),array_replace($input,['padanan'=>$unmatched]))->assertOk();
+            $this->assertSame([],$unmatchedPreview->viewData('result')['changes']);
         } elseif ($family === 'raw') {
             $this->assertCount(42, $reference->rows('raw', $cycle->id, 2028));
             $this->assertCount(37, $reference->rows('raw', $other->id, 2029));

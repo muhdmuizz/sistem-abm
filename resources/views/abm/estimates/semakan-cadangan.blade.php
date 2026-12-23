@@ -15,8 +15,8 @@
         </div>
     @endforeach
     <div class="form-actions">
-        <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
-        <a class="button subtle" href="{{ route('item-proposals.index') }}">Set Semula</a>
+        <button class="button primary" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
+        <a class="button subtle" href="{{ route('item-proposals.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="proposal-results" data-live-filter-results>
@@ -51,7 +51,7 @@
                         <td data-label="PTJ Pencadang"><div><strong>{{ $item->ptj->nama }}</strong><div class="small">{{ $item->pemohon->name }}</div></div></td>
                         <td data-label="Tarikh Cadangan"><time datetime="{{ $item->created_at->toIso8601String() }}">{{ $item->created_at->timezone('Asia/Kuala_Lumpur')->format('d/m/Y') }}</time></td>
                         <td data-label="Status"><x-abm-proposal-status :status="$item->status" /></td>
-                        <td data-label="Tindakan"><a class="button" aria-label="{{ $action }} {{ $item->nama }}" href="{{ route('item-proposals.show', [$item->id, 'page' => $proposals->currentPage()] + $filters) }}">{{ $action }}</a></td>
+                        <td data-label="Tindakan"><a class="button" aria-label="{{ $action }} {{ $item->nama }}" href="{{ route('item-proposals.show', [$item->id, 'page' => $proposals->currentPage()] + $filters) }}"><x-abm-action-label :icon="$action === 'Lihat' ? 'eye' : 'review'" :compact="true">{{ $action }}</x-abm-action-label></a></td>
                     </tr>
                 @endforeach
             </tbody>

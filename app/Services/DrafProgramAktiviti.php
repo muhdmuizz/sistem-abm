@@ -49,7 +49,9 @@ class DrafProgramAktiviti
                     throw ValidationException::withMessages(['rekod.os_terpilih'=>'Pilihan Pakej sedia ada tidak tersedia dalam skop ini.']);
                 }
             }
+            DB::select('select pg_advisory_xact_lock_shared(41620101, 8020)');
             $data = $this->validate($input, $program !== null, $cycle->tahun);
+            app(UrusRujukanRpm::class)->validateProgram($data['maklumat'], $program);
             $place = $data['tempat_bertugas_id'];
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycle->id,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, null, $data['reason'] ?? null, $place);
@@ -66,6 +68,8 @@ class DrafProgramAktiviti
             $previous = $program?->os_terpilih ?? [];
             $previousServices = $program?->perkhidmatan_terpilih ?? [];
             $services = $data['perkhidmatan_terpilih'] ?? $previousServices;
+            app(RujukanPilihanOs::class)->validateProgramOptions($metadata['komponen'], $services,
+                $program?->komponen()->pluck('komponen')->all() ?? [], $previousServices);
             $selected = array_key_exists('os_terpilih', $data) ? array_values(array_unique(array_map('intval', $data['os_terpilih']))) : $previous;
             if (array_key_exists('os_terpilih', $data)) {
                 $travelIds = \App\Models\RujukanOs::where('kod_objek','21000')

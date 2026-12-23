@@ -112,10 +112,10 @@ class PersonnelRatePublicationTest extends TestCase
         $this->post($route('preview'), $input('kgt', '250.00'))->assertForbidden();
         $user->penugasanPeranan()->create(['peranan' => Peranan::Superadmin]);
         $this->actingAs($user->fresh())->withSession(['abm_access_revision' => $user->fresh()->access_revision] + $session);
-        $this->get(route('os-rates.index', ['os' => $salary->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Gaji Median');
+        $this->get(route('os-rates.index', ['os' => $salary->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Gaji Median')->assertDontSee('@else')->assertDontSee('Diisi dalam bidaan');
         $this->get(route('os-rates.index', ['os' => $overtime->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Gaji Median')->assertSee('Rujukan bersama');
         $this->get(route('os-rates.index', ['os' => $benefit->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Rujukan Jawatan, Gred, Gaji dan KGT');
-        $this->assertCount(261, app(RujukanKadarBerkongsi::class)->rows('personnel', $cycle->id, 2028));
+        $this->assertCount(525, app(RujukanKadarBerkongsi::class)->rows('personnel', $cycle->id, 2028));
         $this->post($route('preview', $other), $input('kgt', '250.00'))->assertConflict();
         $proposal = $this->post($route('preview'), $input('kgt', '250.00'))->assertOk();
         $this->assertCount(6, $proposal->viewData('result')['changes']);
@@ -162,5 +162,35 @@ class PersonnelRatePublicationTest extends TestCase
         $this->assertSame('225', $returned['anggaran'][1]['butiran'][0]['hasil'][0]['amaun']);
         $this->assertSame('3841.53', $returned['anggaran'][2]['butiran'][0]['hasil'][0]['amaun']);
         $this->assertDatabaseCount(RujukanKadarBerkongsi::TABLE, 4);
+        // A VU7 percentage is a separate typed reference, not a fixed RM KGT. Reprice current salary only.
+        $vu7=RujukanJawatan::VU7_JOB;
+        $vu7Workplace=['jik'=>[[$vu7,1,1,$jikId]],'wizard'=>[['position'=>$vu7,'vacant'=>false,'fields'=>['Pegawai Ujian','10000','VU7','1',null,null,null,null],'other'=>[],'jikId'=>$jikId]],'ketua'=>null];
+        $vu7Base=app(\App\Services\KiraDrafGaji::class)->kira($vu7Workplace,'Kuala Terengganu');
+        $this->assertSame('130800.00',$vu7Base['os11000']);
+        $vu7Rows=[];
+        foreach ([StatusBidaan::DalamPenyediaan,StatusBidaan::DalamSemakan,StatusBidaan::Muktamad,StatusBidaan::DalamPenyediaan] as $i=>$status) {
+            $owner=Ptj::create(['kod_ptj'=>'VU7-'.$i,'nama'=>'VU7 Ujian '.$i,'kategori'=>'JPNT']);
+            $bid=Bidaan::forceCreate(['kitaran_id'=>$i===3?$other->id:$cycle->id,'ptj_id'=>$owner->id,'aktiviti_kewangan_id'=>$activity->id,'diaktifkan'=>true,'semakan'=>1,'status'=>$status]);
+            $estimate=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$owner->id,'rujukan_os_id'=>$salary->id,'diaktifkan'=>true,'semakan'=>1]);
+            DB::table('draf_gaji_emolumen')->insert(['bidaan_id'=>$bid->id,'revision'=>1,'payload'=>Crypt::encryptString(json_encode(['default'=>$vu7Workplace,'totals'=>['default'=>$vu7Base]],JSON_THROW_ON_ERROR)),'created_at'=>now(),'updated_at'=>now()]);
+            DB::table('hasil_gaji_anggaran')->insert(['anggaran_id'=>$estimate->id,'semakan_draf'=>1,'amaun'=>'130800.00']);
+            $snapshot=['gaji'=>['revision'=>1,'included'=>['default'],'workplaces'=>['default'=>$vu7Workplace]],'anggaran'=>[['id'=>$estimate->id,'rujukan_os_id'=>$salary->id,'kod_os'=>'11000','tajuk_os'=>$salary->butiran_perbelanjaan,'amaun_gaji'=>'130800.00','butiran'=>[]]]];
+            $sealed=null;
+            if ($i===1||$i===2) { $sealed=Crypt::encryptString(json_encode($snapshot,JSON_THROW_ON_ERROR));DB::table('penghantaran_bidaan')->insert(['bidaan_id'=>$bid->id,'penghantar_id'=>$user->id,'versi'=>1,'dihantar_pada'=>now(),'snapshot'=>$sealed]); }
+            $vu7Rows[]=[$bid,$estimate,$snapshot,$sealed];
+        }
+        $vu7Key=hash('sha256',RujukanJawatan::rateKey('vu7_percent',$vu7,'VU7'));
+        $this->get(route('os-rates.edit',[$cycle,'padanan'=>$vu7Key,'os'=>$salary->id]))->assertOk()->assertSee('9.00%')->assertDontSee('@else')->assertDontSee('Diisi dalam bidaan');
+        $proposal=$this->post($route('preview'),['padanan'=>$vu7Key,'kadar'=>'10.00','alasan'=>'Ujian parameter VU7'])->assertOk()->assertSee('10.00%');
+        $this->assertCount(3,$proposal->viewData('result')['changes']);
+        $this->post($route('publish'),['confirmation'=>$proposal->viewData('confirmation')])->assertRedirect();
+        foreach ($vu7Rows as $i=>[$bid,$estimate,$snapshot,$sealed]) {
+            $this->assertSame($i===3?'130800.00':'132000.00',(string)DB::table('hasil_gaji_anggaran')->where('anggaran_id',$estimate->id)->value('amaun'));
+            if ($sealed!==null) {
+                $submission=DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->first();$this->assertSame($sealed,$submission->snapshot);
+                $this->assertSame('132000.00',app(BidaanSemasa::class)->project($bid,$submission,$snapshot)['anggaran'][0]['amaun_gaji']);
+            }
+        }
+
     }
 }

@@ -231,6 +231,7 @@ class EditorAnggaranController extends Controller
             $record = (clone $query)->where('data_sumber->definition', $claims::VERSION)
                 ->whereKey($request->integer($editing ? 'pinda' : 'salin'))->firstOrFail();
         }
+        $choices = app(\App\Services\RujukanPilihanOs::class)->travelChoices($choices, $editing ? $record?->data_sumber : null);
         // Use the same identity as the transactional duplicate guard, across every page.
         $available = $editableChoices = [];
         if ($canEdit && !$legacy) {
@@ -240,10 +241,10 @@ class EditorAnggaranController extends Controller
                 foreach (array_keys($choices) as $claim) {
                     $slot = $claims->slot((object) ['group' => $key, 'claim' => $claim]);
                     $owner = $slots->get($slot);
-                    if ($owner === null) {
+                    if ($owner === null && ($choices[$claim]['active'] ?? true) && $choices[$claim]['locations'] !== []) {
                         $available[$key][] = $claim;
                     }
-                    if ($owner === null || ($editing && $owner === $record->id)) {
+                    if (($owner === null && ($choices[$claim]['active'] ?? true) && $choices[$claim]['locations'] !== []) || ($editing && $owner === $record->id)) {
                         $editableChoices[$key][] = $claim;
                     }
                 }

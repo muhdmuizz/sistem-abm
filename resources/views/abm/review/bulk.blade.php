@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Muktamadkan Bidaan Pukal')
 @section('content')
-<div class="page-heading"><h1>{{ $confirm ? 'Keputusan Pemuktamadan' : 'Sahkan Pemuktamadan Bidaan' }}</h1><a class="button subtle return-action" href="{{ route('reviews.index') }}">Kembali ke Semakan Bidaan</a></div>
+<div class="page-heading"><h1>{{ $confirm ? 'Keputusan Pemuktamadan' : 'Sahkan Pemuktamadan Bidaan' }}</h1><a class="button subtle return-action" href="{{ route('reviews.index') }}" title="Kembali ke Semakan Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Semakan Bidaan</x-abm-action-label></a></div>
 @php
     $eligible = collect($results)->whereNull('issue');
 @endphp
@@ -25,7 +25,7 @@
                 <input type="hidden" name="pilihan[]" value="{{ $result['selection'] }}">
             @endforeach
             <label><input type="checkbox" name="sahkan" value="1" required> Sahkan semua Bidaan yang layak</label>
-            <button class="button positive-action" type="submit">Muktamadkan</button>
+            <button class="button positive-action" type="submit"><x-abm-action-label icon="shield-check">Muktamadkan</x-abm-action-label></button>
         </form>
     @endif
 </section>

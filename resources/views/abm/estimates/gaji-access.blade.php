@@ -7,7 +7,7 @@
         <h1>Buka Gaji &amp; Emolumen</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p>
     </div>
-    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}">Kembali ke Aktiviti Kewangan</a>
+    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
 </div>
 <section class="section compact-form" aria-labelledby="payroll-override-heading">
     <h2 id="payroll-override-heading">Pintasan Superadmin</h2>
@@ -26,7 +26,7 @@
                 @error('reason') aria-invalid="true" aria-describedby="payroll-override-error" @enderror>{{ old('reason') }}</textarea>
             @error('reason') <p id="payroll-override-error" class="error">{{ $message }}</p> @enderror
         </div>
-        <button class="button primary" type="submit">Buka Draf</button>
+        <button class="button primary" type="submit" title="Buka Draf"><x-abm-action-label icon="folder-open" :compact="true">Buka Draf</x-abm-action-label></button>
     </form>
 </section>
 @endsection

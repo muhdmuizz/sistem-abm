@@ -3,14 +3,22 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Pinda Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
-    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
+    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
 </div>
 <section class="form-section">
     <h2>{{ $rate['label'] }}</h2>
     <dl class="proposal-facts">
         <div><dt>Kategori</dt><dd>{{ $rate['category'] }}</dd></div>
         @if($rate['grade'])<div><dt>Kumpulan Gred</dt><dd>{{ $rate['grade'] }}</dd></div>@endif
-        <div><dt>Kadar Semasa</dt><dd>@if($rate['amount'] !== null)<x-abm-money :amount="$rate['amount']"/> {{ $rate['unit'] }}@else Diisi dalam bidaan @endif</dd></div>
+        <div><dt>Kadar Semasa</dt><dd>
+            @if($rate['amount'] === null)
+                Diisi dalam bidaan
+            @elseif($rate['unit'] === '%')
+                {{ $rate['amount'] }}%
+            @else
+                <x-abm-money :amount="$rate['amount']"/> {{ $rate['unit'] }}
+            @endif
+        </dd></div>
     </dl>
     <form class="proposal-fields" method="post" action="{{ route('os-rates.preview', [$kitaran] + $osContext) }}" data-track-unsaved>
         @csrf
@@ -25,7 +33,7 @@
         @endempty
         @if($rate['amount'] !== null)
             <div>
-                <label for="revised-rate">Kadar Baharu (RM)</label>
+                <label for="revised-rate">Kadar Baharu ({{ $rate['unit']==='%' ? '%' : 'RM' }})</label>
                 <input id="revised-rate" name="kadar" inputmode="decimal" maxlength="128" value="{{ old('kadar', $rate['amount']) }}" required>
                 @error('kadar')<p class="field-error">{{ $message }}</p>@enderror
             </div>
@@ -35,7 +43,7 @@
             <textarea id="rate-reason" name="alasan" rows="3" maxlength="1000" required>{{ old('alasan') }}</textarea>
             @error('alasan')<p class="field-error">{{ $message }}</p>@enderror
         </div>
-        <div class="form-actions"><button class="button primary" type="submit">Semak Impak</button></div>
+        <div class="form-actions"><button class="button primary" type="submit" title="Semak Impak"><x-abm-action-label icon="impact" :compact="true">Semak Impak</x-abm-action-label></button></div>
     </form>
 </section>
 @endsection

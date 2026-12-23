@@ -163,6 +163,13 @@ class HantarBidaan
             'gaji' => $payrollDraft,
             'anggaran' => $estimates->map(function ($estimate) use ($bid, $payroll, $payrollAmounts, $projectedResults) {
                 $derived = $this->uniform->applies($bid, $estimate->rujukanOs);
+                $mapping = [];
+                foreach (\App\Models\PemetaanOs::with('kodAktiviti')->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id)->where('rujukan_os_id', $estimate->rujukan_os_id)->get() as $row) {
+                    if (!$row->kodAktiviti) continue;
+                    $original = $row->kodAktiviti->kod_aktiviti;
+                    $effective = app(RujukanStrukturBerkitaran::class)->mapping($row, $bid->kitaran_id)['kod_aktiviti'];
+                    if ($effective !== $original) $mapping[$original] = $effective;
+                }
                 return [
                 'id' => $estimate->id,
                 'rujukan_os_id' => $estimate->rujukan_os_id,
@@ -180,7 +187,7 @@ class HantarBidaan
                     'hasil' => $projectedResults[$source->id] ?? $source->hasilPengiraan->sortBy('turutan')->values()
                         ->map(fn ($result) => $result->only(['turutan', 'amaun', 'data_output']))->all(),
                 ])->all(),
-                ] + ($derived ? [
+                ] + ($mapping ? ['pemetaan_kod_aktiviti' => $mapping] : []) + ($derived ? [
                     'hasil_jik_pakaian' => $this->uniform->fromDraft($payroll, $this->uniform->ratesFor($bid))['rows'],
                     'semakan_jik_pakaian' => (int) ($payroll->revision ?? 0),
                 ] : []);

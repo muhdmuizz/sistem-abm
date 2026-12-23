@@ -31,11 +31,12 @@ class ReferenceController extends Controller
                 $term = '%'.$search.'%';
                 match ($section) {
                     'ptj' => $query->where('kod_ptj', 'ilike', $term)->orWhere('nama', 'ilike', $term)
-                        ->orWhere('kategori', 'ilike', $term)->orWhere('daerah', 'ilike', $term),
+                        ->orWhere('kategori', 'ilike', $term)->orWhere('daerah', 'ilike', $term)
+                        ->orWhereExists(fn($v)=>$v->selectRaw('1')->from('rujukan_struktur_kitaran')->whereColumn('rujukan_id','ptjs.id')->where('jenis','ptj')->whereNull('kitaran_id')->whereRaw("(data->>'kod_ptj' ilike ? or data->>'daerah' ilike ?)",[$term,$term])),
                     'aktiviti' => $query->where('nama', 'ilike', $term)->orWhere('singkatan', 'ilike', $term),
                     'tempat-bertugas' => $query->where('nama', 'ilike', $term)->orWhere('jenis', 'ilike', $term)
                         ->orWhereHas('ptj', fn ($ptj) => $ptj->where('nama', 'ilike', $term)->orWhere('kod_ptj', 'ilike', $term)),
-                    'os' => $query->where('kod_objek', 'ilike', $term)->orWhere('butiran_perbelanjaan', 'ilike', $term),
+                    'os' => $query->where('kod_objek', 'ilike', $term)->orWhere('butiran_perbelanjaan', 'ilike', $term)->orWhere('nama_paparan','ilike',$term),
                 };
             });
         }
@@ -55,7 +56,11 @@ class ReferenceController extends Controller
         foreach ($filterOptions as $field => [, $column, $choices]) {
             $value = $request->query($field);
             if (is_string($value) && array_key_exists($value, $choices)) {
-                $query->where($column, $value);
+                if ($section === 'ptj' && $column === 'daerah') {
+                    $query->whereRaw("COALESCE((SELECT data->>'daerah' FROM rujukan_struktur_kitaran WHERE jenis = 'ptj' AND rujukan_id = ptjs.id AND kitaran_id IS NULL), ptjs.daerah) = ?", [$value]);
+                } else {
+                    $query->where($column, $value);
+                }
                 $filters[$field] = $value;
             }
         }
@@ -85,10 +90,10 @@ class ReferenceController extends Controller
         }
         $records = $query->paginate(25, total: $count)->appends($filters);
         $rows = $records->getCollection()->map(fn ($record) => match ($section) {
-            'ptj' => [$record->kod_ptj, $record->nama, $record->kategori, $record->daerah ?? '—'],
+            'ptj' => [app(\App\Services\RujukanStrukturBerkitaran::class)->ptj($record)['kod_ptj'], $record->nama, $record->kategori, app(\App\Services\RujukanStrukturBerkitaran::class)->ptj($record)['daerah'] ?? '—'],
             'aktiviti' => [$record->nama, $record->singkatan ?? '—', $record->kod_aktiviti_count],
             'tempat-bertugas' => [$record->nama, $record->labelJenis(), $record->ptj->nama],
-            'os' => [$record->kod_objek, $record->butiran_perbelanjaan, $record->pemetaan_count,
+            'os' => [$record->kod_objek, $record->label(), $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });
         $lifecycleActions = $section === 'os' ? [] : $lifecycle->tindakanUntukSenarai($records->getCollection());

@@ -25,7 +25,7 @@
             <p class="small">{{ isset($filters['butiran']) ? 'Butiran #'.$filters['butiran'] : (isset($filters['anggaran']) ? 'Anggaran #'.$filters['anggaran'] : 'Keseluruhan Bidaan') }}</p>
             <label for="review-new-message">Mesej</label>
             <textarea id="review-new-message" name="mesej" rows="3" maxlength="4000" required>{{ old('mesej') }}</textarea>
-            <button type="submit" class="button primary">Mulakan Ulasan/ Kuiri</button>
+            <button type="submit" class="button primary"><x-abm-action-label icon="message">Mulakan Ulasan/ Kuiri</x-abm-action-label></button>
         </form>
         </details>
     @endif

@@ -4,7 +4,7 @@
 @php($roleLabels = ['superadmin'=>'Superadmin','ketua_bidaan'=>'Ketua Bidaan','penyelia_bidaan'=>'Penyelia Bidaan','penyedia_bidaan'=>'Penyedia Bidaan','penyedia_anggaran'=>'Penyedia Anggaran','pemantau_bidaan'=>'Pemantau Bidaan'])
 @php($accountOldInput = old('form_kind') === 'account')
 @php($formRoles = $accountOldInput ? old('roles', []) : $roles)
-<div class="page-heading"><div><p class="eyebrow">Pengguna & Peranan</p><h1>{{ $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna' }}</h1></div><a class="button subtle return-action" href="{{ route('users.index') }}">Kembali</a></div>
+<div class="page-heading"><div><p class="eyebrow">Pengguna & Peranan</p><h1>{{ $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna' }}</h1></div><a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><strong>Perubahan belum disimpan.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <form method="post" action="{{ $account->exists ? route('users.update', $account) : route('users.store') }}" class="access-form" data-track-unsaved data-confirm="Simpan perubahan untuk {{ $account->exists ? $account->email : 'pengguna baharu' }}? Sesi ABM terdahulu pengguna ini akan ditamatkan.">
@@ -32,7 +32,7 @@
 @if(in_array($key, ['ketua_bidaan','penyelia_bidaan']))<p class="small">Semua PTJ dalam setiap Aktiviti Kewangan yang dipilih. Ketua Bidaan hanya untuk pengguna JPNT.</p>@endif
 @if($key === 'pemantau_bidaan')<p class="small">Setiap baris: seluruh JPNT, satu PTJ untuk semua aktiviti, atau satu aktiviti untuk semua PTJ. Jangan pilih kedua-dua PTJ dan aktiviti dalam baris yang sama.</p>@endif
 <div class="assignment-rows">@foreach($group['rows'] ?? [] as $index => $row)@include('abm.users.assignment-row')@endforeach</div>
-<button class="button add-assignment info-action" type="button"><x-abm-icon name="plus"/>Tambah Penugasan</button>
+<button class="button add-assignment info-action" type="button" title="Tambah Penugasan"><x-abm-action-label icon="plus" :compact="true">Tambah Penugasan</x-abm-action-label></button>
 <template class="assignment-template">@include('abm.users.assignment-row', ['index' => 'NEWROW', 'row' => ['selected' => '1']])</template>
 @endif
 </div></details>
@@ -41,10 +41,10 @@
 </section>
 <section class="form-section"><label for="reason">Alasan perubahan <span class="required">*</span></label><textarea id="reason" name="reason" required maxlength="1000" rows="3">{{ $accountOldInput ? old('reason') : '' }}</textarea>
 <p class="small">Perubahan direkod dalam jejak audit. Menyimpan perubahan menamatkan sesi ABM terdahulu pengguna ini.</p>
-<div class="form-actions"><button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan</button><a class="button return-action" href="{{ route('users.index') }}">Batal</a></div></section>
+<div class="form-actions"><button class="button primary" type="submit" title="Simpan"><x-abm-action-label icon="save" :compact="true">Simpan</x-abm-action-label></button><a class="button return-action" href="{{ route('users.index') }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div></section>
 </form>
 @if($account->exists)
 <section class="form-section revoke-section"><h2>Sesi Pengguna</h2><p class="small">Tamatkan semua sesi ABM tanpa menyahaktifkan akaun atau melog keluar akaun Google.</p>
-<form method="post" action="{{ route('users.revoke', $account) }}" data-confirm="Tamatkan semua sesi ABM untuk {{ $account->email }}?">@csrf<input type="hidden" name="form_kind" value="revoke"><input type="hidden" name="access_revision" value="{{ $account->access_revision }}"><label for="revoke-reason">Alasan penamatan sesi <span class="required">*</span></label><input id="revoke-reason" name="reason" required maxlength="1000"><button class="button caution" type="submit"><x-abm-icon name="logout"/>Tamatkan Semua Sesi</button></form></section>
+<form method="post" action="{{ route('users.revoke', $account) }}" data-confirm="Tamatkan semua sesi ABM untuk {{ $account->email }}?">@csrf<input type="hidden" name="form_kind" value="revoke"><input type="hidden" name="access_revision" value="{{ $account->access_revision }}"><label for="revoke-reason">Alasan penamatan sesi <span class="required">*</span></label><input id="revoke-reason" name="reason" required maxlength="1000"><button class="button caution" type="submit"><x-abm-action-label icon="logout">Tamatkan Semua Sesi</x-abm-action-label></button></form></section>
 @endif
 @endsection

@@ -146,6 +146,7 @@ class SemakanBidaanController extends Controller
             $rows[] = [
                 'id' => $estimate['id'], 'code' => $estimate['kod_os'], 'title' => $estimate['tajuk_os'], 'amount' => (string) $originalAmount,
                 'current' => $originalAmount->isEqualTo($currentAmount) ? null : (string) $currentAmount,
+                'mapping'=>$currentEstimates[$estimate['id']]['pemetaan_kod_aktiviti_semasa']??[],
             ];
         }
 

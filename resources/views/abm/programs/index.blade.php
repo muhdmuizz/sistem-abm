@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}"><x-abm-icon name="arrow-left"/>Kembali ke Bidaan</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a></div>
 @include('abm.bids.feedback')
 <form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-live-filter="programme-results">
     <label>PTJ
@@ -30,12 +30,12 @@
         </select>
     </label>
     <div class="programme-filter-actions">
-        <button class="button primary" type="submit" data-live-filter-submit>Tapis</button>
-        <a class="button subtle" href="{{ route('programs.index', $bid->id) }}">Set Semula</a>
+        <button class="button primary" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
+        <a class="button subtle" href="{{ route('programs.index', $bid->id) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="programme-results" data-live-filter-results>
-<div class="bid-section-heading"><p data-live-filter-count>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>@endif</div>
+<div class="bid-section-heading"><p data-live-filter-count>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-action-label icon="calendar">Program/ Aktiviti</x-abm-action-label></a>@endif</div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
 @if($programs->isEmpty())
 @if($filters)
@@ -68,7 +68,7 @@
                     })
                     @php($estimate = $estimates->get($os->id))
                     <li>
-                        <a class="status-pill" title="{{ $os->butiran_perbelanjaan }}" href="{{ $estimate?->diaktifkan
+                        <a class="status-pill" title="{{ $os->label() }}" href="{{ $estimate?->diaktifkan
                             ? route('estimates.editor', [$bid->id, $estimate->id, 'program' => $entry->id])
                             : route('programs.edit', [$bid->id, $entry->id]).'#program-budget' }}">OS{{ $os->kod_objek }} · {{ $label }}</a>
                     </li>

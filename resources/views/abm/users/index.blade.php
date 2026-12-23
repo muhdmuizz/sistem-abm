@@ -2,9 +2,9 @@
 @section('title', 'Pengguna & Peranan')
 @section('content')
 <div class="page-heading"><div><p class="eyebrow">Pentadbiran</p><h1>Pengguna & Peranan</h1><p class="intro">Urus identiti, status akaun dan penugasan peranan.</p></div>
-<a class="button primary" href="{{ route('users.create') }}"><x-abm-icon name="plus"/>Tambah Pengguna</a></div>
+<a class="button primary" href="{{ route('users.create') }}" title="Tambah Pengguna"><x-abm-action-label icon="plus" :compact="true">Tambah Pengguna</x-abm-action-label></a></div>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
-<form class="search-form" method="get" data-live-filter="user-results"><label for="user-search">Cari nama atau e-mel</label><div class="inline-controls"><input id="user-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit>Cari</button><a class="button subtle" href="{{ route('users.index') }}">Set Semula</a></div></form>
+<form class="search-form" method="get" data-live-filter="user-results"><label for="user-search">Cari nama atau e-mel</label><div class="inline-controls"><input id="user-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit title="Cari"><x-abm-action-label icon="search" :compact="true">Cari</x-abm-action-label></button><a class="button subtle" href="{{ route('users.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div></form>
 <div id="user-results" data-live-filter-results>
 <p class="small" data-live-filter-count>{{ $users->total() }} pengguna</p>
 <div class="data-table"><table><thead><tr><th>Pengguna</th><th>Organisasi</th><th>Status</th><th>Peranan & Skop</th><th>Tindakan</th></tr></thead><tbody>

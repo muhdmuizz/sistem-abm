@@ -151,6 +151,30 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('os')->middleware('throttle:30,1,os-catalogue-write:')->name('os-catalogue.destroy');
     Route::get('/pentadbiran/rujukan/os/{os}/sumber', [\App\Http\Controllers\SumberRujukanOsController::class, 'show'])
         ->whereNumber('os')->name('os-catalogue.source');
+    Route::prefix('/pentadbiran/rujukan/os/{os}/pilihan')->where(['os'=>'[0-9]+'])->group(function () {
+        Route::get('/', [\App\Http\Controllers\RujukanPilihanOsController::class, 'index'])->name('os-options.index');
+        Route::get('/{group}/tambah', [\App\Http\Controllers\RujukanPilihanOsController::class, 'create'])->name('os-options.create');
+        Route::post('/{group}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'store'])->middleware('throttle:30,1')->name('os-options.store');
+        Route::get('/{group}/{key}/pinda', [\App\Http\Controllers\RujukanPilihanOsController::class, 'edit'])->name('os-options.edit');
+        Route::put('/{group}/{key}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'update'])->middleware('throttle:30,1')->name('os-options.update');
+        Route::get('/{group}/{key}/tindakan/{action}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'confirm'])->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->name('os-options.confirm');
+        Route::post('/{group}/{key}/tindakan/{action}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'apply'])->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->middleware('throttle:30,1')->name('os-options.apply');
+    });
+    Route::prefix('/pentadbiran/rujukan/struktur')->group(function () {
+        Route::get('/pemetaan', [\App\Http\Controllers\RujukanStrukturController::class, 'index'])->name('structure.index');
+        Route::get('/{kind}/{id}/pinda', [\App\Http\Controllers\RujukanStrukturController::class, 'form'])->whereNumber('id')->whereIn('kind',['ptj','pemetaan','tempat-bertugas'])->name('structure.form');
+        Route::post('/{kind}/{id}/semak', [\App\Http\Controllers\RujukanStrukturController::class, 'preview'])->whereNumber('id')->whereIn('kind',['ptj','pemetaan','tempat-bertugas'])->middleware('throttle:30,1')->name('structure.preview');
+        Route::post('/{kind}/{id}/terbit', [\App\Http\Controllers\RujukanStrukturController::class, 'publish'])->whereNumber('id')->whereIn('kind',['ptj','pemetaan','tempat-bertugas'])->middleware('throttle:10,1')->name('structure.publish');
+    });
+    Route::prefix('/pentadbiran/rujukan/rpm-objektif')->group(function () {
+        Route::get('/', [\App\Http\Controllers\RujukanRpmController::class, 'index'])->name('rpm.index');
+        Route::get('/{level}/tambah', [\App\Http\Controllers\RujukanRpmController::class, 'create'])->name('rpm.create');
+        Route::post('/{level}', [\App\Http\Controllers\RujukanRpmController::class, 'store'])->middleware('throttle:30,1')->name('rpm.store');
+        Route::get('/{level}/{id}/pinda', [\App\Http\Controllers\RujukanRpmController::class, 'edit'])->whereNumber('id')->name('rpm.edit');
+        Route::put('/{level}/{id}', [\App\Http\Controllers\RujukanRpmController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('rpm.update');
+        Route::get('/{level}/{id}/tindakan/{action}', [\App\Http\Controllers\RujukanRpmController::class, 'confirm'])->whereNumber('id')->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->name('rpm.confirm');
+        Route::post('/{level}/{id}/tindakan/{action}', [\App\Http\Controllers\RujukanRpmController::class, 'apply'])->whereNumber('id')->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->middleware('throttle:30,1')->name('rpm.apply');
+    });
     Route::get('/pentadbiran/rujukan/personel', [\App\Http\Controllers\RujukanPersonelController::class, 'index'])->name('personnel.index');
     Route::get('/pentadbiran/rujukan/personel/tambah', [\App\Http\Controllers\RujukanPersonelController::class, 'create'])->name('personnel.create');
     Route::post('/pentadbiran/rujukan/personel', [\App\Http\Controllers\RujukanPersonelController::class, 'store'])->middleware('throttle:30,1')->name('personnel.store');

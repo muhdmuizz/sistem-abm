@@ -6,9 +6,10 @@
         <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
         <h1>Pinda Kadar OS21000</h1>
     </div>
-    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
+    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
 </div>
 <section class="form-section">
+    @if($rate[0]==='C')<p class="notice">Gred sumber C belum dipadankan. Pindaan kadar tidak mewujudkan padanan atau kelayakan baharu.</p>@endif
     <h2>{{ \App\Services\LabelTuntutanOs21000::display($rate[1]) }}</h2>
     <dl class="proposal-facts">
         <div><dt>Lokasi</dt><dd>{{ $rate[2] }}</dd></div>
@@ -31,7 +32,7 @@
             @error('alasan')<p id="rate-reason-error" class="field-error">{{ $message }}</p>@enderror
         </div>
         @error('padanan')<p class="field-error">{{ $message }}</p>@enderror
-        <div class="form-actions"><button class="button primary" type="submit">Semak Impak</button></div>
+        <div class="form-actions"><button class="button primary" type="submit" title="Semak Impak"><x-abm-action-label icon="impact" :compact="true">Semak Impak</x-abm-action-label></button></div>
     </form>
 </section>
 @endsection

@@ -20,10 +20,10 @@ class DefinisiPengangkutan extends DefinisiAnggaran
 
     public function __construct(private array $publishedRates = []) {}
 
-    public function effectiveFixedRows(): array
+    public function effectiveFixedRows(bool $includeUnmapped = false): array
     {
         $levels = app(RujukanJawatan::class)->sourceLevels();
-        return array_values(array_filter($this->rateRows(), fn (array $r) => $r[4] !== '' && in_array($r[2], $levels, true)));
+        return array_values(array_filter($this->rateRows(), fn (array $r) => $r[4] !== '' && ($includeUnmapped || in_array($r[2], $levels, true))));
     }
 
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='22000'&&$os->butiran_perbelanjaan===self::LABEL&&!$os->dikecualikan;}

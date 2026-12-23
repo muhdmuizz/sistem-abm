@@ -47,7 +47,7 @@ class DefinisiSewaanUmum extends DefinisiAnggaran
             }
             if($count!==64||array_keys($rows)!==['Berkontrak','Tidak Berkontrak'])throw new RuntimeException('Rujukan Sewaan tidak lengkap.');
             foreach($rows as $branches){$size=0;foreach($branches as $types)$size+=count($types);if($size!==32||!isset($branches['Tanah']['']))throw new RuntimeException('Laluan Sewaan tidak lengkap.');}
-            return $rows;
+            return app(RujukanPilihanOs::class)->addTreeManual('rental', $rows, ['mode'=>'USER_INPUT_KADAR']);
         }finally{fclose($handle);}
     }
     public function columns(): array

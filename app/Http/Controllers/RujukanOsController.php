@@ -17,7 +17,7 @@ final class RujukanOsController extends Controller
     {
         $this->authorise($request);
         if ($os !== null) {
-            $os = $this->unused($os);
+            $os = RujukanOs::query()->denganPenggunaan()->findOrFail($os->id);
         }
         $filters = $this->filters($request);
 
@@ -27,6 +27,11 @@ final class RujukanOsController extends Controller
     public function save(Request $request, ?RujukanOs $os = null)
     {
         $this->authorise($request);
+        if ($os !== null && $request->has('nama_paparan')) {
+            $data=$request->validate(['nama_paparan'=>'required|string|max:255','semakan'=>'required|string|size:64','alasan'=>'required|string|max:1000','kod_objek'=>'prohibited','butiran_perbelanjaan'=>'prohibited']);
+            $this->catalogue->pindaLabel($os->id,$data['nama_paparan'],$data['semakan'],$data['alasan']);
+            return redirect()->route('references',['section'=>'os']+$this->filters($request))->with('status','Nama paparan OS dipinda.');
+        }
         $code = $request->input('kod_objek');
         $identity = Rule::unique('rujukan_os', 'butiran_perbelanjaan')->where('kod_objek', is_string($code) ? $code : '');
         if ($os !== null) {

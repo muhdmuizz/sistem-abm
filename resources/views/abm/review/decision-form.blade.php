@@ -9,6 +9,6 @@
             <label>Alasan <textarea name="alasan" required maxlength="1000">{{ old('alasan') }}</textarea></label>
         @endif
         <label><input name="sahkan" type="checkbox" value="1" required> Sahkan tindakan untuk seluruh Bidaan</label>
-        <button class="button {{ $action === 'muktamad' ? 'positive-action' : 'caution' }}" type="submit">{{ $label }}</button>
+        <button class="button {{ $action === 'muktamad' ? 'positive-action' : 'caution' }}" type="submit"><x-abm-action-label :icon="$action === 'muktamad' ? 'shield-check' : ($action === 'buka' ? 'unlock' : 'arrow-left')">{{ $label }}</x-abm-action-label></button>
     </form>
 </details>

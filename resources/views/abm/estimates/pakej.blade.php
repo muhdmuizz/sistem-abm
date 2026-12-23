@@ -2,19 +2,20 @@
 @section('title','OS'.$os->kod_objek.' — '.$os->butiran_perbelanjaan)
 @section('cycle-context','Kitaran ABM '.$bid->kitaran->tahun)
 @section('content')
+<template id="pakej-action-icons"><x-abm-icon name="plus" data-action-icon="add"/><x-abm-icon name="copy" data-action-icon="copy"/><x-abm-icon name="trash" data-action-icon="delete"/><x-abm-icon name="reset" data-action-icon="undo"/></template>
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('pakej-grid.js').'?v=131' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<script src="{{ asset('pakej-grid.js').'?v=132' }}" defer></script>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</x-abm-action-label></a></div>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if($program && $groupLabel === 'Pakej')
 <p class="small">Kuantiti Makan Minum diisi daripada jumlah Peserta dan Jemputan/ Urus Setia dalam Program/ Aktiviti.</p>
 @endif
 @if($groupLabel === 'Umum' && !$program)
 <nav class="grid-toolbar" aria-label="Paparan Anggaran Umum">
-    <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'bebas'=>1]) }}">Butiran Bebas</a>
+    <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'bebas'=>1]) }}"><x-abm-action-label icon="file">Butiran Bebas</x-abm-action-label></a>
 </nav>
 @endif
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
@@ -30,11 +31,11 @@
 @if($editable)
 <div class="grid-toolbar">
     @if($groupLabel === 'Umum' && $program)
-        <button type="button" class="button info-action" data-add-activity><x-abm-icon name="plus"/>Tambah Aktiviti</button>
+        <button type="button" class="button info-action" data-add-activity title="Tambah Aktiviti"><x-abm-action-label icon="plus" :compact="true">Tambah Aktiviti</x-abm-action-label></button>
     @else
-        <a class="button" data-create-programme href="{{ route('programs.create', [$bid->id, 'asal_anggaran'=>$estimate->id] + ($groupLabel === 'Pakej' ? ['pakej'=>1] : [])) }}"><x-abm-icon name="plus"/>Program/ Aktiviti</a>
+        <a class="button" data-create-programme href="{{ route('programs.create', [$bid->id, 'asal_anggaran'=>$estimate->id] + ($groupLabel === 'Pakej' ? ['pakej'=>1] : [])) }}"><x-abm-action-label icon="calendar">Program/ Aktiviti</x-abm-action-label></a>
     @endif
-    <button type="button" class="button positive-action" data-undo-activity hidden>Batal Padam</button>
+    <button type="button" class="button positive-action" data-undo-activity hidden><x-abm-action-label icon="x">Batal Padam</x-abm-action-label></button>
 </div>
 @endif
 <div data-activities></div>
@@ -42,7 +43,7 @@
 <noscript><p class="notice error">Aktifkan JavaScript untuk menyediakan Pakej.</p></noscript>
 @if($editable)
 @if($needsReason)<x-abm-override-reason id="pakej-reason" />@endif
-<div class="grid-save"><button type="submit" class="button primary"><x-abm-icon name="save"/>Simpan Draf</button><span role="status" class="small" data-pakej-status>Tiada perubahan belum disimpan.</span></div>
+<div class="grid-save"><button type="submit" class="button primary" title="Simpan Draf"><x-abm-action-label icon="save" :compact="true">Simpan Draf</x-abm-action-label></button><span role="status" class="small" data-pakej-status>Tiada perubahan belum disimpan.</span></div>
 @endif
 </form>
 <div class="pagination"><span>Halaman {{ $sources->currentPage() }} daripada {{ $sources->lastPage() }} · {{ $sources->total() }} aktiviti dalam skop anda</span><div>@if($sources->previousPageUrl())<a href="{{ $sources->previousPageUrl() }}">Sebelumnya</a>@endif @if($sources->nextPageUrl())<a href="{{ $sources->nextPageUrl() }}">Seterusnya</a>@endif</div></div>

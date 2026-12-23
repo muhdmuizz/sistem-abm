@@ -4,9 +4,9 @@
 <div class="page-heading proposal-heading">
     <div>
         <h1 id="os-rates-title">Kadar Rujukan OS21000</h1>
-        @if($selectedOs)<p class="intro">{{ $selectedOs->butiran_perbelanjaan }}</p>@endif
+        @if($selectedOs)<p class="intro">{{ $selectedOs->label() }}</p>@endif
     </div>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($selectedOs)<p class="small">Rujukan ini dikongsi oleh semua varian OS21000 yang berkenaan.</p>@endif
@@ -33,8 +33,8 @@
             </select>
         </label>
     @endforeach
-    <button class="button" type="submit" data-live-filter-submit>Tapis</button>
-    <a class="button subtle" href="{{ route('os-rates.index', $osContext) }}">Set Semula</a>
+    <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
+    <a class="button subtle" href="{{ route('os-rates.index', $osContext) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
 </form>
 <div id="os-rate-results" data-live-filter-results>
     @if(!$cycle)
@@ -42,7 +42,7 @@
             @if($cycles->isEmpty())
                 Tiada Kitaran ABM tersedia untuk pindaan. Rujukan asal kekal baca sahaja.
             @else
-                Pilih Kitaran ABM untuk meminda kadar. Superadmin boleh meminda kadar yang mempunyai padanan sah, menyemak impak dan kemudian menerbitkannya.
+                Pilih Kitaran ABM untuk meminda kadar. Superadmin boleh meminda kadar sumber, menyemak impak dan menerbitkannya. Gred tanpa padanan kekal tanpa kelayakan baharu.
             @endif
         </p>
     @elseif(!$canEdit)
@@ -60,7 +60,7 @@
                 <tr>
                     <td data-label="Tuntutan">{{ \App\Services\LabelTuntutanOs21000::display($category) }}</td>
                     <td data-label="Lokasi">{{ $location }}</td>
-                    <td data-label="Gred Sumber">{{ $grade === '' ? '—' : $grade }}</td>
+                    <td data-label="Gred Sumber">{{ $grade === '' ? '—' : $grade }}@if($grade==='C')<div class="small">Padanan gred belum ditetapkan</div>@endif</td>
                     <td class="numeric" data-label="Kadar">@if($amount !== '')<x-abm-money :amount="$amount"/>@else<span class="small">Tiada kadar rujukan</span>@endif</td>
                     @if($cycle)
                         <td class="reference-action-cell" data-label="Tindakan">
