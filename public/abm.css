@@ -1155,6 +1155,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media (min-width: 768px) {
     .reference-action-heading, .reference-action-cell,
     .abm-action-heading, .abm-action-cell { text-align: center; vertical-align: middle; }
+    /* Centre the action in the physical cell, including last-column edge padding. */
+    .data-table:not(.program-os-list) tr > :is(.reference-action-heading,.reference-action-cell,.abm-action-heading,.abm-action-cell) { padding-inline: var(--space-4); }
     .reference-action-cell .reference-lifecycle-actions,
     .reference-action-cell .os-row-actions { justify-content: center; }
 }
