@@ -12,5 +12,8 @@
         }
     }
     $parts[] = [false, mb_substr($value, $offset)];
+    // Escape every segment, with only the fixed mark element emitted as HTML.
+    foreach ($parts as [$matched, $part]) {
+        echo $matched ? '<mark>'.e($part).'</mark>' : e($part);
+    }
 @endphp
-@foreach($parts as [$matched, $part])@if($matched)<mark>{{ $part }}</mark>@else{{ $part }}@endif@endforeach
