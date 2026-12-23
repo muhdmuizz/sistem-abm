@@ -125,7 +125,8 @@ class OvertimeSpreadsheetTest extends TestCase
                 $this->gridCapture('review-filter-match', $matched);
                 $this->gridCapture('review-filter-empty', $empty);
             }
-            $this->get($detail.'&butiran='.$source->id)->assertOk()->assertSee('Tutup butiran');
+            $selected = $this->get($detail.'&butiran='.$source->id)->assertOk()->assertSee('Tutup butiran');
+            $this->assertSame(1, substr_count($selected->getContent(), '<dt>Bil. Hari Sebulan</dt>'));
             $this->get($detail.'&butiran='.($source->id + 1))->assertNotFound();
             $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id + 1]))
                 ->assertNotFound();
