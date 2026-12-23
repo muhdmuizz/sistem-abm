@@ -113,7 +113,15 @@ final class CycleStructurePublicationTest extends TestCase
             }
         }
         $this->get(route('references',['section'=>'ptj','daerah'=>'Besut','q'=>'41620202']))->assertOk()->assertSee('41620202');
-        $this->get(route('structure.index'))->assertOk()->assertSee('010801');
+        $mappingList=$this->get(route('structure.index'))->assertOk()->assertSee('010801')->assertSee('data-live-filter="structure-list-results"',false);
+        $mappingEmpty=$this->get(route('structure.index',['q'=>'Tiada padanan 987654']))->assertOk()->assertSee('Tiada pemetaan sepadan.');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            foreach (['structure-live-list'=>$mappingList,'structure-live-empty'=>$mappingEmpty] as $name=>$response) {
+                file_put_contents($directory.'/'.$name.'.html', preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 1800).'"', str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+            }
+        }
         $mapRoute=fn($action)=>$route($action,'pemetaan',$mapping->id);
         $mappingForm=$this->get($mapRoute('form'))->assertOk()->assertSee('Kod asal (kanonik)')->assertSee('Objek');
         if (getenv('ABM_UI_CAPTURE') === '1') {

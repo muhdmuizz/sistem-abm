@@ -27,7 +27,16 @@ final class RpmReferenceLifecycleTest extends TestCase
         $user->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
         $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
         $r=app(UrusRujukanRpm::class);
-        $this->get(route('rpm.index'))->assertOk()->assertSee('Objektif RPM');
+        $initial=$this->get(route('rpm.index'))->assertOk()->assertSee('Objektif RPM')->assertSee('data-live-filter="rpm-list-results"',false);
+        $strategyList=$this->get(route('rpm.index',['jenis'=>'strategi']))->assertOk()->assertSee('Objektif RPM');
+        $empty=$this->get(route('rpm.index',['jenis'=>'strategi','q'=>'Tiada padanan 987654']))->assertOk()->assertSee('Tiada rujukan sepadan.');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            foreach (['rpm-live-teras'=>$initial,'rpm-live-strategi'=>$strategyList,'rpm-live-empty'=>$empty] as $name=>$response) {
+                file_put_contents($directory.'/'.$name.'.html', preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 1800).'"', str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+            }
+        }
         $teras=DB::table('teras_strategik')->orderBy('id')->first();
         $strategy=DB::table('strategi_rpm')->where('teras_strategik_id',$teras->id)->first();
         $initiative=DB::table('prakarsa_rpm')->where('strategi_id',$strategy->id)->first();

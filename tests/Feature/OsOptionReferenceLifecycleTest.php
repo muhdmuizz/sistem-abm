@@ -40,7 +40,15 @@ final class OsOptionReferenceLifecycleTest extends TestCase
         $user->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
         $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
         $r = app(RujukanPilihanOs::class);
-        $this->get(route('os-options.index',$os))->assertOk()->assertSee('Elektrik')->assertSee('Tambah Rujukan');
+        $initial=$this->get(route('os-options.index',[$os,'kumpulan'=>'utility-pukal']))->assertOk()->assertSee('Elektrik')->assertSee('Tambah Rujukan')->assertSee('data-live-filter="os-option-list-results"',false);
+        $empty=$this->get(route('os-options.index',[$os,'kumpulan'=>'utility-pukal','q'=>'Tiada padanan 987654']))->assertOk()->assertSee('Tiada rujukan sepadan.');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            foreach (['os-option-live-list'=>$initial,'os-option-live-empty'=>$empty] as $name=>$response) {
+                file_put_contents($directory.'/'.$name.'.html', preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 1800).'"', str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+            }
+        }
         $this->get(route('os-options.index',[$sbk,'kumpulan'=>'utility-bukan-pukal']))->assertNotFound();
         $this->postJson(route('os-options.store',[$my,'mystep-category']),['nama'=>'Kategori Baharu','rujukan_kelulusan'=>'Ujian','alasan'=>'Ujian'])->assertUnprocessable();
         $key = $r->key('Elektrik');

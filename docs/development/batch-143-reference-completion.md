@@ -86,3 +86,8 @@ Implementation specification for this same PR:
 - No reference values, permissions, calculations, persisted records, migrations or rollout changes in this refinement.
 
 Added actual rendered fixtures for the structural mapping form and a shared rate list/edit form, with regression checks for measured 8px/24px spacing, common filter widths, sidebar separation, distinct icons, borderless PTJ trigger, desktop/mobile action geometry, and unchanged role/cycle card layout and button palette. Validation and signed-in Windows 8001 retest pending; #296 remains unmerged.
+
+
+### Owner follow-up — 23 December 2026, 11:40 MYT
+
+Exact cb4f1ac passed [CI 51236246665](https://github.com/muhdmuizz/sistem-abm/actions/runs/51236246665) (680 tests / 10,124 assertions and rendered layouts). Signed-in Windows 8001 visual retest passed including the original OS11000 mapping spacing, sidebar, filters, VU7 edit form, borderless PTJ trigger and 2028/2029 activation safeguards; no publications. Owner identified visible manual Tapis on Objektif RPM. Apply existing automatic filter (debounced search and immediate select/status change) to RPM, Pemetaan Aktiviti–OS and Pilihan Rujukan OS; retain a progressive fallback only without JS, Set Semula, pagination, group-specific contextual actions and correct query parameters. New browser regressions verify hidden manual button, request debounce, search focus, URL/context preservation and automatic RPM type change. Final exact-head CI and Windows follow-up pending, no merge or production changes.

@@ -373,7 +373,7 @@
             const url = new URL(form.action);
             url.search = '';
             for (const [key, value] of new FormData(form)) {
-                if (value !== '' && key !== context?.name) url.searchParams.append(key, value);
+                if (value !== '' && (key !== context?.name || context?.hasAttribute('data-live-filter-context-query'))) url.searchParams.append(key, value);
             }
             return url;
         };

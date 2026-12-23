@@ -151,6 +151,43 @@ await page.goto('http://127.0.0.1:4173/references-filtered.html');
         new URL(page.url()).searchParams.get('q') !== 'semakan terkini') throw Error('Shared live reference search lost its debounce, focus or URL');
     await page.unroute(isReferenceFilter);
 }
+// Newly managed reference lists use the same automatic filter, not a visible Tapis button.
+for (const [fixture, emptyFixture, resultsId, contextName, contextValue, emptyText] of [
+    ['rpm-live-strategi', 'rpm-live-empty', 'rpm-list-results', 'jenis', 'strategi', 'Tiada rujukan sepadan.'],
+    ['os-option-live-list', 'os-option-live-empty', 'os-option-list-results', 'kumpulan', 'utility-pukal', 'Tiada rujukan sepadan.'],
+    ['structure-live-list', 'structure-live-empty', 'structure-list-results', null, null, 'Tiada pemetaan sepadan.'],
+]) {
+    await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+    const form=page.locator('form[data-live-filter="'+resultsId+'"]'), search=form.locator('input[type=search]');
+    if (!await form.locator('[data-live-filter-submit]').isHidden()) throw Error('Manual Tapis is visible: '+fixture);
+    const path=new URL(await form.getAttribute('action')).pathname;
+    const filter=url=>url.pathname===path && url.searchParams.has('q');
+    const requests=[];
+    await page.route(filter, route=>{
+        requests.push(new URL(route.request().url()));
+        return route.fulfill({path:'storage/app/ui-qa/'+emptyFixture+'.html',contentType:'text/html'});
+    });
+    await search.focus();
+    await search.fill('Tiada padanan');
+    await search.fill('Tiada padanan 987654');
+    await page.locator('#'+resultsId).getByText(emptyText,{exact:true}).waitFor();
+    if (requests.length!==1 || requests[0].searchParams.get('q')!=='Tiada padanan 987654' ||
+        (contextName&&requests[0].searchParams.get(contextName)!==contextValue) ||
+        !await search.evaluate(el=>el===document.activeElement) ||
+        new URL(page.url()).searchParams.get('q')!=='Tiada padanan 987654') throw Error('Automatic reference filter lost context, debounce or focus: '+fixture);
+    await page.unroute(filter);
+}
+await page.goto('http://127.0.0.1:4173/rpm-live-teras.html');
+{
+    const form=page.locator('form[data-live-filter="rpm-list-results"]'), path=new URL(await form.getAttribute('action')).pathname;
+    const kind=url=>url.pathname===path && url.searchParams.get('jenis')==='strategi';
+    await page.route(kind, route=>route.fulfill({path:'storage/app/ui-qa/rpm-live-strategi.html',contentType:'text/html'}));
+    await form.locator('select[name=jenis]').selectOption('strategi');
+    await page.waitForURL(url=>url.pathname===path && url.searchParams.get('jenis')==='strategi');
+    await page.locator('[data-live-filter-submit]').waitFor({state:'hidden'});
+    if(await page.locator('#rpm-level').inputValue()!=='strategi') throw Error('RPM context change did not refresh automatically');
+    await page.unroute(kind);
+}
 await page.goto('http://127.0.0.1:4173/ptj.html');
 if (await page.locator('.sidebar .nav-link').count() !== await page.locator('.sidebar .nav-link > svg').count()) throw Error('Sidebar navigation icon missing');
 const hoverNav = page.locator('.sidebar .nav-link:not(.selected)').first();
