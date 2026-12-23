@@ -126,7 +126,7 @@ final class CycleStructurePublicationTest extends TestCase
         $this->assertSame($sealed,$submission->snapshot);
         $blocked=$this->post($route('preview'),array_replace($input,['kategori'=>'SMK PTJ','kod_ptj'=>'41620203']))->assertOk()->assertSee('Penerbitan disekat');
         $this->post($route('publish'),['confirmation'=>$blocked->viewData('confirmation'),'disahkan'=>1])->assertConflict();
-        $blocked=$this->post($route('preview','tempat-bertugas',$workplace->id),['jenis'=>'sektor','ptj_id'=>$hq->id,'alasan'=>'Ujian perpindahan'])->assertOk()->assertSee('Penerbitan disekat');
+        // Begin a fresh rate-limit window; do not bypass the publication throttle.\n        $this->travel(61)->seconds();\n        $blocked=$this->post($route('preview','tempat-bertugas',$workplace->id),['jenis'=>'sektor','ptj_id'=>$hq->id,'alasan'=>'Ujian perpindahan'])->assertOk()->assertSee('Penerbitan disekat');
         $this->post($route('publish','tempat-bertugas',$workplace->id),['confirmation'=>$blocked->viewData('confirmation'),'disahkan'=>1])->assertConflict();
         $this->assertSame($owner->id,$workplace->fresh()->ptj_id);
         $this->assertDatabaseHas('rekod_audit',['tindakan'=>'reference.structure.published','alasan'=>'Pembetulan kod ujian']);
