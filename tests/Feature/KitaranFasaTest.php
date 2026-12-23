@@ -315,7 +315,9 @@ class KitaranFasaTest extends TestCase
         $this->assertDatabaseHas('rekod_audit',['tindakan'=>'phase.updated','kitaran_id'=>$this->cycle->id]);
         $this->get($path.'/tambah')->assertOk()->assertDontSee('min="2028-01-01"',false)->assertDontSee('max="2028-12-31"',false);
         $this->get($this->phasePath($phase,'/tindakan/lanjutkan'))->assertOk()->assertDontSee('max="2028-12-31"',false);
-        $this->get('/pentadbiran/kitaran?tahun=2028')->assertOk()->assertSee('Lanjutkan</a>',false);
+        $this->get('/pentadbiran/kitaran?tahun=2028')->assertOk()
+            ->assertSee('href="'.route('phases.action', [$this->cycle->id, $phase->id, 'lanjutkan']).'"', false)
+            ->assertSee('Lanjutkan</span>', false);
     }
 
     public function test_database_accepts_dates_outside_budget_year_and_keeps_parent_year_integrity(): void
