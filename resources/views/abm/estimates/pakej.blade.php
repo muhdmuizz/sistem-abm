@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('pakej-grid.js').'?v=131' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if($program && $groupLabel === 'Pakej')
 <p class="small">Kuantiti Makan Minum diisi daripada jumlah Peserta dan Jemputan/ Urus Setia dalam Program/ Aktiviti.</p>

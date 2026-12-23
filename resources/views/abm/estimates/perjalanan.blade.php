@@ -24,7 +24,7 @@
 <div class="page-heading">
     <div>
         <p class="eyebrow">Anggaran</p>
-        <h1>OS21000 — {{ $os->butiran_perbelanjaan }}</h1>
+        <h1>OS21000 — {{ $os->label() }}</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
     </div>
     <a class="button subtle return-action" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a>

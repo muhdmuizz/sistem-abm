@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('anggaran-grid.js').'?v=137' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->butiran_perbelanjaan }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : (($mystepFamily ?? false) ? route('mystep.show',$bid->id) : route('estimates.show',[$bid->id,$estimate->id])) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : (($mystepFamily ?? false) ? route('mystep.show',$bid->id) : route('estimates.show',[$bid->id,$estimate->id])) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a></div>
 @if($standaloneUmum ?? false)
 <section class="grid-toolbar" aria-label="Paparan Anggaran Umum">
     <h2>Butiran Bebas</h2>

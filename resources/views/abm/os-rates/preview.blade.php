@@ -9,6 +9,7 @@
     <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
 </div>
 <section class="form-section">
+    @if($result['rate'][0]==='C')<p class="notice">Gred sumber C belum dipadankan. Pindaan ini tidak mewujudkan kelayakan baharu.</p>@endif
     <h2>{{ \App\Services\LabelTuntutanOs21000::display($result['rate'][1]) }}</h2>
     <dl class="proposal-facts">
         <div><dt>Lokasi</dt><dd>{{ $result['rate'][2] }}</dd></div>

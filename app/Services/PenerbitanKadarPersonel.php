@@ -100,6 +100,19 @@ final class PenerbitanKadarPersonel
         }
         $prior = $this->reference->overrides('personnel', $cycle->id);
         $next = array_replace($prior, [$rate['sourceKey'] => $amount]);
+        if ($rate['field']==='vu7_percent' && (BigDecimal::of($amount)->isZero() || BigDecimal::of($amount)->compareTo(100)>0)) {
+            throw ValidationException::withMessages(['kadar'=>'Peratus KGT mesti lebih daripada 0 dan tidak melebihi 100.']);
+        }
+        if ($rate['field']==='vu7_kgm' && BigDecimal::of($amount)->isZero()) {
+            throw ValidationException::withMessages(['kadar'=>'KGM mesti melebihi RM0.00.']);
+        }
+        if (in_array($rate['field'],['minimum','maximum','median'],true)) {
+            $bounds=app(RujukanJawatan::class)->bounds($rate['job'],$rate['sourceGrade'],$next);
+            if (!$bounds || BigDecimal::of($bounds['minimum'])->isZero() || BigDecimal::of($bounds['minimum'])->compareTo($bounds['median'])>0 || BigDecimal::of($bounds['median'])->compareTo($bounds['maximum'])>0) {
+                throw ValidationException::withMessages(['kadar'=>'Gaji minimum, median dan maksimum mesti mengikut julat yang sah.']);
+            }
+        }
+
         $bids = $estimates = $changes = $state = $draftUpdates = [];
         foreach (Bidaan::where('kitaran_id', $cycle->id)->with(['ptj', 'anggaran.rujukanOs'])->lazyById() as $bid) {
             $salary = $bid->anggaran->filter(fn ($estimate) => $estimate->rujukanOs->kod_objek === '11000');

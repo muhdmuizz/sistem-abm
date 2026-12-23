@@ -15,6 +15,6 @@
         <div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div>
         <div><dt>Aktiviti Kewangan</dt><dd>{{ $bid->aktivitiKewangan->nama }}</dd></div>
         <div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>
-        <div><dt>OS</dt><dd>OS{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</dd></div>
+        <div><dt>OS</dt><dd>OS{{ $os->kod_objek }} — {{ $os->label() }}</dd></div>
     </dl>
 </section>

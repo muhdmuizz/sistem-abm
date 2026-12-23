@@ -50,10 +50,12 @@ class RujukanOs extends Model
             && in_array($this->butiran_perbelanjaan, [...\App\Services\DefinisiPerjalanan::LABELS, \App\Services\DefinisiPertukaran::LABEL], true);
     }
 
+    public function label(): string { return $this->nama_paparan ?? $this->butiran_perbelanjaan; }
+
     public function semakanIdentiti(): string
     {
         return hash('sha256', json_encode([
-            $this->id, $this->kod_objek, $this->butiran_perbelanjaan, $this->dikecualikan, $this->getRawOriginal('updated_at'),
+            $this->id, $this->kod_objek, $this->butiran_perbelanjaan, $this->dikecualikan, $this->nama_paparan, $this->getRawOriginal('updated_at'),
         ], JSON_THROW_ON_ERROR));
     }
 

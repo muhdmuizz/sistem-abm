@@ -35,6 +35,22 @@ final class UrusRujukanOs
         }
     }
 
+    public function pindaLabel(int $id,string $label,string $revision,string $reason): void
+    {
+        $this->audit->jalankan(Peranan::Superadmin,function()use($id,$label,$revision,$reason){
+            $this->authoriseMutation();
+            $row=RujukanOs::query()->lockForUpdate()->findOrFail($id);
+            abort_unless(hash_equals($row->semakanIdentiti(),$revision),409,'Rujukan OS telah berubah. Muat semula.');
+            $label=trim($label);
+            if ($label==='' || RujukanOs::whereKeyNot($id)->where('kod_objek',$row->kod_objek)->where(fn($q)=>$q->whereRaw('lower(butiran_perbelanjaan)=lower(?)',[$label])->orWhereRaw('lower(nama_paparan)=lower(?)',[$label]))->exists()) {
+                throw ValidationException::withMessages(['nama_paparan'=>'Gunakan nama paparan unik untuk kod objek ini.']);
+            }
+            $before=['nama_paparan'=>$row->nama_paparan];
+            $row->forceFill(['nama_paparan'=>$label===$row->butiran_perbelanjaan?null:$label])->save();
+            return new PeristiwaAudit('os.reference.label_updated',RujukanOs::class,(string)$id,$before,['nama_paparan'=>$row->nama_paparan],$reason,true);
+        });
+    }
+
     public function padam(int $id, string $revision): void
     {
         try {

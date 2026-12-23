@@ -69,7 +69,7 @@ class RujukanKadarPerjalanan
 
     public static function publishable(array $row): bool
     {
-        return $row[3] !== '' && $row[0] !== 'C';
+        return $row[3] !== ''; // C remains an unmapped source grade, not an entitlement.
     }
 
     private function sourceRows(): array

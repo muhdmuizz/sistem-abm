@@ -12,6 +12,11 @@
         @method('PUT')
         <input type="hidden" name="semakan" value="{{ $os->semakanIdentiti() }}">
     @endif
+    @if($os && $os->sedangDigunakan())
+    <p class="notice">Kod dan butiran kanonik berkaitan aturan pengiraan dan rekod terdahulu. Pinda nama paparan tanpa mengubah identiti asal.</p>
+    <dl class="reference-locked"><dt>Rujukan asal</dt><dd>{{ $os->kod_objek }} — {{ $os->butiran_perbelanjaan }}</dd></dl>
+    <div class="form-grid"><div><label for="os-display-name">Nama Paparan</label><input id="os-display-name" name="nama_paparan" maxlength="255" value="{{ old('nama_paparan',$os->label()) }}" required>@error('nama_paparan')<p class="field-error">{{ $message }}</p>@enderror</div><div><label for="os-display-reason">Alasan Pindaan</label><textarea id="os-display-reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>@error('alasan')<p class="field-error">{{ $message }}</p>@enderror</div></div>
+    @else
     <div class="form-grid">
         <div>
             <label for="os-code">Kod Objek</label>
@@ -26,6 +31,7 @@
             @error('butiran_perbelanjaan')<p class="field-error" id="os-name-error">{{ $message }}</p>@enderror
         </div>
     </div>
+    @endif
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
         <button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan OS</button>

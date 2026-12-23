@@ -9,6 +9,7 @@
     <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Kadar Rujukan</a>
 </div>
 <section class="form-section">
+    @if($rate[0]==='C')<p class="notice">Gred sumber C belum dipadankan. Pindaan kadar tidak mewujudkan padanan atau kelayakan baharu.</p>@endif
     <h2>{{ \App\Services\LabelTuntutanOs21000::display($rate[1]) }}</h2>
     <dl class="proposal-facts">
         <div><dt>Lokasi</dt><dd>{{ $rate[2] }}</dd></div>

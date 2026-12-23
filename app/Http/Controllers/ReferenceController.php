@@ -35,7 +35,7 @@ class ReferenceController extends Controller
                     'aktiviti' => $query->where('nama', 'ilike', $term)->orWhere('singkatan', 'ilike', $term),
                     'tempat-bertugas' => $query->where('nama', 'ilike', $term)->orWhere('jenis', 'ilike', $term)
                         ->orWhereHas('ptj', fn ($ptj) => $ptj->where('nama', 'ilike', $term)->orWhere('kod_ptj', 'ilike', $term)),
-                    'os' => $query->where('kod_objek', 'ilike', $term)->orWhere('butiran_perbelanjaan', 'ilike', $term),
+                    'os' => $query->where('kod_objek', 'ilike', $term)->orWhere('butiran_perbelanjaan', 'ilike', $term)->orWhere('nama_paparan','ilike',$term),
                 };
             });
         }
@@ -88,7 +88,7 @@ class ReferenceController extends Controller
             'ptj' => [$record->kod_ptj, $record->nama, $record->kategori, $record->daerah ?? '—'],
             'aktiviti' => [$record->nama, $record->singkatan ?? '—', $record->kod_aktiviti_count],
             'tempat-bertugas' => [$record->nama, $record->labelJenis(), $record->ptj->nama],
-            'os' => [$record->kod_objek, $record->butiran_perbelanjaan, $record->pemetaan_count,
+            'os' => [$record->kod_objek, $record->label(), $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });
         $lifecycleActions = $section === 'os' ? [] : $lifecycle->tindakanUntukSenarai($records->getCollection());

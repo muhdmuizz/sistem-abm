@@ -22,13 +22,13 @@ class DefinisiFaedah extends DefinisiAnggaran
 
     public function __construct(private array $publishedRates = [], private array $personnelRates = []) {}
 
-    public function effectiveFixedRows(): array
+    public function effectiveFixedRows(bool $includeUnmapped = false): array
     {
         $levels = app(RujukanJawatan::class)->sourceLevels();
         $rows = [];
         foreach ($this->gradeRates() as $benefit => $grades) {
             foreach ($grades as $grade => $amount) {
-                if (in_array((string) $grade, $levels, true) && $amount !== '') {
+                if (($includeUnmapped || in_array((string) $grade, $levels, true)) && $amount !== '') {
                     $rows[] = [['grade', $benefit, (string) $grade], $benefit, 'Gred '.(string) $grade, $amount];
                 }
             }

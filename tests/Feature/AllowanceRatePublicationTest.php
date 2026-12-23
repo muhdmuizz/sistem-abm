@@ -78,7 +78,9 @@ class AllowanceRatePublicationTest extends TestCase
         $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision]+$session);
         $this->get(route('os-rates.index',['os'=>$catalogue[12000]->id,'kitaran'=>$cycle->id]))->assertOk()->assertSee('OS12000')->assertSee('Elaun Lain');
         $this->get(route('os-rates.index',['os'=>$catalogue[13000]->id]))->assertNotFound();
-        $this->assertCount(137,app(RujukanKadarBerkongsi::class)->rows('allowance',$cycle->id,2028));
+        $allowanceRows=app(RujukanKadarBerkongsi::class)->rows('allowance',$cycle->id,2028);
+        $this->assertCount(137,array_filter($allowanceRows,fn($row)=>$row['mapped']));
+        $this->assertCount(477,$allowanceRows);
         $this->post($route('preview',$other),$input('325.00'))->assertConflict();
         $stale=$this->post($route('preview'),$input('325.00'))->assertOk();
         $this->assertCount(3,$stale->viewData('result')['changes']);
@@ -112,5 +114,14 @@ class AllowanceRatePublicationTest extends TestCase
         $returned=app(BidaanSemasa::class)->project($rows[1][0],DB::table('penghantaran_bidaan')->where('bidaan_id',$rows[1][0]->id)->first(),$newer);
         $this->assertSame('12870.00',$returned['anggaran'][1]['amaun_gaji']);
         $this->assertDatabaseCount(RujukanKadarBerkongsi::TABLE,2);
+        $unmapped=collect($allowanceRows)->first(fn($r)=>!$r['mapped'] && str_contains($r['label'],'Elaun Warden Asrama'));
+        $this->assertNotNull($unmapped);
+        $preview=$this->post($route('preview'),['padanan'=>$unmapped['key'],'kadar'=>'999.00','alasan'=>'Ujian rujukan tanpa padanan'])->assertOk()->assertSee('belum mempunyai padanan');
+        $this->assertSame([],$preview->viewData('result')['changes']);
+        $this->post($route('publish'),['confirmation'=>$preview->viewData('confirmation')])->assertRedirect();
+        $check('12870.00');
+        $this->assertSame('999.00',app(RujukanKadarBerkongsi::class)->rows('allowance',$cycle->id,2028)[$unmapped['key']]['amount']);
+        $this->assertSame($unmapped['amount'],app(RujukanKadarBerkongsi::class)->rows('allowance',$other->id,2029)[$unmapped['key']]['amount']);
+
     }
 }

@@ -7,12 +7,13 @@
 </div>
 <section class="form-section">
     <h2>{{ $result['rate']['label'] }}</h2>
+    @if(array_key_exists('mapped',$result['rate']) && !$result['rate']['mapped'])<p class="notice">Rujukan belum mempunyai padanan pengiraan. Pindaan ini tidak mewujudkan kelayakan baharu; tiada bidaan diubah tanpa padanan yang diluluskan.</p>@endif
     <dl class="proposal-facts">
         @empty($rateOnly)<div><dt>Nama paparan selepas pindaan</dt><dd>{{ $result['label'] }}</dd></div>@endempty
         @if($result['rate']['grade'])<div><dt>Kumpulan Gred</dt><dd>{{ $result['rate']['grade'] }}</dd></div>@endif
         @if($result['amount'] !== null)
-            <div><dt>Kadar Semasa</dt><dd><x-abm-money :amount="$result['rate']['amount']"/></dd></div>
-            <div><dt>Kadar Baharu</dt><dd><x-abm-money :amount="$result['amount']"/></dd></div>
+            <div><dt>Kadar Semasa</dt><dd>@if(($result['rate']['unit'] ?? '')==='%'){{ $result['rate']['amount'] }}% @else<x-abm-money :amount="$result['rate']['amount']"/>@endif</dd></div>
+            <div><dt>Kadar Baharu</dt><dd>@if(($result['rate']['unit'] ?? '')==='%'){{ $result['amount'] }}% @else<x-abm-money :amount="$result['amount']"/>@endif</dd></div>
         @endif
         <div class="proposal-wide"><dt>Alasan pindaan dan rujukan kelulusan</dt><dd>{{ $input['alasan'] }}</dd></div>
     </dl>

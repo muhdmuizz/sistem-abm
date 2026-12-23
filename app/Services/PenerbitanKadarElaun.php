@@ -53,6 +53,13 @@ final class PenerbitanKadarElaun
         if ($rate['amount'] === $amount) {
             throw ValidationException::withMessages(['kadar'=>'Masukkan kadar yang berbeza daripada kadar semasa.']);
         }
+        // Source-only rows are editable reference values, not new payroll entitlements.
+        // A changed mapping/grade roster will change this branch and invalidate a stale preview.
+        if (array_key_exists('mapped',$rate) && !$rate['mapped']) {
+            $revision=DB::table(RujukanKadarBerkongsi::TABLE)->where('kitaran_id',$cycle->id)->where('keluarga','allowance')->max('id');
+            return ['rate'=>$rate,'amount'=>$amount,'changes'=>[],'estimates'=>[],'bids'=>[],'draftUpdates'=>[],
+                'fingerprint'=>hash('sha256',json_encode([$cycle->id,$rate['sourceKey'],$amount,$revision,'unmapped'],JSON_THROW_ON_ERROR))];
+        }
         $prior = $this->reference->overrides('allowance', $cycle->id);
         $next = array_replace($prior, [$rate['sourceKey'] => $amount]);
         $bids = $estimates = $changes = $state = $draftUpdates = [];

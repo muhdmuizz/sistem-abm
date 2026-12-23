@@ -83,12 +83,13 @@ class KiraGajiAsas
 
     private function vu7Increment(BigDecimal $salary): BigDecimal
     {
-        $ordinary = $salary->multipliedBy('0.09')->toScale(2, RoundingMode::HalfUp);
-        $gap = BigDecimal::of('22040.00')->minus($salary);
+        $policy=RujukanJawatan::vu7Policy($this->publishedRates);
+        $ordinary = $salary->multipliedBy($policy['percent'])->dividedBy(100,2,RoundingMode::HalfUp);
+        $gap = BigDecimal::of($policy['maximum'])->minus($salary);
         if ($gap->compareTo($ordinary) >= 0) {
             return $ordinary;
         }
 
-        return $gap->compareTo('437.63') > 0 ? $gap : BigDecimal::of('437.63');
+        return $gap->compareTo($policy['kgm']) > 0 ? $gap : BigDecimal::of($policy['kgm']);
     }
 }

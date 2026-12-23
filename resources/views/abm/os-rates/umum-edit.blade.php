@@ -10,7 +10,7 @@
     <dl class="proposal-facts">
         <div><dt>Kategori</dt><dd>{{ $rate['category'] }}</dd></div>
         @if($rate['grade'])<div><dt>Kumpulan Gred</dt><dd>{{ $rate['grade'] }}</dd></div>@endif
-        <div><dt>Kadar Semasa</dt><dd>@if($rate['amount'] !== null)<x-abm-money :amount="$rate['amount']"/> {{ $rate['unit'] }}@else Diisi dalam bidaan @endif</dd></div>
+        <div><dt>Kadar Semasa</dt><dd>@if($rate['amount'] !== null)@if($rate['unit']==='%'){{ $rate['amount'] }}% @else<x-abm-money :amount="$rate['amount']"/> {{ $rate['unit'] }}@endif@else Diisi dalam bidaan @endif</dd></div>
     </dl>
     <form class="proposal-fields" method="post" action="{{ route('os-rates.preview', [$kitaran] + $osContext) }}" data-track-unsaved>
         @csrf
@@ -25,7 +25,7 @@
         @endempty
         @if($rate['amount'] !== null)
             <div>
-                <label for="revised-rate">Kadar Baharu (RM)</label>
+                <label for="revised-rate">Kadar Baharu ({{ $rate['unit']==='%' ? '%' : 'RM' }})</label>
                 <input id="revised-rate" name="kadar" inputmode="decimal" maxlength="128" value="{{ old('kadar', $rate['amount']) }}" required>
                 @error('kadar')<p class="field-error">{{ $message }}</p>@enderror
             </div>

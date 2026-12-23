@@ -34,6 +34,7 @@
 @endif
 
 <div data-gaji-preview data-year="{{ $year }}" data-salary-rates="{{ json_encode($salaryRates, JSON_THROW_ON_ERROR) }}" data-personnel-active="{{ json_encode(app(\App\Services\RujukanJawatan::class)->activeGrades(), JSON_THROW_ON_ERROR) }}" data-personnel-labels="{{ json_encode(app(\App\Services\RujukanJawatan::class)->labels(), JSON_THROW_ON_ERROR) }}"
+    data-vu7-policy="{{ json_encode($vu7Policy ?? \App\Services\RujukanJawatan::vu7Policy(), JSON_THROW_ON_ERROR) }}"
     data-allowance-rates="{{ json_encode($allowanceRows, JSON_THROW_ON_ERROR) }}"
     data-workplace-district="{{ $workplaceDistrict }}"
     data-draft="{{ json_encode($draft, JSON_THROW_ON_ERROR) }}" data-draft-revision="{{ $draftVersion }}"

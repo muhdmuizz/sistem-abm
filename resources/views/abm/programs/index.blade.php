@@ -68,7 +68,7 @@
                     })
                     @php($estimate = $estimates->get($os->id))
                     <li>
-                        <a class="status-pill" title="{{ $os->butiran_perbelanjaan }}" href="{{ $estimate?->diaktifkan
+                        <a class="status-pill" title="{{ $os->label() }}" href="{{ $estimate?->diaktifkan
                             ? route('estimates.editor', [$bid->id, $estimate->id, 'program' => $entry->id])
                             : route('programs.edit', [$bid->id, $entry->id]).'#program-budget' }}">OS{{ $os->kod_objek }} · {{ $label }}</a>
                     </li>

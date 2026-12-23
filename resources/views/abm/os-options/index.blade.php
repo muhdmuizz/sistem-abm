@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Pilihan Rujukan OS'.$os->kod_objek)
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1><p>{{ $os->butiran_perbelanjaan }}</p></div><a class="button return-action" href="{{ route('references',['section'=>'os']) }}">Kembali ke OS</a></div>
+<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1><p>{{ $os->label() }}</p></div><a class="button return-action" href="{{ route('references',['section'=>'os']) }}">Kembali ke OS</a></div>
 <p class="notice">Nama paparan dan pilihan untuk penggunaan baharu boleh diurus. Rekod asal, kadar dan pengiraan tidak dipinda melalui halaman ini.</p>
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-options.index',$os) }}">
 <label for="group">Jenis Rujukan<select name="kumpulan" id="group">@foreach($groups as $type)<option value="{{ $type }}" @selected($group===$type)>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($type)[0] }}</option>@endforeach</select></label>

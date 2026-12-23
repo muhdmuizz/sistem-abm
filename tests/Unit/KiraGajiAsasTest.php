@@ -36,4 +36,14 @@ class KiraGajiAsasTest extends TestCase
         $this->assertSame('264480.00', $calculator->kira($position, 'VU7', false, '1', '21500'));
         $this->assertSame('269731.56', $calculator->kira($position, 'VU7', false, '1', '22040'));
     }
+    public function test_vu7_typed_parameters_retain_the_approved_formula(): void
+    {
+        $job=RujukanJawatan::VU7_JOB;
+        $data=[RujukanJawatan::rateKey('vu7_percent',$job,'VU7')=>'10.00',RujukanJawatan::rateKey('maximum',$job,'VU7')=>'23000.00',RujukanJawatan::rateKey('vu7_kgm',$job,'VU7')=>'450.00'];
+        $calculator=new KiraGajiAsas(new RujukanJawatan,$data);
+        $this->assertSame('132000.00',$calculator->kira($job,'VU7',false,'1','10000'));
+        $this->assertSame('276000.00',$calculator->kira($job,'VU7',false,'1','21500'));
+        $this->assertSame('281400.00',$calculator->kira($job,'VU7',false,'1','23000'));
+    }
+
 }

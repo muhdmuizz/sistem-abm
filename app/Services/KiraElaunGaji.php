@@ -103,7 +103,7 @@ class KiraElaunGaji
     }
 
     /** Only currently matched fixed-rate source rows, not manual Elaun Lain or unmapped policy entries. */
-    public function managedRows(): array
+    public function managedRows(bool $includeUnmapped = false): array
     {
         $rates = $this->rates();
         $codes = array_unique(array_merge(...array_values(app(RujukanJawatan::class)->grades())));
@@ -115,13 +115,28 @@ class KiraElaunGaji
         foreach ($rates as $type => $grades) {
             foreach ($grades as $grade => $locations) {
                 $grade = (string) $grade;
-                if ($type === self::ITJU ? !in_array($grade, $codes, true) : (!in_array($grade, $groups, true) || ($type === self::ITK && $grade === '11'))) { continue; }
+                $mapped = $type === self::ITJU ? in_array($grade, $codes, true) : (in_array($grade, $groups, true) && !($type === self::ITK && $grade === '11'));
+                if (!$mapped && !$includeUnmapped) { continue; }
                 foreach ($locations as $location => $amount) {
                     $key = self::rateKey($type, $grade, $location);
                     $token = hash('sha256', $key);
                     $rows[$token] = ['key'=>$token, 'sourceKey'=>$key, 'label'=>$type.' / '.$grade.' / '.$location,
-                        'category'=>$type, 'grade'=>null, 'amount'=>(string)BigDecimal::of($amount)->toScale(2), 'unit'=>'sebulan'];
+                        'category'=>$type, 'grade'=>null, 'mapped'=>$mapped, 'amount'=>(string)BigDecimal::of($amount)->toScale(2), 'unit'=>'sebulan'];
                 }
+            }
+        }
+        if ($includeUnmapped) {
+            // Retain complete owner-supplied numeric reference inventory, including the condition column.
+            // These rows have no approved payroll resolver; overrides must not manufacture eligibility.
+            foreach (file(base_path('docs/references/REF-08-kadar-elaun-imbuhan-tetap.md'),FILE_IGNORE_NEW_LINES) as $line) {
+                if (!str_starts_with($line,'| ')) { continue; }
+                $cells=array_map('trim',explode('|',trim($line,'| ')));
+                if (count($cells)!==5 || isset($rates[$cells[0]]) || $this->amount($amount=str_replace(',','',$cells[4]))===null) { continue; }
+                [$type,$grade,$location,$condition]=$cells;
+                $key=RujukanKadarBerkongsi::pathKey('unmapped',$type,$grade,$location,$condition);
+                $token=hash('sha256',$key);
+                $rows[$token]=['key'=>$token,'sourceKey'=>$key,'label'=>implode(' / ',array_filter([$type,$grade,$location,$condition],fn($v)=>$v!=='')),
+                    'category'=>$type,'grade'=>null,'mapped'=>false,'amount'=>(string)BigDecimal::of($this->overrides[$key] ?? $amount)->toScale(2),'unit'=>'sebulan'];
             }
         }
         return $rows;

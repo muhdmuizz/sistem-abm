@@ -165,6 +165,50 @@ class RujukanJawatan
         return $rows;
     }
 
+    public const VU7_JOB = 'PENGARAH PENDIDIKAN NEGERI';
+
+    /** Existing approved VU7 percentage and ceiling/KGM policy; no fixed RM KGT is invented. */
+    public static function vu7Policy(array $overrides = []): array
+    {
+        return [
+            'percent'=>$overrides[self::rateKey('vu7_percent',self::VU7_JOB,'VU7')] ?? '9.00',
+            'maximum'=>$overrides[self::rateKey('maximum',self::VU7_JOB,'VU7')] ?? '22040.00',
+            'kgm'=>$overrides[self::rateKey('vu7_kgm',self::VU7_JOB,'VU7')] ?? '437.63',
+        ];
+    }
+
+    public function bounds(string $job,string $grade,array $overrides=[]): ?array
+    {
+        foreach ($this->registry() as $row) {
+            if ($row->jawatan!==$job || $row->gred!==$grade) { continue; }
+            return [
+                'minimum'=>$overrides[self::rateKey('minimum',$job,$grade)] ?? (string)$row->gaji_minimum,
+                'maximum'=>$overrides[self::rateKey('maximum',$job,$grade)] ?? (string)$row->gaji_maksimum,
+                'median'=>$overrides[self::rateKey('median',$job,$grade)] ?? (string)$row->gaji_median,
+            ];
+        }
+        return null;
+    }
+
+    public function administrativeRates(array $overrides=[],bool $sourceOnly=false): array
+    {
+        $rows=$this->managedRows($overrides,$sourceOnly);
+        foreach ($this->registry() as $row) {
+            if ($sourceOnly && !$row->sumber_asal) { continue; }
+            foreach (['minimum'=>'Gaji Minimum','maximum'=>'Gaji Maksimum'] as $field=>$label) {
+                $sourceKey=self::rateKey($field,$row->jawatan,$row->gred); $token=hash('sha256',$sourceKey);
+                $rows[$token]=['key'=>$token,'sourceKey'=>$sourceKey,'field'=>$field,'label'=>$label.' / '.$row->jawatan.' / '.$row->gred,
+                    'category'=>$label,'grade'=>null,'amount'=>(string)BigDecimal::of($overrides[$sourceKey] ?? $row->{$field==='maximum'?'gaji_maksimum':'gaji_minimum'})->toScale(2),'unit'=>'','job'=>$row->jawatan,'sourceGrade'=>$row->gred];
+            }
+        }
+        foreach (['vu7_percent'=>['KGT VU7 (peratus)','9.00','%'],'vu7_kgm'=>['KGM VU7','437.63','']] as $field=>[$label,$amount,$unit]) {
+            $sourceKey=self::rateKey($field,self::VU7_JOB,'VU7'); $token=hash('sha256',$sourceKey);
+            $rows[$token]=['key'=>$token,'sourceKey'=>$sourceKey,'field'=>$field,'label'=>$label,'category'=>'Dasar VU7','grade'=>null,
+                'amount'=>(string)BigDecimal::of($overrides[$sourceKey] ?? $amount)->toScale(2),'unit'=>$unit,'job'=>self::VU7_JOB,'sourceGrade'=>'VU7'];
+        }
+        return $rows;
+    }
+
     public function names(): array
     {
         return array_keys($this->grades());

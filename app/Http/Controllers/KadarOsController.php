@@ -177,7 +177,7 @@ final class KadarOsController extends Controller
                 'label' => ['required', 'string', 'max:255'],
                 'kadar' => ['nullable', 'string', 'max:128', 'regex:/^\\d+(?:\\.\\d{1,2})?$/D'],
                 'alasan' => ['required', 'string', 'max:1000'],
-            ], ['kadar.regex' => 'Masukkan kadar RM dengan maksimum dua tempat perpuluhan.']);
+            ], ['kadar.regex' => 'Masukkan kadar dengan maksimum dua tempat perpuluhan.']);
             $amount = isset($input['kadar']) ? (string) BigDecimal::of($input['kadar'])->toScale(2) : null;
             $result = app(PenerbitanKadarUmum::class)->preview($kitaran, $input['padanan'], $amount, $input['label']);
             $confirmation = (string) Str::uuid();
@@ -195,7 +195,7 @@ final class KadarOsController extends Controller
                 'padanan' => ['required', 'string', 'size:64'],
                 'kadar' => ['required', 'string', 'max:128', 'regex:/^\d+(?:\.\d{1,2})?$/D'],
                 'alasan' => ['required', 'string', 'max:1000'],
-            ], ['kadar.regex' => 'Masukkan kadar RM dengan maksimum dua tempat perpuluhan.']);
+            ], ['kadar.regex' => 'Masukkan kadar dengan maksimum dua tempat perpuluhan.']);
             $amount = (string) BigDecimal::of($input['kadar'])->toScale(2);
             $result = app(PenerbitanKadarBerkongsi::class)->preview($kitaran, $family, $input['padanan'], $amount);
             $confirmation = (string) Str::uuid();
@@ -213,7 +213,7 @@ final class KadarOsController extends Controller
             'padanan' => ['required', 'string', 'max:255'],
             'kadar' => ['required', 'string', 'max:128', 'regex:/^\d+(?:\.\d{1,2})?$/D'],
             'alasan' => ['required', 'string', 'max:1000'],
-        ], ['kadar.regex' => 'Masukkan kadar RM dengan maksimum dua tempat perpuluhan.']);
+        ], ['kadar.regex' => 'Masukkan kadar dengan maksimum dua tempat perpuluhan.']);
         $amount = (string) BigDecimal::of($input['kadar'])->toScale(2);
         $result = $publication->preview($kitaran, $input['padanan'], $amount);
         $confirmation = (string) Str::uuid();

@@ -1,23 +1,25 @@
 (() => {
-    function vu7Increment(salary) {
+    function vu7Increment(salary, policy = null) {
         if (salary === null || salary === 0n) return null;
 
-        const maximumSalary = 2204000n;
-        const maximumSalaryIncrement = 43763n;
-        const ordinaryIncrement = (salary * 9n + 50n) / 100n;
+        const maximumSalary = parseMoney(policy?.maximum ?? '22040.00');
+        const maximumSalaryIncrement = parseMoney(policy?.kgm ?? '437.63');
+        const percentBasisPoints = parseMoney(policy?.percent ?? '9.00');
+        if (maximumSalary === null || maximumSalaryIncrement === null || percentBasisPoints === null) return null;
+        const ordinaryIncrement = (salary * percentBasisPoints + 5000n) / 10000n;
         const gap = maximumSalary - salary;
 
         if (gap >= ordinaryIncrement) return ordinaryIncrement;
         return gap > maximumSalaryIncrement ? gap : maximumSalaryIncrement;
     }
 
-    function os11000({ vacant, grade, tpg, salary, median, fixedIncrement }) {
+    function os11000({ vacant, grade, tpg, salary, median, fixedIncrement, vu7Policy = null }) {
         const month = Number(tpg);
         const validTpg = [1, 4, 7, 10].includes(month);
         const originalMonths = vacant ? 3 : validTpg ? month - 1 : null;
         const newMonths = !vacant && validTpg ? 12 - originalMonths : null;
         const asal = vacant ? median : salary;
-        const kgt = vacant ? null : grade === 'VU7' ? vu7Increment(asal) : fixedIncrement;
+        const kgt = vacant ? null : grade === 'VU7' ? vu7Increment(asal, vu7Policy) : fixedIncrement;
         const baharu = newMonths !== null && asal !== null && kgt !== null ? asal + kgt : null;
         const first = asal === null || originalMonths === null ? null : asal * BigInt(originalMonths);
         const second = baharu === null ? null : baharu * BigInt(newMonths);
