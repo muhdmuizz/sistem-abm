@@ -45,7 +45,15 @@
                 <th scope="row" data-label="{{ !empty($rateOnly) ? 'Rujukan' : 'Perkhidmatan' }}">{{ $row['label'] }}@if(array_key_exists('mapped',$row) && !$row['mapped'])<div class="small">Belum dipadankan</div>@endif</th>
                 @empty($rateOnly)<td data-label="Kategori">{{ $row['category'] }}</td>
                 <td data-label="Kumpulan Gred">{{ $row['grade'] ?? '–' }}</td>@endempty
-                <td class="numeric" data-label="Kadar">@if($row['amount'] !== null)@if($row['unit']==='%'){{ $row['amount'] }}% @else<x-abm-money :amount="$row['amount']"/> <span class="small">{{ $row['unit'] }}</span>@endif@else<span class="small">Diisi dalam bidaan</span>@endif</td>
+                <td class="numeric" data-label="Kadar">
+                    @if($row['amount'] === null)
+                        <span class="small">Diisi dalam bidaan</span>
+                    @elseif($row['unit'] === '%')
+                        {{ $row['amount'] }}%
+                    @else
+                        <x-abm-money :amount="$row['amount']"/> <span class="small">{{ $row['unit'] }}</span>
+                    @endif
+                </td>
                 @if($canEdit)
                     <td class="reference-action-cell" data-label="Tindakan">
                         <x-abm-reference-row-action :href="route('os-rates.edit', [$cycle, 'padanan' => $row['key']] + $osContext)"

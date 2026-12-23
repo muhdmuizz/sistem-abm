@@ -112,7 +112,7 @@ class PersonnelRatePublicationTest extends TestCase
         $this->post($route('preview'), $input('kgt', '250.00'))->assertForbidden();
         $user->penugasanPeranan()->create(['peranan' => Peranan::Superadmin]);
         $this->actingAs($user->fresh())->withSession(['abm_access_revision' => $user->fresh()->access_revision] + $session);
-        $this->get(route('os-rates.index', ['os' => $salary->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Gaji Median');
+        $this->get(route('os-rates.index', ['os' => $salary->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Gaji Median')->assertDontSee('@else')->assertDontSee('Diisi dalam bidaan');
         $this->get(route('os-rates.index', ['os' => $overtime->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Gaji Median')->assertSee('Rujukan bersama');
         $this->get(route('os-rates.index', ['os' => $benefit->id, 'kitaran' => $cycle->id]))->assertOk()->assertSee('Rujukan Jawatan, Gred, Gaji dan KGT');
         $this->assertCount(525, app(RujukanKadarBerkongsi::class)->rows('personnel', $cycle->id, 2028));

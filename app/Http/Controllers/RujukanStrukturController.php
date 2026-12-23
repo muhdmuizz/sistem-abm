@@ -61,7 +61,30 @@ final class RujukanStrukturController extends Controller
         $reason=$input['alasan'];unset($input['alasan']);
         $impact=$this->service->preview($kind,$id,$input);$confirmation=(string)Str::uuid();
         $request->session()->put('abm_structure_confirmation',['confirmation'=>$confirmation,'actor'=>$request->user()->id,'kind'=>$kind,'id'=>$id,'input'=>$input,'reason'=>$reason,'fingerprint'=>$impact['fingerprint']]);
-        return view('abm.structure.preview',compact('kind','id','record','impact','confirmation','reason'));
+        $labels=match($kind){
+            'ptj'=>['kod_ptj'=>'Kod PTJ','kategori'=>'Kategori','daerah'=>'Daerah'],
+            'pemetaan'=>['kod_aktiviti'=>'Kod Aktiviti'],
+            'tempat-bertugas'=>['jenis'=>'Jenis Tempat Bertugas','ptj_id'=>'PTJ'],
+        };
+        $before=$impact['before'];$after=$impact['after'];
+        if ($kind==='ptj') {
+            $before['kategori']=$record->kategori;
+            $after['kategori']=$input['kategori'];
+        }
+        $display=function(array $values) use($labels) {
+            $result=[];
+            foreach ($labels as $key=>$label) {
+                $value=$values[$key]??null;
+                $result[$label]=match($key){
+                    'ptj_id'=>Ptj::find($value)?->nama ?? '—',
+                    'jenis'=>UrusRujukanOrganisasi::JENIS[$value]??$value,
+                    default=>$value,
+                };
+            }
+            return $result;
+        };
+        $beforeDisplay=$display($before);$afterDisplay=$display($after);
+        return view('abm.structure.preview',compact('kind','id','record','impact','confirmation','reason','beforeDisplay','afterDisplay'));
     }
     public function publish(Request $request,string $kind,int $id)
     {
@@ -69,6 +92,6 @@ final class RujukanStrukturController extends Controller
         $pending=$request->session()->pull('abm_structure_confirmation');
         abort_unless(is_array($pending)&&$pending['actor']===$request->user()->id&&$pending['kind']===$kind&&$pending['id']===$id&&hash_equals($pending['confirmation'],$data['confirmation']),409,'Semakan impak sudah tamat. Semak semula.');
         $this->service->publish($kind,$id,$pending['input'],$pending['fingerprint'],$pending['reason']);
-        return redirect()->route($kind==='pemetaan'?'structure.index':'references',$kind==='pemetaan'?[]:['section'=>$kind])->with('status','Rujukan berkuat kuasa diterbitkan; Kitaran terdahulu kekal.');
+        return redirect()->route($kind==='pemetaan'?'structure.index':'references',$kind==='pemetaan'?[]:['section'=>$kind])->with('status','Rujukan berkuat kuasa diterbitkan; Kitaran yang dilindungi kekal.');
     }
 }

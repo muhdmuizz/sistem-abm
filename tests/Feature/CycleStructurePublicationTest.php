@@ -40,6 +40,10 @@ final class CycleStructurePublicationTest extends TestCase
                 'jenis_skop'=>'global','dibuka'=>$cycle->id===$active->id,'pernah_dibuka'=>true]);
             $phase->skop()->create(['jenis_skop'=>'global']);
         }
+        // A future Kitaran may have been opened and closed for a rehearsal.
+        $rehearsal=Fasa::forceCreate(['kitaran_id'=>$future->id,'tahun_kitaran'=>$future->tahun,'jenis'=>'bidaan_awal',
+            'tarikh_mula'=>'2027-06-01','tarikh_tamat'=>'2027-07-31','jenis_skop'=>'global','dibuka'=>false,'pernah_dibuka'=>true]);
+        $rehearsal->skop()->create(['jenis_skop'=>'global']);
         $activity=AktivitiKewangan::create(['nama'=>'Pengurusan Pentadbiran Negeri','singkatan'=>'PPN']);
         $hq=Ptj::create(['kod_ptj'=>'41620101','nama'=>'JPNT Ujian','kategori'=>'JPNT','daerah'=>'JPNT']);
         $owner=Ptj::create(['kod_ptj'=>'41620201','nama'=>'PTJ Ujian','kategori'=>'PPD','daerah'=>'Kuala Terengganu']);
@@ -80,7 +84,7 @@ final class CycleStructurePublicationTest extends TestCase
             $rows[$cycle->id]=[$bid,$estimate,$snapshot,$sealed];
         }
         $this->get($route('form'))->assertOk()->assertSee('Semak Impak');
-        $preview=$this->post($route('preview'),$input)->assertOk()->assertSee('Kitaran Terdahulu Dikekalkan')->assertSee('Versi penghantaran asal');
+        $preview=$this->post($route('preview'),$input)->assertOk()->assertSee('Kitaran Tidak Aktif Dikekalkan')->assertSee('Versi penghantaran asal');
         $impact=$preview->viewData('impact');
         $this->assertSame([$active->id=>2028],$impact['scope']['active']);
         $this->assertSame([$future->id=>2029],$impact['scope']['future']);
@@ -126,7 +130,7 @@ final class CycleStructurePublicationTest extends TestCase
         $this->assertSame($sealed,$submission->snapshot);
         $blocked=$this->post($route('preview'),array_replace($input,['kategori'=>'SMK PTJ','kod_ptj'=>'41620203']))->assertOk()->assertSee('Penerbitan disekat');
         $this->post($route('publish'),['confirmation'=>$blocked->viewData('confirmation'),'disahkan'=>1])->assertConflict();
-        // Begin a fresh rate-limit window; do not bypass the publication throttle.\n        $this->travel(61)->seconds();\n        $blocked=$this->post($route('preview','tempat-bertugas',$workplace->id),['jenis'=>'sektor','ptj_id'=>$hq->id,'alasan'=>'Ujian perpindahan'])->assertOk()->assertSee('Penerbitan disekat');
+        // Begin a fresh rate-limit window; do not bypass the publication throttle.\n        $this->travel(61)->seconds();\n        $blocked=$this->post($route('preview','tempat-bertugas',$workplace->id),['jenis'=>'sektor','ptj_id'=>$hq->id,'alasan'=>'Ujian perpindahan'])->assertOk()->assertSee('Penerbitan disekat')->assertSee('PTJ: PTJ Ujian')->assertSee('PTJ: JPNT Ujian')->assertDontSee('Ptj Id:');
         $this->post($route('publish','tempat-bertugas',$workplace->id),['confirmation'=>$blocked->viewData('confirmation'),'disahkan'=>1])->assertConflict();
         $this->assertSame($owner->id,$workplace->fresh()->ptj_id);
         $this->assertDatabaseHas('rekod_audit',['tindakan'=>'reference.structure.published','alasan'=>'Pembetulan kod ujian']);

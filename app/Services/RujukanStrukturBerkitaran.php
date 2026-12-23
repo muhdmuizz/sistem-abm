@@ -63,9 +63,18 @@ final class RujukanStrukturBerkitaran
     private function cycleScope(): array
     {
         $scope=['active'=>[],'future'=>[],'closed'=>[]];
-        foreach (Kitaran::orderBy('tahun')->get(['id','tahun']) as $cycle) {
-            $type=$this->phases->kitaranAktif($cycle->id)?'active':($cycle->fasa()->where('pernah_dibuka',true)->exists()?'closed':'future');
-            $scope[$type][$cycle->id]=$cycle->tahun;
+        $cycles=Kitaran::orderBy('tahun')->get(['id','tahun']);
+        foreach ($cycles as $cycle) {
+            if ($this->phases->kitaranAktif($cycle->id)) $scope['active'][$cycle->id]=$cycle->tahun;
+        }
+        $latestActive=$scope['active']===[]?null:max($scope['active']);
+        foreach ($cycles as $cycle) {
+            if (isset($scope['active'][$cycle->id])) continue;
+            // Closing a phase is reversible; a later planning year is still
+            // prospective even when it has previously been opened for testing.
+            $isFuture=($latestActive!==null && $cycle->tahun>$latestActive)
+                || !$cycle->fasa()->where('pernah_dibuka',true)->exists();
+            $scope[$isFuture?'future':'closed'][$cycle->id]=$cycle->tahun;
         }
         return $scope;
     }
