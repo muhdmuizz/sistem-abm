@@ -407,8 +407,10 @@ for (const width of [1440, 390]) {
             const firstAction = results.querySelector('.reference-action-cell :is(a, button)');
             const actionCell = firstAction?.closest('.reference-action-cell');
             if (!heading || !firstAction || !actionCell) return false;
-            const anchor = actionCell.getBoundingClientRect().left + parseFloat(getComputedStyle(actionCell).paddingLeft);
-            if (Math.abs(firstAction.getBoundingClientRect().left - anchor) > 1) return false;
+            const bounds = actionCell.getBoundingClientRect();
+            const anchor = bounds.left + parseFloat(getComputedStyle(actionCell).paddingLeft);
+            if (viewport < 768 && Math.abs(firstAction.getBoundingClientRect().left - anchor) > 1) return false;
+            if (viewport >= 768 && (firstAction.getBoundingClientRect().left < bounds.left || firstAction.getBoundingClientRect().right > bounds.right)) return false;
             const left = element => ['left', 'start'].includes(getComputedStyle(element).textAlign);
             const right = element => ['right', 'end'].includes(getComputedStyle(element).textAlign);
             const code = results.querySelector('td[data-label="Kod Objek"],td[data-label="Kod PTJ"]');
@@ -417,10 +419,13 @@ for (const width of [1440, 390]) {
             if (count && !right(count)) return false;
             if (viewport >= 768) {
                 const countHeading = results.querySelector('th.os-mapping-count');
-                if (!left(heading) || (countHeading && !right(countHeading))) return false;
+                if (getComputedStyle(heading).textAlign !== 'center' || getComputedStyle(actionCell).textAlign !== 'center' || (countHeading && !right(countHeading))) return false;
                 const label = document.createRange();
                 label.selectNodeContents(heading);
-                if (Math.abs(label.getBoundingClientRect().left - anchor) > 1) return false;
+                const labelBounds=label.getBoundingClientRect(), headBounds=heading.getBoundingClientRect();
+                if (Math.abs((labelBounds.left+labelBounds.right)/2 - (headBounds.left+headBounds.right)/2)>1) return false;
+                const group=actionCell.querySelector('.reference-lifecycle-actions,.os-row-actions');
+                if (group && getComputedStyle(group).justifyContent!=='center') return false;
             } else if (getComputedStyle(actionCell, '::before').display !== 'block') return false;
             return document.documentElement.scrollWidth <= innerWidth + 1;
         }, width);
@@ -2684,6 +2689,7 @@ auditPageTemplates('resources/views/abm');
         ['reference-rate-list','index'],['cadangan-review-list','index'],
         ['cadangan-item-history','index'],['users','index'],['cycles','index'],
         ['permissions','index'],['rpm-live-teras','index'],['user-form','workspace'],
+        ['ptj','index'],['workplace-references','index'],['os','index'],['org-edit-ptj','form'],
         ['bid-validation','form'],['role-test-profiles','workspace']
     ];
     let dividerRows=0;
@@ -2707,6 +2713,40 @@ auditPageTemplates('resources/views/abm');
                 return {};
             },variant);
             if(found.error)throw Error('ABM layout '+fixture+' at '+width+': '+found.error);
+            if(width===1440) {
+                const search=layoutPage.locator('#reference-search');
+                if(await search.count()) {
+                    const measurement=await search.evaluate(el=>{
+                        const style=getComputedStyle(el), hint=getComputedStyle(el,'::placeholder');
+                        const canvas=document.createElement('canvas'), context=canvas.getContext('2d');
+                        context.font=hint.font || style.font;
+                        return [context.measureText(el.placeholder).width, el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)];
+                    });
+                    if(measurement[0]>measurement[1]+1)throw Error('Clipped filter hint '+fixture+': '+measurement);
+                }
+                if(fixture==='users'||fixture==='permissions'){
+                    const buttons=layoutPage.locator('td.abm-action-cell > .button');
+                    if(!await buttons.count())throw Error('Missing standardized action cells '+fixture);
+                    const centered=await buttons.evaluateAll(nodes=>nodes.every(button=>{
+                        const r=button.getBoundingClientRect(),c=button.closest('td').getBoundingClientRect();
+                        return Math.abs((r.left+r.right)/2-(c.left+c.right)/2)<=1;
+                    }));
+                    if(!centered)throw Error('Action buttons not centered '+fixture);
+                }
+                if(fixture==='review-bid-list'||fixture==='submitted-overtime-review'){
+                    const aligned=await layoutPage.locator('.review-summary-table tbody tr,.review-financial-table tbody tr').evaluateAll(rows=>rows.every(row=>{
+                        const cells=[...row.children].filter(c=>c.matches('td,th[scope="row"]'));
+                        return cells.every(c=>getComputedStyle(c).verticalAlign===getComputedStyle(cells[0]).verticalAlign);
+                    }));
+                    if(!aligned)throw Error('Review row header vertical alignment differs '+fixture);
+                }
+                if(fixture==='org-edit-ptj'){
+                    const panel=layoutPage.locator('main .form-section').first(), notice=layoutPage.locator('main > .notice').first();
+                    const [p,n]=await Promise.all([panel.boundingBox(),notice.boundingBox()]);
+                    if(!p||!n||Math.abs(p.left-n.left)>1||Math.abs(p.right-n.right)>1)throw Error('Focused form notice width differs');
+                }
+            }
+
             if(width===1440) {
                 const rows=await layoutPage.locator('main tbody tr').evaluateAll(rows=>rows.flatMap(row=>{
                     const cells=[...row.children].filter(c=>c.matches('td,th[scope="row"]'));

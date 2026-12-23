@@ -35,7 +35,7 @@
 @else
     <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', $section) }}" data-live-filter="reference-results">
         <label for="reference-search">Cari {{ $title }}
-            <x-abm-reference-search id="reference-search" :value="$search" :placeholder="'Nama atau butiran '.$title"/>
+            <x-abm-reference-search id="reference-search" :value="$search" :placeholder="$section === 'ptj' ? 'Nama atau kod PTJ' : ($section === 'aktiviti' ? 'Nama atau singkatan' : 'Nama tempat bertugas')"/>
         </label>
         @foreach($filterOptions as $field => [$label, , $values])
             <label for="reference-filter-{{ $field }}">{{ $label }}
