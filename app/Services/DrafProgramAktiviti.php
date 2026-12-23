@@ -196,7 +196,7 @@ class DrafProgramAktiviti
             'rekod.maklumat.teras_strategik_id' => ['bail','required','integer','min:1',$this->integerTypeRule(),'exists:teras_strategik,id'],
             'rekod.maklumat.strategi_id' => ['bail','required','integer','min:1',$this->integerTypeRule(),'exists:strategi_rpm,id'],
             'rekod.maklumat.prakarsa_id' => ['bail','required','integer','min:1',$this->integerTypeRule(),'exists:prakarsa_rpm,id'],
-            'rekod.maklumat.nama' => 'nullable|string',
+            'rekod.maklumat.nama' => 'bail|required|string',
             'rekod.maklumat.jenis' => ['bail','nullable','string',Rule::in(self::JENIS)],
             'rekod.maklumat.kategori' => ['bail','nullable','string',Rule::in(self::KATEGORI)],
             'rekod.maklumat.peringkat' => ['bail','nullable','string',Rule::in(self::PERINGKAT)],

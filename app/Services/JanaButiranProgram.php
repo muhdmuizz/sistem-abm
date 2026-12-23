@@ -117,7 +117,7 @@ class JanaButiranProgram
                         $choices=$program->komponen()->pluck('komponen')->all();
                         foreach ($choices as $choice) if (!in_array($choice,array_column($row['komponen'],'kategori1'),true)) $row['komponen'][]=['id'=>(string)Str::uuid(),'kategori1'=>$choice];
                     } else {
-                        foreach (PilihanOsProgram::services() as $category=>$choices) foreach ($choices as $choice) {
+                        foreach (PilihanOsProgram::availableServices() as $category=>$choices) foreach ($choices as $choice) {
                             if (in_array($choice,$program->perkhidmatan_terpilih ?? [],true) && !in_array($choice,array_column($row['komponen'],'kategori2'),true)) $row['komponen'][]=['id'=>(string)Str::uuid(),'kategori1'=>$category,'kategori2'=>$choice];
                         }
                     }

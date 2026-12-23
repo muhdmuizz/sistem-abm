@@ -4,3 +4,8 @@
     .pakej-activity > summary .pakej-title { flex-basis: calc(100% - 24px); }
     .pakej-activity > summary .pakej-total { margin-inline-start: auto; }
 }
+
+.pakej-metadata-label { display: block; color: var(--ink, #283647); font-weight: 500; }
+.pakej-metadata-value,
+.pakej-metadata-label + :is(input, select, output) { display: block; margin-block-start: var(--space-2); font-weight: 400; }
+.pakej-date-duration:has(.pakej-metadata-label) { font-size: inherit; }

@@ -35,7 +35,11 @@
 @case('reset')<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>@break
 @case('power')<path d="M12 2v10M5.6 5.6a9 9 0 1 0 12.8 0"/>@break
 @case('power-off')<path d="M12 2v4M5.6 5.6a9 9 0 1 0 12.8 0M3 3l18 18"/>@break
+@case('copy-calendar')<path d="M15 17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v4M7 2v4m7-4v4M3 8h15"/><rect x="13" y="12" width="8" height="9" rx="1"/>@break
+@case('copy-component')<rect x="3" y="3" width="8" height="8" rx="1"/><path d="M14 5h5v5M5 14v5h5"/><rect x="13" y="13" width="8" height="8" rx="1"/>@break
+@case('copy-row')<rect x="3" y="4" width="15" height="6" rx="1"/><path d="M8 4v6"/><rect x="6" y="14" width="15" height="6" rx="1"/><path d="M11 14v6"/>@break
 @case('copy')<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>@break
+@case('warning')<path d="M10.3 4.6 3 18a1.5 1.5 0 0 0 1.3 2.2h15.4A1.5 1.5 0 0 0 21 18L13.7 4.6a2 2 0 0 0-3.4 0ZM12 9v4m0 3h.01"/>@break
 @case('check')<path d="m5 12 4 4L19 6"/>@break
 @case('upload')<path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>@break
 @case('send')<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>@break

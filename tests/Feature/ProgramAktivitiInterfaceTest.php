@@ -190,14 +190,20 @@ SQL);
         $this->assertDatabaseCount('anggaran',0);
     }
 
-    public function test_http_draft_allows_other_metadata_missing_but_not_missing_objectives(): void
+    public function test_http_draft_requires_name_and_objectives_but_allows_other_metadata_missing(): void
     {
-        $data=$this->programInput($this->programObjective());
-        $this->post($this->url('store'),$data)->assertRedirect();
-        $this->assertNull(ProgramAktiviti::sole()->nama);
+        foreach ([null, '   '] as $name) {
+            $this->from($this->url('create'))->post($this->url('store'), $this->programInput($this->programObjective() + ['nama' => $name]))
+                ->assertSessionHasErrors(['rekod.maklumat.nama' => 'Nama Program/ Aktiviti diperlukan.']);
+        }
+        $this->assertDatabaseCount('program_aktiviti', 0);
+        $data = $this->programInput($this->programObjective() + ['nama' => 'Draf minimum']);
+        $this->post($this->url('store'), $data)->assertRedirect();
+        $this->assertSame('Draf minimum', ProgramAktiviti::sole()->nama);
+        $this->assertNull(ProgramAktiviti::sole()->tarikh_mula);
         unset($data['maklumat']['strategi_id']);
         $this->from($this->url('create'))->post($this->url('store'),$data)->assertSessionHasErrors('rekod.maklumat.strategi_id');
-        $this->get($this->url('create'))->assertOk()->assertSee('Draf belum disimpan');
+        $this->capture('program-required-validation', $this->get($this->url('create'))->assertOk()->assertSee('Draf belum disimpan'));
         $this->assertDatabaseCount('rekod_audit',1);
     }
 
@@ -222,6 +228,41 @@ SQL);
         $this->capture('program-conflict',$response);
         $this->assertSame('Current saved',$program->fresh()->nama);
         $this->assertDatabaseCount('rekod_audit',2);
+    }
+
+    public function test_programme_fee_is_unavailable_for_new_use_and_legacy_selection_survives(): void
+    {
+        $iktisas = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::IKTISAS)->sole();
+        $selection = ['os_checklist'=>'1', 'os_terpilih'=>[$iktisas->id], 'perkhidmatan_terpilih'=>['Bayaran Yuran']];
+        $this->get($this->url('create'))->assertOk()->assertDontSee('value="Bayaran Yuran"', false);
+        $this->from($this->url('create'))->post($this->url('store'), $this->programInput($this->programMetadata(), null, $selection))
+            ->assertSessionHasErrors('rekod.perkhidmatan_terpilih');
+        $this->assertDatabaseCount('program_aktiviti', 0);
+
+        $program = $this->programSave();
+        $program->forceFill(['os_terpilih'=>[$iktisas->id], 'perkhidmatan_terpilih'=>['Bayaran Yuran']])->save();
+        $this->get($this->url('edit', $program))->assertOk()->assertSee('value="Bayaran Yuran"', false);
+        $this->put($this->url('update', $program), $this->programInput($this->programMetadata(['nama'=>'Draf lama']), $program, $selection))
+            ->assertRedirect($this->url('edit', $program))->assertSessionHasNoErrors();
+        $this->assertSame(['Bayaran Yuran'], $program->fresh()->perkhidmatan_terpilih);
+        $group = $program->butiran()->sole();
+        $source = $group->data_sumber;
+        $this->assertSame([], $source->komponen);
+
+        // Seed the historical shape without using the newly restricted write path.
+        $definition = new \App\Services\DefinisiUmumBerkumpulan(2028);
+        $row = $definition->project($source);
+        $row['komponen'][] = ['id'=>(string) \Illuminate\Support\Str::uuid(),
+            'kategori1'=>'Bayaran Yuran Bengkel/ Kursus/ Taklimat/ Seminar', 'kategori2'=>'Bayaran Yuran',
+            'nama'=>'Peserta Ujian', 'jawatan'=>'JURUTERA', 'gred'=>'J14', 'bil_unit'=>'2', 'kadar'=>'125.5'];
+        $historical = $definition->source($row);
+        $group->forceFill(['data_sumber'=>$historical])->save();
+        $this->assertSame('251', $definition->preview($group->fresh()->data_sumber));
+        $this->put($this->url('update', $program), $this->programInput($this->programMetadata(['nama'=>'Draf lama dipinda']), $program, $selection))
+            ->assertRedirect($this->url('edit', $program))->assertSessionHasNoErrors();
+        $reopened = $group->fresh()->data_sumber;
+        $this->assertEquals($historical->komponen, $reopened->komponen);
+        $this->assertSame('251', $definition->preview($reopened));
     }
 
     public function test_section_e_derives_package_mode_and_saves_service_choices(): void
@@ -267,6 +308,13 @@ SQL);
             'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
             'rekod'=>[$bad],'padam'=>[],
         ])->assertUnprocessable()->assertJsonValidationErrors('kelompok.rekod.0.data_sumber');
+        $bad = $row;
+        $bad['komponen'][] = ['id'=>(string) \Illuminate\Support\Str::uuid(),
+            'kategori1'=>'Bayaran Yuran Bengkel/ Kursus/ Taklimat/ Seminar', 'kategori2'=>'Bayaran Yuran'];
+        $this->postJson(route('estimates.editor-save', [$this->bid->id, $estimate->id, 'program'=>$program->id]), [
+            'semakan_bidaan'=>$this->bid->fresh()->semakan, 'semakan_anggaran'=>$estimate->fresh()->semakan,
+            'rekod'=>[$bad], 'padam'=>[],
+        ])->assertUnprocessable()->assertJsonValidationErrors('kelompok.rekod.0.data_sumber');
         foreach($row['komponen'] as &$component) if($component['kategori2']==='Percetakan (Banner)') $component['bil_unit']='1';
         unset($component);
         $route = [$this->bid->id, $estimate->id, 'program'=>$program->id, 'asal_anggaran'=>$estimate->id];
@@ -274,6 +322,7 @@ SQL);
             'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
             'rekod'=>[$row],'padam'=>[],
         ])->assertOk()->assertJsonPath('url', route('estimates.editor', $route));
+        $this->capture('umum-programme-linked', $this->get(route('estimates.editor', $route))->assertOk());
         $after=$this->get($this->url('edit',$program))->assertOk()->assertSee('RM 690.00')->viewData('summary');
         $this->assertSame('Lengkap',$after['os'][$iktisas->id]['status']);
         $this->assertSame('Belum Lengkap',$after['os'][$package->id]['status']);

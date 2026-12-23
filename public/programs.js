@@ -166,7 +166,7 @@
             message.className = 'program-field-error'; message.id = `program-error-${number++}`;
             message.textContent = values.join(' ');
             const control = target === place && placeInput ? placeInput : target;
-            control.setAttribute('aria-invalid', 'true'); control.setAttribute('aria-describedby', message.id);
+            control.setAttribute('aria-invalid', 'true'); control.setAttribute('aria-describedby', [control.getAttribute('aria-describedby'), message.id].filter(Boolean).join(' '));
             if (control === placeInput) placeInput.after(message);
             else control.closest('label')?.append(message);
         }
