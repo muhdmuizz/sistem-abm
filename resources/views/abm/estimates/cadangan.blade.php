@@ -51,6 +51,6 @@
     @if($needsReason)
         <x-abm-override-reason id="cadangan-reason" />
     @endif
-    <div class="form-actions"><button class="button primary" type="submit">Hantar Cadangan</button></div>
+    <div class="form-actions"><button class="button primary" type="submit"><x-abm-action-label icon="send">Hantar Cadangan</x-abm-action-label></button></div>
 </form>
 @endsection

@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title','Pinda Struktur Rujukan')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda Struktur Rujukan</h1><p>{{ $kind==='pemetaan' ? $record->aktivitiKewangan->nama.' / OS'.$record->rujukanOs->kod_objek : $record->nama }}</p></div><a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}">Kembali</a></div>
+<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda Struktur Rujukan</h1><p>{{ $kind==='pemetaan' ? $record->aktivitiKewangan->nama.' / OS'.$record->rujukanOs->kod_objek : $record->nama }}</p></div><a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
 <p class="notice">Pindaan hanya untuk Kitaran aktif dan akan datang. Rekod penghantaran asal dan Kitaran yang telah ditutup dikekalkan. Pindaan berskop atau kewangan yang tidak dapat diselaraskan akan disekat.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('structure.preview',[$kind,$id]) }}">@csrf
 <div class="form-grid reference-edit-grid">
@@ -17,5 +17,5 @@
 <div><label for="ptj">PTJ</label><select id="ptj" name="ptj_id" required>@foreach($ptjs as $ptj)<option value="{{ $ptj->id }}" @selected((int)old('ptj_id',$record->ptj_id)===$ptj->id)>{{ $ptj->nama }}</option>@endforeach</select></div>
 @endif
 <div class="reference-edit-reason"><label for="reason">Alasan pindaan dan rujukan kelulusan</label><textarea id="reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>@error('alasan')<p class="field-error">{{ $message }}</p>@enderror</div></div>
-<div class="form-actions"><button class="button primary" type="submit">Semak Impak</button><a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}">Batal</a></div></form>
+<div class="form-actions"><button class="button primary" type="submit" title="Semak Impak"><x-abm-action-label icon="impact" :compact="true">Semak Impak</x-abm-action-label></button><a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div></form>
 @endsection

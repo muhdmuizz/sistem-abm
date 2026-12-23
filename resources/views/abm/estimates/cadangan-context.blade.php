@@ -1,6 +1,6 @@
 <div class="page-heading">
     <h1>{{ $title }}</h1>
-    <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}"><x-abm-icon name="arrow-left"/>Kembali ke Jadual</a>
+    <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}" title="Kembali ke Jadual"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jadual</x-abm-action-label></a>
 </div>
 @if($canCreate)
     <nav class="proposal-nav" aria-label="Ruang cadangan item">

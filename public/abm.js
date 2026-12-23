@@ -227,7 +227,9 @@
             variants.slice(1).find(variant => pendingConfirmation.submitter?.classList.contains(variant)) || 'primary';
         accept.classList.remove(...variants);
         accept.classList.add(action);
-        accept.textContent = action === 'danger' ? 'Sahkan Padam' : 'Teruskan';
+        accept.querySelector('.action-label').textContent = action === 'danger' ? 'Sahkan Padam' : 'Teruskan';
+        accept.querySelector('[data-confirm-icon=continue]').toggleAttribute('hidden', action === 'danger');
+        accept.querySelector('[data-confirm-icon=delete]').toggleAttribute('hidden', action !== 'danger');
         confirmation.returnValue = 'cancel';
         confirmation.showModal();
     };

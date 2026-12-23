@@ -10,7 +10,7 @@
         <form id="review-bulk" class="review-bulk-bar" method="post" action="{{ route('reviews.bulk') }}">
             @csrf
             <span role="status" data-review-selection-count>0 dipilih</span>
-            <button class="button positive-action" type="submit" disabled>Muktamadkan</button>
+            <button class="button positive-action" type="submit" disabled><x-abm-action-label icon="shield-check">Muktamadkan</x-abm-action-label></button>
         </form>
     @endif
     @if($bids->isNotEmpty())
@@ -57,7 +57,7 @@
                                 @endif
                             </td>
                             <td role="cell"><span class="review-mobile-label" aria-hidden="true">Status Bidaan</span><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></td>
-                            <td role="cell" class="review-queue-action"><a class="button info-action" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}">Buka Semakan</a></td>
+                            <td role="cell" class="review-queue-action"><a class="button info-action" href="{{ route('reviews.show', $bid->id) }}" aria-describedby="review-bid-context-{{ $bid->id }}" title="Buka Semakan"><x-abm-action-label icon="folder-open" :compact="true">Buka Semakan</x-abm-action-label></a></td>
                         </tr>
                     @endforeach
                 </tbody>

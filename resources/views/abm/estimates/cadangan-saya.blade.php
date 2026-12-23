@@ -47,7 +47,7 @@
                                     data-confirm="Padam cadangan ini?">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="button danger" type="submit" aria-label="Padam {{ $item->nama }}"><x-abm-icon name="trash"/>Padam</button>
+                                    <button class="button danger" type="submit" aria-label="Padam {{ $item->nama }}"><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></button>
                                 </form>
                             @else
                                 —

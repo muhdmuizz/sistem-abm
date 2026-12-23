@@ -27,7 +27,7 @@
         <h1>OS21000 — {{ $os->label() }}</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
     </div>
-    <a class="button subtle return-action" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</a>
+    <a class="button subtle return-action" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</x-abm-action-label></a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
@@ -46,7 +46,7 @@
             @endforeach
         </ul>
         @if($programmeChoices->isEmpty())
-            <a class="button" href="{{ route('programs.create', [$bid->id, 'asal_anggaran' => $estimate->id, 'jenis' => str($os->butiran_perbelanjaan)->between('(', ')')->toString()]) }}">+ Program/ Aktiviti</a>
+            <a class="button" href="{{ route('programs.create', [$bid->id, 'asal_anggaran' => $estimate->id, 'jenis' => str($os->butiran_perbelanjaan)->between('(', ')')->toString()]) }}"><x-abm-action-label icon="calendar">+ Program/ Aktiviti</x-abm-action-label></a>
         @endif
     @endif
     @if($legacy)
@@ -133,8 +133,8 @@
         </section>
         @if($needsReason)<x-abm-override-reason id="perjalanan-reason" :restore="old('tindakan') !== 'padam'" />@endif
         <div class="program-save">
-            <button class="button primary" type="submit">Simpan Draf</button>
-            @if($record)<a class="button return-action" href="{{ route('estimates.editor', $context) }}">Batal</a>@endif
+            <button class="button primary" type="submit" title="Simpan Draf"><x-abm-action-label icon="save" :compact="true">Simpan Draf</x-abm-action-label></button>
+            @if($record)<a class="button return-action" href="{{ route('estimates.editor', $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>@endif
         </div>
     </form>
     @endif
@@ -195,22 +195,22 @@
                         <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
                         <input type="hidden" name="semakan_anggaran" value="{{ $estimate->semakan }}">
                     <div class="program-save travel-claim-actions">
-                        <a class="button info-action" href="{{ route('estimates.editor', $context + ['pinda' => $row->id]) }}">Pinda</a>
+                        <a class="button info-action" href="{{ route('estimates.editor', $context + ['pinda' => $row->id]) }}" title="Pinda"><x-abm-action-label icon="pencil" :compact="true">Pinda</x-abm-action-label></a>
                         @if(!empty($available[$data->group]))
-                            <a class="button info-action" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}">Salin Tuntutan</a>
+                            <a class="button info-action" href="{{ route('estimates.editor', $context + ['salin' => $row->id]) }}" title="Salin Tuntutan"><x-abm-action-label icon="copy" :compact="true">Salin Tuntutan</x-abm-action-label></a>
                         @endif
                         @if($needsReason)
                             <button class="button subtle danger" type="button" data-travel-delete hidden
-                                aria-expanded="false" aria-controls="travel-delete-reason-{{ $row->id }}"><x-abm-icon name="trash"/>Padam</button>
+                                aria-expanded="false" aria-controls="travel-delete-reason-{{ $row->id }}" title="Padam"><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></button>
                         @else
-                            <button class="button danger" type="submit"><x-abm-icon name="trash"/>Padam</button>
+                            <button class="button danger" type="submit" title="Padam"><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></button>
                         @endif
                     </div>
                     @if($needsReason)
                         <div id="travel-delete-reason-{{ $row->id }}">
                             <x-abm-override-reason id="delete-reason-{{ $row->id }}" label="Padam tuntutan · Alasan wajib" :restore="old('tindakan') === 'padam' && is_scalar(old('butiran_id')) && (string) old('butiran_id') === (string) $row->id">
                                 <x-slot:actions>
-                                    <div class="program-save"><button class="button danger" type="submit">Padam Tuntutan</button></div>
+                                    <div class="program-save"><button class="button danger" type="submit"><x-abm-action-label icon="trash">Padam Tuntutan</x-abm-action-label></button></div>
                                 </x-slot:actions>
                             </x-abm-override-reason>
                         </div>

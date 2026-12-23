@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
-    <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke Pindaan</a>
+    <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a>
 </div>
 <section class="form-section">
     <h2>{{ $result['rate']['label'] }}</h2>
@@ -40,8 +40,8 @@
     <form class="form-actions" method="post" action="{{ route('os-rates.publish', [$kitaran] + $osContext) }}">
         @csrf
         <input type="hidden" name="confirmation" value="{{ $confirmation }}">
-        <button class="button positive-action" type="submit">Sahkan dan Terbitkan Rujukan</button>
-        <a class="button return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}">Batal</a>
+        <button class="button positive-action" type="submit"><x-abm-action-label icon="upload">Sahkan dan Terbitkan Rujukan</x-abm-action-label></button>
+        <a class="button return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </form>
 </section>
 @endsection

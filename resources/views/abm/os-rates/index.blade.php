@@ -6,7 +6,7 @@
         <h1 id="os-rates-title">Kadar Rujukan OS21000</h1>
         @if($selectedOs)<p class="intro">{{ $selectedOs->label() }}</p>@endif
     </div>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($selectedOs)<p class="small">Rujukan ini dikongsi oleh semua varian OS21000 yang berkenaan.</p>@endif
@@ -33,8 +33,8 @@
             </select>
         </label>
     @endforeach
-    <button class="button" type="submit" data-live-filter-submit>Tapis</button>
-    <a class="button subtle" href="{{ route('os-rates.index', $osContext) }}">Set Semula</a>
+    <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
+    <a class="button subtle" href="{{ route('os-rates.index', $osContext) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
 </form>
 <div id="os-rate-results" data-live-filter-results>
     @if(!$cycle)

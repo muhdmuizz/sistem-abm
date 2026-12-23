@@ -23,7 +23,7 @@
                 </select>
             </label>
         @endunless
-        <button type="submit" class="button" data-live-filter-submit>Tapis</button>
+        <button type="submit" class="button" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
         <a href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id'], 'versi' => $version]) }}#butiran-anggaran">Set Semula</a>
     </form>
 

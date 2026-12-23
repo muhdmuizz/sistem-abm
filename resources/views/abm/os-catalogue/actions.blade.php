@@ -21,9 +21,9 @@
                 <span class="reference-action-tip" aria-hidden="true">Tindakan lain</span>
             </span>
             <div class="os-action-popover" id="os-actions-{{ $os->id }}" popover role="group" aria-label="Tindakan lain {{ $os->label() }}">
-                @if($hasOptions)<a class="button subtle" href="{{ route('os-options.index',$os) }}"><x-abm-icon name="list"/>Urus Pilihan</a>@endif
+                @if($hasOptions)<a class="button subtle" href="{{ route('os-options.index',$os) }}"><x-abm-action-label icon="settings">Urus Pilihan</x-abm-action-label></a>@endif
                 <a class="button subtle danger" href="{{ route('os-catalogue.delete-form', [$os] + $context) }}"
-                    aria-label="Padam {{ $os->label() }}" autofocus><x-abm-icon name="trash"/>Padam</a>
+                    aria-label="Padam {{ $os->label() }}" autofocus><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></a>
             </div>
         @endunless
     </div>

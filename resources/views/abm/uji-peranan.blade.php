@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-heading">
         <h1>Uji sebagai Peranan</h1>
-        <a class="button subtle return-action" href="{{ route('home') }}">Kembali ke Utama</a>
+        <a class="button subtle return-action" href="{{ route('home') }}" title="Kembali ke Utama"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Utama</x-abm-action-label></a>
     </div>
 
     <form class="workspace-context role-test-setup" method="post" action="{{ route('role-test.profiles') }}">
@@ -20,7 +20,7 @@
             </select>
             @error('activity_id')<p role="alert">{{ $message }}</p>@enderror
         </div>
-        <button class="button primary role-test-submit" type="submit"><x-abm-icon name="plus"/>Sediakan Profil Ujian</button>
+        <button class="button primary role-test-submit" type="submit"><x-abm-action-label icon="user-check">Sediakan Profil Ujian</x-abm-action-label></button>
     </form>
     @if($profiles->isNotEmpty())
         <div class="bid-catalogue role-test-grid">
@@ -37,7 +37,7 @@
                     <form method="post" action="{{ route('role-test.start') }}">
                         @csrf
                         <input type="hidden" name="profile_id" value="{{ $profile->id }}">
-                        <button class="button primary" type="submit"><x-abm-icon name="chevron"/>Mula Ujian</button>
+                        <button class="button primary" type="submit"><x-abm-action-label icon="play">Mula Ujian</x-abm-action-label></button>
                     </form>
                 </article>
             @endforeach

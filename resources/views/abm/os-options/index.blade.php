@@ -1,15 +1,15 @@
 @extends('abm.layout')
 @section('title', 'Pilihan Rujukan OS'.$os->kod_objek)
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1><p>{{ $os->label() }}</p></div><a class="button return-action" href="{{ route('references',['section'=>'os']) }}">Kembali ke OS</a></div>
+<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1><p>{{ $os->label() }}</p></div><a class="button return-action" href="{{ route('references',['section'=>'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a></div>
 <p class="notice">Nama paparan dan pilihan untuk penggunaan baharu boleh diurus. Rekod asal, kadar dan pengiraan tidak dipinda melalui halaman ini.</p>
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-options.index',$os) }}">
 <label for="group">Jenis Rujukan<select name="kumpulan" id="group">@foreach($groups as $type)<option value="{{ $type }}" @selected($group===$type)>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($type)[0] }}</option>@endforeach</select></label>
 <label for="option-q">Carian<x-abm-reference-search id="option-q" :value="$query['q'] ?? ''" placeholder="Cari nama rujukan"/></label>
 <label for="option-status">Status<select id="option-status" name="status"><option value="">Semua</option><option value="aktif" @selected(($query['status'] ?? '')==='aktif')>Aktif</option><option value="nyahaktif" @selected(($query['status'] ?? '')==='nyahaktif')>Tidak Aktif</option></select></label>
-<button class="button" type="submit">Tapis</button><a class="button subtle" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}">Set Semula</a>
+<button class="button" type="submit" title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button><a class="button subtle" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
 </form>
-<div class="bid-section-heading os-list-heading"><p class="small">{{ number_format($records->total()) }} rekod rujukan</p>@if(app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[4])<a class="button primary" href="{{ route('os-options.create',[$os,$group]) }}"><x-abm-icon name="plus"/>Tambah Rujukan</a>@endif</div>
+<div class="bid-section-heading os-list-heading"><p class="small">{{ number_format($records->total()) }} rekod rujukan</p>@if(app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[4])<a class="button primary" href="{{ route('os-options.create',[$os,$group]) }}" title="Tambah Rujukan"><x-abm-action-label icon="plus" :compact="true">Tambah Rujukan</x-abm-action-label></a>@endif</div>
 <div class="data-table reference-list-table os-rate-table" role="region" aria-labelledby="os-option-heading" tabindex="0"><table><thead><tr><th scope="col">Nama Rujukan</th><th scope="col">Sumber</th><th scope="col">Status</th><th scope="col" class="reference-action-heading">Tindakan</th></tr></thead><tbody>
 @forelse($records as $row)
 @php($key = app(\App\Services\RujukanPilihanOs::class)->key($row->kanonik))
@@ -20,7 +20,7 @@
 <td class="reference-action-cell" data-label="Tindakan"><div class="reference-lifecycle-actions">
 <x-abm-reference-row-action :href="route('os-options.edit',[$os,$group,$key])" :label="'Pinda '.$row->nama"/>
 <span class="reference-action"><button class="button subtle icon-button" type="button" popovertarget="{{ $menuId }}" aria-controls="{{ $menuId }}" aria-label="Tindakan lain {{ $row->nama }}"><x-abm-icon name="ellipsis"/></button><span class="reference-action-tip" aria-hidden="true">Tindakan lain</span></span>
-<div class="os-action-popover" id="{{ $menuId }}" popover role="group" aria-label="Tindakan lain {{ $row->nama }}"><a class="button subtle" autofocus href="{{ route('os-options.confirm',[$os,$group,$key,$action]) }}"><x-abm-icon :name="$icon"/>{{ $label }}</a>@if(!$row->sumber_asal && $row->digunakan_pada===null)<a class="button subtle danger" href="{{ route('os-options.confirm',[$os,$group,$key,'padam']) }}"><x-abm-icon name="trash"/>Padam</a>@endif</div>
+<div class="os-action-popover" id="{{ $menuId }}" popover role="group" aria-label="Tindakan lain {{ $row->nama }}"><a class="button subtle" autofocus href="{{ route('os-options.confirm',[$os,$group,$key,$action]) }}"><x-abm-icon :name="$icon"/>{{ $label }}</a>@if(!$row->sumber_asal && $row->digunakan_pada===null)<a class="button subtle danger" href="{{ route('os-options.confirm',[$os,$group,$key,'padam']) }}" title="Padam"><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></a>@endif</div>
 </div></td></tr>
 @empty<tr><td colspan="4" class="table-empty">Tiada rujukan sepadan.</td></tr>@endforelse
 </tbody></table></div><x-abm-compact-pager :paginator="$records"/>

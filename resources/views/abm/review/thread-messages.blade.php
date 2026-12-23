@@ -10,9 +10,9 @@
         @if($canWrite)
             <a class="button" href="{{ route('reviews.threads', array_filter(['bid' => $bid->id,
                 'anggaran' => $selected->anggaran_id, 'butiran' => $selected->butiran_id, 'baharu' => 1,
-                'kembali_os' => request()->query('kembali_os'), 'kembali_versi' => request()->query('kembali_versi')])) }}#thread-baharu">Mulakan Ulasan/ Kuiri lain</a>
+                'kembali_os' => request()->query('kembali_os'), 'kembali_versi' => request()->query('kembali_versi')])) }}#thread-baharu"><x-abm-action-label icon="message">Mulakan Ulasan/ Kuiri lain</x-abm-action-label></a>
         @endif
-        <a class="button" href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}">Lihat penghantaran berkaitan</a>
+        <a class="button" href="{{ route('reviews.show', $anchor) }}{{ $selected->butiran_id ? '#butiran-terpilih' : ($selected->anggaran_id ? '#butiran-anggaran' : '') }}" title="Lihat penghantaran berkaitan"><x-abm-action-label icon="eye" :compact="true">Lihat penghantaran berkaitan</x-abm-action-label></a>
     </div>
 @endif
 <ol class="review-conversation" aria-label="Perbualan Ulasan dan Kuiri">
@@ -45,7 +45,7 @@
         <input type="hidden" name="tindakan" value="balas">
         <label for="review-reply">Balasan</label>
         <textarea id="review-reply" name="mesej" rows="3" maxlength="4000" required>{{ old('mesej') }}</textarea>
-        <button type="submit" class="button primary">Balas</button>
+        <button type="submit" class="button primary"><x-abm-action-label icon="message">Balas</x-abm-action-label></button>
     </form>
 @endif
 @if($canWrite && $reviewer)
@@ -54,6 +54,6 @@
         @include('abm.review.thread-return-context')
         <input type="hidden" name="versi" value="{{ $submissionVersion }}">
         <input type="hidden" name="tindakan" value="{{ $selected->terbuka ? 'tutup' : 'buka' }}">
-        <button type="submit" class="button">{{ $selected->terbuka ? 'Tutup Ulasan/ Kuiri' : 'Buka Semula Ulasan/ Kuiri' }}</button>
+        <button type="submit" class="button"><x-abm-action-label :icon="$selected->terbuka ? 'lock' : 'unlock'">{{ $selected->terbuka ? 'Tutup Ulasan/ Kuiri' : 'Buka Semula Ulasan/ Kuiri' }}</x-abm-action-label></button>
     </form>
 @endif

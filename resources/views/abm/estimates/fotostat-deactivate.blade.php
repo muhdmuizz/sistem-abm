@@ -2,12 +2,12 @@
 @section('title','Nyahaktifkan Pasangan Fotostat')
 @section('content')
 <link rel="stylesheet" href="{{ asset('fotostat-review.css') }}">
-<div class="page-heading"><h1>Nyahaktifkan Pasangan Fotostat</h1><a class="button subtle return-action" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}">Kembali ke Sewaan</a></div>
+<div class="page-heading"><h1>Nyahaktifkan Pasangan Fotostat</h1><a class="button subtle return-action" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}" title="Kembali ke Sewaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Sewaan</x-abm-action-label></a></div>
 <section class="panel fotostat-review"><p>Kedua-dua OS akan dinyahaktifkan bersama. Semua butiran sewaan, bacaan meter dan pautannya dikekalkan untuk pengaktifan semula.</p>
 <ul><li>OS24000 Sewaan Mesin Fotostat dan Riso</li><li>OS29000 Bacaan Meter Mesin Fotostat</li></ul>
 <form method="post" action="{{ route('fotostat.deactivate',$bid->id) }}">@csrf
 <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
 @if($needsReason)<x-abm-override-reason id="fotostat-deactivate-reason" />@endif
 <label><input type="checkbox" name="sahkan" value="1" required> Saya mengesahkan kedua-dua OS dinyahaktifkan dan draf dikekalkan.</label>
-<button class="button caution" type="submit">Nyahaktifkan Pasangan</button></form></section>
+<button class="button caution" type="submit"><x-abm-action-label icon="power-off">Nyahaktifkan Pasangan</x-abm-action-label></button></form></section>
 @endsection

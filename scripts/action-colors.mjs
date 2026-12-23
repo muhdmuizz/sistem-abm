@@ -25,7 +25,7 @@ const markup = `<!doctype html><html lang="ms"><head><meta name="viewport" conte
 <dialog id="action-confirmation" aria-labelledby="action-confirmation-title" aria-describedby="action-confirmation-message">
   <h2 id="action-confirmation-title">Pengesahan tindakan</h2><p id="action-confirmation-message"></p>
   <div class="confirmation-actions"><button class="button return-action" type="button" data-confirm-cancel autofocus>Batal</button>
-  <button class="button primary" type="button" data-confirm-accept>Teruskan</button></div>
+  <button class="button primary" type="button" data-confirm-accept><svg data-confirm-icon="continue"></svg><svg data-confirm-icon="delete" hidden></svg><span class="action-label">Teruskan</span></button></div>
 </dialog></body></html>`;
 
 function rgb(cssColor) {

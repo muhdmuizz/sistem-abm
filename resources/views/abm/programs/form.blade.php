@@ -12,7 +12,7 @@ $workplace = $scalar(old('tempat_bertugas_id',$program?->tempat_bertugas_id ?? (
 $selectedComponents = old('maklumat.komponen',$program?->komponen->pluck('komponen')->all() ?? []);
 $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
 @endphp
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</a></div>
+<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</x-abm-action-label></a></div>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert" tabindex="-1" data-program-errors data-messages="{{ json_encode($errors->getMessages()) }}"><h2>Draf belum disimpan</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('programs.create',$bid->id) }}">Muat semula halaman</a><p>Salin perubahan anda sebelum memuat semula.</p></div>@endif
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tidak tersedia untuk skop atau status semasa.</p>@else<p class="small">Objektif diperlukan untuk menyimpan draf. Maklumat lain boleh dilengkapkan kemudian.</p>@endif
@@ -42,7 +42,7 @@ $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
 $rows = old('maklumat.'.$group,$program?->bilangan->where('kumpulan',$group)->sortBy('turutan')->map(fn($r)=>$r->only(['kategori','klasifikasi','catatan','bilangan']))->values()->all() ?? []);
 $rows = is_array($rows) ? array_values($rows) : [];
 @endphp
-<div class="program-people" data-person-group="{{ $group }}"><div class="bid-section-heading"><h3>{{ $label }}</h3><p>Jumlah: <output data-person-total>{{ $program?->jumlah($group) ?? '0' }}</output></p></div><div data-person-rows>@foreach($rows as $index=>$row)@include('abm.programs.headcount-row')@endforeach</div><p class="small" data-no-person>Belum ada baris.</p>@if($editable)<button type="button" class="button info-action" data-add-person>Tambah {{ $label }}</button>@endif<template>@include('abm.programs.headcount-row',['index'=>'NEWROW','row'=>[]])</template></div>
+<div class="program-people" data-person-group="{{ $group }}"><div class="bid-section-heading"><h3>{{ $label }}</h3><p>Jumlah: <output data-person-total>{{ $program?->jumlah($group) ?? '0' }}</output></p></div><div data-person-rows>@foreach($rows as $index=>$row)@include('abm.programs.headcount-row')@endforeach</div><p class="small" data-no-person>Belum ada baris.</p>@if($editable)<button type="button" class="button info-action" data-add-person><x-abm-action-label icon="plus">Tambah {{ $label }}</x-abm-action-label></button>@endif<template>@include('abm.programs.headcount-row',['index'=>'NEWROW','row'=>[]])</template></div>
 @endforeach
 </section>
 <section class="program-section" id="program-budget">
@@ -76,8 +76,8 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
 @if($summary['os'][$choice->id]['issue'])<div class="small">{{ $summary['os'][$choice->id]['issue'] }}</div>@endif
 @else — @endif</td><td @class(['grid-numeric', 'program-os-amount', 'program-os-empty-cell' => !isset($summary['os'][$choice->id])])>@if(isset($summary['os'][$choice->id]))<x-abm-money :amount="$summary['os'][$choice->id]['total']" />@else — @endif</td><td @class(['program-os-action', 'program-os-empty-cell' => !$program || !in_array($choice->id, $savedOs, true)])>
 @if($program && in_array($choice->id, $savedOs, true))
-@if($estimate?->diaktifkan)<a class="button info-action" aria-label="Buka OS{{ $choice->kod_objek }} {{ $choice->label() }}" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}">Buka</a>
-@else<a class="button positive-action" href="{{ route('bids.show', $bid->id) }}">Aktifkan OS</a>@endif
+@if($estimate?->diaktifkan)<a class="button info-action" aria-label="Buka OS{{ $choice->kod_objek }} {{ $choice->label() }}" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'program' => $program->id] + $origin) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label></a>
+@else<a class="button positive-action" href="{{ route('bids.show', $bid->id) }}" title="Aktifkan OS"><x-abm-action-label icon="power" :compact="true">Aktifkan OS</x-abm-action-label></a>@endif
 @else — @endif
 </td></tr>
 @if($isPackage || $isIktisas)
@@ -125,6 +125,6 @@ $isChecked = in_array((string)$choice->id, array_map('strval', $checkedOs), true
             </x-abm-override-reason>
         </div>
     @endif
-    <div class="program-save program-save-dock"><button class="button primary" type="submit"><x-abm-icon name="save"/>Simpan Draf</button><p class="small" role="status" data-program-save-status>{{ $errors->any() ? 'Perubahan belum disimpan.' : 'Tiada perubahan belum disimpan.' }}</p></div>@endif
+    <div class="program-save program-save-dock"><button class="button primary" type="submit" title="Simpan Draf"><x-abm-action-label icon="save" :compact="true">Simpan Draf</x-abm-action-label></button><p class="small" role="status" data-program-save-status>{{ $errors->any() ? 'Perubahan belum disimpan.' : 'Tiada perubahan belum disimpan.' }}</p></div>@endif
 </fieldset></form>
 @endsection

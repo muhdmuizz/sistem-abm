@@ -135,7 +135,14 @@ class UmumRatePublicationTest extends TestCase
 
         $this->get($this->routeFor('index'))->assertOk()->assertSee('Pinda Makan Minum (Program)');
         $this->get($this->routeFor('index', $this->other))->assertOk()->assertDontSee('Pinda Makan Minum (Program)');
-        $this->get($this->routeFor('edit', null, ['padanan' => $key]))->assertOk()->assertSee('Semak Impak');
+        $rateForm=$this->get($this->routeFor('edit', null, ['padanan' => $key]))->assertOk()->assertSee('Semak Impak');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            file_put_contents($directory.'/reference-rate-form.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $rateForm->getContent()));
+            $list=$this->get($this->routeFor('index'))->assertOk();
+            file_put_contents($directory.'/reference-rate-list.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $list->getContent()));
+        }
         $this->post($this->routeFor('preview', $this->other), $input)->assertConflict();
         $this->post($this->routeFor('publish'), ['confirmation' => 'bad'])->assertConflict();
 

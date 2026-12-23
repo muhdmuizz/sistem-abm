@@ -9,7 +9,7 @@
         <label>Versi penghantaran <select name="versi">
             @foreach($versions as $item)<option value="{{ $item }}" @selected((int) $item === (int) $version)>Versi {{ $item }}</option>@endforeach
         </select></label>
-        <button class="button" type="submit" data-live-filter-submit>Lihat</button>
+        <button class="button" type="submit" data-live-filter-submit title="Lihat"><x-abm-action-label icon="eye" :compact="true">Lihat</x-abm-action-label></button>
     </form>
 @endif
 @if($changes !== null)
@@ -37,7 +37,7 @@
                         <td>
                             <div class="review-summary-actions">
                                 <a class="button" href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id'], 'versi' => $version]) }}#butiran-anggaran"
-                                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif>Lihat Butiran</a>
+                                    @if(($detail['id'] ?? null) === $row['id']) aria-current="true" @endif title="Lihat Butiran"><x-abm-action-label icon="eye" :compact="true">Lihat Butiran</x-abm-action-label></a>
                                 @include('abm.review.anchor-links', ['anchorEstimate' => $row['id'], 'anchorSource' => null])
                             </div>
                         </td>
@@ -54,7 +54,7 @@
 @endif
 @if($selectedThread)
     <aside class="review-thread-panel" aria-labelledby="thread-heading">
-        <a class="button review-panel-close" href="{{ request()->fullUrlWithoutQuery(['thread', 'mesej']) }}#butiran-anggaran">Tutup panel</a>
+        <a class="button review-panel-close" href="{{ request()->fullUrlWithoutQuery(['thread', 'mesej']) }}#butiran-anggaran" title="Tutup panel"><x-abm-action-label icon="x" :compact="true">Tutup panel</x-abm-action-label></a>
         @include('abm.review.thread-messages', ['selected' => $selectedThread, 'submissionVersion' => $latestVersion,
             'canWrite' => $canWriteThread])
     </aside>

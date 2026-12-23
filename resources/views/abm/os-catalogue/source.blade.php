@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading">
     <div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>OS{{ $os->kod_objek }} · {{ $os->label() }}</h1></div>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $context) }}">Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $context) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
 </div>
 <p class="notice">Paparan baca sahaja bagi sumber asal.
     @if(\App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBerkongsi::family($os) !== null)
@@ -25,9 +25,9 @@
             <x-abm-reference-search id="os-source-query" :value="$search" placeholder="Kategori, gred atau nilai"/>
         </label>
     @endif
-    <button class="button" type="submit">Papar</button>
+    <button class="button" type="submit" title="Papar"><x-abm-action-label icon="eye" :compact="true">Papar</x-abm-action-label></button>
     @if($search !== '')
-        <a class="button subtle" href="{{ route('os-catalogue.source', [$os, 'sumber' => $selected, 'senarai' => $context]) }}">Set Semula</a>
+        <a class="button subtle" href="{{ route('os-catalogue.source', [$os, 'sumber' => $selected, 'senarai' => $context]) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     @endif
 </form>
 <h2>{{ $sourceTitle }}</h2>

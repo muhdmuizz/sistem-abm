@@ -115,6 +115,12 @@ final class CycleStructurePublicationTest extends TestCase
         $this->get(route('references',['section'=>'ptj','daerah'=>'Besut','q'=>'41620202']))->assertOk()->assertSee('41620202');
         $this->get(route('structure.index'))->assertOk()->assertSee('010801');
         $mapRoute=fn($action)=>$route($action,'pemetaan',$mapping->id);
+        $mappingForm=$this->get($mapRoute('form'))->assertOk()->assertSee('Kod asal (kanonik)')->assertSee('Objek');
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            file_put_contents($directory.'/structure-mapping-form.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $mappingForm->getContent()));
+        }
         $preview=$this->post($mapRoute('preview'),['kod_aktiviti'=>'019999','alasan'=>'Pembetulan kod ujian'])->assertOk()->assertSee('Kod pengiraan kanonik dikekalkan');
         $this->assertSame([],$preview->viewData('impact')['blocked']);
         $this->post($mapRoute('publish'),['confirmation'=>$preview->viewData('confirmation'),'disahkan'=>1])->assertRedirect();

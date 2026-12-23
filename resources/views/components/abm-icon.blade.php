@@ -28,5 +28,30 @@
 @case('book')<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>@break
 @case('panel-toggle')<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/>@break
 @case('sidebar-chevron')<path d="m14 7-5 5 5 5"/>@break
+@case('target')<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>@break
+@case('user-check')<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 4 1.5m2 3.5 2 2 4-4"/>@break
+@case('x')<path d="m6 6 12 12M18 6 6 18"/>@break
+@case('filter')<path d="M3 4h18l-7 8v7l-4 2v-9z"/>@break
+@case('reset')<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>@break
+@case('power')<path d="M12 2v10M5.6 5.6a9 9 0 1 0 12.8 0"/>@break
+@case('power-off')<path d="M12 2v4M5.6 5.6a9 9 0 1 0 12.8 0M3 3l18 18"/>@break
+@case('copy')<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>@break
+@case('check')<path d="m5 12 4 4L19 6"/>@break
+@case('upload')<path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>@break
+@case('send')<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>@break
+@case('menu')<path d="M4 6h16M4 12h16M4 18h16"/>@break
+@case('arrow-right')<path d="M5 12h14m-7-7 7 7-7 7"/>@break
+@case('download')<path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/>@break
+@case('link')<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>@break
+@case('play')<path d="m8 4 12 8-12 8z"/>@break
+@case('clock')<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>@break
+@case('message')<path d="M4 4h16v12H9l-5 5zM8 8h8M8 12h5"/>@break
+@case('minus')<path d="M5 12h14"/>@break
+@case('file')<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h8"/>@break
+@case('shield-check')<path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6zM8 12l3 3 5-6"/>@break
+@case('impact')<path d="M4 20V4M4 20h16M8 16l4-5 3 2 5-7M16 6h4v4"/>@break
+@case('ban')<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>@break
+@case('refresh')<path d="M20 8a8 8 0 0 0-13-3L3 9m0-6v6h6m-5 7a8 8 0 0 0 13 3l4-4m0 6v-6h-6"/>@break
+@case('folder-open')<path d="M3 6h7l2 2h9v3M3 6v14h16l3-9H6l-3 9"/>@break
 @endswitch
 </svg>

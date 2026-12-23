@@ -463,6 +463,49 @@ for (const width of [1440, 390]) {
         await page.screenshot({path:'storage/app/ui-qa/org-edit-'+section+'-'+width+'.png', fullPage:true});
     }
 }
+// Owner-requested JDS reference spacing, standard filters, grouped navigation and compact actions.
+for (const width of [1440, 390]) {
+    await page.setViewportSize({width, height:900});
+    await page.goto('http://127.0.0.1:4173/structure-mapping-form.html');
+    const gaps = await page.locator('.reference-locked').evaluate(dl => {
+        const [term, value, nextTerm, nextValue] = [...dl.children].map(node => node.getBoundingClientRect());
+        return [value.top-term.bottom, nextTerm.top-value.bottom, nextValue.top-nextTerm.bottom];
+    });
+    if (gaps.some((gap,i)=>Math.abs(gap-[8,24,8][i])>1)) throw Error('JDS locked reference spacing failed at '+width+': '+gaps);
+    const impact = page.getByRole('button', {name:'Semak Impak', exact:true});
+    const cancel = page.getByRole('link', {name:'Batal', exact:true});
+    const action = await impact.evaluate(el=>{const b=el.getBoundingClientRect(),label=el.querySelector('.action-label').getBoundingClientRect();return {w:b.width,h:b.height,label:label.width,icon:el.querySelector('svg').innerHTML};});
+    if(!await impact.locator('svg').isVisible() || !await cancel.locator('svg').isVisible() ||
+       action.icon===await cancel.locator('svg').evaluate(el=>el.innerHTML) ||
+       (width<768 ? (Math.abs(action.w-44)>1 || Math.abs(action.h-44)>1 || action.label>1) : action.label<20)) throw Error('Responsive semantic action failed at '+width);
+    if(width===1440) {
+        const groups=await page.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(n=>({name:n.getAttribute('aria-label'),border:getComputedStyle(n).borderTopWidth})));
+        if(groups.slice(0,3).map(g=>g.name).join(',')!=='Ruang Kerja,Pentadbiran,Rujukan' || groups.slice(1).some(g=>g.border!=='1px')) throw Error('Sidebar grouping or separators missing');
+        const icons=await page.locator('.sidebar .nav-link svg').evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
+        if(new Set(icons).size!==icons.length) throw Error('Sidebar route icons are not distinct');
+    }
+    await page.screenshot({path:'storage/app/ui-qa/structure-mapping-form-'+width+'.png',fullPage:true});
+    await page.goto('http://127.0.0.1:4173/reference-rate-form.html');
+    const rateGaps=await page.locator('.proposal-facts').evaluate(dl=>{
+        const value=dl.lastElementChild.querySelector('dd').getBoundingClientRect(), first=dl.nextElementSibling.querySelector('label').getBoundingClientRect();
+        return [value.top-dl.lastElementChild.querySelector('dt').getBoundingClientRect().bottom, first.top-dl.getBoundingClientRect().bottom];
+    });
+    if(rateGaps.some((gap,i)=>Math.abs(gap-[8,24][i])>1)) throw Error('JDS rate facts/form spacing failed at '+width+': '+rateGaps);
+    await page.screenshot({path:'storage/app/ui-qa/reference-rate-form-'+width+'.png',fullPage:true});
+    for (const fixture of ['ptj','workplace-references','reference-rate-list']) {
+        await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+        const filters=await page.locator('.review-filter-toolbar label').evaluateAll(labels=>labels.map(label=>{
+            const control=label.querySelector('input,select'), box=control.getBoundingClientRect();
+            return {width:box.width,full:label.getBoundingClientRect().width,height:box.height,root:parseFloat(getComputedStyle(document.documentElement).fontSize)};
+        }));
+        if(!filters.length || filters.some(f=>Math.abs(f.width-(width>=768?16*f.root:f.full))>1 || f.height<(width>=768?40:44))) throw Error('Standard filter widths failed: '+fixture+' at '+width+' '+JSON.stringify(filters));
+    }
+    await page.goto('http://127.0.0.1:4173/bid-context.html');
+    const picker=page.locator('.ptj-picker-toggle').first();
+    const style=await picker.evaluate(el=>{const b=el.getBoundingClientRect(),s=getComputedStyle(el);return [s.borderTopWidth,s.backgroundColor,b.width,b.height];});
+    if(style[0]!=='0px'||style[1]!=='rgba(0, 0, 0, 0)'||style[2]<(width<768?44:40)||style[3]<(width<768?44:40)) throw Error('PTJ picker trigger not borderless/transparent or too small: '+style);
+}
+await page.setViewportSize({width:1440,height:1000});
 for (const name of ['bid-context','bid-list','bid-os','bid-empty','bid-no-results','bid-os-empty','bid-activation','bid-validation']) {
     await page.goto('http://127.0.0.1:4173/' + name + '.html');
     if (await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed'))) await page.locator('#sidebar-toggle').click();
@@ -506,7 +549,7 @@ for (const width of [1440, 390, 320]) {
             const style = getComputedStyle(el);
             return {width:box.width,height:box.height,x:box.left-card.left,y:box.top-card.top,bg:style.backgroundColor,radius:style.borderRadius,border:style.borderTopWidth,icons:el.querySelectorAll('svg').length,compact:box.width < card.width};
         });
-        if (size.icons || !size.compact || size.bg !== 'rgb(226, 238, 229)' || size.radius !== '4px' || size.border !== '1px') throw Error('Incorrect Aktifkan Bidaan at '+name);
+        if (size.icons !== 1 || !size.compact || size.bg !== 'rgb(226, 238, 229)' || size.radius !== '4px' || size.border !== '1px') throw Error('Incorrect Aktifkan Bidaan at '+name);
         dimensions.push(size);
     }
     if (JSON.stringify(dimensions[0]) !== JSON.stringify(dimensions[1]) || JSON.stringify(dimensions[1]) !== JSON.stringify(dimensions[2])) throw Error('Bidaan activation card differs across role or cycle at '+width);

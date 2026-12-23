@@ -1,9 +1,9 @@
 <div class="page-heading">
     <h1>Semakan Bidaan</h1>
     @if($reviewer || $canReopen)
-        <a class="button subtle return-action" href="{{ route('reviews.index') }}">Kembali ke Senarai Bidaan</a>
+        <a class="button subtle return-action" href="{{ route('reviews.index') }}" title="Kembali ke Senarai Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Bidaan</x-abm-action-label></a>
     @else
-        <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}">Kembali ke Bidaan</a>
+        <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a>
     @endif
 </div>
 <dl class="bid-context-facts review-workspace-facts">

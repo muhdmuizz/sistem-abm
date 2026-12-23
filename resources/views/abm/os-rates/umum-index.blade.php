@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading proposal-heading">
     <div><h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->label() }}</p></div>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}"><x-abm-icon name="arrow-left"/>Kembali ke OS</a>
+    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
 </div>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}">
@@ -20,11 +20,11 @@
             <x-abm-reference-search id="shared-rate-search" :value="$search" :placeholder="($family ?? null) === 'personnel' ? 'Jawatan atau gred' : 'Nama rujukan'"/>
         </label>
     @endisset
-    <button class="button" type="submit">Lihat</button>
-    <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}">Lihat Sumber Asal</a>
+    <button class="button" type="submit" title="Lihat"><x-abm-action-label icon="eye" :compact="true">Lihat</x-abm-action-label></button>
+    <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}" title="Lihat Sumber Asal"><x-abm-action-label icon="file" :compact="true">Lihat Sumber Asal</x-abm-action-label></a>
 </form>
 @if(($family ?? null) === 'personnel')
-    <p><a class="button" href="{{ route('personnel.index') }}">Urus Jawatan dan Gred</a></p>
+    <p><a class="button" href="{{ route('personnel.index') }}"><x-abm-action-label icon="users">Urus Jawatan dan Gred</x-abm-action-label></a></p>
     <p class="small">Rujukan bersama bagi Gaji &amp; Emolumen (OS11000), Bayaran Lebih Masa (OS14000) dan BIPs (OS15000). Jawatan dan gred asal kekal; KGT VU7 menggunakan parameter peratus dan KGM berasingan, bukan kadar RM tetap.</p>
 @elseif(($family ?? null) === 'allowance')
     <p class="small">Kadar bulanan REF-08. Kadar yang belum mempunyai padanan boleh diurus tanpa mewujudkan kelayakan atau padanan baharu. Elaun Lain kekal diisi dalam bidaan.</p>
