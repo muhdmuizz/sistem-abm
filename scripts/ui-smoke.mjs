@@ -2792,7 +2792,7 @@ auditPageTemplates('resources/views/abm');
         }
         await layoutPage.goto('http://127.0.0.1:4173/structure-mapping-form.html');
         const groups=await layoutPage.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
-        const expected=[['Pentadbiran',['Kitaran ABM','Aktiviti Kewangan','Item Baharu','Pengguna & Peranan']],['Rujukan',['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas']]];
+        const expected=[['Pentadbiran',['Kitaran ABM','Aktiviti Kewangan','Item Baharu','Pengguna & Peranan']],['Rujukan',['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas','Perbelanjaan Terdahulu']]];
         if(JSON.stringify(groups.slice(1,3))!==JSON.stringify(expected))throw Error('ABM sidebar order is incorrect '+JSON.stringify(groups));
         const mobile=await layoutPage.locator('#mobile-navigation .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
         if(JSON.stringify(mobile)!==JSON.stringify(groups))throw Error('Desktop/mobile navigation diverged');
@@ -2802,6 +2802,30 @@ auditPageTemplates('resources/views/abm');
     await layoutPage.close();
 }
 console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping and row-divider continuity passed.');
+// AD-010: synthetic rendered import screens, with the approved sidebar order retained.
+{
+    const historyPage=await browser.newPage();
+    for(const width of [1440,390,320]){
+        await historyPage.setViewportSize({width,height:900});
+        for(const fixture of ['historical-import','historical-preview','historical-invalid']){
+            await historyPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            await historyPage.getByRole('heading',{level:1,name:/Perbelanjaan Terdahulu/}).waitFor();
+            if(await historyPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Historical page overflows '+fixture+' '+width);
+            if(fixture==='historical-import'){
+                await historyPage.locator('input[name=fail][type=file]').waitFor();
+                await historyPage.getByRole('button',{name:'Pratonton Import'}).waitFor();
+            }else if(fixture==='historical-preview'){
+                await historyPage.getByText('800.25',{exact:true}).first().waitFor();
+                await historyPage.locator('input[name=lengkap][required]').waitFor();
+            }else{
+                await historyPage.getByRole('heading',{name:/Ralat Import/}).waitFor();
+                if(await historyPage.locator('input[name=lengkap]').count())throw Error('Invalid import offers verification');
+            }
+            await historyPage.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+        }
+    }
+    await historyPage.close();
+}
 
 /* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer
    workspace anchors. Do not flatten intended dense/mobile variants. */

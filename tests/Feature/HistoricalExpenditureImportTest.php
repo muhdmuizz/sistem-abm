@@ -64,6 +64,14 @@ final class HistoricalExpenditureImportTest extends TestCase
         return $this->post(route('historical.verify', $id), ['lengkap'=>1,'alasan'=>'Sumber sintetik lengkap dan disemak']);
     }
 
+    private function capture(string $name, $response): void
+    {
+        if (getenv('ABM_UI_CAPTURE') !== '1') return;
+        $directory = storage_path('app/ui-qa');
+        if (!is_dir($directory)) mkdir($directory, 0775, true);
+        file_put_contents($directory.'/'.$name.'.html', preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 1800).'"', str_replace('http://localhost', 'http://127.0.0.1:4173', $response->getContent())));
+    }
+
     protected function tearDown(): void
     {
         foreach ($this->paths as $path) {
@@ -75,13 +83,13 @@ final class HistoricalExpenditureImportTest extends TestCase
     public function test_preview_verification_and_full_replacement_use_only_december_cumulative_amount(): void
     {
         $actor = $this->actor();
-        $this->get(route('historical.index'))->assertOk()->assertSee('Perbelanjaan Terdahulu');
+        $this->capture('historical-import', $this->get(route('historical.index'))->assertOk()->assertSee('Perbelanjaan Terdahulu'));
         $this->upload([$this->row(11, 100), $this->row(12, '800.25')], optional:true)->assertSessionHasNoErrors()->assertRedirect();
         $id = DB::table(ImportPerbelanjaanSejarah::IMPORT)->value('id');
         $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT, ['id'=>$id,'status'=>'draf','bil_baris'=>1,
             'jumlah_belanja'=>'800.25','bil_bukan_disember'=>1,'bil_ralat'=>0]);
         $this->assertDatabaseHas(ImportPerbelanjaanSejarah::DETAIL, ['import_id'=>$id,'belanja_bersih'=>'800.25','belanja_bulanan'=>'10.00','peruntukan_kemaskini'=>'900.00']);
-        $this->get(route('historical.show', $id))->assertOk()->assertSee('800.25')->assertSee('Pengesahan Data Akhir Tahun');
+        $this->capture('historical-preview', $this->get(route('historical.show', $id))->assertOk()->assertSee('800.25')->assertSee('Pengesahan Data Akhir Tahun'));
         $this->assertSame(0, app(ImportPerbelanjaanSejarah::class)->disahkan()->count());
         $this->post(route('historical.verify', $id), ['alasan'=>'Tidak lengkap'])->assertSessionHasErrors('lengkap');
         $this->verify($id)->assertSessionHasNoErrors()->assertRedirect();
@@ -110,7 +118,7 @@ final class HistoricalExpenditureImportTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect();
         $id=DB::table(ImportPerbelanjaanSejarah::IMPORT)->value('id');
         $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT,['id'=>$id,'bil_baris'=>1,'bil_ralat'=>3,'jumlah_belanja'=>'0.00']);
-        $this->get(route('historical.show',$id))->assertOk()->assertSee('Ralat Import')->assertSee('bertindih')->assertSee('99999999');
+        $this->capture('historical-invalid', $this->get(route('historical.show',$id))->assertOk()->assertSee('Ralat Import')->assertSee('bertindih')->assertSee('99999999'));
         $this->verify($id)->assertSessionHasErrors('pengesahan');
         $this->assertSame(0, app(ImportPerbelanjaanSejarah::class)->disahkan()->count());
     }
