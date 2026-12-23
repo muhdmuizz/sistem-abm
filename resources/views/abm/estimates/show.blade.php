@@ -1,8 +1,14 @@
 @extends('abm.layout')
 @section('title', 'OS'.$os->kod_objek.' — '.$os->butiran_perbelanjaan)
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1></div><a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}" title="Kembali ke Senarai Anggaran"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Anggaran</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}" title="Kembali ke Senarai Anggaran"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Anggaran</x-abm-action-label></a>
+</x-abm-page-header>
 @if($errors->any())<div class="notice error" role="alert"><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
 <dl class="bid-context-facts estimate-context-facts">
 <div><dt>Kitaran ABM</dt><dd>{{ $bid->kitaran->tahun }}</dd></div><div><dt>PTJ</dt><dd>{{ $bid->ptj->nama }}</dd></div>

@@ -1,10 +1,13 @@
 @extends('abm.layout')
 @section('title', 'Tambah '.$title)
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Tambah {{ $title }}</h1></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>Tambah {{ $title }}</h1>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke {{ $title }}</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <p class="notice">Rekod ini tidak memberikan akses pengguna atau menambah pemetaan kewangan secara automatik.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.store', ['section' => $section] + $context) }}">
     @csrf

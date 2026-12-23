@@ -1,10 +1,13 @@
 @extends('abm.layout')
 @section('title', 'Pinda '.$title)
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda {{ $title }}</h1></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>Pinda {{ $title }}</h1>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke {{ $title }}</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <p class="notice">Medan identiti dan skop hanya boleh dipinda sebelum rekod digunakan. Pemetaan kewangan dan akses sedia ada tidak diubah melalui borang ini.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('organisational-references.update', ['section' => $section, 'record' => $model->id] + $context) }}">
     @csrf

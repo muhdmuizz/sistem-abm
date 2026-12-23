@@ -1,10 +1,15 @@
 @extends('abm.layout')
 @section('title', 'Butiran Semakan Cadangan Item')
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading proposal-heading">
-    <h1>Butiran Semakan Cadangan Item</h1>
+<x-abm-page-header class="proposal-heading">
+    <x-slot:heading>
+        <p class="eyebrow">Pentadbiran</p>
+        <h1>Butiran Semakan Cadangan Item</h1>
+        <p class="intro">Semak maklumat dan keputusan cadangan item.</p>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('item-proposals.index', $filters) }}" title="Kembali ke Senarai"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <div class="proposal-decision-layout">
     <section class="form-section" aria-labelledby="proposal-facts">

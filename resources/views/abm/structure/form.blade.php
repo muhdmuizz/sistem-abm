@@ -1,7 +1,14 @@
 @extends('abm.layout')
 @section('title','Pinda Struktur Rujukan')
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Pinda Struktur Rujukan</h1><p>{{ $kind==='pemetaan' ? $record->aktivitiKewangan->nama.' / OS'.$record->rujukanOs->kod_objek : $record->nama }}</p></div><a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>Pinda Struktur Rujukan</h1>
+        <p class="intro">{{ $kind==='pemetaan' ? $record->aktivitiKewangan->nama.' / OS'.$record->rujukanOs->kod_objek : $record->nama }}</p>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+</x-abm-page-header>
 <p class="notice">Pindaan hanya untuk Kitaran aktif dan akan datang. Rekod penghantaran asal dan Kitaran yang telah ditutup dikekalkan. Pindaan berskop atau kewangan yang tidak dapat diselaraskan akan disekat.</p>
 <form class="form-section reference-edit-form" method="post" data-track-unsaved action="{{ route('structure.preview',[$kind,$id]) }}">@csrf
 <div class="form-grid reference-edit-grid">

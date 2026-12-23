@@ -1,8 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Tetapan Akses — '.$target['label'])
+@section('page-variant', 'workspace')
 @section('content')
 <script src="{{ asset('permissions.js') }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Pengurusan Aktiviti Kewangan</p><h1>{{ $target['label'] }}</h1><p class="intro">{{ $target['kind'] === 'ptj' ? 'Kategori '.$target['kategori'].' · Tetapan khusus mengatasi lalai kategori bagi setiap pilihan.' : 'Lalai ini digunakan oleh PTJ yang tidak mempunyai tetapan khusus bagi pilihan berkenaan.' }}</p></div><a class="button subtle return-action" href="{{ route('permissions.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Pengurusan Aktiviti Kewangan</p><h1>{{ $target['label'] }}</h1><p class="intro">{{ $target['kind'] === 'ptj' ? 'Kategori '.$target['kategori'].' · Tetapan khusus mengatasi lalai kategori bagi setiap pilihan.' : 'Lalai ini digunakan oleh PTJ yang tidak mempunyai tetapan khusus bagi pilihan berkenaan.' }}</p>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ route('permissions.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><strong>Tetapan belum disimpan.</strong><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
 <p class="notice">Benarkan Aktiviti Kewangan tidak memilih semua OS. OS yang belum ditetapkan tidak memberikan akses. Menutup aktiviti mengekalkan tetapan OS yang disimpan.</p>

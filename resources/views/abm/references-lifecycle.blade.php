@@ -1,10 +1,13 @@
 @extends('abm.layout')
 @section('title', $label.' '.$title)
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $label }} {{ $title }}</h1></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>{{ $label }} {{ $title }}</h1>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => $section] + $context) }}"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke {{ $title }}</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <p class="notice {{ $action === 'padam' ? 'error' : '' }}">{{ $message }}</p>
 <form class="form-section" method="post" action="{{ route('organisational-references.lifecycle-apply', ['section' => $section, 'record' => $model->id, 'action' => $action] + $context) }}">
     @csrf

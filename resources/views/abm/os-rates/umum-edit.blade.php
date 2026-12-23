@@ -1,10 +1,13 @@
 @extends('abm.layout')
 @section('title', 'Pinda Rujukan '.($familyTitle ?? 'OS29000 Umum'))
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading proposal-heading">
-    <div><p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Pinda Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1></div>
+<x-abm-page-header class="proposal-heading">
+    <x-slot:heading>
+        <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Pinda Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <section class="form-section">
     <h2>{{ $rate['label'] }}</h2>
     <dl class="proposal-facts">

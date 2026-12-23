@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Cadangan Item Baharu')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'form')
 @section('content')
 @include('abm.estimates.cadangan-context', ['title' => 'Cadangan Item Baharu', 'tracking' => false])
 

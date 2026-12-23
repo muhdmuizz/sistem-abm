@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
 @include('abm.review.workspace-header', ['reviewTab' => 'discussion'])
 @include('abm.bids.feedback')

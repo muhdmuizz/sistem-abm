@@ -1,13 +1,15 @@
 @extends('abm.layout')
 @section('title', 'OS29000 — MySTEP')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Anggaran</p><h1>OS29000 — MySTEP</h1>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p><h1>OS29000 — MySTEP</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
-    </div>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Senarai Anggaran"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Anggaran</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if($canOpen)
     <a class="button primary" href="{{ route('mystep.editor', $bid->id) }}" title="Buka Jadual Butiran"><x-abm-action-label icon="folder-open" :compact="true">Buka Jadual Butiran</x-abm-action-label></a>
 @endif

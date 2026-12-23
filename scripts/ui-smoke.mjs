@@ -1,6 +1,8 @@
 import './money-check.mjs';
 import './gaji-calculation.test.mjs';
 import { chromium } from '@playwright/test';
+import * as layoutFs from 'node:fs';
+import { join as joinLayoutPath } from 'node:path';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 for (const width of [1440, 390]) {
@@ -2656,4 +2658,79 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
     }
     await typography.close();
 }
+
+/* ABM-LAYOUT-01: all authenticated page templates declare a shared layout.
+   Future new screens must use the same header/variant instead of reimplementing it. */
+function auditPageTemplates(directory) {
+    for (const entry of layoutFs.readdirSync(directory,{withFileTypes:true})) {
+        const path=joinLayoutPath(directory,entry.name);
+        if (entry.isDirectory()) { auditPageTemplates(path); continue; }
+        if (!path.endsWith('.blade.php')) continue;
+        const source=layoutFs.readFileSync(path,'utf8');
+        if (!source.includes("@extends('abm.layout')")) continue;
+        if (!/@section\('page-variant', '(index|workspace|form)'\)/.test(source) ||
+            !/(<x-abm-page-header[\s>]|@include\('abm\.(review\.workspace-header|estimates\.cadangan-context)')/.test(source)) {
+            throw Error('Page does not declare the shared ABM layout: '+path);
+        }
+    }
+}
+auditPageTemplates('resources/views/abm');
+{
+    const layoutPage=await browser.newPage();
+    const fixtures=[
+        ['utama-returned','index'],['bid-context','index'],['bid-os','workspace'],
+        ['review-bid-list','index'],['review-discussion-workspace','workspace'],
+        ['submitted-overtime-review','workspace'],['structure-mapping-form','form'],
+        ['reference-rate-list','index'],['cadangan-review-list','index'],
+        ['cadangan-item-history','index'],['users','index'],['cycles','index'],
+        ['permissions','index'],['rpm-live-teras','index'],['user-form','workspace'],
+        ['bid-validation','form'],['role-test-profiles','workspace']
+    ];
+    let dividerRows=0;
+    for (const width of [1440,390]) {
+        await layoutPage.setViewportSize({width,height:900});
+        for (const [fixture,variant] of fixtures) {
+            await layoutPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            const found=await layoutPage.locator('main#content').evaluate((main,expected)=>{
+                const header=main.querySelector(':scope > .abm-page-heading');
+                if(!header) return {error:'missing shared header'};
+                const copy=header.querySelector('.page-heading-copy');
+                const h1=copy?.querySelector('h1'), eyebrow=copy?.querySelector('.eyebrow');
+                const m=main.getBoundingClientRect(), h=header.getBoundingClientRect();
+                const left=m.left+parseFloat(getComputedStyle(main).paddingLeft);
+                const right=m.right-parseFloat(getComputedStyle(main).paddingRight);
+                if(main.dataset.pageLayout!==expected) return {error:'variant '+main.dataset.pageLayout};
+                if(main.querySelectorAll('h1').length!==1 || !h1 || !eyebrow || !eyebrow.innerText.trim()) return {error:'header hierarchy'};
+                if(Math.abs(h.left-left)>1 || Math.abs(h.right-right)>1 || Math.abs(copy.getBoundingClientRect().left-h.left)>1) return {error:'workspace edges'};
+                if(!main.nextElementSibling?.classList.contains('workspace-footer')) return {error:'footer position'};
+                if(document.documentElement.scrollWidth>innerWidth) return {error:'document overflow'};
+                return {};
+            },variant);
+            if(found.error)throw Error('ABM layout '+fixture+' at '+width+': '+found.error);
+            if(width===1440) {
+                const rows=await layoutPage.locator('main tbody tr').evaluateAll(rows=>rows.flatMap(row=>{
+                    const cells=[...row.children].filter(c=>c.matches('td,th[scope="row"]'));
+                    if(!cells.some(c=>c.matches('th[scope="row"]'))||!cells.some(c=>c.matches('td'))||
+                        cells.some(c=>getComputedStyle(c).display!=='table-cell'||c.rowSpan>1))return [];
+                    return [cells.map(cell=>{const s=getComputedStyle(cell);return {width:s.borderTopWidth,style:s.borderTopStyle,color:s.borderTopColor,top:cell.getBoundingClientRect().top};})];
+                }));
+                dividerRows+=rows.length;
+                for(const cells of rows)if(cells.some(c=>c.width!=='1px'||c.style!=='solid'||c.color!==cells[0].color||Math.abs(c.top-cells[0].top)>1)){
+                    throw Error('ABM discontinuous row divider '+fixture+': '+JSON.stringify(cells));
+                }
+            }
+        }
+        await layoutPage.goto('http://127.0.0.1:4173/structure-mapping-form.html');
+        const groups=await layoutPage.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
+        const expected=[['Pentadbiran',['Kitaran ABM','Aktiviti Kewangan','Item Baharu','Pengguna & Peranan']],['Rujukan',['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas']]];
+        if(JSON.stringify(groups.slice(1,3))!==JSON.stringify(expected))throw Error('ABM sidebar order is incorrect '+JSON.stringify(groups));
+        const mobile=await layoutPage.locator('#mobile-navigation .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
+        if(JSON.stringify(mobile)!==JSON.stringify(groups))throw Error('Desktop/mobile navigation diverged');
+        await layoutPage.screenshot({path:'storage/app/ui-qa/layout-sidebar-'+width+'.png',fullPage:true});
+    }
+    if(dividerRows<3)throw Error('Insufficient semantic table row divider coverage: '+dividerRows);
+    await layoutPage.close();
+}
+console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping and row-divider continuity passed.');
+
 await browser.close();

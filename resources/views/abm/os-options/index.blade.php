@@ -1,7 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Pilihan Rujukan OS'.$os->kod_objek)
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1><p>{{ $os->label() }}</p></div><a class="button return-action" href="{{ route('references',['section'=>'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1>
+        <p class="intro">{{ $os->label() }}</p>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ route('references',['section'=>'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+</x-abm-page-header>
 <p class="notice">Nama paparan dan pilihan untuk penggunaan baharu boleh diurus. Rekod asal, kadar dan pengiraan tidak dipinda melalui halaman ini.</p>
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-options.index',$os) }}" data-live-filter="os-option-list-results">
 <label for="group">Jenis Rujukan<select name="kumpulan" id="group" data-live-filter-context data-live-filter-context-query>@foreach($groups as $type)<option value="{{ $type }}" @selected($group===$type)>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($type)[0] }}</option>@endforeach</select></label>

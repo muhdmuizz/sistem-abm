@@ -2,11 +2,16 @@
 
 @section('title', 'Uji sebagai Peranan')
 
+@section('page-variant', 'workspace')
 @section('content')
-    <div class="page-heading">
+    <x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Alat Ujian</p>
         <h1>Uji sebagai Peranan</h1>
-        <a class="button subtle return-action" href="{{ route('home') }}" title="Kembali ke Utama"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Utama</x-abm-action-label></a>
-    </div>
+        <p class="intro">Uji akses dan paparan sistem mengikut peranan.</p>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ route('home') }}" title="Kembali ke Utama"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Utama</x-abm-action-label></a>
+</x-abm-page-header>
 
     <form class="workspace-context role-test-setup" method="post" action="{{ route('role-test.profiles') }}">
         @csrf

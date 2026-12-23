@@ -1,7 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Semakan Cadangan Item')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><h1 id="proposal-review-title">Semakan Cadangan Item</h1></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Pentadbiran</p>
+        <h1 id="proposal-review-title">Semakan Cadangan Item</h1>
+        <p class="intro">Semak cadangan item yang dihantar.</p>
+    </x-slot:heading>
+</x-abm-page-header>
 <form method="get" action="{{ route('item-proposals.index') }}" class="search-form proposal-review-filters" aria-label="Tapis cadangan item" data-live-filter="proposal-results">
     @foreach(['os' => 'OS', 'kategori' => 'Kategori', 'subkategori' => 'Subkategori', 'ptj' => 'PTJ Pencadang', 'status' => 'Status'] as $name => $label)
         <div>

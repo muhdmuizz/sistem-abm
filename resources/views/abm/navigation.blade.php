@@ -13,17 +13,17 @@
     <div class="nav-section" role="group" aria-label="Pentadbiran">
     <p class="nav-group" aria-hidden="true">Pentadbiran</p>
     <a aria-label="Kitaran ABM" href="{{ route('cycles.index') }}" @class(['nav-link', 'selected' => request()->routeIs('cycles.*','phases.*')]) @if(request()->routeIs('cycles.*','phases.*')) aria-current="page" @endif><x-abm-icon name="calendar"/><span class="nav-label">Kitaran ABM</span></a>
+    <a aria-label="Aktiviti Kewangan" href="{{ route('permissions.index') }}" @class(['nav-link', 'permission-navigation', 'selected' => request()->routeIs('permissions.*')]) @if(request()->routeIs('permissions.*')) aria-current="page" @endif><x-abm-icon name="settings"/><span class="nav-label">Aktiviti Kewangan</span></a>
+    <a aria-label="Item Baharu" href="{{ route('item-proposals.index') }}" @class(['nav-link', 'selected' => request()->routeIs('item-proposals.*')]) @if(request()->routeIs('item-proposals.*')) aria-current="page" @endif><x-abm-icon name="file-plus"/><span class="nav-label">Item Baharu</span></a>
     <a aria-label="Pengguna & Peranan" href="{{ route('users.index') }}" @class(['nav-link', 'selected' => request()->routeIs('users.*')]) @if(request()->routeIs('users.*')) aria-current="page" @endif><x-abm-icon name="users"/><span class="nav-label">Pengguna & Peranan</span></a>
-    <a aria-label="Pengurusan Aktiviti Kewangan" href="{{ route('permissions.index') }}" @class(['nav-link', 'permission-navigation', 'selected' => request()->routeIs('permissions.*')]) @if(request()->routeIs('permissions.*')) aria-current="page" @endif><x-abm-icon name="settings"/><span class="nav-label">Pengurusan Aktiviti Kewangan</span></a>
-    <a aria-label="Cadangan Item Baharu" href="{{ route('item-proposals.index') }}" @class(['nav-link', 'selected' => request()->routeIs('item-proposals.*')]) @if(request()->routeIs('item-proposals.*')) aria-current="page" @endif><x-abm-icon name="file-plus"/><span class="nav-label">Cadangan Item Baharu</span></a>
     </div>
     <div class="nav-section" role="group" aria-label="Rujukan">
     <p class="nav-group" aria-hidden="true">Rujukan</p>
-    @foreach (['ptj' => 'PTJ', 'aktiviti' => 'Aktiviti Kewangan', 'tempat-bertugas' => 'Tempat Bertugas', 'os' => 'OS'] as $key => $label)
+    <a aria-label="Objektif RPM" href="{{ route('rpm.index') }}" @class(['nav-link', 'selected' => request()->routeIs('rpm.*')]) @if(request()->routeIs('rpm.*')) aria-current="page" @endif><x-abm-icon name="target"/><span class="nav-label">Objektif RPM</span></a>
+    @foreach (['aktiviti' => 'Aktiviti', 'os' => 'OS', 'ptj' => 'PTJ', 'tempat-bertugas' => 'Tempat Bertugas'] as $key => $label)
         @php($activeReference = request()->route('section') === $key || ($key==='aktiviti' && request()->routeIs('structure.index')) || ($key===request()->route('kind') && request()->routeIs('structure.*')) || ($key==='aktiviti' && request()->route('kind')==='pemetaan' && request()->routeIs('structure.*')) || ($key === 'os' && request()->routeIs('os-rates.*', 'os-catalogue.*', 'personnel.*', 'os-options.*')))
         <a aria-label="{{ $label }}" href="{{ route('references', $key) }}" @class(['nav-link', 'selected' => $activeReference]) @if($activeReference) aria-current="page" @endif><x-abm-icon :name="['ptj' => 'building', 'aktiviti' => 'list', 'tempat-bertugas' => 'map-pin', 'os' => 'book'][$key]"/><span class="nav-label">{{ $label }}</span></a>
     @endforeach
-    <a aria-label="Objektif RPM" href="{{ route('rpm.index') }}" @class(['nav-link', 'selected' => request()->routeIs('rpm.*')]) @if(request()->routeIs('rpm.*')) aria-current="page" @endif><x-abm-icon name="target"/><span class="nav-label">Objektif RPM</span></a>
     </div>
     @if(app(\App\Services\UjiPeranan::class)->available(auth()->user()))
         <div class="nav-section" role="group" aria-label="Alat Ujian">

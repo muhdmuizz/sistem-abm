@@ -1,8 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Kitaran ABM')
 @section('cycle-context', 'Pentadbiran Kitaran ABM')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran</p><h1>Kitaran ABM</h1><p class="intro">Urus tahun Kitaran, Fasa dan skop pembukaan.</p></div><a class="button primary" href="{{ route('cycles.create') }}" title="Tambah Kitaran"><x-abm-action-label icon="plus" :compact="true">Tambah Kitaran</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Pentadbiran</p><h1>Kitaran ABM</h1><p class="intro">Urus tahun Kitaran, Fasa dan skop pembukaan.</p>
+    </x-slot:heading>
+    <a class="button primary" href="{{ route('cycles.create') }}" title="Tambah Kitaran"><x-abm-action-label icon="plus" :compact="true">Tambah Kitaran</x-abm-action-label></a>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <form method="get" class="search-form" data-live-filter="cycle-results"><label for="cycle-year-search">Tahun Kitaran</label><div class="inline-controls"><input id="cycle-year-search" name="tahun" type="number" min="1" max="9999" value="{{ $year }}"><button class="button" type="submit" data-live-filter-submit title="Cari"><x-abm-action-label icon="search" :compact="true">Cari</x-abm-action-label></button><a class="button subtle" href="{{ route('cycles.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div></form>
 <div id="cycle-results" data-live-filter-results>

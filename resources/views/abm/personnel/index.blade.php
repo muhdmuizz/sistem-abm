@@ -1,10 +1,13 @@
 @extends('abm.layout')
 @section('title', 'Jawatan dan Gred')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1 id="personnel-heading">Jawatan dan Gred</h1><p class="intro">Rujukan bersama bagi semua OS berkaitan.</p></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1 id="personnel-heading">Jawatan dan Gred</h1><p class="intro">Rujukan bersama bagi semua OS berkaitan.</p>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => 'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <p class="notice">Kod asal dikekalkan untuk pengiraan dan rekod sedia ada. Nyahaktifkan menghalang penggunaan baharu tanpa memadam rekod terdahulu.</p>
 <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('personnel.index') }}" data-live-filter="personnel-results">

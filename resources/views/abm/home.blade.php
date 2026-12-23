@@ -1,12 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Utama')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading">
-    <div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Ruang Kerja</p>
         <h1>Utama</h1>
         <p class="intro">Selamat datang, {{ auth()->user()->name }}.</p>
-    </div>
-</div>
+    </x-slot:heading>
+</x-abm-page-header>
 
 <div class="home-workspace">
     @if($returns->isNotEmpty())

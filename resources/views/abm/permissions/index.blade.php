@@ -1,8 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Pengurusan Aktiviti Kewangan')
+@section('page-variant', 'index')
 @section('content')
-<p class="eyebrow">Pentadbiran</p><h1>Pengurusan Aktiviti Kewangan</h1>
-<p class="intro">Tetapkan akses Aktiviti Kewangan dan OS melalui lalai kategori atau tetapan khusus setiap PTJ.</p>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Pentadbiran</p>
+        <h1>Pengurusan Aktiviti Kewangan</h1>
+        <p class="intro">Tetapkan akses Aktiviti Kewangan dan OS melalui lalai kategori atau tetapan khusus setiap PTJ.</p>
+    </x-slot:heading>
+</x-abm-page-header>
 <section class="section"><h2>Lalai Kategori PTJ</h2><div class="category-links">
 @foreach($categories as $key => $label)<a class="button" href="{{ route('permissions.edit', ['kategori', $key]) }}">{{ $label }}<x-abm-icon name="chevron"/></a>@endforeach
 </div></section>

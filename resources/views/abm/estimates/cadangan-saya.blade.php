@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Cadangan Saya')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'index')
 @section('content')
 @include('abm.estimates.cadangan-context', ['title' => 'Cadangan Saya', 'tracking' => true])
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif

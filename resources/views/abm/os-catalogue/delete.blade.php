@@ -1,10 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Padam OS')
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading proposal-heading">
-    <h1>Padam OS</h1>
+<x-abm-page-header class="proposal-heading">
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p>
+        <h1>Padam OS</h1>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <section class="form-section">
     <h2>{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h2>
     <p>Padam rekod OS ini daripada senarai rujukan?</p>
