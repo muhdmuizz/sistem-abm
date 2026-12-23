@@ -2325,7 +2325,7 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
   const row = table.locator('tbody tr').first();
   await row.getByText('AHMAD UJIAN', {exact:true}).waitFor();
   await row.getByText('RM 2,304.92', {exact:true}).waitFor();
-  const href = await row.getByRole('link', {name:/Butiran #/}).getAttribute('href');
+  const href = await row.getByRole('link', {name:/^Butiran #\d+$/}).getAttribute('href');
   if (!href?.includes('butiran=') || await review.locator('#butiran-terpilih').count()) {
    throw Error('Submitted review does not keep the table separate from selected detail');
   }

@@ -409,10 +409,19 @@
         if (!tip || !control) return;
         hideReviewTip();
         tip.dataset.reviewTipVisible = 'true';
+        reviewTip = {wrapper, tip, control};
+        positionReviewTip();
+    }
+    function positionReviewTip() {
+        if (!reviewTip) return;
+        const {control, tip} = reviewTip;
         const bounds = control.getBoundingClientRect(), size = tip.getBoundingClientRect();
+        if (bounds.bottom <= 0 || bounds.top >= innerHeight || bounds.right <= 0 || bounds.left >= innerWidth) {
+            hideReviewTip();
+            return;
+        }
         tip.style.left = Math.max(4, Math.min(innerWidth - size.width - 4, bounds.left + (bounds.width - size.width) / 2)) + 'px';
-        tip.style.top = (bounds.top - size.height - 8 >= 0 ? bounds.top - size.height - 8 : bounds.bottom + 8) + 'px';
-        reviewTip = {wrapper, tip};
+        tip.style.top = (bounds.top - size.height - 8 >= 0 ? bounds.top - size.height - 8 : Math.max(4, Math.min(innerHeight - size.height - 4, bounds.bottom + 8))) + 'px';
     }
     function hideReviewTip() {
         clearTimeout(reviewTipTimer);
@@ -432,7 +441,11 @@
         const wrapper = reviewAction(event.target);
         if (wrapper && !wrapper.contains(event.relatedTarget)) hideReviewTip();
     });
-    window.addEventListener('scroll', hideReviewTip, true);
+    window.addEventListener('scroll', () => {
+        // Keep a keyboard-focused action's tooltip in view during focus scrolling.
+        if (reviewTip?.wrapper.contains(document.activeElement)) positionReviewTip();
+        else hideReviewTip();
+    }, true);
     window.addEventListener('resize', hideReviewTip);
     document.addEventListener('keydown', event => { if (event.key === 'Escape') hideReviewTip(); });
 
