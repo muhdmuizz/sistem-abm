@@ -669,7 +669,7 @@ for (const name of ['history-empty','history-populated','history-duplicated','hi
 // Batch 021: real Blade fixtures; HTTP persistence/authorisation is verified by PHPUnit.
 page.removeAllListeners('dialog');
 page.on('dialog', dialog => dialog.accept());
-for (const name of ['program-package','program-empty','program-create','program-list','program-list-budget','program-list-filtered-empty','program-edit','program-validation','program-conflict','program-readonly','program-override','program-restricted','program-professional-invitees']) {
+for (const name of ['program-package','program-empty','program-create','program-list','program-list-budget','program-list-filtered-empty','program-edit','program-validation','program-conflict','program-linked-os-blocked','program-readonly','program-override','program-restricted','program-professional-invitees']) {
     for (const width of [1440,390]) {
         await page.setViewportSize({width,height:1000});
         await page.goto('http://127.0.0.1:4173/'+name+'.html');
@@ -689,6 +689,7 @@ for (const name of ['program-package','program-empty','program-create','program-
             await option.uncheck();
             if (await panel.isVisible() || await reason.isEnabled() || await reason.inputValue()) throw Error('Stale override');
         }
+        if (name==='program-linked-os-blocked' && !(await page.locator('[data-program-errors]').textContent()).includes('Padam Butiran Anggaran berkaitan sebelum mengeluarkan OS.')) throw Error('Linked OS conflict feedback missing');
         if (name==='program-readonly' && await page.getByRole('button',{name:'Simpan Draf'}).count()) throw Error('Read-only programme has save action');
         if (name==='program-validation' && !(await page.locator('[aria-invalid=true]').count())) throw Error('Programme field error not associated');
         if (name==='program-list-budget') {
@@ -2254,6 +2255,22 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
         await field('eligible').fill('2');
         await field('kadar').fill('180.12345');
         if (await form.locator('[data-travel-preview]').textContent() !== '360.25') throw Error('Travel fare calculation');
+        const validation = form.locator('[data-eligible-error]');
+        const save = form.locator('button[type=submit]');
+        await field('eligible').fill('4');
+        if (await form.locator('[data-travel-preview]').textContent() !== '-' || !await save.isDisabled() ||
+            !await validation.isVisible() || !(await validation.textContent()).includes('tidak boleh melebihi') ||
+            await field('eligible').getAttribute('aria-invalid') !== 'true') throw Error('Excess eligible count must withhold preview and explain');
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Travel validation overflows');
+        await page.screenshot({path: `storage/app/ui-qa/${fixture}-invalid-eligible-${width}.png`, fullPage: true});
+        for (const invalid of ['-1', '1.5']) {
+            await field('eligible').fill(invalid);
+            if (await form.locator('[data-travel-preview]').textContent() !== '-' || !await save.isDisabled() ||
+                !await validation.isVisible()) throw Error('Invalid eligible integer still previews');
+        }
+        await field('eligible').fill('2');
+        if (await form.locator('[data-travel-preview]').textContent() !== '360.25' || await save.isDisabled() ||
+            await validation.isVisible() || await field('eligible').getAttribute('aria-invalid')) throw Error('Corrected eligibility must clear error');
         await page.screenshot({path: `storage/app/ui-qa/${fixture}-${width}.png`, fullPage: true});
     }
 }

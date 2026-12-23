@@ -19,6 +19,7 @@ use Illuminate\Validation\ValidationException;
 /** Internal programme metadata drafts only; no financial associations or recalculation. */
 class DrafProgramAktiviti
 {
+    public const LINKED_OS_REMOVAL_BLOCKED = 'Padam Butiran Anggaran berkaitan sebelum mengeluarkan OS.';
     public const JENIS = ['Umum','Sukan','Kokurikulum'];
     public const KATEGORI = ['Kursus/ Bengkel','Taklimat','Mesyuarat','Perjumpaan','Pemantauan'];
     public const PROFESSIONAL_SERVICES = ['Penceramah'=>'Bayaran Penceramah', 'Fasilitator'=>'Bayaran Fasilitator'];
@@ -91,7 +92,7 @@ class DrafProgramAktiviti
             if ($program) {
                 $linked = \App\Models\ButiranAnggaran::where('program_aktiviti_id', $program->id);
                 abort_if($program->tempat_bertugas_id !== $place && (clone $linked)->exists(), 409, 'Tempat Bertugas mempunyai Butiran Anggaran.');
-                abort_if((clone $linked)->whereHas('anggaran', fn ($q) => $q->whereNotIn('rujukan_os_id', $selected))->exists(), 409, 'Padam Butiran Anggaran berkaitan sebelum mengeluarkan OS.');
+                abort_if((clone $linked)->whereHas('anggaran', fn ($q) => $q->whereNotIn('rujukan_os_id', $selected))->exists(), 409, self::LINKED_OS_REMOVAL_BLOCKED);
             }
             $before = $program ? $this->snapshot($program) : ['exists' => false];
             if ($program && $this->values($program) === $metadata && $program->tempat_bertugas_id === $place && $previous === $selected && $previousServices === $services) {

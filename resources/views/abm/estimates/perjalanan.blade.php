@@ -106,8 +106,9 @@
                 </select>
             </label>
             <label data-travel-field="eligible">Bilangan Peserta Layak
-                <input name="claim[eligible]" type="number" min="0" step="1" value="{{ old('claim.eligible', $values['eligible'] ?? '') }}">
-                <small data-eligible-help>Bilangan mengikut kumpulan dalam Seksyen D.</small>
+                <input name="claim[eligible]" type="number" min="0" step="1" aria-describedby="travel-eligible-help travel-eligible-error" value="{{ old('claim.eligible', $values['eligible'] ?? '') }}">
+                <small id="travel-eligible-help" data-eligible-help>Bilangan mengikut kumpulan dalam Seksyen D.</small>
+                <small id="travel-eligible-error" class="field-error" data-eligible-error aria-live="polite" hidden></small>
             </label>
             <label data-travel-field="quantity"><span data-quantity-label>Bilangan Hari/ Malam</span>
                 <input name="claim[quantity]" inputmode="decimal" value="{{ old('claim.quantity', $values['quantity'] ?? '') }}">

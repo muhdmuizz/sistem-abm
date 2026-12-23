@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 148 — ABM-UAT-FIX-02](batch-148-abm-uat-fix-02.md) approved 24 December 2026 MYT, correcting two ABM-PROG-UAT feedback findings. Baseline merged dev `20dd8db`; review CI and Windows UAT pending. Continue ABM-REV-UAT on corrected build after verification.
+
 [Batch 147 — ABM-UAT-FIX-01](batch-147-abm-uat-fix-01.md) [PR #303](https://github.com/muhdmuizz/sistem-abm/pull/303) merged into `dev` at `a0434094a8c5329af7c67c1cec7299dd5eebc51c` on 24 December 2026 MYT. Review runtime `4a9d6f9` passed 682 tests / 10,189 assertions, browser and actual 8001 Windows UAT; final docs-only CI 51385238427 passed. Windows 8001 synchronized to merged content, signed-in Utama and HTTP 200 verified, no database/configuration changes; Cloud and production unchanged. ABM-FIN-UAT baseline Group 4 complete; 28/28 eligible OS sampled in signed-in Windows (not release approval).
 
 [Batch 146 — ABM-SPACING-01](batch-146-abm-spacing-01.md) approved 23 December 19:59 MYT; [issue #301](https://github.com/muhdmuizz/sistem-abm/issues/301). One review branch from merged dev `6acfb7f`, focused internal geometry corrections from SP-01–10, CI and Windows acceptance pending. Previous Batch 145 [PR #300](https://github.com/muhdmuizz/sistem-abm/pull/300) merged at `6acfb7f` after exact `2569d37` CI and focused Windows UAT; Windows ordinary 8001 synchronized, HTTP 200 and ordinary cookie verified, unchanged configuration/data, production untouched.

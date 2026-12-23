@@ -223,7 +223,7 @@ SQL);
         $program=$this->programSave();
         $data=$this->programInput($this->programMetadata(['nama'=>'Stale unpublished']),$program);
         $this->programSave($this->programMetadata(['nama'=>'Current saved']),$program);
-        $this->from($this->url('edit',$program))->put($this->url('update',$program),$data)->assertSessionHasErrors('save');
+        $this->from($this->url('edit',$program))->put($this->url('update',$program),$data)->assertSessionHasErrors(['save' => 'Bidaan atau Program/ Aktiviti telah berubah. Salin perubahan anda sebelum memuat semula halaman.']);
         $response=$this->get($this->url('edit',$program))->assertOk()->assertSee('Stale unpublished')->assertSee('name="semakan_program" value="1"',false);
         $this->capture('program-conflict',$response);
         $this->assertSame('Current saved',$program->fresh()->nama);
@@ -380,6 +380,31 @@ SQL);
         $response = $this->get(route('estimates.editor', $route))->assertOk()->assertSee('Kuantiti Makan Minum diisi');
         $this->assertSame('35', $response->viewData('programChoices')->first()['meal_count']);
         $this->capture('pakej-programme-meals', $response);
+    }
+
+    public function test_removing_populated_linked_os_explains_dependency_and_preserves_draft(): void
+    {
+        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $metadata = $this->programMetadata(['komponen' => ['Penginapan', 'Makan Minum']]);
+        $program = $this->programSave($metadata, null, ['os_terpilih' => [$os->id]]);
+        $estimate = $this->bid->anggaran()->where('rujukan_os_id', $os->id)->sole();
+        $group = $estimate->butiran()->sole();
+        $programBefore = $program->fresh()->getAttributes();
+        $bidRevision = $this->bid->fresh()->semakan;
+        $groupBefore = $group->fresh()->getAttributes();
+        $auditCount = \App\Models\RekodAudit::count();
+
+        $this->from($this->url('edit', $program))->put($this->url('update', $program),
+            $this->programInput(array_replace($metadata, ['komponen' => []]), $program, ['os_checklist' => '1', 'os_terpilih' => []]))
+            ->assertSessionHasErrors(['save' => 'Padam Butiran Anggaran berkaitan sebelum mengeluarkan OS.']);
+        $response = $this->get($this->url('edit', $program))->assertOk()
+            ->assertSee('Padam Butiran Anggaran berkaitan sebelum mengeluarkan OS.')
+            ->assertDontSee('Bidaan atau Program/ Aktiviti telah berubah.');
+        $this->capture('program-linked-os-blocked', $response);
+        $this->assertSame($programBefore, $program->fresh()->getAttributes());
+        $this->assertSame($bidRevision, $this->bid->fresh()->semakan);
+        $this->assertSame($groupBefore, $group->fresh()->getAttributes());
+        $this->assertDatabaseCount('rekod_audit', $auditCount);
     }
 
     public function test_removed_child_lists_are_full_replacements_and_same_names_stay_independent(): void
