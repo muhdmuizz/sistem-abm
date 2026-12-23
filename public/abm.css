@@ -1265,3 +1265,20 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     white-space: normal;
     pointer-events: none;
 }
+
+
+/* AD-010: scoped historical reference forms, facts and monetary table. */
+.history-import-form { display:grid; gap:8px; max-width:640px; }
+.history-import-form > label:not(:first-child) { margin-block-start:8px; }
+.history-import-form > .form-actions { margin-block-start:16px; }
+.history-import-form input[type=file] { max-width:100%; }
+.history-import-form input[type=checkbox] { width:auto; min-height:0; }
+.history-facts { display:grid; grid-template-columns:minmax(140px, 220px) minmax(0, 1fr); gap:12px 16px; margin-block:16px; }
+.history-facts dt { font-weight:600; }
+.history-facts dd { margin:0; overflow-wrap:anywhere; }
+.history-table .numeric { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+@media(max-width:767px) {
+    .history-facts { grid-template-columns: minmax(0, 1fr); gap:8px; }
+    .history-facts dd { margin-block-end:8px; }
+    .history-table .numeric { text-align:start; }
+}

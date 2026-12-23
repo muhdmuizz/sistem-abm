@@ -82,6 +82,10 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/bida-peruntukan/{bid}', [BidaPeruntukanController::class, 'show'])->whereNumber('bid')->name('bids.show');
     Route::get('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'osForm'])->whereNumber(['bid','os'])->name('bids.os-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/aktifkan', [BidaPeruntukanController::class, 'activateOs'])->whereNumber(['bid','os'])->middleware('throttle:30,1')->name('bids.os-activate');
+    Route::get('/pentadbiran/rujukan/perbelanjaan-terdahulu', [\App\Http\Controllers\PerbelanjaanSejarahController::class, 'index'])->name('historical.index');
+    Route::post('/pentadbiran/rujukan/perbelanjaan-terdahulu', [\App\Http\Controllers\PerbelanjaanSejarahController::class, 'store'])->middleware('throttle:5,1')->name('historical.store');
+    Route::get('/pentadbiran/rujukan/perbelanjaan-terdahulu/{import}', [\App\Http\Controllers\PerbelanjaanSejarahController::class, 'show'])->whereNumber('import')->name('historical.show');
+    Route::post('/pentadbiran/rujukan/perbelanjaan-terdahulu/{import}/sahkan', [\App\Http\Controllers\PerbelanjaanSejarahController::class, 'verify'])->whereNumber('import')->middleware('throttle:5,1')->name('historical.verify');
     Route::get('/pentadbiran/kitaran', [KitaranController::class, 'index'])->name('cycles.index');
     Route::get('/pentadbiran/kitaran/tambah', [KitaranController::class, 'create'])->name('cycles.create');
     Route::post('/pentadbiran/kitaran', [KitaranController::class, 'store'])->middleware('throttle:30,1')->name('cycles.store');
