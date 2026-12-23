@@ -116,6 +116,7 @@ class AllowanceRatePublicationTest extends TestCase
         $this->assertDatabaseCount(RujukanKadarBerkongsi::TABLE,2);
         $unmapped=collect($allowanceRows)->first(fn($r)=>!$r['mapped'] && str_contains($r['label'],'Elaun Warden Asrama'));
         $this->assertNotNull($unmapped);
+        $this->get(route('os-rates.edit',[$cycle,'padanan'=>$unmapped['key'],'os'=>$catalogue[12000]->id]))->assertOk()->assertDontSee('@else')->assertDontSee('Diisi dalam bidaan');
         $preview=$this->post($route('preview'),['padanan'=>$unmapped['key'],'kadar'=>'999.00','alasan'=>'Ujian rujukan tanpa padanan'])->assertOk()->assertSee('belum mempunyai padanan');
         $this->assertSame([],$preview->viewData('result')['changes']);
         $this->post($route('publish'),['confirmation'=>$preview->viewData('confirmation')])->assertRedirect();

@@ -180,6 +180,7 @@ class PersonnelRatePublicationTest extends TestCase
             $vu7Rows[]=[$bid,$estimate,$snapshot,$sealed];
         }
         $vu7Key=hash('sha256',RujukanJawatan::rateKey('vu7_percent',$vu7,'VU7'));
+        $this->get(route('os-rates.edit',[$cycle,'padanan'=>$vu7Key,'os'=>$salary->id]))->assertOk()->assertSee('9.00%')->assertDontSee('@else')->assertDontSee('Diisi dalam bidaan');
         $proposal=$this->post($route('preview'),['padanan'=>$vu7Key,'kadar'=>'10.00','alasan'=>'Ujian parameter VU7'])->assertOk()->assertSee('10.00%');
         $this->assertCount(3,$proposal->viewData('result')['changes']);
         $this->post($route('publish'),['confirmation'=>$proposal->viewData('confirmation')])->assertRedirect();
