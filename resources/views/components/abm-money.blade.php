@@ -9,5 +9,5 @@
         [$integer, $fraction] = explode('.', (string) $display);
         $grouped = preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $integer);
     @endphp
-    <span {{ $attributes }}>RM {{ $grouped }}.{{ $fraction }}</span>
+    <span {{ $attributes }} @if($display->isNegative()) data-negative-amount @endif>RM {{ $grouped }}.{{ $fraction }}</span>
 @endif

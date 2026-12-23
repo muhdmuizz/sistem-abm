@@ -17,7 +17,7 @@
     </div>
     <div><dt>Status Bidaan</dt><dd><span class="status-pill">{{ \App\Services\RuangBidaPeruntukan::STATUS[$bid->status->value] }}</span></dd></div>
     @if($total !== null)
-        <div><dt>{{ isset($currentTotal) ? 'Jumlah Dihantar' : 'Jumlah Bidaan' }}</dt><dd><x-abm-money :amount="$total" /></dd></div>
-        @if(isset($currentTotal))<div><dt>Jumlah Semasa</dt><dd><x-abm-money :amount="$currentTotal" /></dd></div>@endif
+        <div><dt>{{ isset($currentTotal) ? 'Jumlah Dihantar' : 'Jumlah Bidaan' }}</dt><dd class="review-numeric"><x-abm-money :amount="$total" /></dd></div>
+        @if(isset($currentTotal))<div><dt>Jumlah Semasa</dt><dd class="review-numeric"><x-abm-money :amount="$currentTotal" /></dd></div>@endif
     @endif
 </dl>

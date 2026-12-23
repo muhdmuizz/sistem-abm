@@ -13,7 +13,10 @@ use App\Services\PerbincanganBidaan;
 use App\Services\BidaanSemasa;
 use App\Services\RuangBidaPeruntukan;
 use Brick\Math\BigDecimal;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use JsonException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -41,9 +44,17 @@ class SemakanBidaanController extends Controller
             ->get(['submission.bidaan_id', 'submission.versi', 'submission.snapshot', 'submission.penerbitan_kadar_os21000_id'])->keyBy('bidaan_id');
         $byId = $bids->getCollection()->keyBy('id');
         $originalAmounts = [];
+        $unavailableSnapshots = [];
         $projector = app(BidaanSemasa::class);
-        $amounts = $submissions->map(function ($submission) use ($workflow, $byId, $projector, &$originalAmounts) {
-            $snapshot = $workflow->snapshot($submission);
+        $amounts = $submissions->map(function ($submission) use ($workflow, $byId, $projector, &$originalAmounts, &$unavailableSnapshots) {
+            try {
+                $snapshot = $workflow->snapshot($submission);
+            } catch (DecryptException|JsonException $failure) {
+                $unavailableSnapshots[] = (int) $submission->bidaan_id;
+                Log::warning('Review snapshot unavailable.', ['bidaan_id' => $submission->bidaan_id, 'versi' => $submission->versi]);
+
+                return null;
+            }
             $original = $workflow->submittedTotal($snapshot);
             $current = $workflow->submittedTotal($projector->project($byId[$submission->bidaan_id], $submission, $snapshot));
             if (!BigDecimal::of($original)->isEqualTo($current)) {
@@ -60,11 +71,13 @@ class SemakanBidaanController extends Controller
         $canBulk = $request->user()->ptj?->kategori === 'JPNT'
             && $request->user()->penugasanPeranan->contains('peranan', Peranan::KetuaBidaan);
         $reviewable = $canBulk ? $bids->filter(fn ($bid) => $bid->status === StatusBidaan::DalamSemakan
+            && ! in_array($bid->id, $unavailableSnapshots, true)
             && (int) ($counts->get($bid->id)->terbuka ?? 0) === 0 && $workflow->reviewOpen($bid))->pluck('id')->all() : [];
 
         return response()->view('abm.review.index', [
             'bids' => $bids, 'versions' => $submissions->pluck('versi', 'bidaan_id'), 'amounts' => $amounts,
             'counts' => $counts, 'reviewable' => $reviewable, 'originalAmounts' => $originalAmounts,
+            'unavailableSnapshots' => $unavailableSnapshots,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -96,10 +109,30 @@ class SemakanBidaanController extends Controller
             ? DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->where('versi', $filters['versi'])->first()
             : $latest;
         abort_unless($submission, 404);
-        $snapshot = $workflow->snapshot($submission);
+        try {
+            $snapshot = $workflow->snapshot($submission);
+        } catch (DecryptException|JsonException $failure) {
+            Log::warning('Review snapshot unavailable.', ['bidaan_id' => $bid, 'versi' => $submission->versi]);
+
+            return response()->view('abm.review.unavailable', ['bid' => $record, 'version' => $submission->versi], 409)
+                ->header('Cache-Control', 'private, no-store');
+        }
         $versions = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->orderByDesc('versi')->pluck('versi');
         $previous = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid)->where('versi', '<', $submission->versi)->orderByDesc('versi')->first();
-        $changes = $previous ? $workflow->changes($workflow->snapshot($previous), $snapshot) : null;
+        $comparisonUnavailable = false;
+        $changes = null;
+        if ($previous) {
+            try {
+                $changes = $workflow->changes($workflow->snapshot($previous), $snapshot);
+            } catch (DecryptException|JsonException $failure) {
+                Log::warning('Review comparison snapshot unavailable.', ['bidaan_id' => $bid, 'versi' => $previous->versi]);
+                $comparisonUnavailable = true;
+            }
+        }
+        if ($comparisonUnavailable && isset($filters['perubahan'])) {
+            return response()->view('abm.review.unavailable', ['bid' => $record, 'version' => $previous->versi, 'comparison' => true], 409)
+                ->header('Cache-Control', 'private, no-store');
+        }
         $changeRecord = isset($filters['perubahan']) ? ($changes['details'][$filters['perubahan']] ?? null) : null;
         abort_if(isset($filters['perubahan']) && ! $changeRecord, 404);
         $changeRows = null;
@@ -157,6 +190,7 @@ class SemakanBidaanController extends Controller
             'bid' => $record, 'version' => $submission->versi, 'detail' => $detail,
             'total' => $total, 'currentTotal' => BigDecimal::of($total)->isEqualTo($currentTotal) ? null : $currentTotal, 'openDiscussionCount' => $threadCounts->sum('jumlah'),
             'latestVersion' => $latest->versi, 'versions' => $versions, 'changes' => $changes, 'changeRows' => $changeRows,
+            'comparisonUnavailable' => $comparisonUnavailable,
             'changeRecord' => $changeRecord, 'submission' => $submission, 'previousSubmission' => $previous,
             'submissionAuthors' => User::whereIn('id', array_filter([$submission->penghantar_id, $previous?->penghantar_id]))
                 ->pluck('name', 'id'),

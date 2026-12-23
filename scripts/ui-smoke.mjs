@@ -2340,23 +2340,70 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
  await review.close();
 }
 {
+ const page=await browser.newPage();
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('http://127.0.0.1:4173/submitted-overtime-review.html');
+ const form=page.getByRole('search',{name:'Tapis Butiran Anggaran'});
+ const search=form.getByRole('searchbox');
+ const filterPath=await form.evaluate(el=>new URL(el.action).pathname);
+ let fail=false;
+ await page.route(url=>url.pathname===filterPath,route=>{
+    const query=new URL(route.request().url()).searchParams.get('carian');
+    if (fail) return route.fulfill({status:503,body:'unavailable'});
+    const fixture=query==='ahmad'?'review-filter-match':query?'review-filter-empty':'submitted-overtime-review';
+    return route.fulfill({path:'storage/app/ui-qa/'+fixture+'.html',contentType:'text/html'});
+ });
+ await form.getByRole('combobox').selectOption('amaun-tinggi');
+ await search.fill('ahmad');
+ await page.locator('#review-financial-results mark').first().waitFor({state:'visible'});
+ if (await search.getAttribute('placeholder')===null || !await form.locator('.reference-search-control > svg').isVisible()) throw Error('Review search misses label or magnifier');
+ await form.getByRole('button',{name:'Kosongkan carian'}).click();
+ await page.waitForFunction(()=>!new URL(location.href).searchParams.has('carian'));
+ if (await search.inputValue()!=='' || await form.getByRole('combobox').inputValue()!=='amaun-tinggi' || !await search.evaluate(el=>document.activeElement===el)) throw Error('Clear query disturbed sort or focus');
+ fail=true;
+ await search.fill('tiada-padan');
+ await page.locator('#review-financial-feedback').waitFor({state:'visible'});
+ fail=false;
+ await page.getByRole('button',{name:'Cuba Semula'}).click();
+ await page.getByText('Tiada rekod sepadan dengan carian.').waitFor();
+ await page.screenshot({path:'storage/app/ui-qa/review-filter-empty-1440.png',fullPage:true});
+ await page.unrouteAll();
+ await page.goto('http://127.0.0.1:4173/review-discussion-workspace.html');
+ const decision=page.locator('.bid-readiness-details').filter({hasText:'Kembalikan untuk Pembetulan'}).first();
+ await decision.locator('summary').click();
+ const reason=decision.locator('textarea[name=alasan]');
+ await decision.locator('button[type=submit]').click();
+ await decision.getByText('Nyatakan alasan tindakan.',{exact:true}).waitFor();
+ if (await reason.getAttribute('aria-invalid')!=='true'||!await reason.evaluate(el=>el===document.activeElement)) throw Error('Malay review validation did not focus and describe the missing reason');
+ await page.goto('http://127.0.0.1:4173/review-unavailable-queue.html');
+ await page.getByText('Sebahagian rekod penghantaran tidak dapat disahkan.',{exact:false}).waitFor();
+ await page.goto('http://127.0.0.1:4173/review-unavailable-detail.html');
+ await page.getByRole('heading',{name:'Rekod penghantaran tidak dapat disahkan'}).waitFor();
+ await page.setViewportSize({width:390,height:900});
+ if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) throw Error('Review unavailable state overflows');
+ await page.screenshot({path:'storage/app/ui-qa/review-unavailable-detail-390.png',fullPage:true});
+ await page.close();
+}
+{
  const page = await browser.newPage();
- for (const width of [1440, 390]) {
+ for (const width of [1440, 390, 600]) {
   await page.setViewportSize({width, height:900});
   await page.goto('http://127.0.0.1:4173/review-thread-panel.html');
-  const version = page.getByLabel('Versi penghantaran');
+  const version = page.locator('select[name=versi]');
   const versionBox = await version.boundingBox();
   if (!versionBox || versionBox.height < 40 || await page.getByRole('button', {name:'Lihat', exact:true}).count()) {
    throw Error('Version selector requires an extra action or has an undersized control');
   }
-  await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Ulasan/ Kuiri',exact:true}).waitFor();
+  if (width>=768) await page.getByRole('navigation', {name:'Ruang semakan'}).getByRole('link', {name:'Ulasan/ Kuiri',exact:true}).waitFor();
   const panel = page.locator('.review-thread-panel');
   await panel.getByText('Amaun akan dikemas kini.', {exact:true}).waitFor();
   const box = await panel.boundingBox();
-  if (!box || (width === 390 && box.width < width - 2) || (width === 1440 && box.width >= width / 2)) {
+  if (!box || (width < 768 && box.width < width - 2) || (width === 1440 && box.width >= width / 2)) {
    throw Error('Review thread panel width does not match the workspace layout');
   }
-  await page.screenshot({path:'storage/app/ui-qa/review-thread-panel-'+width+'.png',fullPage:true});
+  if (width < 768 && await panel.getAttribute('aria-modal') !== 'true') throw Error('Mobile Kuiri panel is not modal');
+   if (!await panel.locator('#thread-heading').evaluate(el=>el===document.activeElement)) throw Error('Kuiri panel lacks initial focus');
+   await page.screenshot({path:'storage/app/ui-qa/review-thread-panel-'+width+'.png',fullPage:true});
   const closeAction = panel.getByRole('button', {name:'Tutup Ulasan/ Kuiri', exact:true});
   const actionUrl = await closeAction.evaluate(button => button.form.action);
   await page.route(actionUrl, route => route.fulfill({status:204}));
@@ -2368,7 +2415,18 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
    throw Error('Closing Ulasan/ Kuiri omitted the tindakan form value');
   }
   await page.unroute(actionUrl);
-  const alternateVersion = await version.locator('option').evaluateAll(options=>options.find(option=>!option.selected).value);
+  const closePanel = panel.locator('[data-review-panel-close]');
+   const closeURL = new URL(await closePanel.getAttribute('href'),page.url());
+   const returnPath = url=>url.pathname===closeURL.pathname && !url.searchParams.has('thread');
+   await page.route(returnPath, route=>route.fulfill({path:'storage/app/ui-qa/review-return-context.html',contentType:'text/html'}));
+   const returned = page.waitForURL(url=>url.hash===closeURL.hash);
+   await panel.locator('#thread-heading').focus();
+   await page.keyboard.press('Escape');
+   await returned;
+   const restored = await page.evaluate(()=>document.activeElement?.id);
+   if (restored!==closeURL.hash.slice(1)) throw Error('Closing contextual Kuiri lost focus: '+restored);
+   await page.unroute(returnPath);
+   const alternateVersion = await version.locator('option').evaluateAll(options=>options.find(option=>!option.selected).value);
   const versionPath = await version.evaluate(select=>new URL(select.form.action).pathname);
   const versionRequest = url=>url.pathname===versionPath && url.searchParams.get('versi')===alternateVersion;
   await page.route(versionRequest, route=>route.fulfill({path:'storage/app/ui-qa/review-thread-panel.html',contentType:'text/html'}));
@@ -2412,14 +2470,22 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
   if (width === 390 && await rowAction.evaluate(el => el.getBoundingClientRect().height < 44)) {
    throw Error('Mobile review action is shorter than 44px');
   }
-  const action = page.getByRole('button', {name:'Muktamadkan'});
+  const action = page.locator('#review-bulk button[type=submit]');
   const row = page.getByRole('checkbox', {name:/Pilih JPNT/});
-  if (!await action.isDisabled()) throw Error('Bulk action enabled with no selection');
+  if (!await action.isDisabled() || await page.locator('#review-bulk').isVisible()) throw Error('Bulk action enabled or visible with no selection');
   await row.check();
   if (!await action.isEnabled()) throw Error('Bulk action did not enable after selection');
   await page.getByText('1 dipilih', {exact:true}).waitFor();
-  await row.uncheck();
-  if (!await action.isDisabled()) throw Error('Bulk action did not disable after deselection');
+   const cents=BigInt(await row.getAttribute('data-review-amount-cents'));
+   const digits=cents.toString().padStart(3,'0');
+   const expected='RM '+digits.slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+digits.slice(-2);
+   if (await page.locator('[data-review-selection-total]').textContent()!==expected) throw Error('Bulk selected total differs from displayed monetary value');
+   await page.getByRole('button',{name:'Kosongkan Pilihan'}).click();
+   if (await row.isChecked() || !await action.isDisabled() || await page.locator('#review-bulk').isVisible()) throw Error('Bulk clear did not restore empty selection');
+   const actionBounds=await rowAction.boundingBox();
+   if (Math.abs(actionBounds.width-actionBounds.height)>1) throw Error('Review row action is not square');
+   await rowAction.focus();
+   await rowAction.locator('..').locator('.reference-action-tip').waitFor({state:'visible'});
   if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
    throw Error('Senarai Bidaan document overflow');
   }
