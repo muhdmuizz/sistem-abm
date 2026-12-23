@@ -1,7 +1,13 @@
 @extends('abm.layout')
 @section('title', $label.' Rujukan OS')
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>{{ $label }} Rujukan</h1></div><a class="button return-action" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Kembali ke Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Rujukan</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>{{ $label }} Rujukan</h1>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Kembali ke Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Rujukan</x-abm-action-label></a>
+</x-abm-page-header>
 <p class="notice">{{ $message }}</p>
 <form class="form-section" method="post" action="{{ route('os-options.apply',[$os,$group,$key,$action]) }}">@csrf
 <input type="hidden" name="semakan" value="{{ $revision }}"><h2>{{ $row->nama }}</h2>

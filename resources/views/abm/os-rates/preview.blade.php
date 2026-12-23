@@ -1,13 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Semak Impak Kadar OS21000')
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading proposal-heading">
-    <div>
+<x-abm-page-header class="proposal-heading">
+    <x-slot:heading>
         <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
         <h1>Semak Impak Kadar OS21000</h1>
-    </div>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <section class="form-section">
     @if($result['rate'][0]==='C')<p class="notice">Gred sumber C belum dipadankan. Pindaan ini tidak mewujudkan kelayakan baharu.</p>@endif
     <h2>{{ \App\Services\LabelTuntutanOs21000::display($result['rate'][1]) }}</h2>

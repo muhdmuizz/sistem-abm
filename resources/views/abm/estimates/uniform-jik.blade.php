@@ -1,12 +1,15 @@
 @extends('abm.layout')
 @section('title', 'OS27000 · Pakaian Seragam')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Anggaran</p><h1>OS27000 · Pakaian Seragam</h1>
-        <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p><h1>OS27000 · Pakaian Seragam</h1>
+        <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Senarai Anggaran"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Anggaran</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @include('abm.estimates.navigation')
 <section class="section" aria-labelledby="uniform-heading">
     <div class="page-heading">

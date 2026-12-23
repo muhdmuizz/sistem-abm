@@ -1,7 +1,13 @@
 @extends('abm.layout')
 @section('title','Rujukan RPM')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1 id="rpm-heading">Objektif RPM</h1><p>Teras Strategik, Strategi dan Prakarsa.</p></div></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1 id="rpm-heading">Objektif RPM</h1>
+        <p class="intro">Teras Strategik, Strategi dan Prakarsa.</p>
+    </x-slot:heading>
+</x-abm-page-header>
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('rpm.index') }}" data-live-filter="rpm-list-results">
 <label for="rpm-level">Jenis<select id="rpm-level" data-live-filter-context data-live-filter-context-query name="jenis">@foreach(\App\Services\UrusRujukanRpm::LEVELS as $type=>$info)<option value="{{ $type }}" @selected($type===$level)>{{ $info[1] }}</option>@endforeach</select></label>
 <label for="rpm-search">Carian<x-abm-reference-search id="rpm-search" :value="$query['q']??''" placeholder="Cari tajuk RPM"/></label>

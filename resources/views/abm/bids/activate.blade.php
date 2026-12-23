@@ -2,9 +2,15 @@
 @php($actionLabel = ($deactivating ?? false) ? ($os ? 'Nyahaktifkan OS' : 'Nyahaktifkan Bidaan') : ($os ? 'Aktifkan OS' : 'Aktifkan Bidaan'))
 @section('title', $actionLabel)
 @section('cycle-context', 'Kitaran ABM '.$cycle->tahun)
+@section('page-variant', 'form')
 @section('content')
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Bida Peruntukan</p><h1>{{ $actionLabel }}</h1>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ $backUrl }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+</x-abm-page-header>
 @if(! ($deactivating ?? false) && $os && app(\App\Services\PautanFotostat::class)->rental($os))<p class="notice">OS24000 Sewaan Mesin Fotostat dan Riso dan OS29000 Bacaan Meter akan diaktifkan bersama. Draf sedia ada dikekalkan.</p>@endif
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $actionLabel }}</h1></div><a class="button subtle return-action" href="{{ $backUrl }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
 @include('abm.bids.feedback')
 <section class="activation-panel">
 <h2>{{ $activity->nama }}</h2>

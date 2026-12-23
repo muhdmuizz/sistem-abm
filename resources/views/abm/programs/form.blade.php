@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', ($program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti'))
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
 <script src="{{ asset('programs.js') }}" defer></script>
@@ -12,7 +13,12 @@ $workplace = $scalar(old('tempat_bertugas_id',$program?->tempat_bertugas_id ?? (
 $selectedComponents = old('maklumat.komponen',$program?->komponen->pluck('komponen')->all() ?? []);
 $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
 @endphp
-<div class="page-heading"><div><p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p>
+    </x-slot:heading>
+    <a class="button subtle" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</x-abm-action-label></a>
+</x-abm-page-header>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert" tabindex="-1" data-program-errors data-messages="{{ json_encode($errors->getMessages()) }}"><h2>Draf belum disimpan</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('programs.create',$bid->id) }}">Muat semula halaman</a><p>Salin perubahan anda sebelum memuat semula.</p></div>@endif
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tidak tersedia untuk skop atau status semasa.</p>@else<p class="small">Objektif diperlukan untuk menyimpan draf. Maklumat lain boleh dilengkapkan kemudian.</p>@endif

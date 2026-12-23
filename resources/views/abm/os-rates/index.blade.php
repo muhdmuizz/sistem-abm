@@ -1,13 +1,15 @@
 @extends('abm.layout')
 @section('title', 'Kadar Rujukan OS21000')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading proposal-heading">
-    <div>
+<x-abm-page-header class="proposal-heading">
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p>
         <h1 id="os-rates-title">Kadar Rujukan OS21000</h1>
         @if($selectedOs)<p class="intro">{{ $selectedOs->label() }}</p>@endif
-    </div>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($selectedOs)<p class="small">Rujukan ini dikongsi oleh semua varian OS21000 yang berkenaan.</p>@endif
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}" data-live-filter="os-rate-results" aria-label="Tapis kadar rujukan">

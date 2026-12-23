@@ -175,17 +175,18 @@ class FirstInterfaceTest extends TestCase
     {
         $user = $this->registered();
         $this->signedIn($user);
-        $home = $this->get('/utama')->assertOk()->assertSee('Rujukan pentadbiran')->assertSee('Buka Semakan Bidaan')
+        $home = $this->get('/utama')->assertOk()->assertSee('Buka Semakan Bidaan')
+            ->assertSeeInOrder(['id="home-admin-heading">Pentadbiran</h2>', 'Kitaran ABM', 'Aktiviti Kewangan', 'Item Baharu', 'Pengguna &amp; Peranan', 'id="home-references-heading">Rujukan</h2>', 'Objektif RPM', 'Aktiviti', 'OS', 'PTJ', 'Tempat Bertugas'], false)
             ->assertSee('© 2026 Jabatan Pendidikan Negeri Terengganu')
             ->assertSee('Pembangunan & pengurusan sistem oleh')->assertSee('Unit Kewangan, Sektor Pengurusan');
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
         $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('69 rekod')->assertSee('Halaman 1 daripada 3');
-        $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
+        $activities = $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
         $workplaces = $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('579 rekod');
         $os = $this->get('/pentadbiran/rujukan/os')->assertOk()->assertSee('30 rekod');
         $this->get('/pentadbiran/rujukan/os?page=2')->assertOk()->assertSee('Dikecualikan');
         if (getenv('ABM_UI_CAPTURE') === '1') {
-            foreach (['home' => $home, 'ptj' => $ptj, 'workplace-references' => $workplaces, 'os' => $os] as $name => $response) {
+            foreach (['home' => $home, 'ptj' => $ptj, 'aktiviti-references' => $activities, 'workplace-references' => $workplaces, 'os' => $os] as $name => $response) {
                 $this->capture($name, $response->getContent());
             }
         }

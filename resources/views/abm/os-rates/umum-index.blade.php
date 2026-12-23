@@ -1,10 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Kadar Rujukan '.($familyTitle ?? 'OS29000 Umum'))
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading proposal-heading">
-    <div><h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->label() }}</p></div>
+<x-abm-page-header class="proposal-heading">
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p>
+        <h1 id="os-rates-title">Kadar Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1><p class="intro">{{ $selectedOs->label() }}</p>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $catalogueContext) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}">
     <input type="hidden" name="os" value="{{ $selectedOs->id }}">

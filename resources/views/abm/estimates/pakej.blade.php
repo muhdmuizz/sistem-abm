@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title','OS'.$os->kod_objek.' — '.$os->butiran_perbelanjaan)
 @section('cycle-context','Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
 <template id="pakej-action-icons"><x-abm-icon name="plus" data-action-icon="add"/><x-abm-icon name="copy" data-action-icon="copy"/><x-abm-icon name="trash" data-action-icon="delete"/><x-abm-icon name="reset" data-action-icon="undo"/></template>
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
@@ -8,7 +9,12 @@
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('pakej-grid.js').'?v=132' }}" defer></script>
-<div class="page-heading"><div><p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p></div><a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('estimates.show',[$bid->id,$estimate->id]) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</x-abm-action-label></a>
+</x-abm-page-header>
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if($program && $groupLabel === 'Pakej')
 <p class="small">Kuantiti Makan Minum diisi daripada jumlah Peserta dan Jemputan/ Urus Setia dalam Program/ Aktiviti.</p>

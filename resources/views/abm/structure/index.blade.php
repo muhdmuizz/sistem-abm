@@ -1,7 +1,14 @@
 @extends('abm.layout')
 @section('title','Pemetaan Aktiviti–OS')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1 id="structure-heading">Pemetaan Aktiviti–OS</h1><p>Kod Aktiviti berkuat kuasa bagi Kitaran aktif dan akan datang.</p></div><a class="button return-action" href="{{ route('references','aktiviti') }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1 id="structure-heading">Pemetaan Aktiviti–OS</h1>
+        <p class="intro">Kod Aktiviti berkuat kuasa bagi Kitaran aktif dan akan datang.</p>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ route('references','aktiviti') }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
+</x-abm-page-header>
 <p class="notice">Kod pengiraan kanonik dan kebenaran pengguna tidak diubah secara automatik. Penggantian kod perakaunan memerlukan semakan impak serta rujukan kelulusan.</p>
 <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('structure.index') }}" data-live-filter="structure-list-results"><label for="mapping-activity">Aktiviti Kewangan<select id="mapping-activity" name="aktiviti"><option value="">Semua</option>@foreach($activities as $activity)<option value="{{ $activity->id }}" @selected((string)($filters['aktiviti']??'')===(string)$activity->id)>{{ $activity->nama }}</option>@endforeach</select></label><label for="mapping-search">Carian<x-abm-reference-search id="mapping-search" :value="$filters['q']??''" placeholder="Kod Aktiviti atau OS"/></label><button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button><a class="button subtle" href="{{ route('structure.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></form>
 <div id="structure-list-results" data-live-filter-results>

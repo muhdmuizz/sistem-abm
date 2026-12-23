@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'OS21000 — '.$os->butiran_perbelanjaan)
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
 @php
     $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid);
@@ -21,14 +22,14 @@
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('tuntutan-perjalanan.js').'?v=122' }}" defer></script>
-<div class="page-heading">
-    <div>
+<x-abm-page-header>
+    <x-slot:heading>
         <p class="eyebrow">Anggaran</p>
         <h1>OS21000 — {{ $os->label() }}</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
-    </div>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
     <ul class="notice error" role="alert">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>

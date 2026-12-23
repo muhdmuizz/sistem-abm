@@ -1,6 +1,8 @@
 import './money-check.mjs';
 import './gaji-calculation.test.mjs';
 import { chromium } from '@playwright/test';
+import * as layoutFs from 'node:fs';
+import { join as joinLayoutPath } from 'node:path';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 for (const width of [1440, 390]) {
@@ -404,25 +406,30 @@ for (const width of [1440, 390]) {
             const heading = results.querySelector('.reference-action-heading');
             const firstAction = results.querySelector('.reference-action-cell :is(a, button)');
             const actionCell = firstAction?.closest('.reference-action-cell');
-            if (!heading || !firstAction || !actionCell) return false;
-            const anchor = actionCell.getBoundingClientRect().left + parseFloat(getComputedStyle(actionCell).paddingLeft);
-            if (Math.abs(firstAction.getBoundingClientRect().left - anchor) > 1) return false;
+            if (!heading || !firstAction || !actionCell) return {error:'missing action heading or cell'};
+            const bounds = actionCell.getBoundingClientRect();
+            const anchor = bounds.left + parseFloat(getComputedStyle(actionCell).paddingLeft);
+            if (viewport < 768 && Math.abs(firstAction.getBoundingClientRect().left - anchor) > 1) return {error:'mobile anchor'};
+            if (viewport >= 768 && (firstAction.getBoundingClientRect().left < bounds.left || firstAction.getBoundingClientRect().right > bounds.right)) return {error:'action beyond cell'};
             const left = element => ['left', 'start'].includes(getComputedStyle(element).textAlign);
             const right = element => ['right', 'end'].includes(getComputedStyle(element).textAlign);
             const code = results.querySelector('td[data-label="Kod Objek"],td[data-label="Kod PTJ"]');
-            if (code && !left(code)) return false;
+            if (code && !left(code)) return {error:'code alignment'};
             const count = results.querySelector('td.os-mapping-count');
-            if (count && !right(count)) return false;
+            if (count && !right(count)) return {error:'count alignment'};
             if (viewport >= 768) {
                 const countHeading = results.querySelector('th.os-mapping-count');
-                if (!left(heading) || (countHeading && !right(countHeading))) return false;
+                if (getComputedStyle(heading).textAlign !== 'center' || getComputedStyle(actionCell).textAlign !== 'center' || (countHeading && !right(countHeading))) return {error:'heading, cell or count style'};
                 const label = document.createRange();
                 label.selectNodeContents(heading);
-                if (Math.abs(label.getBoundingClientRect().left - anchor) > 1) return false;
-            } else if (getComputedStyle(actionCell, '::before').display !== 'block') return false;
-            return document.documentElement.scrollWidth <= innerWidth + 1;
+                const labelBounds=label.getBoundingClientRect(), headBounds=heading.getBoundingClientRect();
+                if (Math.abs((labelBounds.left+labelBounds.right)/2 - (headBounds.left+headBounds.right)/2)>1) return {error:'heading center offset'};
+                const group=actionCell.querySelector('.reference-lifecycle-actions,.os-row-actions');
+                if (group && getComputedStyle(group).justifyContent!=='center') return {error:'action group alignment'};
+            } else if (getComputedStyle(actionCell, '::before').display !== 'block') return {error:'mobile label'};
+            return document.documentElement.scrollWidth <= innerWidth + 1 ? {} : {error:'document overflow'};
         }, width);
-        if (!alignment) throw Error('Reference column alignment differs at ' + width + ': ' + fixture);
+        if (alignment.error) throw Error('Reference column alignment differs at ' + width + ': ' + fixture + ' / ' + alignment.error);
         const filterLabels = {ptj: ['Kategori', 'Daerah'], 'workplace-references': ['Jenis', 'PTJ']};
         for (const label of filterLabels[fixture] ?? []) {
             const input = page.getByRole('combobox', {name: label, exact: true});
@@ -2656,4 +2663,114 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
     }
     await typography.close();
 }
+
+/* ABM-LAYOUT-01: all authenticated page templates declare a shared layout.
+   Future new screens must use the same header/variant instead of reimplementing it. */
+function auditPageTemplates(directory) {
+    for (const entry of layoutFs.readdirSync(directory,{withFileTypes:true})) {
+        const path=joinLayoutPath(directory,entry.name);
+        if (entry.isDirectory()) { auditPageTemplates(path); continue; }
+        if (!path.endsWith('.blade.php')) continue;
+        const source=layoutFs.readFileSync(path,'utf8');
+        if (!source.includes("@extends('abm.layout')")) continue;
+        if (!/@section\('page-variant', '(index|workspace|form)'\)/.test(source) ||
+            !/(<x-abm-page-header[\s>]|@include\('abm\.(review\.workspace-header|estimates\.cadangan-context)')/.test(source)) {
+            throw Error('Page does not declare the shared ABM layout: '+path);
+        }
+    }
+}
+auditPageTemplates('resources/views/abm');
+{
+    const layoutPage=await browser.newPage();
+    const fixtures=[
+        ['utama-returned','index'],['bid-context','index'],['bid-os','workspace'],
+        ['review-bid-list','index'],['review-discussion-workspace','workspace'],
+        ['submitted-overtime-review','workspace'],['structure-mapping-form','form'],
+        ['reference-rate-list','index'],['cadangan-review-list','index'],
+        ['cadangan-item-history','index'],['users','index'],['cycles','index'],
+        ['permissions','index'],['rpm-live-teras','index'],['user-form','workspace'],
+        ['ptj','index'],['aktiviti-references','index'],['workplace-references','index'],['os','index'],['org-edit-ptj','form'],
+        ['bid-validation','form'],['role-test-profiles','workspace']
+    ];
+    let dividerRows=0;
+    for (const width of [1440,390]) {
+        await layoutPage.setViewportSize({width,height:900});
+        for (const [fixture,variant] of fixtures) {
+            await layoutPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            const found=await layoutPage.locator('main#content').evaluate((main,expected)=>{
+                const header=main.querySelector(':scope > .abm-page-heading');
+                if(!header) return {error:'missing shared header'};
+                const copy=header.querySelector('.page-heading-copy');
+                const h1=copy?.querySelector('h1'), eyebrow=copy?.querySelector('.eyebrow');
+                const m=main.getBoundingClientRect(), h=header.getBoundingClientRect();
+                const left=m.left+parseFloat(getComputedStyle(main).paddingLeft);
+                const right=m.right-parseFloat(getComputedStyle(main).paddingRight);
+                if(main.dataset.pageLayout!==expected) return {error:'variant '+main.dataset.pageLayout};
+                if(main.querySelectorAll('h1').length!==1 || !h1 || !eyebrow || !eyebrow.innerText.trim()) return {error:'header hierarchy'};
+                if(Math.abs(h.left-left)>1 || Math.abs(h.right-right)>1 || Math.abs(copy.getBoundingClientRect().left-h.left)>1) return {error:'workspace edges'};
+                if(!main.nextElementSibling?.classList.contains('workspace-footer')) return {error:'footer position'};
+                if(document.documentElement.scrollWidth>innerWidth) return {error:'document overflow'};
+                return {};
+            },variant);
+            if(found.error)throw Error('ABM layout '+fixture+' at '+width+': '+found.error);
+            if(width===1440) {
+                const search=layoutPage.locator('#reference-search');
+                if(await search.count()) {
+                    const measurement=await search.evaluate(el=>{
+                        const style=getComputedStyle(el), hint=getComputedStyle(el,'::placeholder');
+                        const canvas=document.createElement('canvas'), context=canvas.getContext('2d');
+                        context.font=hint.font || style.font;
+                        return [context.measureText(el.placeholder).width, el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)];
+                    });
+                    if(measurement[0]>measurement[1]+1)throw Error('Clipped filter hint '+fixture+': '+measurement);
+                }
+                if(fixture==='users'||fixture==='permissions'){
+                    const buttons=layoutPage.locator('td.abm-action-cell > .button');
+                    if(!await buttons.count())throw Error('Missing standardized action cells '+fixture);
+                    const centered=await buttons.evaluateAll(nodes=>nodes.every(button=>{
+                        const r=button.getBoundingClientRect(),c=button.closest('td').getBoundingClientRect();
+                        return Math.abs((r.left+r.right)/2-(c.left+c.right)/2)<=1;
+                    }));
+                    if(!centered)throw Error('Action buttons not centered '+fixture);
+                }
+                if(fixture==='review-bid-list'||fixture==='submitted-overtime-review'){
+                    const aligned=await layoutPage.locator('.review-summary-table tbody tr,.review-financial-table tbody tr').evaluateAll(rows=>rows.every(row=>{
+                        const cells=[...row.children].filter(c=>c.matches('td,th[scope="row"]'));
+                        return cells.every(c=>getComputedStyle(c).verticalAlign===getComputedStyle(cells[0]).verticalAlign);
+                    }));
+                    if(!aligned)throw Error('Review row header vertical alignment differs '+fixture);
+                }
+                if(fixture==='org-edit-ptj'){
+                    const panel=layoutPage.locator('main .form-section').first(), notice=layoutPage.locator('main > .notice').first();
+                    const [p,n]=await Promise.all([panel.boundingBox(),notice.boundingBox()]);
+                    if(!p||!n||Math.abs(p.left-n.left)>1||Math.abs(p.right-n.right)>1)throw Error('Focused form notice width differs');
+                }
+            }
+
+            if(width===1440) {
+                const rows=await layoutPage.locator('main tbody tr').evaluateAll(rows=>rows.flatMap(row=>{
+                    const cells=[...row.children].filter(c=>c.matches('td,th[scope="row"]'));
+                    if(!cells.some(c=>c.matches('th[scope="row"]'))||!cells.some(c=>c.matches('td'))||
+                        cells.some(c=>getComputedStyle(c).display!=='table-cell'||c.rowSpan>1))return [];
+                    return [cells.map(cell=>{const s=getComputedStyle(cell);return {width:s.borderTopWidth,style:s.borderTopStyle,color:s.borderTopColor,top:cell.getBoundingClientRect().top};})];
+                }));
+                dividerRows+=rows.length;
+                for(const cells of rows)if(cells.some(c=>c.width!=='1px'||c.style!=='solid'||c.color!==cells[0].color||Math.abs(c.top-cells[0].top)>1)){
+                    throw Error('ABM discontinuous row divider '+fixture+': '+JSON.stringify(cells));
+                }
+            }
+        }
+        await layoutPage.goto('http://127.0.0.1:4173/structure-mapping-form.html');
+        const groups=await layoutPage.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
+        const expected=[['Pentadbiran',['Kitaran ABM','Aktiviti Kewangan','Item Baharu','Pengguna & Peranan']],['Rujukan',['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas']]];
+        if(JSON.stringify(groups.slice(1,3))!==JSON.stringify(expected))throw Error('ABM sidebar order is incorrect '+JSON.stringify(groups));
+        const mobile=await layoutPage.locator('#mobile-navigation .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
+        if(JSON.stringify(mobile)!==JSON.stringify(groups))throw Error('Desktop/mobile navigation diverged');
+        await layoutPage.screenshot({path:'storage/app/ui-qa/layout-sidebar-'+width+'.png',fullPage:true});
+    }
+    if(dividerRows<3)throw Error('Insufficient semantic table row divider coverage: '+dividerRows);
+    await layoutPage.close();
+}
+console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping and row-divider continuity passed.');
+
 await browser.close();

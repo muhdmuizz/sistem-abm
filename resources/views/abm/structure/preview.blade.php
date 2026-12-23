@@ -1,7 +1,13 @@
 @extends('abm.layout')
 @section('title','Semak Impak Struktur Rujukan')
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>Semak Impak Struktur Rujukan</h1></div><a class="button return-action" href="{{ route('structure.form',[$kind,$id]) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>Semak Impak Struktur Rujukan</h1>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ route('structure.form',[$kind,$id]) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a>
+</x-abm-page-header>
 <section class="form-section"><h2>Perubahan Berkuat Kuasa</h2><dl class="proposal-facts"><div><dt>Sebelum</dt><dd>@foreach($beforeDisplay as $label=>$value)<div>{{ $label }}: {{ $value ?? '—' }}</div>@endforeach</dd></div><div><dt>Selepas</dt><dd>@foreach($afterDisplay as $label=>$value)<div>{{ $label }}: {{ $value ?? '—' }}</div>@endforeach</dd></div><div class="proposal-wide"><dt>Alasan pindaan dan rujukan kelulusan</dt><dd>{{ $reason }}</dd></div></dl></section>
 <section class="form-section"><h2>Kesan kepada Kitaran</h2><dl class="proposal-facts"><div><dt>Kitaran Aktif</dt><dd>{{ implode(', ',$impact['scope']['active']) ?: 'Tiada' }}</dd></div><div><dt>Kitaran Akan Datang</dt><dd>{{ implode(', ',$impact['scope']['future']) ?: 'Kitaran baharu selepas penerbitan' }}</dd></div><div><dt>Kitaran Tidak Aktif Dikekalkan</dt><dd>{{ implode(', ',$impact['scope']['closed']) ?: 'Tiada' }} · {{ $impact['closed'] }} bidaan</dd></div><div><dt>Bidaan terkesan</dt><dd>{{ count($impact['rows']) }}</dd></div></dl><p class="notice">Versi penghantaran asal dan kebenaran pengguna tidak diubah secara automatik. Kitaran berikutan tahun aktif termasuk dalam Kitaran Akan Datang walaupun pernah dibuka.</p>
 @foreach($impact['warnings'] as $warning)<p class="notice">{{ $warning }}</p>@endforeach

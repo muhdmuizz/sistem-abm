@@ -1,14 +1,16 @@
 @extends('abm.layout')
 @section('title', 'Pintasan Gaji & Emolumen')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading">
-    <div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p>
         <h1>Buka Gaji &amp; Emolumen</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p>
-    </div>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <section class="section compact-form" aria-labelledby="payroll-override-heading">
     <h2 id="payroll-override-heading">Pintasan Superadmin</h2>
     <p>Nyatakan alasan sebelum membuka draf. Jejak audit merekodkan alasan untuk membuka dan menyimpan draf melalui pintasan.</p>

@@ -1,8 +1,15 @@
 @extends('abm.layout')
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading"><h1>Semakan Bidaan</h1><a class="button return-action" href="{{ route('reviews.index') }}" title="Kembali ke Senarai Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Bidaan</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Semakan</p>
+        <h1>Semakan Bidaan</h1>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ route('reviews.index') }}" title="Kembali ke Senarai Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Bidaan</x-abm-action-label></a>
+</x-abm-page-header>
 <section class="bid-readiness review-unavailable-panel" aria-labelledby="review-unavailable-heading">
     <h2 id="review-unavailable-heading">Rekod penghantaran tidak dapat disahkan</h2>
     <p>{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }} · Versi {{ $version }}</p>

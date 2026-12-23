@@ -1,7 +1,14 @@
 @extends('abm.layout')
 @section('title', ($row ? 'Pinda' : 'Tambah').' Rujukan OS')
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Rujukan</h1><p>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[0] }}</p></div><a class="button return-action" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Kembali ke Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Rujukan</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Rujukan</h1>
+        <p class="intro">{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[0] }}</p>
+    </x-slot:heading>
+    <a class="button return-action" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Kembali ke Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Rujukan</x-abm-action-label></a>
+</x-abm-page-header>
 <p class="notice">{{ $row ? 'Pinda nama paparan sahaja. Nilai kanonik kekal untuk pengiraan dan rekod sedia ada.' : 'Gunakan rujukan yang diluluskan. Pilihan baharu mengikut kaedah pengiraan sedia ada; kadar tidak ditetapkan di sini.' }}</p>
 <form class="form-section reference-edit-form" data-track-unsaved method="post" action="{{ $row ? route('os-options.update',[$os,$group,$key]) : route('os-options.store',[$os,$group]) }}">@csrf
 @if($row) @method('PUT') <input type="hidden" name="semakan" value="{{ $revision }}"><dl class="reference-locked"><dt>Nama Asal</dt><dd>{{ $row->kanonik }}</dd></dl>@endif

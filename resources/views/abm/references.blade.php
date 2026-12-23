@@ -1,13 +1,15 @@
 @extends('abm.layout')
 @section('title', $title)
+@section('page-variant', 'index')
 @section('content')
-<p class="eyebrow">Pentadbiran/ Rujukan</p>
-@if($section === 'os')
-    <div class="page-heading proposal-heading"><h1>{{ $title }}</h1></div>
-@else
-    <h1>{{ $title }}</h1>
-    @if($section==='aktiviti')<p><a class="button" href="{{ route('structure.index') }}"><x-abm-action-label icon="link">Urus Pemetaan Aktiviti–OS</x-abm-action-label></a></p>@endif
-@endif
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p>
+        <h1>{{ $title }}</h1>
+        <p class="intro">Semak dan urus rujukan sistem.</p>
+    </x-slot:heading>
+    @if($section==='aktiviti')<a class="button" href="{{ route('structure.index') }}"><x-abm-action-label icon="link">Urus Pemetaan Aktiviti–OS</x-abm-action-label></a>@endif
+</x-abm-page-header>
 @if($section === 'os')<p class="notice">Status rujukan tidak memberikan kebenaran akses OS. POL dan AMal dikecualikan daripada pelaksanaan.</p>@endif
 @if($section === 'os')
     <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', 'os') }}" data-live-filter="reference-results">
@@ -33,7 +35,7 @@
 @else
     <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', $section) }}" data-live-filter="reference-results">
         <label for="reference-search">Cari {{ $title }}
-            <x-abm-reference-search id="reference-search" :value="$search" :placeholder="'Nama atau butiran '.$title"/>
+            <x-abm-reference-search id="reference-search" :value="$search" :placeholder="$section === 'ptj' ? 'Nama atau kod PTJ' : ($section === 'aktiviti' ? 'Nama / singkatan' : 'Nama tempat')"/>
         </label>
         @foreach($filterOptions as $field => [$label, , $values])
             <label for="reference-filter-{{ $field }}">{{ $label }}

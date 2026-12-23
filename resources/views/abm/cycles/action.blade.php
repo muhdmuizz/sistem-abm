@@ -2,10 +2,16 @@
 @php($labels=['buka'=>'Buka','tutup'=>'Tutup','buka-semula'=>'Buka Semula','lanjutkan'=>'Lanjutkan'])
 @section('title', $labels[$action].' Fasa')
 @section('cycle-context', 'Kitaran ABM '.$cycle->tahun)
+@section('page-variant', 'form')
 @section('content')
 @php($context=$cycle->id.'/'.$phase->id.'/'.$action)
 @php($useOld=old('action_context')===$context)
-<div class="page-heading"><div><p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $labels[$action] }} {{ $phase->label() }}</h1></div><a class="button subtle return-action" href="{{ route('cycles.index',['tahun'=>$cycle->tahun]) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $labels[$action] }} {{ $phase->label() }}</h1>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ route('cycles.index',['tahun'=>$cycle->tahun]) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+</x-abm-page-header>
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
 <section class="form-section"><h2>Maklumat Fasa</h2><div class="phase-facts"><div><span class="small">Status Semasa</span><p>{{ $phase->dibuka ? 'Dibuka' : 'Ditutup' }}</p></div><div><span class="small">Tempoh</span><p>{{ $phase->tarikh_mula->format('d/m/Y') }} — {{ $phase->tarikh_tamat->format('d/m/Y') }}</p></div><div><span class="small">Skop Pembukaan</span>@include('abm.cycles.scope-summary')</div></div><p class="notice">Tindakan terpakai pada skop Fasa ini. Rekod dan status Bidaan tidak berubah secara automatik.</p>
 <form method="post" action="{{ route('phases.execute',[$cycle->id,$phase->id,$action]) }}" data-track-unsaved data-confirm="{{ $labels[$action] }} {{ $phase->label() }} bagi Kitaran {{ $cycle->tahun }}?">@csrf

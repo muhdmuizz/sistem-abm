@@ -1,12 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Utama')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading">
-    <div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Ruang Kerja</p>
         <h1>Utama</h1>
         <p class="intro">Selamat datang, {{ auth()->user()->name }}.</p>
-    </div>
-</div>
+    </x-slot:heading>
+</x-abm-page-header>
 
 <div class="home-workspace">
     @if($returns->isNotEmpty())
@@ -56,16 +58,16 @@
             <section class="home-panel" aria-labelledby="home-admin-heading">
                 <h2 id="home-admin-heading">Pentadbiran</h2>
                 <ul class="home-links">
-                    <li><a href="{{ route('cycles.index') }}">Kitaran ABM<x-abm-icon name="chevron"/></a></li>
-                    <li><a href="{{ route('users.index') }}">Pengguna &amp; Peranan<x-abm-icon name="chevron"/></a></li>
-                    <li><a href="{{ route('permissions.index') }}">Pengurusan Aktiviti Kewangan<x-abm-icon name="chevron"/></a></li>
+                    @foreach(config('abm-navigation.pentadbiran') as $item)
+                        <li><a href="{{ route($item['route']) }}">{{ $item['label'] }}<x-abm-icon name="chevron"/></a></li>
+                    @endforeach
                 </ul>
             </section>
             <section class="home-panel" aria-labelledby="home-references-heading">
-                <h2 id="home-references-heading">Rujukan pentadbiran</h2>
+                <h2 id="home-references-heading">Rujukan</h2>
                 <ul class="home-links">
-                    @foreach(['ptj' => 'PTJ', 'aktiviti' => 'Aktiviti Kewangan', 'tempat-bertugas' => 'Tempat Bertugas', 'os' => 'OS'] as $key => $label)
-                        <li><a href="{{ route('references', $key) }}">{{ $label }}<x-abm-icon name="chevron"/></a></li>
+                    @foreach(config('abm-navigation.rujukan') as $item)
+                        <li><a href="{{ route($item['route'], $item['parameters'] ?? []) }}">{{ $item['label'] }}<x-abm-icon name="chevron"/></a></li>
                     @endforeach
                 </ul>
             </section>

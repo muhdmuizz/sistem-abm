@@ -1,8 +1,13 @@
 @extends('abm.layout')
 @section('title', 'Bida Peruntukan')
 @section('cycle-context', $cycle ? 'Kitaran ABM '.$cycle->tahun : 'Bida Peruntukan')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Penyediaan</p><h1>Bida Peruntukan</h1><p class="intro">Paparkan Bidaan mengikut Kitaran ABM dan PTJ.</p></div></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Penyediaan</p><h1>Bida Peruntukan</h1><p class="intro">Paparkan Bidaan mengikut Kitaran ABM dan PTJ.</p>
+    </x-slot:heading>
+</x-abm-page-header>
 @include('abm.bids.feedback')
 @if($cycles->isEmpty())
 <section class="empty-state" aria-label="Kitaran belum tersedia"><h2>Belum ada Kitaran ABM.</h2><p>Pentadbir perlu menambah Kitaran sebelum Bidaan boleh disediakan.</p>

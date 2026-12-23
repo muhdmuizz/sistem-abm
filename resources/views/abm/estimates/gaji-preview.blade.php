@@ -1,19 +1,21 @@
 @extends('abm.layout')
 @section('title', 'Gaji & Emolumen')
 @section('cycle-context', 'Kitaran ABM '.$year)
+@section('page-variant', 'workspace')
 @section('content')
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('gaji-calculation.js') }}" defer></script>
 <script src="{{ asset('gaji-preview.js') }}" defer></script>
 
-<div class="page-heading">
-    <div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p>
         <h1>Gaji &amp; Emolumen</h1>
         <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
-    </div>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if($permanent ?? false)
     @if(($permanentPlaces ?? []) !== [])
         <form method="get" action="{{ route('gaji.permanent', $bid->id) }}" class="grid-toolbar" data-live-filter>

@@ -1,10 +1,14 @@
 @extends('abm.layout')
 @section('title', 'Rujukan OS'.$os->kod_objek)
+@section('page-variant', 'workspace')
 @section('content')
-<div class="page-heading">
-    <div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>OS{{ $os->kod_objek }} · {{ $os->label() }}</h1></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>OS{{ $os->kod_objek }} · {{ $os->label() }}</h1>
+        <p class="intro">Semak sumber asal bagi objek perbelanjaan.</p>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $context) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 <p class="notice">Paparan baca sahaja bagi sumber asal.
     @if(\App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBerkongsi::family($os) !== null)
         Pilih Kitaran aktif dalam <a href="{{ route('os-rates.index', ['os' => $os->id, 'senarai' => $context]) }}">Kadar Rujukan</a> untuk membuat pindaan.

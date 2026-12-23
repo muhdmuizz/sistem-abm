@@ -1,7 +1,11 @@
-<div class="page-heading">
-    <h1>{{ $title }}</h1>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Anggaran</p>
+        <h1>{{ $title }}</h1>
+        <p class="intro">Urus cadangan rujukan bagi anggaran ini.</p>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}" title="Kembali ke Jadual"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jadual</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @if($canCreate)
     <nav class="proposal-nav" aria-label="Ruang cadangan item">
         <a href="{{ route('estimates.item-proposals', [$bid->id, $estimate->id]) }}" @if(!$tracking) aria-current="page" @endif>Cadangan Item Baharu</a>

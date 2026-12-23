@@ -1,8 +1,15 @@
 @extends('abm.layout')
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Semua Kitaran')
+@section('page-variant', 'index')
 @section('content')
-<div class="page-heading"><h1>Semakan Bidaan</h1></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Semakan</p>
+        <h1>Semakan Bidaan</h1>
+        <p class="intro">Semak bidaan yang dihantar mengikut skop akses anda.</p>
+    </x-slot:heading>
+</x-abm-page-header>
 
 @if(!empty($unavailableSnapshots))
     <p class="notice error" role="alert">Sebahagian rekod penghantaran tidak dapat disahkan. Amaun tidak dipaparkan dan rekod tersebut tidak layak dipilih. Rekod lain masih boleh disemak.</p>

@@ -1,7 +1,13 @@
 @extends('abm.layout')
 @section('title', $label.' Jawatan dan Gred')
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan</p><h1>{{ $label }} Jawatan dan Gred</h1></div><a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Rujukan</p><h1>{{ $label }} Jawatan dan Gred</h1>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a>
+</x-abm-page-header>
 <p class="notice">{{ $message }}</p>
 <form class="form-section" method="post" action="{{ route('personnel.apply', [$row->id, $action]) }}">
 @csrf

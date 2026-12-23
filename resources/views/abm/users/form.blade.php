@@ -1,10 +1,16 @@
 @extends('abm.layout')
 @section('title', $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna')
+@section('page-variant', 'workspace')
 @section('content')
 @php($roleLabels = ['superadmin'=>'Superadmin','ketua_bidaan'=>'Ketua Bidaan','penyelia_bidaan'=>'Penyelia Bidaan','penyedia_bidaan'=>'Penyedia Bidaan','penyedia_anggaran'=>'Penyedia Anggaran','pemantau_bidaan'=>'Pemantau Bidaan'])
 @php($accountOldInput = old('form_kind') === 'account')
 @php($formRoles = $accountOldInput ? old('roles', []) : $roles)
-<div class="page-heading"><div><p class="eyebrow">Pengguna & Peranan</p><h1>{{ $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna' }}</h1></div><a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a></div>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Pengguna & Peranan</p><h1>{{ $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna' }}</h1>
+    </x-slot:heading>
+    <a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+</x-abm-page-header>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><strong>Perubahan belum disimpan.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <form method="post" action="{{ $account->exists ? route('users.update', $account) : route('users.store') }}" class="access-form" data-track-unsaved data-confirm="Simpan perubahan untuk {{ $account->exists ? $account->email : 'pengguna baharu' }}? Sesi ABM terdahulu pengguna ini akan ditamatkan.">

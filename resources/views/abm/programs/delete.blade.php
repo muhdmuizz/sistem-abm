@@ -1,11 +1,15 @@
 @extends('abm.layout')
 @section('title', 'Padam Program/ Aktiviti')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
+@section('page-variant', 'form')
 @section('content')
-<div class="page-heading">
-    <h1>Padam Program/ Aktiviti</h1>
+<x-abm-page-header>
+    <x-slot:heading>
+        <p class="eyebrow">Penyediaan</p>
+        <h1>Padam Program/ Aktiviti</h1>
+    </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('programs.index', $bid->id) }}" title="Kembali ke Senarai"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai</x-abm-action-label></a>
-</div>
+</x-abm-page-header>
 @include('abm.bids.feedback')
 <section class="form-section">
     <h2>{{ $program->nama ?? 'Draf tanpa nama' }}</h2>
