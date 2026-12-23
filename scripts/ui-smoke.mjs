@@ -2773,4 +2773,86 @@ auditPageTemplates('resources/views/abm');
 }
 console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping and row-divider continuity passed.');
 
+/* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer
+   workspace anchors. Do not flatten intended dense/mobile variants. */
+{
+ const page=await browser.newPage();
+ const fixtures=['review-bid-list','submitted-overtime-review','review-filter-empty','review-discussion-workspace','review-resubmission-note','review-unavailable-detail'];
+ for(const width of [1920,1440,768,600,390,320]){
+  await page.setViewportSize({width,height:900});
+  let resultTop=null;
+  for(const fixture of fixtures){
+   await page.goto('http://127.0.0.1:4173/'+fixture+'.html');
+   const report=await page.locator('main#content').evaluate((main,w)=>{
+    const r=e=>e.getBoundingClientRect(), s=e=>getComputedStyle(e);
+    const near=(a,b)=>Math.abs(a-b)<=1;
+    const visible=e=>{const b=r(e);return b.width>1&&b.height>1&&s(e).display!=='none'&&s(e).visibility!=='hidden'&&!e.hidden;};
+    const fail=(reason,actual)=>({reason,actual});
+    if(main.dataset.pageSpacing!=='stack')return fail('missing shared stack',main.dataset.pageSpacing);
+    const blocks=[...main.children].filter(e=>visible(e)&&!['fixed','absolute'].includes(s(e).position));
+    for(let i=1;i<blocks.length;i++){
+      const actual=r(blocks[i]).top-r(blocks[i-1]).bottom;
+      if(!near(actual,24))return fail('major section gap '+blocks[i].className,actual);
+    }
+    for(const h of main.querySelectorAll('.abm-section-heading')){
+      const next=h.nextElementSibling;
+      if(next&&visible(next)&&next.matches('.review-filter-toolbar,.review-summary-table')&&!near(r(next).top-r(h).bottom,12))return fail('heading/content gap',r(next).top-r(h).bottom);
+    }
+    for(const dt of main.querySelectorAll('.bid-context-facts dt')){
+      if(dt.nextElementSibling&&visible(dt)&&!near(r(dt.nextElementSibling).top-r(dt).bottom,8))return fail('fact label/value gap',r(dt.nextElementSibling).top-r(dt).bottom);
+    }
+    let origin=null;
+    const result=main.querySelector('.abm-result-region');
+    if(result){
+      const count=result.querySelector('.review-result-count'), surface=result.querySelector(':scope > .review-financial-table,:scope > .empty-state');
+      if(!count||!surface||!near(r(surface).top-r(count).bottom,12))return fail('result surface gap',surface&&count?r(surface).top-r(count).bottom:null);
+      origin=r(surface).top-r(result).top;
+      const pagination=result.querySelector(':scope > .pagination');
+      if(pagination&&!near(parseFloat(s(pagination).paddingTop),12))return fail('pagination top padding',s(pagination).paddingTop);
+    }
+    for(const table of main.querySelectorAll('.review-queue .review-summary-table,.review-os-summary-table')){
+      const narrow=table.classList.contains('review-os-summary-table')&&table.clientWidth<=480;
+      const cards=narrow||(table.closest('.review-queue')&&w<768);
+      const bounds=r(table);
+      if(!cards){
+        const heading=table.querySelector('.review-action-heading');
+        if(heading&&visible(heading)&&(!near(parseFloat(s(heading).paddingInlineStart),16)||!near(parseFloat(s(heading).paddingInlineEnd),16)))return fail('action heading symmetric padding',[s(heading).paddingInlineStart,s(heading).paddingInlineEnd]);
+        const inner=table.querySelector('thead tr > :nth-child(2)');
+        if(inner&&visible(inner)&&!near(parseFloat(s(inner).paddingInlineStart),12))return fail('ordinary interior padding',s(inner).paddingInlineStart);
+      }
+      for(const cell of table.querySelectorAll('tbody :is(.review-action-cell,.review-queue-action)')){
+        const actions=[...cell.querySelectorAll('.button.icon-button')].filter(visible);
+        if(!actions.length)continue;
+        if(cards){
+          if(table.scrollWidth>table.clientWidth+1||actions.some(a=>r(a).left<bounds.left-1||r(a).right>bounds.right+1||r(a).height<(w<768?43:39)))return fail('mobile action clipped or undersized',table.scrollWidth-table.clientWidth);
+        }else{
+          const c=r(cell), left=Math.min(...actions.map(a=>r(a).left)),right=Math.max(...actions.map(a=>r(a).right));
+          if(!near((left+right)/2,(c.left+c.right)/2))return fail('action group physical center offset',(left+right-c.left-c.right)/2);
+        }
+      }
+    }
+    if(document.documentElement.scrollWidth>innerWidth+1)return fail('document overflow',document.documentElement.scrollWidth-innerWidth);
+    return {origin};
+   },width);
+   if(report.reason)throw Error('ABM spacing '+fixture+' at '+width+': '+report.reason+' '+JSON.stringify(report.actual));
+   if(fixture==='submitted-overtime-review')resultTop=report.origin;
+   if(fixture==='review-filter-empty'&&Math.abs(report.origin-resultTop)>1)throw Error('ABM result state origin shifted at '+width+': '+report.origin+' vs '+resultTop);
+   if([1440,390].includes(width))await page.screenshot({path:'storage/app/ui-qa/spacing-'+fixture+'-'+width+'.png',fullPage:true});
+  }
+ }
+ // Confirm impacted shared peers, not just the Semakan component.
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('http://127.0.0.1:4173/program-create.html');
+ const sectionGaps=await page.locator('.program-section').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
+ if(!sectionGaps.length||sectionGaps.some(g=>Math.abs(g-24)>1))throw Error('Programme structural gaps differ '+JSON.stringify(sectionGaps));
+ for(const permissionFixture of ['permissions-category','permissions-ptj']){
+  await page.goto('http://127.0.0.1:4173/'+permissionFixture+'.html');
+  const permissionGaps=await page.locator('[data-permission-activity]').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
+  if(!permissionGaps.length||permissionGaps.some(g=>Math.abs(g-16)>1))throw Error('Permission accordion gaps differ in '+permissionFixture+': '+JSON.stringify(permissionGaps));
+ }
+ await page.close();
+}
+console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spacing, state origins, table action centering and responsive action visibility passed.');
+
+
 await browser.close();

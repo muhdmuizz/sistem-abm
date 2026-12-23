@@ -2,6 +2,7 @@
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Semua Kitaran')
 @section('page-variant', 'index')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading>

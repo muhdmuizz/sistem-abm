@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 146 — ABM-SPACING-01](batch-146-abm-spacing-01.md) approved 23 December 19:59 MYT; [issue #301](https://github.com/muhdmuizz/sistem-abm/issues/301). One review branch from merged dev `6acfb7f`, focused internal geometry corrections from SP-01–10, CI and Windows acceptance pending. Previous Batch 145 [PR #300](https://github.com/muhdmuizz/sistem-abm/pull/300) merged at `6acfb7f` after exact `2569d37` CI and focused Windows UAT; Windows ordinary 8001 synchronized, HTTP 200 and ordinary cookie verified, unchanged configuration/data, production untouched.
+
 [Batch 144 — ABM-REV-01](batch-144-semakan-bidaan-jds.md) approved 23 December 2026; Semakan Bidaan JDS corrections under one review branch from merged dev `2e2ec92`. Implementation and exact-head CI/Windows acceptance tracked in the batch document. Batch 143 PR #296 was merged to dev at `2e2ec92`, with the matching `d01b00d` tree verified on Windows UAT; production unchanged.
 
 [Batch 143 — ABM-REF-01](batch-143-reference-completion.md) approved 23 December 2026. Source coverage audit from merged dev `fa87f25`; functional Windows retest passed on `06c1bc2`. Owner-requested JDS spacing, navigation, filters and responsive action refinement in the same draft PR #296; new checks and Windows acceptance pending.

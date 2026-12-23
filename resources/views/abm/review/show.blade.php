@@ -2,6 +2,7 @@
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'workspace')
+@section('page-spacing', 'stack')
 @section('content')
 @include('abm.review.workspace-header', ['reviewTab' => 'financial'])
 @include('abm.bids.feedback')
@@ -21,24 +22,24 @@
 @endif
 @include('abm.review.workspace-tabs', ['reviewTab' => 'financial'])
 <section class="bid-readiness" aria-labelledby="review-amounts">
-    <div class="review-workspace-heading"><h2 id="review-amounts" tabindex="-1">Butiran Anggaran</h2></div>
-    <div class="review-summary-table" tabindex="0" role="region" aria-labelledby="review-amounts">
-        <table>
-            <thead><tr>
-                <th scope="col" class="review-ordinal">#</th>
-                <th scope="col">OS</th>
-                <th scope="col" class="numeric">Bidaan (RM)</th>
-                <th scope="col" class="review-action-heading">Tindakan</th>
+    <div class="review-workspace-heading abm-section-heading"><h2 id="review-amounts" tabindex="-1">Butiran Anggaran</h2></div>
+    <div class="review-summary-table review-os-summary-table" tabindex="0" role="region" aria-labelledby="review-amounts">
+        <table role="table">
+            <thead role="rowgroup"><tr role="row">
+                <th role="columnheader" scope="col" class="review-ordinal">#</th>
+                <th role="columnheader" scope="col">OS</th>
+                <th role="columnheader" scope="col" class="numeric">Bidaan (RM)</th>
+                <th role="columnheader" scope="col" class="review-action-heading">Tindakan</th>
             </tr></thead>
-            <tbody>
+            <tbody role="rowgroup">
                 @forelse($rows as $row)
-                    <tr @class(['review-selected-os' => ($detail['id'] ?? null) === $row['id']])>
-                        <td class="review-ordinal">{{ $loop->iteration }}</td>
-                        <th scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}@foreach(($row['mapping']??[]) as $old=>$new)<div class="small">Kod Aktiviti semasa: {{ $old }} → {{ $new }}</div>@endforeach</th>
-                        <td class="numeric"><x-abm-money :amount="$row['amount']" />
+                    <tr role="row" @class(['review-selected-os' => ($detail['id'] ?? null) === $row['id']])>
+                        <td role="cell" class="review-ordinal">{{ $loop->iteration }}</td>
+                        <th role="rowheader" scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}@foreach(($row['mapping']??[]) as $old=>$new)<div class="small">Kod Aktiviti semasa: {{ $old }} → {{ $new }}</div>@endforeach</th>
+                        <td role="cell" class="numeric"><span class="review-mobile-label" aria-hidden="true">Bidaan (RM)</span><x-abm-money :amount="$row['amount']" />
                             @if($row['current'] !== null)<div class="small">Semasa: <x-abm-money :amount="$row['current']" /></div>@endif
                         </td>
-                        <td class="review-action-cell">
+                        <td role="cell" class="review-action-cell">
                             <div class="review-summary-actions">
                                 <x-abm-reference-row-action :href="route('reviews.show', ['bid' => $bid->id, 'anggaran' => $row['id'], 'versi' => $version]).'#butiran-anggaran'"
                                     :label="'Lihat Butiran OS'.$row['code'].' — '.$row['title']" tip="Lihat Butiran" icon="eye" :current="($detail['id'] ?? null) === $row['id']" />
@@ -47,7 +48,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="review-table-empty">Tiada Anggaran dalam versi penghantaran ini.</td></tr>
+                    <tr role="row"><td role="cell" colspan="4" class="review-table-empty">Tiada Anggaran dalam versi penghantaran ini.</td></tr>
                 @endforelse
             </tbody>
         </table>

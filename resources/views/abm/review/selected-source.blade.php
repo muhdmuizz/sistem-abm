@@ -1,5 +1,5 @@
-<section id="butiran-terpilih" aria-labelledby="review-source-heading">
-    <div class="bid-readiness-heading">
+<section id="butiran-terpilih" class="abm-nested-section" aria-labelledby="review-source-heading">
+    <div class="bid-readiness-heading abm-section-heading">
         <h3 id="review-source-heading">Butiran #{{ $row['id'] }} · {{ $row['workplace'] }}</h3>
         <a class="button return-action" href="{{ route('reviews.show', $pageParams) }}#butiran-anggaran" title="Tutup butiran"><x-abm-action-label icon="x" :compact="true">Tutup butiran</x-abm-action-label></a>
     </div>
