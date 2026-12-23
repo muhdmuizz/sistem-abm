@@ -89,7 +89,11 @@ final class HistoricalExpenditureImportTest extends TestCase
         $this->upload([$this->row(12, '800.25')])->assertSessionHasErrors('fail');
         $this->upload([$this->row(12, '850.00')])->assertSessionHasNoErrors()->assertRedirect();
         $replacement = DB::table(ImportPerbelanjaanSejarah::IMPORT)->max('id');
+        // The sixth POST in the shared five-per-minute throttle must wait.
+        $this->verify($replacement)->assertTooManyRequests();
+        $this->travel(61)->seconds();
         $this->verify($replacement)->assertSessionHasNoErrors()->assertRedirect();
+        $this->travelBack();
         $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT, ['id'=>$id,'status'=>'diganti']);
         $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT, ['id'=>$replacement,'status'=>'disahkan','menggantikan_id'=>$id,'disahkan_oleh'=>$actor->id]);
         $this->assertSame('850.00', (string) app(ImportPerbelanjaanSejarah::class)->disahkan()->sum('belanja_bersih'));
