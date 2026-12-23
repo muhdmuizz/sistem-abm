@@ -13,7 +13,7 @@
     <form method="get" action="{{ route('reviews.show', $bid->id) }}#butiran-anggaran" class="review-filter-toolbar" role="search" aria-label="Tapis Butiran Anggaran" data-live-filter="review-financial-results" data-review-search>
         <input type="hidden" name="anggaran" value="{{ $detail['id'] }}">
         <input type="hidden" name="versi" value="{{ $version }}">
-        <div class="review-filter-field"><label for="review-search">Cari Butiran</label><x-abm-reference-search id="review-search" name="carian" :value="$detail['query']" :placeholder="$payroll ? 'Nama, jawatan, lokasi' : 'Nama, rujukan, tujuan'" :maxlength="100" :clearable="true" /></div>
+        <div class="review-filter-field"><label for="review-search">Cari Butiran</label><x-abm-reference-search id="review-search" name="carian" :value="$detail['query']" :placeholder="$payroll ? 'Nama atau jawatan' : 'Nama, ruj., tujuan'" :maxlength="100" :clearable="true" /></div>
         @unless($payroll)
             <label>Susun mengikut
                 <select name="susun">
