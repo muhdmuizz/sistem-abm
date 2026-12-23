@@ -2845,9 +2845,11 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
  await page.goto('http://127.0.0.1:4173/program-create.html');
  const sectionGaps=await page.locator('.program-section').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
  if(!sectionGaps.length||sectionGaps.some(g=>Math.abs(g-24)>1))throw Error('Programme structural gaps differ '+JSON.stringify(sectionGaps));
- await page.goto('http://127.0.0.1:4173/permissions.html');
- const permissionGaps=await page.locator('.permission-activity').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
- if(!permissionGaps.length||permissionGaps.some(g=>Math.abs(g-16)>1))throw Error('Permission accordion gaps differ '+JSON.stringify(permissionGaps));
+ for(const permissionFixture of ['permissions-category','permissions-ptj']){
+  await page.goto('http://127.0.0.1:4173/'+permissionFixture+'.html');
+  const permissionGaps=await page.locator('[data-permission-activity]').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
+  if(!permissionGaps.length||permissionGaps.some(g=>Math.abs(g-16)>1))throw Error('Permission accordion gaps differ in '+permissionFixture+': '+JSON.stringify(permissionGaps));
+ }
  await page.close();
 }
 console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spacing, state origins, table action centering and responsive action visibility passed.');
