@@ -18,7 +18,7 @@ final class PenerbitanKadarElaun
 
     private function district(Bidaan $bid): string
     {
-        return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');
+        return app(RujukanStrukturBerkitaran::class)->district($bid);
     }
 
     private function sum(array $totals, array $included): ?string

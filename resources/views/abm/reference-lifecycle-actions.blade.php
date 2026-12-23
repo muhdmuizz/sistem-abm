@@ -17,6 +17,7 @@
                 href="{{ route('organisational-references.lifecycle-confirm', $routeFields + ['action' => $action] + $context) }}">
                 <x-abm-icon :name="$actionIcon"/>{{ $actionLabel }}
             </a>
+            @if(in_array($section,['ptj','tempat-bertugas'],true) && app(\App\Services\UrusRujukanOrganisasi::class)->editable($reference) === ['nama'])<a class="button subtle" href="{{ route('structure.form',[$section,$reference->id]) }}"><x-abm-icon name="settings"/>Pinda Struktur</a>@endif
         </div>
     </div>
 </td>

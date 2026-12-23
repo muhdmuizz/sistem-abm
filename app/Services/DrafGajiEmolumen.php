@@ -224,7 +224,7 @@ class DrafGajiEmolumen
     }
     private function district(Bidaan $bid): string
     {
-        return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');
+        return app(RujukanStrukturBerkitaran::class)->district($bid);
     }
 
     private function summaryKeys(Bidaan $bid): array

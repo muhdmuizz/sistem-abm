@@ -160,6 +160,12 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         Route::get('/{group}/{key}/tindakan/{action}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'confirm'])->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->name('os-options.confirm');
         Route::post('/{group}/{key}/tindakan/{action}', [\App\Http\Controllers\RujukanPilihanOsController::class, 'apply'])->whereIn('action',['nyahaktifkan','aktifkan-semula','padam'])->middleware('throttle:30,1')->name('os-options.apply');
     });
+    Route::prefix('/pentadbiran/rujukan/struktur')->group(function () {
+        Route::get('/pemetaan', [\App\Http\Controllers\RujukanStrukturController::class, 'index'])->name('structure.index');
+        Route::get('/{kind}/{id}/pinda', [\App\Http\Controllers\RujukanStrukturController::class, 'form'])->whereNumber('id')->whereIn('kind',['ptj','pemetaan','tempat-bertugas'])->name('structure.form');
+        Route::post('/{kind}/{id}/semak', [\App\Http\Controllers\RujukanStrukturController::class, 'preview'])->whereNumber('id')->whereIn('kind',['ptj','pemetaan','tempat-bertugas'])->middleware('throttle:30,1')->name('structure.preview');
+        Route::post('/{kind}/{id}/terbit', [\App\Http\Controllers\RujukanStrukturController::class, 'publish'])->whereNumber('id')->whereIn('kind',['ptj','pemetaan','tempat-bertugas'])->middleware('throttle:10,1')->name('structure.publish');
+    });
     Route::prefix('/pentadbiran/rujukan/rpm-objektif')->group(function () {
         Route::get('/', [\App\Http\Controllers\RujukanRpmController::class, 'index'])->name('rpm.index');
         Route::get('/{level}/tambah', [\App\Http\Controllers\RujukanRpmController::class, 'create'])->name('rpm.create');

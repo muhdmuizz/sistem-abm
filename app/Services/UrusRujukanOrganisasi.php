@@ -21,7 +21,7 @@ final class UrusRujukanOrganisasi
 
     public function __construct(private JejakAudit $audit, private KawalanPenyediaanKewangan $guard) {}
 
-public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
+    public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
 
     public const JENIS = ['sektor' => 'Sektor', 'sekolah_non_ptj' => 'Sekolah Bukan PTJ', 'smk_ptj' => 'SMK PTJ'];
 
@@ -46,7 +46,7 @@ public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
                 if (($record->kategori === 'JPNT') !== ($record->daerah === 'JPNT')) {
                     throw ValidationException::withMessages(['daerah' => 'Pilih daerah yang sepadan dengan kategori PTJ.']);
                 }
-                if (Ptj::query()->whereRaw('upper(kod_ptj) = ?', [$record->kod_ptj])->exists()) {
+                if (Ptj::query()->whereRaw('upper(kod_ptj) = ?', [$record->kod_ptj])->exists() || DB::table(RujukanStrukturBerkitaran::TABLE)->where('jenis','ptj')->whereRaw("data->>'kod_ptj' = ?",[$record->kod_ptj])->exists()) {
                     throw ValidationException::withMessages(['kod_ptj' => 'Kod PTJ ini sudah digunakan.']);
                 }
             } elseif ($record instanceof TempatBertugas) {
@@ -106,7 +106,7 @@ public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
         if ($record instanceof AktivitiKewangan) {
             return ['nama', 'singkatan'];
         }
-        if ($record->nyahaktif_pada !== null || DB::table('penggunaan_rujukan_organisasi')
+        if ($record->nyahaktif_pada !== null || ($record instanceof Ptj && DB::table(RujukanStrukturBerkitaran::TABLE)->where('jenis','ptj')->where('rujukan_id',$record->id)->exists()) || DB::table('penggunaan_rujukan_organisasi')
             ->where('jadual', $record->getTable())->where('rujukan_id', $record->getKey())->exists()) {
             return ['nama'];
         }
@@ -123,7 +123,7 @@ public const KATEGORI = ['JPNT', 'PPD', 'SMK PTJ'];
             if (($record->kategori === 'JPNT') !== ($record->daerah === 'JPNT')) {
                 throw ValidationException::withMessages(['daerah' => 'Pilih daerah yang sepadan dengan kategori PTJ.']);
             }
-            if (Ptj::query()->whereKeyNot($record->getKey())->whereRaw('upper(kod_ptj) = ?', [$record->kod_ptj])->exists()) {
+            if (Ptj::query()->whereKeyNot($record->getKey())->whereRaw('upper(kod_ptj) = ?', [$record->kod_ptj])->exists() || DB::table(RujukanStrukturBerkitaran::TABLE)->where('jenis','ptj')->where('rujukan_id','<>',$record->getKey())->whereRaw("data->>'kod_ptj' = ?",[$record->kod_ptj])->exists()) {
                 throw ValidationException::withMessages(['kod_ptj' => 'Kod PTJ ini sudah digunakan.']);
             }
         } elseif ($record instanceof TempatBertugas) {

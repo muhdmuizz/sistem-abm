@@ -30,7 +30,7 @@
                 @forelse($rows as $row)
                     <tr @class(['review-selected-os' => ($detail['id'] ?? null) === $row['id']])>
                         <td>{{ $loop->iteration }}</td>
-                        <th scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}</th>
+                        <th scope="row">OS{{ $row['code'] }} — {{ $row['title'] }}@foreach(($row['mapping']??[]) as $old=>$new)<div class="small">Kod Aktiviti semasa: {{ $old }} → {{ $new }}</div>@endforeach</th>
                         <td class="numeric"><x-abm-money :amount="$row['amount']" />
                             @if($row['current'] !== null)<div class="small">Semasa: <x-abm-money :amount="$row['current']" /></div>@endif
                         </td>

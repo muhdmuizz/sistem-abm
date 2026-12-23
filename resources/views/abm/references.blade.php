@@ -6,6 +6,7 @@
     <div class="page-heading proposal-heading"><h1>{{ $title }}</h1></div>
 @else
     <h1>{{ $title }}</h1>
+    @if($section==='aktiviti')<p><a class="button" href="{{ route('structure.index') }}">Urus Pemetaan Aktiviti–OS</a></p>@endif
 @endif
 @if($section === 'os')<p class="notice">Status rujukan tidak memberikan kebenaran akses OS. POL dan AMal dikecualikan daripada pelaksanaan.</p>@endif
 @if($section === 'os')

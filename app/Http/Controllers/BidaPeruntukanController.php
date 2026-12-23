@@ -271,7 +271,7 @@ class BidaPeruntukanController extends Controller
 
         return view('abm.estimates.gaji-preview', [
             'allowanceRows' => $allowanceRows,
-            'workplaceDistrict' => $record->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : $record->ptj->daerah,
+            'workplaceDistrict' => app(\App\Services\RujukanStrukturBerkitaran::class)->district($record),
             'draft' => $draft,
             'draftVersion' => $revision,
             'bid' => $record,

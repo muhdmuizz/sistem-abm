@@ -18,7 +18,7 @@ final class PenerbitanKadarPersonel
 
     private function district(Bidaan $bid): string
     {
-        return $bid->ptj->kategori === 'JPNT' ? 'Kuala Terengganu' : ($bid->ptj->daerah ?? '');
+        return app(RujukanStrukturBerkitaran::class)->district($bid);
     }
 
     private function sum(array $totals, array $included): ?string
@@ -274,8 +274,17 @@ final class PenerbitanKadarPersonel
             foreach (array_intersect_key($payroll['workplaces'], array_flip($payroll['included'])) as $draft) {
                 foreach ($draft['wizard'] ?? [] as $row) {
                     $grade = $salary->gred($row['position'], $row['fields'][2] ?? null, (bool) $row['vacant']);
-                    if ($grade !== null && ! (! $row['vacant'] && $grade === 'VU7')
-                        && isset($overrides[RujukanJawatan::rateKey($row['vacant'] ? 'median' : 'kgt', $row['position'], $grade)])) {
+                    if ($grade === null) {
+                        continue;
+                    }
+                    if (! $row['vacant'] && $grade === 'VU7') {
+                        foreach (['vu7_percent', 'maximum', 'vu7_kgm'] as $field) {
+                            if (isset($overrides[RujukanJawatan::rateKey($field, RujukanJawatan::VU7_JOB, 'VU7')])) {
+                                $matched = true;
+                                break;
+                            }
+                        }
+                    } elseif (isset($overrides[RujukanJawatan::rateKey($row['vacant'] ? 'median' : 'kgt', $row['position'], $grade)])) {
                         $matched = true;
                     }
                 }
