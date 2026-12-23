@@ -40,9 +40,9 @@ class PerbelanjaanSejarahController extends Controller
         $detail = DB::table(ImportPerbelanjaanSejarah::DETAIL)->where('import_id', $import);
         $scope = (clone $detail)->selectRaw('count(distinct ptj_id) as ptj, count(distinct aktiviti_kewangan_id) as program')->first();
         $rows = $detail->orderBy('baris_sumber')->paginate(25);
-        $errors = json_decode($record->ralat, true, flags: JSON_THROW_ON_ERROR);
+        $importErrors = json_decode($record->ralat, true, flags: JSON_THROW_ON_ERROR);
         $previous = $record->menggantikan_id ? DB::table(ImportPerbelanjaanSejarah::IMPORT)->where('id', $record->menggantikan_id)->first() : null;
-        return view('abm.perbelanjaan-sejarah-preview', compact('record', 'scope', 'rows', 'errors', 'previous'));
+        return view('abm.perbelanjaan-sejarah-preview', compact('record', 'scope', 'rows', 'importErrors', 'previous'));
     }
 
     public function verify(Request $request, int $import, ImportPerbelanjaanSejarah $service)

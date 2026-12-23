@@ -30,8 +30,8 @@
 <section class="notice error" aria-labelledby="history-errors">
     <h2 id="history-errors">Ralat Import ({{ $record->bil_ralat }})</h2>
     <p>Betulkan sumber dan muat naik semula. Data ini tidak boleh disahkan atau digunakan dalam Analisis.</p>
-    <ul>@foreach($errors as $error)<li>Baris {{ $error['baris'] ?: '—' }}: {{ $error['mesej'] }}</li>@endforeach</ul>
-    @if($record->bil_ralat > count($errors))<p>100 ralat pertama dipaparkan.</p>@endif
+    <ul>@foreach($importErrors as $error)<li>Baris {{ $error['baris'] ?: '—' }}: {{ $error['mesej'] }}</li>@endforeach</ul>
+    @if($record->bil_ralat > count($importErrors))<p>100 ralat pertama dipaparkan.</p>@endif
 </section>
 @endif
 <section aria-labelledby="history-details">

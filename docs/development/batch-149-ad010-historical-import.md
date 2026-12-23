@@ -18,3 +18,5 @@ Owner selected Historical expenditure & Analisis on 24 December 2026 06:40 MYT. 
 
 ## Next
 After merge and controlled UAT, build Analisis per AD-010: exact approved filters, complete-year eligibility, canonical current/final amounts, percentage against selected year, direct expanded OS details and permission scope. No export action.
+
+- Initial CI 51457596289: 686 passed, 2 failed in historical preview rendering. The controller used the reserved Blade validation variable $errors for import row errors; rename to importErrors and rerun full CI. No application data changed.
