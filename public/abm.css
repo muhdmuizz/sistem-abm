@@ -703,7 +703,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .app-body .sidebar-controls .sidebar-toggle:hover{background:#edf2f6;color:#264f78}
 .app-body.sidebar-collapsed .sidebar-controls{justify-content:center;margin-inline:0}
 #action-confirmation p{margin-top:12px;white-space:pre-line;overflow-wrap:anywhere}
-.confirmation-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.confirmation-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:24px}
 /* Make navigation hover visible without obscuring the selected indicator. */
 :is(.sidebar,#mobile-navigation) .nav-link:not(.selected):hover{background:#e7eff8;color:#234f78}
 :is(.sidebar,#mobile-navigation) .nav-link.selected:hover{background:#cfdff0}
