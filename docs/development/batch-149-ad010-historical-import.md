@@ -12,7 +12,7 @@ Owner selected Historical expenditure & Analisis on 24 December 2026 06:40 MYT. 
 
 ## Verification
 - Local synthetic reader tests passed 2 tests / 7 assertions including a 20,000-row workbook, 11.116s total and 40 MB PHPUnit peak memory (including writer). Existing 2 MB local PHP upload limit retained; actual UAT file sizes must be bounded; no global setting change.
-- Added PostgreSQL/HTTP tests for preview, only December cumulative amount, verified publication/replacement, failed and duplicate records, and role checks; CI and separate Windows acceptance pending. Do not apply migration to ordinary UAT/production before approval.
+- Added PostgreSQL/HTTP tests for preview, only December cumulative amount, verified publication/replacement, failed and duplicate records, and role checks; CI and isolated Windows acceptance passed on runtime `bb6d6b5`; final presentation regression pending. Do not apply migration to ordinary UAT/production before approval.
 - Composer audit against both baseline and review lock returned identical 50 advisories affecting 11 existing packages (8 high or critical); no advisory on the new reader. Release-security remediation needs a dedicated dependency batch and regression tests. No broad dependency upgrade performed here.
 - Actual source reconciliation and upload of official historical data remains owner-controlled. Do not infer completion of a year from December alone.
 
@@ -20,3 +20,9 @@ Owner selected Historical expenditure & Analisis on 24 December 2026 06:40 MYT. 
 After merge and controlled UAT, build Analisis per AD-010: exact approved filters, complete-year eligibility, canonical current/final amounts, percentage against selected year, direct expanded OS details and permission scope. No export action.
 
 - Initial CI 51457596289: 686 passed, 2 failed in historical preview rendering. The controller used the reserved Blade validation variable $errors for import row errors; rename to importErrors and rerun full CI. No application data changed.
+
+### Windows acceptance 24 December 2026 (07:40–07:50 MYT)
+- CI run 51463253164 passed 688 tests / 10,249 assertions, build and browser smoke (1440, 390 and 320px historical fixtures). Review runtime `bb6d6b56ad3d4ef5feea97d58920a82a92eae042`.
+- Isolated `sistem_abm_uji_peranan` backup validated before additive migration. Actual signed-in Superadmin on existing port 8001: invalid workbook contained duplicate Dec and unknown PTJ; both errors shown, no confirmation action. Valid synthetic November RM100 and December RM800.25 produced one December record, RM800.25. Confirmed using reason and explicit completeness checkbox. Whole-year correction RM850.00 displayed prior RM800.25 and replacement warning; verification retained original as `diganti`, current verified version exactly one at RM850.00. Three imports persisted only in role-test DB. Synthetic Pemantau Bidaan had no menu and direct admin URL returned HTTP 403.
+- Ended role simulation and restored the ordinary Windows UAT service to `cb294dce424c02a3f721eeddbbfd4129240c28a6`; normal UAT DB has three bids and no historical table, config fingerprint unchanged. Signed-in Utama verified. Removed temporary review environment copy; no actual financial import, development or production mutation.
+- Live visual finding: adjacent panels touched rather than following shared 24px rhythm, and Sahkan used primary blue rather than positive green. Opt into existing page stack, apply shared section headings/action-cell alignment and positive action treatment; extend browser smoke to measure section gaps and confirm positive control. No calculation, role or data changes.

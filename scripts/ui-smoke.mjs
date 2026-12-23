@@ -2811,12 +2811,18 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
             await historyPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
             await historyPage.getByRole('heading',{level:1,name:/Perbelanjaan Terdahulu/}).waitFor();
             if(await historyPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Historical page overflows '+fixture+' '+width);
+            const measured=await historyPage.locator('main#content').evaluate(main=>{
+                const blocks=[...main.children].filter(e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>1&&b.height>1&&s.display!=='none'&&!['fixed','absolute'].includes(s.position);});
+                return {stack:main.dataset.pageSpacing,gaps:blocks.slice(1).map((e,i)=>e.getBoundingClientRect().top-blocks[i].getBoundingClientRect().bottom)};
+            });
+            if(measured.stack!=='stack'||measured.gaps.some(g=>Math.abs(g-24)>1))throw Error('Historical section spacing '+fixture+' '+JSON.stringify(measured));
             if(fixture==='historical-import'){
                 await historyPage.locator('input[name=fail][type=file]').waitFor();
                 await historyPage.getByRole('button',{name:'Pratonton Import'}).waitFor();
             }else if(fixture==='historical-preview'){
                 await historyPage.getByText('800.25',{exact:true}).first().waitFor();
                 await historyPage.locator('input[name=lengkap][required]').waitFor();
+                await historyPage.locator('button.positive-action').filter({hasText:'Sahkan'}).waitFor();
             }else{
                 await historyPage.getByRole('heading',{name:/Ralat Import/}).waitFor();
                 if(await historyPage.locator('input[name=lengkap]').count())throw Error('Invalid import offers verification');

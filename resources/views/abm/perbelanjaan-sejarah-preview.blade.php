@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Pratonton Perbelanjaan Terdahulu')
 @section('page-variant', 'workspace')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading>
@@ -35,7 +36,7 @@
 </section>
 @endif
 <section aria-labelledby="history-details">
-    <h2 id="history-details">Butiran Disember</h2>
+    <div class="abm-section-heading"><h2 id="history-details">Butiran Disember</h2></div>
     <div class="data-table history-table"><table>
         <thead><tr><th>Baris</th><th>Program</th><th>Kod PTJ</th><th>Aktiviti</th><th>Objek</th><th>Butiran Perbelanjaan</th><th class="numeric">Belanja Bersih (RM)</th></tr></thead>
         <tbody>
@@ -55,7 +56,7 @@
         <label><input type="checkbox" name="lengkap" value="1" required> Saya telah menyemak sumber, liputan PTJ dan memastikan data akhir tahun lengkap.</label>
         <label for="history-reason">Alasan Pengesahan <span aria-hidden="true">*</span></label>
         <textarea id="history-reason" name="alasan" maxlength="1000" required rows="3">{{ old('alasan') }}</textarea>
-        <div class="form-actions"><button class="button primary" type="submit"><x-abm-action-label icon="check">Sahkan</x-abm-action-label></button></div>
+        <div class="form-actions"><button class="button positive-action" type="submit"><x-abm-action-label icon="check">Sahkan</x-abm-action-label></button></div>
     </form>
 </section>
 @endif

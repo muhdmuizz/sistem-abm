@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Perbelanjaan Terdahulu')
 @section('page-variant', 'index')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading>
@@ -30,15 +31,15 @@
     </form>
 </section>
 <section aria-labelledby="history-list">
-    <h2 id="history-list">Sejarah Import</h2>
+    <div class="abm-section-heading"><h2 id="history-list">Sejarah Import</h2></div>
     <div class="data-table history-table"><table>
-        <thead><tr><th>Tahun</th><th>Fail / Helaian</th><th>Status</th><th class="numeric">Bil. Rekod</th><th class="numeric">Belanja Bersih (RM)</th><th>Tindakan</th></tr></thead>
+        <thead><tr><th>Tahun</th><th>Fail / Helaian</th><th>Status</th><th class="numeric">Bil. Rekod</th><th class="numeric">Belanja Bersih (RM)</th><th class="abm-action-heading">Tindakan</th></tr></thead>
         <tbody>
         @forelse($imports as $item)
             <tr><td data-label="Tahun">{{ $item->tahun }}</td><td data-label="Fail / Helaian">{{ $item->nama_fail }}<br><span class="small">{{ $item->helaian }}</span></td>
             <td data-label="Status">{{ match($item->status) {'disahkan'=>'Disahkan','diganti'=>'Diganti',default=>$item->bil_ralat ? 'Draf (Ralat)' : 'Draf'} }}</td>
             <td class="numeric" data-label="Bil. Rekod">{{ number_format($item->bil_baris) }}</td><td class="numeric" data-label="Belanja Bersih (RM)">{{ number_format($item->jumlah_belanja, 2) }}</td>
-            <td data-label="Tindakan"><a class="button info-action" href="{{ route('historical.show', $item->id) }}" title="Lihat"><x-abm-action-label icon="eye" :compact="true">Lihat</x-abm-action-label></a></td></tr>
+            <td class="abm-action-cell" data-label="Tindakan"><a class="button info-action" href="{{ route('historical.show', $item->id) }}" title="Lihat"><x-abm-action-label icon="eye" :compact="true">Lihat</x-abm-action-label></a></td></tr>
         @empty <tr><td class="table-empty" colspan="6">Tiada sumber perbelanjaan terdahulu.</td></tr> @endforelse
         </tbody>
     </table></div>
