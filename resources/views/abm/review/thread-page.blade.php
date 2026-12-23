@@ -15,7 +15,7 @@
     @if($reviewer && $canWrite)
         <details id="thread-baharu" class="review-new-discussion" @if($threads->isEmpty() || $errors->any() || request()->boolean('baharu')) open @endif>
         <summary>Baharu</summary>
-        <form class="review-discussion-composer" method="post" action="{{ route('reviews.thread-write', $bid->id) }}">
+        <form class="review-discussion-composer" data-review-validation method="post" action="{{ route('reviews.thread-write', $bid->id) }}">
             @csrf
             @include('abm.review.thread-return-context')
             <input type="hidden" name="versi" value="{{ $submission->versi }}">
@@ -23,9 +23,12 @@
             @isset($filters['butiran'])<input type="hidden" name="butiran" value="{{ $filters['butiran'] }}">@endisset
             <h3>Ulasan/ Kuiri baharu</h3>
             <p class="small">{{ isset($filters['butiran']) ? 'Butiran #'.$filters['butiran'] : (isset($filters['anggaran']) ? 'Anggaran #'.$filters['anggaran'] : 'Keseluruhan Bidaan') }}</p>
-            <label for="review-new-message">Mesej</label>
-            <textarea id="review-new-message" name="mesej" rows="3" maxlength="4000" required>{{ old('mesej') }}</textarea>
-            <button type="submit" class="button primary"><x-abm-action-label icon="message">Mulakan Ulasan/ Kuiri</x-abm-action-label></button>
+            <div class="review-decision-field">
+                <label for="review-new-message">Mesej <span class="required" aria-hidden="true">*</span></label>
+                <textarea id="review-new-message" name="mesej" rows="3" maxlength="4000" required data-review-required="Masukkan mesej Ulasan/ Kuiri." aria-describedby="review-new-message-error" @if(!old('tindakan') && $errors->has('mesej')) aria-invalid="true" @endif>{{ !old('tindakan') ? old('mesej') : '' }}</textarea>
+                <p id="review-new-message-error" class="field-error" data-review-field-error @unless(!old('tindakan') && $errors->has('mesej')) hidden @endunless>{{ !old('tindakan') ? $errors->first('mesej') : '' }}</p>
+            </div>
+            <button type="submit" class="button primary"><x-abm-action-label icon="message-plus" :compact="true">Mulakan Ulasan/ Kuiri</x-abm-action-label></button>
         </form>
         </details>
     @endif

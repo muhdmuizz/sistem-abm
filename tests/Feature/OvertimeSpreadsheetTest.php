@@ -117,11 +117,16 @@ class OvertimeSpreadsheetTest extends TestCase
             if ($role === Peranan::PenyeliaBidaan) {
                 $this->gridCapture('submitted-overtime-review', $response);
             }
-            $this->get($detail.'&carian=ahmad&susun=amaun-tinggi')->assertOk()
-                ->assertSee('AHMAD UJIAN')->assertSee('aria-sort="descending"', false);
-            $this->get($detail.'&carian=tiada-padan')->assertOk()
+            $matched = $this->get($detail.'&carian=ahmad&susun=amaun-tinggi')->assertOk()
+                ->assertSeeText('AHMAD UJIAN')->assertSee('<mark>AHMAD</mark>', false)->assertSee('aria-sort="descending"', false);
+            $empty = $this->get($detail.'&carian=tiada-padan')->assertOk()
                 ->assertSee('Tiada rekod sepadan')->assertDontSee('AHMAD UJIAN');
-            $this->get($detail.'&butiran='.$source->id)->assertOk()->assertSee('Tutup butiran');
+            if ($role === Peranan::PenyeliaBidaan) {
+                $this->gridCapture('review-filter-match', $matched);
+                $this->gridCapture('review-filter-empty', $empty);
+            }
+            $selected = $this->get($detail.'&butiran='.$source->id)->assertOk()->assertSee('Tutup butiran');
+            $this->assertSame(1, substr_count($selected->getContent(), '<dt>Bil. Hari Sebulan</dt>'));
             $this->get($detail.'&butiran='.($source->id + 1))->assertNotFound();
             $this->get(route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id + 1]))
                 ->assertNotFound();
@@ -146,12 +151,12 @@ class OvertimeSpreadsheetTest extends TestCase
 
         $route = ['bid' => $bid->id, 'anggaran' => $estimate->id, 'carian' => 'Pegawai', 'susun' => 'amaun-tinggi'];
         $this->get(route('reviews.show', $route))->assertOk()
-            ->assertSeeInOrder(['Pegawai 26', 'Pegawai 25'])
-            ->assertDontSee('Pegawai 01')->assertSee('Seterusnya');
+            ->assertSeeTextInOrder(['Pegawai 26', 'Pegawai 25'])
+            ->assertDontSeeText('Pegawai 01')->assertSee('Seterusnya');
         $this->get(route('reviews.show', $route + ['page' => 2]))->assertOk()
-            ->assertSee('Pegawai 01')->assertDontSee('Pegawai 26')->assertSee('Sebelumnya');
+            ->assertSeeText('Pegawai 01')->assertDontSeeText('Pegawai 26')->assertSee('Sebelumnya');
         $this->get(route('reviews.show', array_replace($route, ['carian' => 'Pegawai 26'])))
-            ->assertOk()->assertSee('Pegawai 26')->assertDontSee('Pegawai 25');
+            ->assertOk()->assertSeeText('Pegawai 26')->assertDontSeeText('Pegawai 25');
     }
 
     public function test_review_decisions_threads_and_resubmission_preserve_submission_history(): void
@@ -217,6 +222,9 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('Perubahan Sejak Penghantaran Terdahulu');
         $this->get(route('reviews.show', ['bid' => $bid->id, 'perubahan' => $source->id]))
             ->assertOk()->assertSee('Versi 1')->assertSee('Versi 2')->assertSee('Nilai Penghantaran');
+        $this->gridCapture('review-return-context', $this->get(route('reviews.show', [
+            'bid' => $bid->id, 'anggaran' => $estimate->id,
+        ]))->assertOk()->assertSee('review-thread-'.$estimate->id.'-'.$source->id));
         $this->gridCapture('review-thread-panel', $this->get(route('reviews.show', [
             'bid' => $bid->id, 'anggaran' => $estimate->id, 'thread' => $thread,
         ]))->assertOk()->assertSee('Amaun akan dikemas kini.'));
@@ -280,6 +288,42 @@ class OvertimeSpreadsheetTest extends TestCase
         $this->switchReviewRoles(Peranan::PenyeliaBidaan);
         $this->gridCapture('review-resubmission-note', $this->get(route('reviews.show', $bid->id))->assertOk()
             ->assertSeeInOrder(['Tiada Perubahan', 'Justifikasi Penghantaran Semula', 'Penyedia Bidaan', 'Pindaan disemak dan amaun masih tepat.']));
+    }
+
+    public function test_review_queue_preserves_other_bids_when_a_snapshot_cannot_be_authenticated(): void
+    {
+        [$bid, $estimate, $place] = $this->gridContext();
+        $this->postJson($this->gridUrl($bid, $estimate), $this->payload($bid, $estimate, [$this->row($place)]))->assertOk();
+        app(\App\Services\HantarBidaan::class)->hantar($bid->id, $bid->fresh()->semakan, 0);
+        $original = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->sole();
+        $otherCycle = Kitaran::create(['tahun' => 2029]);
+        $broken = Bidaan::forceCreate(['kitaran_id' => $otherCycle->id, 'ptj_id' => $this->owner->id,
+            'aktiviti_kewangan_id' => $this->activity->id, 'diaktifkan' => true, 'semakan' => 1,
+            'status' => StatusBidaan::DalamSemakan]);
+        $payload = (array) $original;
+        unset($payload['id']);
+        $payload['bidaan_id'] = $broken->id;
+        $payload['snapshot'] = 'not-an-authenticated-ciphertext';
+        DB::table('penghantaran_bidaan')->insert($payload);
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $this->switchReviewRoles(Peranan::KetuaBidaan);
+        $index = $this->get(route('reviews.index'))->assertOk()->assertSee('Tidak tersedia')
+            ->assertSee('Sebahagian rekod penghantaran tidak dapat disahkan')
+            ->assertViewHas('unavailableSnapshots', fn ($ids) => in_array($broken->id, $ids, true))
+            ->assertViewHas('reviewable', fn ($ids) => in_array($bid->id, $ids, true) && ! in_array($broken->id, $ids, true));
+        $this->gridCapture('review-unavailable-queue', $index);
+        $this->get(route('reviews.show', $bid->id))->assertOk()->assertSee('RM 2,304.92');
+        $failure = $this->get(route('reviews.show', $broken->id))->assertConflict()
+            ->assertSee('Rekod penghantaran tidak dapat disahkan')->assertDontSee('not-an-authenticated-ciphertext')->assertDontSee('The MAC is invalid');
+        $this->gridCapture('review-unavailable-detail', $failure);
+        $this->postJson(route('reviews.decision', $broken->id), [
+            'versi' => 1, 'semakan' => $broken->semakan, 'tindakan' => 'muktamad', 'sahkan' => '1',
+        ])->assertConflict();
+        $this->post(route('reviews.bulk'), ['pilihan' => [$broken->id.':1:'.$broken->semakan]])->assertOk()
+            ->assertSee('0 layak')->assertSee('Rekod penghantaran tidak dapat disahkan');
+        $this->assertSame(StatusBidaan::DalamSemakan, $broken->fresh()->status);
+        $this->assertDatabaseCount('keputusan_bidaan', 0);
+        $this->assertSame($original->snapshot, DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot'));
     }
 
     private function switchReviewRoles(Peranan ...$roles): void

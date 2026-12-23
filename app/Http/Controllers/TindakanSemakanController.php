@@ -7,7 +7,10 @@ use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Services\AliranSemakanBidaan;
 use App\Services\PerbincanganBidaan;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use JsonException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class TindakanSemakanController extends Controller
@@ -20,9 +23,22 @@ class TindakanSemakanController extends Controller
             'tindakan' => 'required|in:pulang,muktamad,buka',
             'alasan' => 'nullable|required_unless:tindakan,muktamad|string|max:1000',
             'sahkan' => 'accepted|required',
+        ], [
+            'alasan.required_unless' => 'Nyatakan alasan tindakan.',
+            'alasan.max' => 'Alasan tidak boleh melebihi 1,000 aksara.',
+            'sahkan.required' => 'Sahkan tindakan untuk seluruh Bidaan.',
+            'sahkan.accepted' => 'Sahkan tindakan untuk seluruh Bidaan.',
         ]);
         try {
             $workflow->decision($bid, (int) $data['versi'], (int) $data['semakan'], $data['tindakan'], $data['alasan'] ?? null);
+        } catch (DecryptException|JsonException $failure) {
+            Log::warning('Review decision blocked: snapshot unavailable.', ['bidaan_id' => $bid, 'versi' => $data['versi']]);
+            $message = 'Rekod penghantaran tidak dapat disahkan. Keputusan tidak direkodkan.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 409);
+            }
+
+            return redirect()->back()->withInput()->withErrors(['keputusan' => $message]);
         } catch (HttpExceptionInterface $failure) {
             if ($request->expectsJson() || ! in_array($failure->getStatusCode(), [409, 422], true)) {
                 throw $failure;
@@ -42,7 +58,7 @@ class TindakanSemakanController extends Controller
             'pilihan' => 'required|array|min:1|max:25',
             'pilihan.*' => 'required|string|distinct|regex:/^[1-9][0-9]*:[1-9][0-9]*:[0-9]+$/D',
             'sahkan' => 'sometimes|accepted',
-        ]);
+        ], ['sahkan.accepted' => 'Sahkan semua Bidaan yang layak.']);
         $confirm = isset($data['sahkan']);
         $ids = array_map(fn ($selection) => (int) explode(':', $selection, 2)[0], $data['pilihan']);
         $bids = Bidaan::with(['ptj', 'aktivitiKewangan', 'kitaran'])->whereKey($ids)->get()->keyBy('id');
@@ -53,6 +69,9 @@ class TindakanSemakanController extends Controller
             $bid = $bids->get($id);
             try {
                 $workflow->decision($id, $version, $revision, 'muktamad', null, preview: ! $confirm);
+            } catch (DecryptException|JsonException $failure) {
+                Log::warning('Review bulk decision blocked: snapshot unavailable.', ['bidaan_id' => $id, 'versi' => $version]);
+                $issue = 'Rekod penghantaran tidak dapat disahkan. Keputusan tidak direkodkan.';
             } catch (HttpExceptionInterface $failure) {
                 if (in_array($failure->getStatusCode(), [403, 404], true)) {
                     $bid = null;
@@ -99,7 +118,14 @@ class TindakanSemakanController extends Controller
 
         $total = $currentTotal = null;
         if ($reviewer || $canReopen) {
-            $snapshot = $workflow->snapshot($submission);
+            try {
+                $snapshot = $workflow->snapshot($submission);
+            } catch (DecryptException|JsonException $failure) {
+                Log::warning('Review thread snapshot unavailable.', ['bidaan_id' => $bid, 'versi' => $submission->versi]);
+
+                return response()->view('abm.review.unavailable', ['bid' => $record, 'version' => $submission->versi], 409)
+                    ->header('Cache-Control', 'private, no-store');
+            }
             $total = $workflow->submittedTotal($snapshot);
             $current = $workflow->submittedTotal(app(\App\Services\BidaanSemasa::class)->project($record, $submission, $snapshot));
             if (! \Brick\Math\BigDecimal::of($total)->isEqualTo($current)) {
@@ -130,6 +156,10 @@ class TindakanSemakanController extends Controller
             'butiran' => $thread ? 'prohibited' : 'nullable|integer|min:1',
             'tindakan' => $thread ? 'required|in:balas,tutup,buka' : 'prohibited',
             'mesej' => $thread ? 'nullable|required_if:tindakan,balas|string|max:4000' : 'required|string|max:4000',
+        ], [
+            'mesej.required' => 'Masukkan mesej Ulasan/ Kuiri.',
+            'mesej.required_if' => 'Masukkan balasan.',
+            'mesej.max' => 'Mesej tidak boleh melebihi 4,000 aksara.',
         ]);
         $context = $request->validate([
             'konteks' => 'nullable|in:anggaran',

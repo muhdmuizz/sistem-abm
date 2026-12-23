@@ -19,12 +19,12 @@
         @endforeach
     </ul>
     @if(!$confirm && $eligible->isNotEmpty())
-        <form class="bid-submit-form" method="post" action="{{ route('reviews.bulk') }}">
+        <form class="bid-submit-form review-bulk-confirm" data-review-validation method="post" action="{{ route('reviews.bulk') }}">
             @csrf
             @foreach($eligible as $result)
                 <input type="hidden" name="pilihan[]" value="{{ $result['selection'] }}">
             @endforeach
-            <label><input type="checkbox" name="sahkan" value="1" required> Sahkan semua Bidaan yang layak</label>
+            <div><label class="check-label"><input type="checkbox" name="sahkan" value="1" required data-review-required="Sahkan semua Bidaan yang layak." aria-describedby="review-bulk-confirm-error"> Sahkan semua Bidaan yang layak <span class="required" aria-hidden="true">*</span></label><p id="review-bulk-confirm-error" class="field-error" data-review-field-error hidden></p></div>
             <button class="button positive-action" type="submit"><x-abm-action-label icon="shield-check">Muktamadkan</x-abm-action-label></button>
         </form>
     @endif

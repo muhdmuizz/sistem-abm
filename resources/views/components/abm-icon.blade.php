@@ -45,6 +45,8 @@
 @case('link')<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>@break
 @case('play')<path d="m8 4 12 8-12 8z"/>@break
 @case('clock')<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>@break
+@case('message-plus')<path d="M4 4h16v12H9l-5 5zM8 10h8m-4-4v8"/>@break
+@case('reply')<path d="m9 10-5 5 5 5M4 15h11a5 5 0 0 0 0-10h-3"/>@break
 @case('message')<path d="M4 4h16v12H9l-5 5zM8 8h8M8 12h5"/>@break
 @case('minus')<path d="M5 12h14"/>@break
 @case('file')<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h8"/>@break

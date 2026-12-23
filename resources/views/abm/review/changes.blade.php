@@ -1,7 +1,7 @@
 <section id="perubahan-bidaan" class="bid-readiness" aria-labelledby="review-changes-heading">
     <h2 id="review-changes-heading">Perubahan Sejak Penghantaran Terdahulu</h2>
     <dl class="bid-context-facts">
-        @foreach($changes['counts'] as $label => $count)<div><dt>{{ $label }}</dt><dd>{{ $count }}</dd></div>@endforeach
+        @foreach($changes['counts'] as $label => $count)<div><dt>{{ $label }}</dt><dd class="review-numeric">{{ $count }}</dd></div>@endforeach
     </dl>
     @if($submissionNote['tiada_perubahan'] ?? false)
         <p><strong>Tiada Perubahan</strong></p>
@@ -39,7 +39,7 @@
                         <p>{{ $submissionAuthors[$side->penghantar_id] ?? '—' }} · {{ \Carbon\CarbonImmutable::parse($side->dihantar_pada)->setTimezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i') }}</p>
                         @if($record)
                             @include('abm.review.snapshot-fields', ['fields' => $record['data_sumber'], 'detail' => ['code' => $record['kod']]])
-                            <ul>@foreach($record['hasil'] as $result)<li><x-abm-money :amount="$result['amaun']" /></li>@endforeach</ul>
+                            <ul class="review-numeric">@foreach($record['hasil'] as $result)<li><x-abm-money :amount="$result['amaun']" /></li>@endforeach</ul>
                         @else
                             <p>Tiada butiran dalam versi ini.</p>
                         @endif

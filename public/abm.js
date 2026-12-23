@@ -337,14 +337,158 @@
         const selections = Array.from(reviewBulk.elements).filter(field => field.name === 'pilihan[]');
         const button = reviewBulk.querySelector('button[type=submit]');
         const status = reviewBulk.querySelector('[data-review-selection-count]');
+        const total = reviewBulk.querySelector('[data-review-selection-total]');
+        const clear = reviewBulk.querySelector('[data-review-selection-clear]');
         const syncSelection = () => {
-            const count = selections.filter(field => field.checked).length;
+            const checked = selections.filter(field => field.checked);
+            const count = checked.length;
+            const cents = checked.reduce((sum, field) => sum + BigInt(field.dataset.reviewAmountCents || '0'), 0n);
+            const digits = (cents < 0n ? -cents : cents).toString().padStart(3, '0');
             status.textContent = count + ' dipilih';
+            total.textContent = 'RM ' + (cents < 0n ? '-' : '') + digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + digits.slice(-2);
             button.disabled = count === 0;
+            clear.disabled = count === 0;
+            reviewBulk.hidden = count === 0;
         };
+        clear.addEventListener('click', () => {
+            const first = selections.find(field => field.checked);
+            for (const field of selections) {
+                field.checked = false;
+                field.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+            syncSelection();
+            first?.focus();
+        });
         selections.forEach(field => field.addEventListener('change', syncSelection));
         window.addEventListener('pageshow', syncSelection);
         syncSelection();
+    }
+
+    for (const form of document.querySelectorAll('form[data-review-validation]')) {
+        const fields = [...form.querySelectorAll('[data-review-required]')];
+        const updateMessage = field => {
+            const error = document.getElementById(field.getAttribute('aria-describedby'));
+            field.setCustomValidity('');
+            const missing = field.validity.valueMissing;
+            const long = field.validity.tooLong;
+            const message = missing ? field.dataset.reviewRequired :
+                (long ? 'Kandungan melebihi panjang yang dibenarkan.' : '');
+            if (message) field.setCustomValidity(message);
+            if (error) {
+                error.textContent = message;
+                error.hidden = !message;
+            }
+            field.toggleAttribute('aria-invalid', !!message);
+            if (message) field.setAttribute('aria-invalid', 'true');
+            return !message;
+        };
+        for (const field of fields) {
+            field.addEventListener('input', () => updateMessage(field));
+            field.addEventListener('change', () => updateMessage(field));
+        }
+        form.addEventListener('invalid', event => {
+            if (!fields.includes(event.target)) return;
+            event.preventDefault(); // Browser language is not necessarily Malay.
+            updateMessage(event.target);
+            const first = fields.find(field => !field.validity.valid);
+            if (first === event.target) first.focus();
+        }, true);
+    }
+
+    // The shared row action tooltip keeps normal names and uses the viewport's
+    // coordinates to avoid being clipped by a horizontally scrolling table.
+    let reviewTip = null;
+    let reviewTipTimer;
+    const reviewAction = target => target.closest?.('.review-summary-table .reference-action, .review-financial-table .reference-action');
+    function showReviewTip(wrapper) {
+        if (!wrapper) return;
+        clearTimeout(reviewTipTimer);
+        if (reviewTip?.wrapper === wrapper) return;
+        const tip = wrapper.querySelector('.reference-action-tip');
+        const control = wrapper.querySelector('a,button');
+        if (!tip || !control) return;
+        hideReviewTip();
+        tip.dataset.reviewTipVisible = 'true';
+        reviewTip = {wrapper, tip, control};
+        positionReviewTip();
+    }
+    function positionReviewTip() {
+        if (!reviewTip) return;
+        const {control, tip} = reviewTip;
+        const bounds = control.getBoundingClientRect(), size = tip.getBoundingClientRect();
+        if (bounds.bottom <= 0 || bounds.top >= innerHeight || bounds.right <= 0 || bounds.left >= innerWidth) {
+            hideReviewTip();
+            return;
+        }
+        tip.style.left = Math.max(4, Math.min(innerWidth - size.width - 4, bounds.left + (bounds.width - size.width) / 2)) + 'px';
+        tip.style.top = (bounds.top - size.height - 8 >= 0 ? bounds.top - size.height - 8 : Math.max(4, Math.min(innerHeight - size.height - 4, bounds.bottom + 8))) + 'px';
+    }
+    function hideReviewTip() {
+        clearTimeout(reviewTipTimer);
+        if (reviewTip) delete reviewTip.tip.dataset.reviewTipVisible;
+        reviewTip = null;
+    }
+    document.addEventListener('pointerover', event => {
+        const wrapper = reviewAction(event.target);
+        if (event.pointerType !== 'touch' && wrapper) showReviewTip(wrapper);
+    });
+    document.addEventListener('pointerout', event => {
+        const wrapper = reviewAction(event.target);
+        if (wrapper && !wrapper.contains(event.relatedTarget) && !wrapper.contains(document.activeElement)) reviewTipTimer = setTimeout(hideReviewTip, 180);
+    });
+    document.addEventListener('focusin', event => { const wrapper = reviewAction(event.target); if (wrapper) showReviewTip(wrapper); });
+    document.addEventListener('focusout', event => {
+        const wrapper = reviewAction(event.target);
+        if (wrapper && !wrapper.contains(event.relatedTarget)) hideReviewTip();
+    });
+    window.addEventListener('scroll', () => {
+        // Keep a keyboard-focused action's tooltip in view during focus scrolling.
+        if (reviewTip?.wrapper.contains(document.activeElement)) positionReviewTip();
+        else hideReviewTip();
+    }, true);
+    window.addEventListener('resize', hideReviewTip);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') hideReviewTip(); });
+
+    // Non-modal contextual panel on desktop; full-screen modal reading surface
+    // on mobile, with explicit labelled navigation back to the invoking action.
+    const reviewPanel = document.querySelector('[data-review-panel]');
+    if (reviewPanel) {
+        const close = reviewPanel.querySelector('[data-review-panel-close]');
+        const viewport = matchMedia('(max-width: 767px)');
+        const background = [...document.querySelectorAll('#content > *, .sidebar, .app-header, .workspace-footer, .skip-link')]
+            .filter(el => el !== reviewPanel && !el.contains(reviewPanel) && !el.inert);
+        const syncModal = () => {
+            if (viewport.matches) {
+                reviewPanel.setAttribute('role', 'dialog');
+                reviewPanel.setAttribute('aria-modal', 'true');
+                background.forEach(el => { el.inert = true; });
+            } else {
+                reviewPanel.removeAttribute('role');
+                reviewPanel.removeAttribute('aria-modal');
+                background.forEach(el => { el.inert = false; });
+            }
+        };
+        syncModal();
+        viewport.addEventListener('change', syncModal);
+        reviewPanel.querySelector('#thread-heading')?.focus({preventScroll: true});
+        document.addEventListener('keydown', event => {
+            if (document.querySelector('dialog[open]')) return;
+            if (event.key === 'Escape' && (viewport.matches || reviewPanel.contains(document.activeElement))) {
+                event.preventDefault();
+                close?.click();
+            }
+            if (event.key === 'Tab' && viewport.matches) {
+                const focusable = [...reviewPanel.querySelectorAll('a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled])')].filter(el => el.getClientRects().length);
+                if (!focusable.length) return;
+                if (event.shiftKey && (document.activeElement === focusable[0] || !focusable.includes(document.activeElement))) {
+                    event.preventDefault(); focusable.at(-1).focus();
+                } else if (!event.shiftKey && document.activeElement === focusable.at(-1)) {
+                    event.preventDefault(); focusable[0].focus();
+                }
+            }
+        });
+    } else if (location.hash.startsWith('#review-thread-')) {
+        (document.getElementById(location.hash.slice(1)) || document.getElementById('review-amounts'))?.focus();
     }
 
     const deadline = Number(document.body.dataset.deadline) * 1000;
@@ -369,6 +513,12 @@
         form.after(status);
         let timer;
         let pending;
+        const reviewSearch = form.hasAttribute('data-review-search');
+        const query = form.querySelector('[data-review-query]');
+        const clearQuery = form.querySelector('[data-review-clear]');
+        const feedback = reviewSearch ? document.getElementById('review-financial-feedback') : null;
+        const updateClear = () => { if (clearQuery) clearQuery.hidden = !query.value; };
+        updateClear();
         const filterUrl = () => {
             const url = new URL(form.action);
             url.search = '';
@@ -400,9 +550,18 @@
             pending?.abort();
             results?.removeAttribute('aria-busy');
             status.textContent = '';
+            if (feedback) feedback.hidden = true;
+            updateClear();
             clearTimeout(timer);
-            timer = setTimeout(submit, 300);
+            timer = setTimeout(submit, reviewSearch ? 180 : 300);
         };
+        clearQuery?.addEventListener('click', () => {
+            query.value = '';
+            updateClear();
+            query.focus();
+            submit();
+        });
+        feedback?.querySelector('[data-review-retry]')?.addEventListener('click', () => { query?.focus(); submit(); });
         form.addEventListener('input', search);
         form.addEventListener('compositionend', search);
         form.addEventListener('change', event => {
@@ -417,6 +576,7 @@
             const request = pending = new AbortController();
             const url = filterUrl();
             results.setAttribute('aria-busy', 'true');
+            if (feedback) feedback.hidden = true;
             status.textContent = 'Mengemas kini senarai…';
 
             try {
@@ -433,7 +593,15 @@
                 status.textContent = results.querySelector('[data-live-filter-count]')?.textContent.trim() || 'Senarai dikemas kini.';
                 history.replaceState(history.state, '', url);
             } catch {
-                if (!request.signal.aborted) window.location.assign(url);
+                if (!request.signal.aborted) {
+                    if (feedback) {
+                        results.removeAttribute('aria-busy');
+                        feedback.hidden = false;
+                        status.textContent = 'Carian gagal. Cuba semula.';
+                    } else {
+                        window.location.assign(url);
+                    }
+                }
             }
         });
         manual.hidden = true;
