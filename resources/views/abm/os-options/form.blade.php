@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title', ($row ? 'Pinda' : 'Tambah').' Rujukan OS')
 @section('content')
-<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Rujukan</h1><p>{{ \App\Services\RujukanPilihanOs::GROUPS[$group][0] }}</p></div><a class="button return-action" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}">Kembali ke Rujukan</a></div>
+<div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Rujukan</h1><p>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[0] }}</p></div><a class="button return-action" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}">Kembali ke Rujukan</a></div>
 <p class="notice">{{ $row ? 'Pinda nama paparan sahaja. Nilai kanonik kekal untuk pengiraan dan rekod sedia ada.' : 'Gunakan rujukan yang diluluskan. Pilihan baharu mengikut kaedah pengiraan sedia ada; kadar tidak ditetapkan di sini.' }}</p>
 <form class="form-section reference-edit-form" data-track-unsaved method="post" action="{{ $row ? route('os-options.update',[$os,$group,$key]) : route('os-options.store',[$os,$group]) }}">@csrf
 @if($row) @method('PUT') <input type="hidden" name="semakan" value="{{ $revision }}"><dl class="reference-locked"><dt>Nama Asal</dt><dd>{{ $row->kanonik }}</dd></dl>@endif

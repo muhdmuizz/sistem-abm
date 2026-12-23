@@ -4,12 +4,12 @@
 <div class="page-heading"><div><p class="eyebrow">Pentadbiran/ Rujukan OS</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1><p>{{ $os->butiran_perbelanjaan }}</p></div><a class="button return-action" href="{{ route('references',['section'=>'os']) }}">Kembali ke OS</a></div>
 <p class="notice">Nama paparan dan pilihan untuk penggunaan baharu boleh diurus. Rekod asal, kadar dan pengiraan tidak dipinda melalui halaman ini.</p>
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-options.index',$os) }}">
-<label for="group">Jenis Rujukan<select name="kumpulan" id="group">@foreach($groups as $type)<option value="{{ $type }}" @selected($group===$type)>{{ \App\Services\RujukanPilihanOs::GROUPS[$type][0] }}</option>@endforeach</select></label>
+<label for="group">Jenis Rujukan<select name="kumpulan" id="group">@foreach($groups as $type)<option value="{{ $type }}" @selected($group===$type)>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($type)[0] }}</option>@endforeach</select></label>
 <label for="option-q">Carian<x-abm-reference-search id="option-q" :value="$query['q'] ?? ''" placeholder="Cari nama rujukan"/></label>
 <label for="option-status">Status<select id="option-status" name="status"><option value="">Semua</option><option value="aktif" @selected(($query['status'] ?? '')==='aktif')>Aktif</option><option value="nyahaktif" @selected(($query['status'] ?? '')==='nyahaktif')>Tidak Aktif</option></select></label>
 <button class="button" type="submit">Tapis</button><a class="button subtle" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}">Set Semula</a>
 </form>
-<div class="bid-section-heading os-list-heading"><p class="small">{{ number_format($records->total()) }} rekod rujukan</p>@if(\App\Services\RujukanPilihanOs::GROUPS[$group][4])<a class="button primary" href="{{ route('os-options.create',[$os,$group]) }}"><x-abm-icon name="plus"/>Tambah Rujukan</a>@endif</div>
+<div class="bid-section-heading os-list-heading"><p class="small">{{ number_format($records->total()) }} rekod rujukan</p>@if(app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[4])<a class="button primary" href="{{ route('os-options.create',[$os,$group]) }}"><x-abm-icon name="plus"/>Tambah Rujukan</a>@endif</div>
 <div class="data-table reference-list-table os-rate-table" role="region" aria-labelledby="os-option-heading" tabindex="0"><table><thead><tr><th scope="col">Nama Rujukan</th><th scope="col">Sumber</th><th scope="col">Status</th><th scope="col" class="reference-action-heading">Tindakan</th></tr></thead><tbody>
 @forelse($records as $row)
 @php($key = app(\App\Services\RujukanPilihanOs::class)->key($row->kanonik))

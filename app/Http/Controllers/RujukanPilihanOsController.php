@@ -41,7 +41,7 @@ final class RujukanPilihanOsController extends Controller
     public function create(Request $request,int $os,string $group)
     {
         [$os,$group] = $this->context($request,$os,$group);
-        abort_unless(RujukanPilihanOs::GROUPS[$group][4],422);
+        abort_unless($this->service->groupInfo($group)[4],422);
         return view('abm.os-options.form',['os'=>$os,'group'=>$group,'row'=>null]);
     }
 

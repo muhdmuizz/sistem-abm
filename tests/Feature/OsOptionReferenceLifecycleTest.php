@@ -11,6 +11,8 @@ use App\Services\DefinisiBacaanMeter;
 use App\Services\DefinisiMystep;
 use App\Services\DefinisiPerhubunganUtiliti;
 use App\Services\DefinisiPerubatan;
+use App\Services\DefinisiSewaanUmum;
+use App\Services\DefinisiPakejBerkumpulan;
 use App\Services\DefinisiSewaanFotostat;
 use App\Services\DefinisiUtilitiSbk;
 use App\Services\RujukanPilihanOs;
@@ -73,6 +75,52 @@ final class OsOptionReferenceLifecycleTest extends TestCase
         $this->post(route('os-options.apply',[$os,'utility-pukal',$unused,'padam']),['semakan'=>$r->revision($r->row('utility-pukal',$unused)),'alasan'=>'Ujian padam','disahkan'=>1])->assertRedirect();
         $this->assertDatabaseMissing(RujukanPilihanOs::TABLE,['kanonik'=>'Tidak Digunakan']);
         $this->assertDatabaseHas('rekod_audit',['tindakan'=>'os.option.deleted']);
+    }
+
+    public function test_exact_parent_reference_and_grouped_drafts_preserve_canonical_calculations(): void
+    {
+        $ptj = Ptj::create(['kod_ptj'=>'OPTION-TREE','nama'=>'JPNT Ujian','kategori'=>'JPNT']);
+        $user = User::factory()->create(['is_active'=>true,'ptj_id'=>$ptj->id,'google_subject'=>'option-tree']);
+        $user->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
+        $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
+        $r=app(RujukanPilihanOs::class);
+        $rent=RujukanOs::create(['kod_objek'=>'24000','butiran_perbelanjaan'=>'Sewaan']);
+        $groups=RujukanPilihanOs::groupsFor($rent);
+        $g=collect($groups)->first(fn($key)=>$r->groupInfo($key)[0]==='Kategori 3 · Tidak Berkontrak / Bangunan');
+        $other=collect($groups)->first(fn($key)=>$r->groupInfo($key)[0]==='Kategori 3 · Berkontrak / Bangunan');
+        $this->assertNotNull($g); $this->assertNotSame($g,$other);
+        $this->post(route('os-options.store',[$rent,$g]),['nama'=>'Bangunan Ujian','rujukan_kelulusan'=>'Ujian','alasan'=>'Ujian tambah'])->assertRedirect();
+        $definition=new DefinisiSewaanUmum(2028);
+        $this->assertArrayHasKey('Bangunan Ujian',$definition->references()['Tidak Berkontrak']['Bangunan']);
+        $this->assertArrayNotHasKey('Bangunan Ujian',$definition->references()['Berkontrak']['Bangunan']);
+        $source=$definition->source(['kategori1'=>'Tidak Berkontrak','kategori2'=>'Bangunan','kategori3'=>'Bangunan Ujian','bil_unit'=>'2','kadar'=>'100','tarikh_mula'=>'2028-05-01','tarikh_tamat'=>'2028-05-05']);
+        $this->assertSame('200',$definition->preview($source));
+        DB::transaction(fn()=>$r->validatePayload($source));
+        $key=$r->key('Bangunan Ujian');
+        $this->post(route('os-options.apply',[$rent,$g,$key,'nyahaktifkan']),['semakan'=>$r->revision($r->row($g,$key)),'alasan'=>'Ujian','disahkan'=>1])->assertRedirect();
+        $r->validatePayload($source,$source);
+        $this->assertSame('200',$definition->preview($source));
+        try { $r->validatePayload($source); $this->fail('Inactive rental type accepted.'); } catch (ValidationException) { $this->assertTrue(true); }
+        $pakej=RujukanOs::create(['kod_objek'=>'29000','butiran_perbelanjaan'=>'Pakej (Mesyuarat/ Bengkel/ Kursus)']);
+        $g=RujukanPilihanOs::groupsFor($pakej)[0]; $key=$r->key('Penginapan');
+        $this->post(route('os-options.apply',[$pakej,$g,$key,'nyahaktifkan']),['semakan'=>$r->revision($r->row($g,$key)),'alasan'=>'Ujian','disahkan'=>1])->assertRedirect();
+        $component=(object)['id'=>'00000000-0000-4000-8000-000000000001','kategori1'=>'Penginapan'];
+        $group=(object)['definition'=>DefinisiPakejBerkumpulan::GROUP_VERSION,'komponen'=>[$component]];
+        $r->validatePayload($group,$group);
+        try { $r->validatePayload($group); $this->fail('Inactive grouped component accepted.'); } catch (ValidationException) { $this->assertTrue(true); }
+        $copy=clone $component; $copy->id='00000000-0000-4000-8000-000000000002';
+        try { $r->validatePayload((object)['definition'=>DefinisiPakejBerkumpulan::GROUP_VERSION,'komponen'=>[$component,$copy]],$group); $this->fail('Inactive copied grouped component accepted.'); } catch (ValidationException) { $this->assertTrue(true); }
+        $travel=RujukanOs::create(['kod_objek'=>'21000','butiran_perbelanjaan'=>'Perjalanan Sara Hidup (Umum)']);
+        $g=collect(RujukanPilihanOs::groupsFor($travel))->first(fn($key)=>$r->groupInfo($key)[0]==='Kategori 1');
+        $key=$r->key('Makanan dan Minuman');
+        $this->post(route('os-options.apply',[$travel,$g,$key,'nyahaktifkan']),['semakan'=>$r->revision($r->row($g,$key)),'alasan'=>'Ujian','disahkan'=>1])->assertRedirect();
+        $claims=app(\App\Services\TuntutanPerjalananBerkumpulan::class);
+        $choices=$claims->choices(new \App\Services\DefinisiPerjalanan(2028));
+        $this->assertFalse($r->travelChoices($choices,null)['Makanan dan Minuman|']['active']);
+        $old=(object)['definition'=>$claims::VERSION,'claim'=>'Makanan dan Minuman|','lokasi'=>'Semenanjung'];
+        $r->validatePayload($old,$old);
+        try { $r->validatePayload($old); $this->fail('Inactive grouped travel claim accepted.'); } catch (ValidationException) { $this->assertTrue(true); }
+
     }
 
     public function test_source_options_unchanged_before_edit_and_manual_additions_are_shared(): void
