@@ -215,7 +215,11 @@ class ProgramAktivitiController extends Controller
             return back()->withInput()->withErrors(['save' => 'Draf tidak disimpan. Cuba lagi atau muat semula halaman.']);
         } catch (HttpException $exception) {
             if ($exception->getStatusCode() !== 409) { throw $exception; }
-            return back()->withInput()->withErrors(['save' => 'Bidaan atau Program/ Aktiviti telah berubah. Salin perubahan anda sebelum memuat semula halaman.']);
+            // Expose only the known, actionable domain conflict; keep stale/unknown conflicts generic.
+            $message = $exception->getMessage() === DrafProgramAktiviti::LINKED_OS_REMOVAL_BLOCKED
+                ? DrafProgramAktiviti::LINKED_OS_REMOVAL_BLOCKED
+                : 'Bidaan atau Program/ Aktiviti telah berubah. Salin perubahan anda sebelum memuat semula halaman.';
+            return back()->withInput()->withErrors(['save' => $message]);
         }
         $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record);
         return redirect()->route('programs.edit', [$bid, $saved->id] + $origin)->with('status', 'Draf Program/ Aktiviti disimpan.');

@@ -33,6 +33,7 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
     let bulkEntries = [];
 
     const eligible = field('eligible');
+    const eligibleError = form.querySelector('[data-eligible-error]');
 
     function amount(rate, factors) {
         if (rate == null || form.dataset.days === '' || factors.some(value => !/^\d+(?:\.\d+)?$/.test(value))) return '—';
@@ -153,7 +154,21 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
         const factors = mileage ? [field('jarak').value] : byDay ? [field('quantity').value || defaultQuantity] : [];
         singlePreview.hidden = bulk;
         bulkPreview(bulk ? claim : '', factors);
+        const eligibilityError = eligible.disabled ? '' : eligible.validity.rangeOverflow
+            ? 'Bilangan peserta layak tidak boleh melebihi bilangan dalam Seksyen D.'
+            : eligible.validity.rangeUnderflow || eligible.validity.stepMismatch || eligible.validity.badInput
+                ? 'Masukkan bilangan peserta layak sebagai nombor bulat tidak negatif.'
+                : '';
+        eligibleError.textContent = eligibilityError;
+        eligibleError.hidden = !eligibilityError;
+        if (eligibilityError) eligible.setAttribute('aria-invalid', 'true');
+        else eligible.removeAttribute('aria-invalid');
         if (bulk) return;
+        if (eligibilityError) {
+            preview.value = '-';
+            submit.disabled = true;
+            return;
+        }
 
         const rate = reference?.manual ? AbmMoney.normalise(field('kadar').value) : reference?.value;
         preview.value = amount(rate, [eligible.value || String(group?.count ?? ''), ...factors]);
