@@ -2689,7 +2689,7 @@ auditPageTemplates('resources/views/abm');
         ['reference-rate-list','index'],['cadangan-review-list','index'],
         ['cadangan-item-history','index'],['users','index'],['cycles','index'],
         ['permissions','index'],['rpm-live-teras','index'],['user-form','workspace'],
-        ['ptj','index'],['workplace-references','index'],['os','index'],['org-edit-ptj','form'],
+        ['ptj','index'],['aktiviti-references','index'],['workplace-references','index'],['os','index'],['org-edit-ptj','form'],
         ['bid-validation','form'],['role-test-profiles','workspace']
     ];
     let dividerRows=0;
