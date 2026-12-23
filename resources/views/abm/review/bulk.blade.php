@@ -1,6 +1,7 @@
 @extends('abm.layout')
 @section('title', 'Muktamadkan Bidaan Pukal')
 @section('page-variant', 'form')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading>

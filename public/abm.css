@@ -52,7 +52,7 @@
 .data-table .status-pill,.data-table .icon-button{justify-self:start}.data-table .icon-button{width:38px}@media(max-width:767px){.data-table .icon-button{width:44px;min-width:44px}}
 
 /* Central PTJ/activity/OS permissions */
-.permission-navigation .nav-label{white-space:normal}.category-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}.permission-activity{background:white;border:1px solid var(--line);border-radius:6px;margin-top:18px}.permission-activity>summary{display:flex;gap:18px;align-items:center;padding:18px 20px;cursor:pointer;list-style:none;font-weight:500}.permission-activity>summary:before{content:'›';font-size:22px;line-height:1}.permission-activity[open]>summary:before{transform:rotate(90deg)}.permission-activity>summary>span:first-of-type{margin-right:auto}.permission-activity>form{border-top:1px solid var(--line);padding:22px}.permission-parent{background:#f4f7fa;border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:24px}.permission-parent>.small{margin-top:10px}.permission-setting{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.permission-setting .check-label{margin:0}.permission-source{flex-basis:100%}.permission-os-heading{display:flex;gap:18px;justify-content:space-between;align-items:center;flex-wrap:wrap}.permission-os-heading h2{margin:0}.permission-os-heading+p{margin:10px 0}.permission-os-list{border-top:1px solid var(--line);margin-top:16px}.permission-os-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20px;border-bottom:1px solid var(--line);padding:16px 0;align-items:start}.permission-os-title{display:flex;align-items:flex-start;gap:12px;min-width:0;font-size:13px}.os-code{font-size:11px;letter-spacing:.02em;color:#315f8d;white-space:nowrap;padding:3px 7px;border-radius:4px;background:#eaf1f8}.permission-os-title>span:last-child{overflow-wrap:anywhere}.permission-save{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}.permission-save textarea{max-width:760px}
+.permission-navigation .nav-label{white-space:normal}.category-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}.permission-activity{background:white;border:1px solid var(--line);border-radius:6px;margin-top:var(--space-4)}.permission-activity>summary{display:flex;gap:18px;align-items:center;padding:18px 20px;cursor:pointer;list-style:none;font-weight:500}.permission-activity>summary:before{content:'›';font-size:22px;line-height:1}.permission-activity[open]>summary:before{transform:rotate(90deg)}.permission-activity>summary>span:first-of-type{margin-right:auto}.permission-activity>form{border-top:1px solid var(--line);padding:22px}.permission-parent{background:#f4f7fa;border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:24px}.permission-parent>.small{margin-top:10px}.permission-setting{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.permission-setting .check-label{margin:0}.permission-source{flex-basis:100%}.permission-os-heading{display:flex;gap:18px;justify-content:space-between;align-items:center;flex-wrap:wrap}.permission-os-heading h2{margin:0}.permission-os-heading+p{margin:10px 0}.permission-os-list{border-top:1px solid var(--line);margin-top:16px}.permission-os-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:20px;border-bottom:1px solid var(--line);padding:16px 0;align-items:start}.permission-os-title{display:flex;align-items:flex-start;gap:12px;min-width:0;font-size:13px}.os-code{font-size:11px;letter-spacing:.02em;color:#315f8d;white-space:nowrap;padding:3px 7px;border-radius:4px;background:#eaf1f8}.permission-os-title>span:last-child{overflow-wrap:anywhere}.permission-save{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}.permission-save textarea{max-width:760px}
 @media(max-width:767px){.permission-activity>summary{padding:16px 14px;flex-wrap:wrap;gap:10px}.permission-activity>summary>.small{flex-basis:100%;padding-left:18px}.permission-activity>form{padding:16px 14px}.permission-parent{padding:14px}.permission-os-row{grid-template-columns:1fr;gap:14px}.permission-os-title{flex-direction:column;gap:8px}.permission-setting{gap:10px 16px}.permission-os-heading{align-items:flex-start;flex-direction:column;gap:8px}.category-links .button{min-width:90px}}
 
 /* Kitaran and Fasa administration */
@@ -65,20 +65,20 @@
 .empty-state h2{font-size:15px;margin-bottom:var(--space-2)}.empty-state p{color:var(--muted);max-width:70ch}.empty-state .button{margin-top:var(--space-4)}
 .workspace-context{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr) auto;align-items:end;gap:var(--space-5);padding:var(--space-6);margin-top:var(--space-6);border:1px solid var(--line);border-radius:6px;background:#fff}
 .workspace-context>div{min-width:0}.context-actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
-.bid-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);margin:28px 0 var(--space-4)}.bid-section-heading h2{margin:0}.bid-section-heading p{text-align:right}
+.bid-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);margin:var(--space-6) 0 var(--space-4)}.bid-section-heading h2{margin:0}.bid-section-heading p{text-align:right}
 .bid-catalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
 .bid-card{display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-6);border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0;overflow-wrap:anywhere}
 .bid-card.inactive{background:#fafbfc}.bid-card.inactive h3{color:#526175}.bid-card h3{font-size:15px;line-height:1.45;font-weight:500;margin:0}
 .bid-card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4)}.bid-card-heading>div{min-width:0}.bid-card-heading .status-pill{white-space:nowrap;flex-shrink:0}
 .bid-card-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:var(--space-3)}.bid-state{font-size:13px;color:var(--muted)}.os-reference{font-size:12px;font-weight:500;color:var(--accent);margin-bottom:var(--space-2)}
-.bid-context-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4) var(--space-6);padding:var(--space-5) 0;margin:var(--space-5) 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bid-context-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-6);padding:var(--space-4) 0;margin:var(--space-6) 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .estimate-context-facts,.bid-summary-context-facts{border-top:0}
 /* Catalogue actions follow their helper text, not the tallest card in the grid row. */
 .os-catalogue > .bid-card > .bid-card-actions { margin-top: 0; }
 .bid-summary-context-facts .bid-phase-window { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
 .bid-phase-window + .bid-phase-window { margin-top: var(--space-1); }
 .bid-phase-dates { white-space: nowrap; }
-.bid-context-facts div{min-width:0}.bid-context-facts dt{font-size:12px;color:var(--muted);margin-bottom:4px}.bid-context-facts dd{margin:0;font-size:13px;overflow-wrap:anywhere}
+.bid-context-facts div{min-width:0}.bid-context-facts dt{font-size:12px;color:var(--muted);margin-bottom:var(--space-2)}.bid-context-facts dd{margin:0;font-size:13px;overflow-wrap:anywhere}
 .activation-panel{background:#fff;border:1px solid var(--line);border-radius:6px;padding:var(--space-6);margin-top:var(--space-6);max-width:900px}.activation-panel>h2{margin-bottom:0}.activation-panel .bid-context-facts{margin-top:var(--space-4)}.activation-explanation{margin-top:var(--space-5);max-width:72ch}
 @media(max-width:1000px){.workspace-context{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.context-actions{grid-column:1/-1}}
 @media(max-width:767px){.workspace-context,.bid-catalogue{grid-template-columns:1fr}.workspace-context,.bid-card,.activation-panel,.empty-state{padding:var(--space-4)}.bid-context-facts{grid-template-columns:1fr;gap:var(--space-4)}.bid-section-heading{flex-direction:column;gap:var(--space-2)}.bid-section-heading p{text-align:left}.bid-card-heading{flex-direction:column;gap:var(--space-3)}.bid-card .button{max-width:100%}}
@@ -125,7 +125,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 
 
 .bid-readiness {
-    margin-block: var(--space-5);
+    margin-block: var(--space-6);
     padding: var(--space-4);
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -207,7 +207,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     inset: 0 0 0 auto;
     z-index: 30;
     width: min(32rem, 100%);
-    padding: var(--space-5);
+    padding: var(--space-6);
     overflow: auto;
     background: var(--surface, #fff);
     border-left: 1px solid var(--line);
@@ -442,7 +442,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     outline-offset: 2px;
 }
 .review-queue .review-summary-table th,
-.review-queue .review-summary-table td { padding: var(--space-3) var(--space-4); }
+.review-queue .review-summary-table td { padding: var(--space-3); }
 @media (min-width: 768px) {
     .review-queue .review-summary-table th:first-child { min-width: 13rem; }
     .review-queue .review-summary-table th:last-child { width: 1%; }
@@ -1064,9 +1064,9 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .review-decision-form > .button { justify-self: start; }
 .review-discussion-composer { gap: var(--space-4); }
 .review-discussion-composer > .review-decision-field > label { margin-block-end: var(--space-2); }
-.review-workspace-conversation .review-discussion-composer + form { margin-block-start: var(--space-2); }
+.review-discussion-composer + form { margin-block-start: 0; }
 .review-workspace-facts dt { margin-block-end: var(--space-2); }
-.review-workspace-facts { gap: var(--space-5) var(--space-6); }
+.review-workspace-facts { gap: var(--space-6); }
 .review-conversation-item { margin-inline-start: var(--space-4); }
 .review-thread-panel { min-width: 0; }
 .review-thread-panel [tabindex="-1"]:focus-visible { outline: 2px solid var(--accent); }
@@ -1161,3 +1161,65 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .reference-action-cell .os-row-actions { justify-content: center; }
 }
 @media (max-width: 767px) { .role-test-setup { justify-content: stretch; } }
+
+
+/* ABM-SPACING-01: opt-in shared vertical stack for multi-section workspaces.
+   A stack owns the inter-section gap, not its children's incidental margins. */
+.abm-page-layout[data-page-spacing="stack"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--page-section-gap);
+}
+.abm-page-layout[data-page-spacing="stack"] > :is(.abm-page-heading,.bid-readiness,.review-queue,.review-workspace-facts,.review-workspace-tabs,.review-filter-toolbar,.notice,.role-test-strip) {
+    margin-block: 0;
+}
+.abm-page-layout[data-page-layout="form"] > .bid-readiness { max-inline-size: var(--page-form-max); width: 100%; }
+.abm-section-heading { margin-block-end: var(--space-3); }
+.abm-section-heading > :is(h2,h3) { margin: 0; }
+/* Same result origin in populated, zero, filtered-empty and failed states.
+   Retain the table or empty surface rather than forcing a fixed height. */
+.abm-result-region > .review-result-count { margin-block: var(--space-4) var(--space-3); }
+.abm-result-region > :is(.review-financial-table,.empty-state) { margin-block: 0; }
+.abm-result-region > .pagination { padding: var(--space-3) 0 0; }
+.abm-nested-section { margin-block-start: var(--page-section-gap); }
+.abm-nested-section > h3 { margin: 0 0 var(--space-3); }
+.abm-nested-section .review-compare h4 { margin: 0 0 var(--space-2); }
+#perubahan-bidaan > .bid-context-facts + p { margin-block-start: var(--space-3); }
+.review-queue .review-summary-table tr > :first-child { padding-inline-start: var(--space-4); }
+.review-queue .review-summary-table tr > :last-child { padding-inline-end: var(--space-4); }
+.review-summary-table tr > :is(.review-action-heading,.review-action-cell,.review-queue-action) { padding-inline: var(--space-4); }
+@media (max-width: 940px) {
+    .review-workspace-discussions { row-gap: var(--space-3); }
+    .review-workspace-discussions .review-workspace-conversation { padding-block-start: var(--space-3); }
+    .review-workspace-discussions .review-discussion-list { margin-block-end: 0; }
+    .review-workspace-discussions .review-discussion-list li:last-child { padding-block-end: 0; }
+}
+@media (max-width: 767px) {
+    .review-workspace-facts { gap: var(--space-4); }
+    .review-thread-panel { padding: var(--space-4); }
+    /* Queue records already use the approved card pattern. */
+    .review-queue .review-summary-table tbody tr > :is(th,td),
+    .review-queue .review-summary-table tbody tr > :is(:first-child,:last-child) { padding-inline: 0; }
+}
+.review-os-summary-table .review-mobile-label { display: none; }
+/* This is a four-column navigational OS summary, not the detailed financial
+   spreadsheet. At narrow widths use a compact semantic row/card; preserve
+   the granular financial table's contained scrolling and sticky amount. */
+.review-os-summary-table { container-type: inline-size; }
+@container (max-width: 480px) {
+    .review-os-summary-table :is(table,tbody) { display: block; min-width: 0; }
+    .review-os-summary-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .review-os-summary-table tbody tr {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-3) var(--space-4);
+    }
+    .review-os-summary-table tbody tr + tr { border-top: 1px solid var(--table-row-divider); }
+    .review-summary-table.review-os-summary-table tbody tr > :is(th,td) { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+    .review-os-summary-table tbody tr > :is(.numeric,.review-action-cell,.review-table-empty) { grid-column: 1 / -1; }
+    .review-os-summary-table .numeric { text-align: start; }
+    .review-os-summary-table .review-mobile-label { display: block; }
+    .review-os-summary-table .review-summary-actions { justify-content: flex-start; }
+    .review-summary-table.review-os-summary-table tbody tr > .review-table-empty { padding: var(--space-3) 0; }
+}

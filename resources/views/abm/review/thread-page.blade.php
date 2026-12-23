@@ -2,6 +2,7 @@
 @section('title', 'Semakan Bidaan')
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'workspace')
+@section('page-spacing', 'stack')
 @section('content')
 @include('abm.review.workspace-header', ['reviewTab' => 'discussion'])
 @include('abm.bids.feedback')

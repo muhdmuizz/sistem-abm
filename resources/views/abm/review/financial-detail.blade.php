@@ -1,5 +1,5 @@
 <section id="butiran-anggaran" class="bid-readiness" aria-labelledby="review-detail-heading">
-    <div class="review-workspace-heading">
+    <div class="review-workspace-heading abm-section-heading">
         <h2 id="review-detail-heading">OS{{ $detail['code'] }} — {{ $detail['title'] }}</h2>
         <a class="button return-action" href="{{ route('reviews.show', ['bid' => $bid->id, 'versi' => $version]) }}#review-amounts" title="Tutup butiran"><x-abm-action-label icon="x" :compact="true">Tutup butiran</x-abm-action-label></a>
     </div>
@@ -28,7 +28,7 @@
     </form>
 
     <div id="review-financial-feedback" class="notice error" role="alert" hidden><p>Carian tidak dapat dikemas kini. Rekod terdahulu masih dipaparkan.</p><button type="button" class="button" data-review-retry><x-abm-action-label icon="refresh">Cuba Semula</x-abm-action-label></button></div>
-    <div id="review-financial-results" data-live-filter-results>
+    <div id="review-financial-results" class="abm-result-region" data-live-filter-results>
     <p class="review-result-count small" data-live-filter-count>{{ $sources->total() }} rekod</p>
     @if($sources->isNotEmpty())
         <div class="review-financial-table" tabindex="0" role="region" aria-labelledby="review-detail-heading">

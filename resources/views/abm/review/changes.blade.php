@@ -30,7 +30,7 @@
         {{ $changeRows->fragment('perubahan-bidaan')->links() }}
     @endif
     @if($changeRecord)
-        <section id="perubahan-terpilih" aria-label="Nilai Penghantaran">
+        <section id="perubahan-terpilih" class="abm-nested-section" aria-label="Nilai Penghantaran">
             <h3>Nilai Penghantaran · Butiran #{{ $changeRecord['id'] }}</h3>
             <div class="review-compare">
                 @foreach([[$previousSubmission, $changeRecord['before']], [$submission, $changeRecord['after']]] as [$side, $record])
