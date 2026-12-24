@@ -156,12 +156,12 @@ final class PusatKokurikulumScopeTest extends TestCase
     public function test_explicit_review_and_monitor_roles_can_only_see_the_restricted_scope_when_assigned(): void
     {
         $bid=$this->bid();
-        $reviewer=$this->actor($this->otherPlace,[['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->scope->id]]);
+        $reviewer=$this->actor($this->place,[['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->scope->id]]);
         $scope=app(SkopPeranan::class);
         $this->assertTrue($scope->meliputi($reviewer->id,Peranan::PenyeliaBidaan,$this->ptj->id,$this->scope->id));
         $this->assertFalse($scope->meliputi($reviewer->id,Peranan::PenyeliaBidaan,$this->ppd->id,$this->scope->id));
         $this->assertArrayHasKey($this->scope->id.':'.$this->ppd->id,app(SkopAnalisis::class)->pairs($reviewer,null));
-        $monitor=$this->actor($this->otherPlace,[['peranan'=>Peranan::PemantauBidaan,'aktiviti_kewangan_id'=>$this->scope->id]]);
+        $monitor=$this->actor($this->place,[['peranan'=>Peranan::PemantauBidaan,'aktiviti_kewangan_id'=>$this->scope->id]]);
         $this->get(route('bids.show',$bid->id))->assertOk();
         $this->assertTrue($scope->meliputi($monitor->id,Peranan::PemantauBidaan,$this->ptj->id,$this->scope->id));
         $this->assertFalse($scope->meliputi($monitor->id,Peranan::PemantauBidaan,$this->ppd->id,$this->scope->id));
@@ -170,6 +170,30 @@ final class PusatKokurikulumScopeTest extends TestCase
         $this->assertFalse($pairs[$this->scope->id.':'.$this->ppd->id]['work']);
         $this->assertArrayNotHasKey($this->scope->aktiviti_induk_id.':'.$this->ptj->id,$pairs);
         $this->assertArrayHasKey($bid->id,app(SkopEkstrak::class)->candidates($monitor,$this->cycle,'semasa'));
+    }
+
+    public function test_even_explicit_010802_assignment_is_denied_to_other_jpnt_ppd_and_smk_users(): void
+    {
+        $bid=$this->bid();
+        $smk=Ptj::where('kategori','SMK PTJ')->firstOrFail();
+        $places=[$this->otherPlace,TempatBertugas::where('ptj_id',$this->ppd->id)->firstOrFail(),
+            TempatBertugas::where('ptj_id',$smk->id)->firstOrFail()];
+        foreach($places as $place) {
+            $actor=$this->actor($place,[
+                ['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->scope->id],
+                ['peranan'=>Peranan::PemantauBidaan,'aktiviti_kewangan_id'=>$this->scope->id],
+            ]);
+            $this->assertFalse(app(SkopPeranan::class)->meliputi($actor->id,Peranan::PenyeliaBidaan,$this->ptj->id,$this->scope->id));
+            $this->assertFalse(app(SkopPeranan::class)->meliputi($actor->id,Peranan::PemantauBidaan,$this->ptj->id,$this->scope->id));
+            $this->assertNotContains($this->scope->id,app(\App\Services\AliranSemakanBidaan::class)->queueActivities($actor));
+            $this->get(route('bids.show',$bid->id))->assertForbidden();
+            $this->get(route('reviews.show',$bid->id))->assertForbidden();
+            $this->get(route('analysis.index',['kitaran_id'=>$this->cycle->id,'aktiviti_kewangan_id'=>$this->scope->id]))->assertForbidden();
+            $this->assertArrayNotHasKey($bid->id,app(SkopEkstrak::class)->candidates($actor,$this->cycle,'semasa'));
+        }
+        $admin=$this->actor($this->otherPlace,[['peranan'=>Peranan::Superadmin]]);
+        $this->get(route('bids.show',$bid->id))->assertOk();
+        $this->assertArrayHasKey($bid->id,app(SkopEkstrak::class)->candidates($admin,$this->cycle,'semasa'));
     }
 
     public function test_storage_rejects_wrong_ptj_os_and_workplace_even_if_request_guard_is_bypassed(): void

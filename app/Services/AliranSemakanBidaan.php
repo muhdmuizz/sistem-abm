@@ -27,8 +27,11 @@ class AliranSemakanBidaan
             $roles[] = Peranan::KetuaBidaan->value;
         }
 
-        return $user->penugasanPeranan()->whereIn('peranan', $roles)
-            ->whereNotNull('aktiviti_kewangan_id')->pluck('aktiviti_kewangan_id')->unique()->all();
+        $ids = $user->penugasanPeranan()->whereIn('peranan', $roles)
+            ->whereNotNull('aktiviti_kewangan_id')->pluck('aktiviti_kewangan_id')->unique();
+        return \App\Models\AktivitiKewangan::whereIn('id',$ids)->get()
+            ->filter(fn ($activity) => $activity->penggunaDalamSkop($user))
+            ->pluck('id')->all();
     }
 
     public function reviewer(User $actor, Bidaan $bid): ?Peranan

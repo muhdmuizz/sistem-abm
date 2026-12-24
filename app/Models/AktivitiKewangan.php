@@ -14,6 +14,12 @@ class AktivitiKewangan extends Model
         return $this->tempat_bertugas_terhad_id !== null;
     }
 
+    public function penggunaDalamSkop(User $user): bool
+    {
+        return !$this->skopTerhad() || ($user->ptj_id === $this->ptj_terhad_id
+            && $user->tempat_bertugas_id === $this->tempat_bertugas_terhad_id);
+    }
+
     public function membenarkanPtj(int $ptjId): bool
     {
         return !$this->skopTerhad() || $this->ptj_terhad_id === $ptjId;

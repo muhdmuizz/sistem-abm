@@ -45,6 +45,7 @@ final class SkopAnalisis
         $scopes = $phase?->skop()->get();
         $result = [];
         foreach ($activities as $activity) {
+            if (!$admin && !$activity->penggunaDalamSkop($actor)) continue;
             foreach ($ptjs as $ptj) {
                 if ($phase && !$scopes->contains(fn ($s) => ($s->ptj_id === null || $s->ptj_id === $ptj->id)
                     && ($s->aktiviti_kewangan_id === null || $s->aktiviti_kewangan_id === $activity->id))) continue;

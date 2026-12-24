@@ -101,6 +101,7 @@ class PengurusanPengguna
                 };
                 $activity = $a === null ? null : AktivitiKewangan::find($a);
                 if ($activity?->skopTerhad()) {
+                    $valid = $valid && $ptj->id === $activity->ptj_terhad_id && $workplaceId === $activity->tempat_bertugas_terhad_id;
                     if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
                         $valid = $valid && $p === $activity->ptj_terhad_id && $ptj->id === $activity->ptj_terhad_id
                             && $workplaceId === $activity->tempat_bertugas_terhad_id && $activity->membenarkanTempat($w);

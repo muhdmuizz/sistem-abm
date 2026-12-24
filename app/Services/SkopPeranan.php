@@ -31,8 +31,7 @@ class SkopPeranan
         if ($role === Peranan::KetuaBidaan && $user->ptj->kategori !== 'JPNT') {
             return false;
         }
-        if ($activity->skopTerhad() && in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)
-            && ($user->ptj_id !== $activity->ptj_terhad_id || $user->tempat_bertugas_id !== $activity->tempat_bertugas_terhad_id)) {
+        if (!$activity->penggunaDalamSkop($user)) {
             return false;
         }
         foreach (PenugasanPeranan::where('user_id', $userId)->where('peranan', $role->value)->get() as $assignment) {
