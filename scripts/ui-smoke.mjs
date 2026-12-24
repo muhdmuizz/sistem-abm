@@ -2930,6 +2930,12 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.submitted='yes';}));
     await analysisPage.locator('#analysis-activity').selectOption({index:1});
     if(await analysisPage.locator('#analysis-ptj').inputValue()!==''||await analysisPage.locator('#analysis-os').inputValue()!==''||await analysisPage.locator('[data-analysis-filters]').getAttribute('data-submitted')!=='yes')throw Error('Analisis cascade did not reset dependent controls');
+    await analysisPage.goto('http://127.0.0.1:4173/analysis-all.html');
+    await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.openScope=new FormData(form).get('butiran')??'';}));
+    await analysisPage.locator('#analysis-compare').selectOption('2025');
+    if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='11000,23000')throw Error('Comparison year must preserve expanded OS');
+    await analysisPage.locator('#analysis-activity').selectOption({index:1});
+    if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='')throw Error('Changed scope must clear open OS');
     await analysisPage.close();
 }
 /* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer

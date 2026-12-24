@@ -257,8 +257,8 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('1200',(string)array_sum(array_map(fn($v)=>(string)$v,$row['details']['semasa'])));
         $this->assertSame('20.00',(string)$this->responseData($response)['total']['percent']);
         $this->capture('analysis-all',$response);
-        $final=$this->get($this->url(['butiran'=>'11000,23000','paparan'=>'muktamad','banding'=>2025]))->assertOk()
-            ->assertSee('Butiran Perbelanjaan OS11000')->assertSee('Butiran Perbelanjaan OS23000');
+        $final=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'11000,23000','paparan'=>'muktamad','banding'=>2025]))->assertOk()
+            ->assertSee('Butiran Perbelanjaan OS11000')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('123,456.00');
         $this->assertSame('800.00',(string)$this->responseData($final)['rows']['23000']['muktamad']);
         $this->capture('analysis-all-final',$final);
         $this->get($this->url(['butiran'=>'11000']))->assertOk()->assertSee('Butiran Perbelanjaan OS11000')->assertDontSee('Butiran Perbelanjaan OS23000');
