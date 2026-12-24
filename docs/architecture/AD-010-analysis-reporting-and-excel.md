@@ -133,3 +133,7 @@ Keep Kembangkan Semua/Tutup Semua using the approved shared neutral action desig
 Expansion and collapse are presentation-only actions. Compute the authorised detail breakdown for all selected OS once in the same consistent server read as the displayed amounts, using only the selected ABM perspective for details. Render closed groups hidden; individual and bulk toggles change visibility immediately without fetching or recalculating the report, preserve URL/filter context, state, focus and horizontal scroll, and retain a native GET fallback for JavaScript-disabled use. Filter/perspective/comparison changes still require a fresh authorised read. No permissions, snapshots, historical source selection or monetary formulas change. No storage of financial data outside this authorised private no-store page.
 
 Owner asked to restore only the bottom legend explaining the dash (unavailable/not applicable, percentage undefined for zero or missing base) and asterisk (incomplete Anggaran). Do not add other explanatory notes.
+
+## Owner refinement — Batch 163 (24 December 2026)
+
+Long OS names and detailed descriptions must remain complete and wrap within the Objek Sebagai column. All financial columns have stable geometry when individual or bulk groups expand/collapse. Maintain left/right semantic alignment, contained horizontal scrolling, mobile sticky identity and all existing amount/permission semantics. No abbreviation, clipping or overlap.

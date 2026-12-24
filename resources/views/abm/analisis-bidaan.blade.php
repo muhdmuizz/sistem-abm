@@ -64,6 +64,13 @@
                 <div class="analysis-scroll-hint small" aria-hidden="true">Leret jadual untuk melihat semua lajur.</div>
                 <div class="analysis-scroll" role="region" tabindex="0" aria-label="Jadual perbandingan Objek Sebagai (RM)">
                     <table class="analysis-table">
+                        <colgroup>
+                            <col class="analysis-col-object">
+                            @foreach($years as $year)<col class="analysis-col-money">@endforeach
+                            <col class="analysis-col-money">
+                            <col class="analysis-col-money">
+                            <col class="analysis-col-percent">
+                        </colgroup>
                         <thead><tr>
                             <th scope="col" class="analysis-object-heading">Objek Sebagai</th>
                             @foreach($years as $year)

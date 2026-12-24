@@ -3006,6 +3006,38 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     await native.locator('[data-analysis-collapse-all]:disabled').waitFor();
     if(await native.locator('.analysis-detail-panel:not([hidden])').count()||fallbackRequests!==2)throw Error('Native collapse GET fallback failed');
     await native.close();
+    // Batch 163: full long Malay labels and financial columns remain contained and stable.
+    for(const width of [2560,1920,1440,1024,768,600,390,320]){
+        await analysisPage.setViewportSize({width,height:900});
+        await analysisPage.goto('http://127.0.0.1:4173/analysis-long-labels.html');
+        const check=await analysisPage.evaluate(()=>{
+            const table=document.querySelector('.analysis-table'), region=document.querySelector('.analysis-scroll');
+            const header=()=>[...table.tHead.rows[0].cells].map(c=>({left:c.offsetLeft,width:c.offsetWidth}));
+            const baseline=JSON.stringify(header());
+            const toggle=table.querySelector('[data-analysis-os="22000"] .analysis-expand');
+            const expand=document.querySelector('[data-analysis-expand-all]'), collapse=document.querySelector('[data-analysis-collapse-all]');
+            const test=()=>{
+                if(JSON.stringify(header())!==baseline)throw Error('Column movement');
+                if(document.documentElement.scrollWidth>innerWidth+1)throw Error('Page overflow');
+                for(const row of table.querySelectorAll('.analysis-detail-panel:not([hidden]) .analysis-detail-line')){
+                    const cell=row.cells[0],rect=cell.getBoundingClientRect(), style=getComputedStyle(cell);
+                    const range=document.createRange();range.selectNodeContents(cell);
+                    if(style.whiteSpace==='nowrap'||[...range.getClientRects()].some(r=>r.right>rect.right-parseFloat(style.paddingRight)+1||r.left<rect.left+parseFloat(style.paddingLeft)-1))throw Error('Detail label crosses column: '+cell.textContent);
+                    if([...row.cells].some(c=>c.scrollWidth>c.clientWidth+1))throw Error('Cell overflow');
+                }
+            };
+            test();toggle.click();test();
+            const label=table.querySelector('#analysis-detail-22000 .analysis-detail-line th');
+            const range=document.createRange();range.selectNodeContents(label);
+            if(range.getClientRects().length<2)throw Error('Long label did not wrap');
+            expand.click();test();
+            collapse.click();test();
+            toggle.click();test();
+            return {columns:header().map(c=>c.width),scrollWidth:region.scrollWidth,clientWidth:region.clientWidth};
+        });
+        console.log('Batch 163 widths '+width+'px: '+JSON.stringify(check));
+        await analysisPage.screenshot({path:'storage/app/ui-qa/batch-163-long-labels-'+width+'.png',fullPage:true});
+    }
     await analysisPage.close();
 }
 /* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer
