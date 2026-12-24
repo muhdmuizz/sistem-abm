@@ -17,7 +17,7 @@ final class AnalisisBidaanController extends Controller
             'kitaran_id'=>'nullable|integer|min:1','fasa_id'=>'nullable|integer|min:1',
             'aktiviti_kewangan_id'=>'nullable|integer|min:1','ptj_id'=>'nullable|integer|min:1',
             'os'=>'nullable|regex:/^[0-9]{5}$/D','paparan'=>'nullable|in:semasa,muktamad',
-            'banding'=>'nullable|integer|min:1900|max:2200','butiran'=>'nullable|string|max:359|regex:/^(semua|[0-9]{5}(,[0-9]{5})*)$/D',
+            'banding'=>'nullable|integer|min:1900|max:2200','butiran'=>['nullable','string','max:359','regex:/^(semua|[0-9]{5}(,[0-9]{5})*)$/D'],
         ]);
         $view=DB::transaction(function () use ($request,$scope,$analysis,$filters) {
             // A stable read snapshot prevents mixing concurrently changed versions or imports.

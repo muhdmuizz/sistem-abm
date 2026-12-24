@@ -4,9 +4,11 @@
 @section('page-variant', 'index')
 @section('page-spacing', 'stack')
 @section('content')
-@php($money = fn ($value) => \App\Services\AnalisisBidaan::money($value))
-@php($negative = fn ($value) => $value !== null && $value->isNegative())
-@php($detailsUrl = fn (array $open) => route('analysis.index',$query+($open ? ['butiran'=>implode(',',$open)] : [])).'#analysis-results')
+@php
+    $money = fn ($value) => \App\Services\AnalisisBidaan::money($value);
+    $negative = fn ($value) => $value !== null && $value->isNegative();
+    $detailsUrl = fn (array $open) => route('analysis.index',$query+($open ? ['butiran'=>implode(',',$open)] : [])).'#analysis-results';
+@endphp
 <form class="analysis-filters" method="get" action="{{ route('analysis.index') }}" data-analysis-filters>
     @if($expanded!==[])<input type="hidden" name="butiran" value="{{ implode(',',$expanded) }}" disabled>@endif
     <x-abm-page-header class="analysis-header">
@@ -74,8 +76,10 @@
                             <th scope="col" class="numeric">Beza (%)</th>
                         </tr></thead>
                         @forelse($report['rows'] as $row)
-                            @php($isExpanded=in_array($row['code'],$expanded,true))
-                            @php($nextExpanded=$isExpanded ? array_values(array_diff($expanded,[$row['code']])) : array_merge($expanded,[$row['code']]))
+                            @php
+                                $isExpanded=in_array($row['code'],$expanded,true);
+                                $nextExpanded=$isExpanded ? array_values(array_diff($expanded,[$row['code']])) : array_merge($expanded,[$row['code']]);
+                            @endphp
                             <tbody>
                                 <tr data-analysis-os="{{ $row['code'] }}" @class(['analysis-row-expanded'=>$isExpanded])>
                                     <th scope="row" class="analysis-object">
