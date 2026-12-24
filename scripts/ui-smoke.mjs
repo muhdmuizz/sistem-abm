@@ -2996,11 +2996,12 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
 /* AD-010 Excel extraction: native radios, searchable scope and recoverable download lifecycle. */
 {
     const exportPage=await browser.newPage();
-    for(const width of [1440,768,600,390,320]){
+    for(const width of [1920,1440,768,600,390,320]){
         await exportPage.setViewportSize({width,height:900});
         await exportPage.goto('http://127.0.0.1:4173/excel-export.html');
         await exportPage.getByRole('heading',{name:'Ekstrak Excel',exact:true}).waitFor();
         if(await exportPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Excel export document overflow '+width);
+        if(width>=768&&(await exportPage.locator('.cycle').textContent()).trim()!=='Kitaran ABM 2028')throw Error('Reporting context header mismatch');
         if(await exportPage.locator('[data-export-context-submit]').isVisible())throw Error('Export context fallback visible with JS');
         const radios=exportPage.locator('input[name="skop"]');
         for(const radio of await radios.all()){
@@ -3044,6 +3045,7 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
         await downloadButton.click();
         if(!await osChoices.locator('[data-export-selection-error]').isVisible())throw Error('Missing selection validation');
         await osInput.check();
+        await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
         if(width===1440){
             const downloadUrl=await exportPage.locator('[data-export-form]').evaluate(form=>form.action);
             let requests=0;
@@ -3069,9 +3071,9 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
             await exportPage.route(downloadUrl,route=>route.fulfill({status:503,body:'Unavailable'}));
             await downloadButton.click();await exportPage.locator('[data-export-error]:visible').waitFor();
             if(!await downloadButton.isEnabled()||!await osInput.isChecked())throw Error('Server failure recovery');
+            await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-error-'+width+'.png',fullPage:true});
             await exportPage.unroute(downloadUrl);
         }
-        await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
     }
     await exportPage.close();
     const native=await browser.newContext({javaScriptEnabled:false});

@@ -1,5 +1,6 @@
 @extends('abm.layout')
 @section('title', 'Ekstrak Excel')
+@section('cycle-context', $cycle ? 'Kitaran ABM '.$cycle->tahun : 'Kitaran belum ditetapkan')
 @section('page-variant', 'index')
 @section('page-spacing', 'stack')
 @section('content')

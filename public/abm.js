@@ -666,7 +666,7 @@
         reasonInput.disabled=!required||busy;
         reasonInput.required=required;
         reason.querySelector('[data-export-required]').hidden=!required;
-        reason.querySelector('[data-export-reason-condition]').hidden=true;
+        reason.querySelector('[data-export-reason-condition]').textContent=' (Draf Gaji & Emolumen)';
         if(!required){reasonInput.setCustomValidity('');clearReasonError();}
     };
     const update=()=>{
