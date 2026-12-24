@@ -103,7 +103,7 @@ final class EkstrakExcelTest extends TestCase
         $work=['jik'=>[['AKAUNTAN',1,1,$id]],'wizard'=>[['position'=>'AKAUNTAN','vacant'=>false,'fields'=>['=Nama Ujian','5000','WA9','4','ITP',null,'100.05','BISH'],'other'=>[],'jikId'=>$id]],'ketua'=>null];
         DB::table('draf_gaji_emolumen')->insert(['bidaan_id'=>$bid->id,'revision'=>1,'payload'=>Crypt::encryptString(json_encode(['default'=>$work,'totals'=>['default'=>['os11000'=>'62025.00']]],JSON_THROW_ON_ERROR)),'created_at'=>now(),'updated_at'=>now()]);
         DB::table('hasil_gaji_anggaran')->insert(['anggaran_id'=>$salary->id,'semakan_draf'=>1,'amaun'=>'62025.00']);
-        $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertSee('Ekstrak Excel')->assertSee('Keseluruhan Data');
+        $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertSee('Ekstrak Excel')->assertSee('Keseluruhan Data')->assertSee('Kitaran ABM 2028')->assertDontSee('Kitaran belum ditetapkan');
         if(getenv('ABM_UI_CAPTURE')==='1'){
             $dir=storage_path('app/ui-qa');if(!is_dir($dir))mkdir($dir,0775,true);
             file_put_contents($dir.'/excel-export.html',preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$page->getContent())));
@@ -144,6 +144,32 @@ final class EkstrakExcelTest extends TestCase
         $final=$this->workbook(['paparan'=>'muktamad','skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
         $this->assertCount(2,$final[EkstrakWorkbook::EXPENSES]);$this->assertEquals(800,$final[EkstrakWorkbook::EXPENSES][1][26]);
         $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
+    }
+
+    public function test_reason_hint_is_advisory_and_matches_authorised_active_payroll_scope(): void
+    {
+        [$bid]=$this->graph();
+        $other=$this->bid($this->foreign);
+        Anggaran::forceCreate(['bidaan_id'=>$other->id,'ptj_id'=>$other->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>false]);
+        $url=route('exports.index',['kitaran_id'=>$this->cycle->id]);
+        $this->get($url)->assertOk()->assertViewHas('reasonBidIds',[])
+            ->assertViewHas('reasonOsIds',[])->assertViewHas('adminCurrent',true);
+        Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
+        $this->get($url)->assertOk()->assertViewHas('reasonBidIds',[$bid->id])
+            ->assertViewHas('reasonOsIds',[$this->salary->id]);
+        $common=['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'os'];
+        $this->postJson(route('exports.download'),$common+['os_ids'=>[$this->salary->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('alasan');
+        $this->postJson(route('exports.download'),$common+['os_ids'=>[]])
+            ->assertUnprocessable()->assertJsonValidationErrors('os_ids');
+        $response=$this->post(route('exports.download'),$common+['os_ids'=>[$this->utility->id]]);
+        $response->assertOk();
+        @unlink($response->baseResponse->getFile()->getPathname());
+        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id,'paparan'=>'muktamad']))
+            ->assertOk()->assertViewHas('adminCurrent',false)->assertViewHas('reasonBidIds',[]);
+        $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $this->get($url)->assertOk()->assertViewHas('adminCurrent',false)->assertViewHas('reasonOsIds',[])
+            ->assertDontSee('data-export-reason-required',false);
     }
 
     public function test_scope_validation_and_workplace_level_export_excludes_other_records(): void

@@ -262,8 +262,8 @@
                 return;
             }
         }
-        // A native attachment response does not navigate or fire pageshow. Keep this
-        // read-only, server-rate-limited download form reusable without changing save guards.
+        // Export owns its attachment lifecycle; the native fallback must also remain reusable.
+        // Keep the shared persistent save guard out of this server-rate-limited form.
         if (form.matches('[data-export-form]')) { dirtyForms.delete(form); return; }
         if (form.dataset.submitting === 'yes') { event.preventDefault(); return; }
         form.dataset.submitting = 'yes';
@@ -629,7 +629,8 @@
     if(manual) manual.hidden=true;
 })();
 
-// AD-010: context refresh and selections only for the three approved scopes.
+// AD-010: progressive enhancement of the three approved export scopes.
+// Authorisation, reason requirement and workbook semantics stay on the server.
 (() => {
     const context=document.querySelector('[data-export-context]');
     if(context){
@@ -640,13 +641,203 @@
     }
     const form=document.querySelector('[data-export-form]');
     if(!form)return;
-    const update=()=>{
-        const selected=form.querySelector('input[name="skop"]:checked')?.value;
-        for(const fieldset of form.querySelectorAll('[data-export-selection]')){
-            const visible=fieldset.dataset.exportSelection===selected;
-            fieldset.hidden=!visible;fieldset.disabled=!visible;
-        }
+    const selections=[...form.querySelectorAll('[data-export-selection]')];
+    const scope=form.querySelector('.export-scope-options');
+    const reason=form.querySelector('[data-export-reason]');
+    const reasonInput=reason?.querySelector('textarea');
+    const reasonError=reason?.querySelector('.field-error');
+    const button=form.querySelector('button[type="submit"]');
+    const status=form.querySelector('[data-export-status]');
+    const error=form.querySelector('[data-export-error]');
+    const chosenScope=()=>form.querySelector('input[name="skop"]:checked')?.value;
+    let busy=false,serverReason=reason?.hasAttribute('data-server-error')??false;
+    const clearReasonError=()=>{
+        if(!reasonInput)return;
+        reasonError.hidden=true;reasonError.textContent='';
+        reasonInput.removeAttribute('aria-invalid');
     };
-    form.addEventListener('change',event=>{if(event.target.name==='skop')update();});
+    const toggleReason=()=>{
+        if(!reasonInput)return;
+        const selected=chosenScope();
+        const required=serverReason||(selected==='keseluruhan'
+            ? !!form.querySelector('[data-export-reason-required]')
+            : !!form.querySelector('[data-export-selection="'+selected+'"] input[data-export-reason-required]:checked'));
+        reason.hidden=!required;
+        reasonInput.disabled=!required||busy;
+        reasonInput.required=required;
+        reason.querySelector('[data-export-required]').hidden=!required;
+        reason.querySelector('[data-export-reason-condition]').textContent=' (Draf Gaji & Emolumen)';
+        if(!required){reasonInput.setCustomValidity('');clearReasonError();}
+    };
+    const update=()=>{
+        const selected=chosenScope();
+        for(const fieldset of selections){
+            const visible=fieldset.dataset.exportSelection===selected;
+            fieldset.hidden=!visible;fieldset.disabled=!visible||busy;
+            if(!visible)fieldset.querySelector('details').open=false;
+        }
+        scope.disabled=busy;
+        context?.querySelectorAll('select').forEach(el=>el.disabled=busy);
+        toggleReason();
+    };
+    const showChoiceError=(fieldset,message)=>{
+        const fieldError=fieldset.querySelector('[data-export-selection-error]');
+        const summary=fieldset.querySelector('summary');
+        fieldError.textContent=message;fieldError.hidden=!message;
+        if(message)summary.setAttribute('aria-invalid','true');else summary.removeAttribute('aria-invalid');
+        if(message){fieldset.querySelector('details').open=true;summary.focus();}
+    };
+    for(const fieldset of selections){
+        const picker=fieldset.querySelector('[data-export-picker]');
+        const search=picker.querySelector('[data-export-search]');
+        const clear=picker.querySelector('[data-export-clear]');
+        const count=picker.querySelector('[data-export-count]');
+        const empty=picker.querySelector('[data-export-no-results]');
+        const choices=[...picker.querySelectorAll('.export-choice-list label')];
+        const updateCount=()=>{
+            const total=choices.filter(label=>label.querySelector('input').checked).length;
+            count.textContent=total+' dipilih';
+            clear.disabled=total===0;
+        };
+        const filter=()=>{
+            const query=search.value.trim().toLocaleLowerCase('ms');
+            let matches=0;
+            for(const label of choices){
+                label.hidden=!label.textContent.toLocaleLowerCase('ms').includes(query);
+                if(!label.hidden)matches++;
+            }
+            empty.hidden=matches>0;
+        };
+        count.hidden=false;
+        picker.querySelector('[data-export-enhancement]').hidden=false;
+        search.addEventListener('input',filter);
+        // Enter in a search must never submit a financial export.
+        search.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
+        clear.addEventListener('click',()=>{
+            for(const label of choices)label.querySelector('input').checked=false;
+            search.value='';filter();updateCount();showChoiceError(fieldset,'');
+            serverReason=false;toggleReason();search.focus();
+        });
+        picker.addEventListener('change',event=>{
+            if(event.target.type==='checkbox'){
+                updateCount();showChoiceError(fieldset,'');serverReason=false;toggleReason();
+            }
+        });
+        picker.addEventListener('keydown',event=>{
+            if(event.key==='Escape'&&picker.open){
+                event.preventDefault();picker.open=false;picker.querySelector('summary').focus();
+            }
+        });
+        picker.addEventListener('toggle',()=>{
+            if(picker.open&&!fieldset.disabled)search.focus({preventScroll:true});
+            if(!picker.open){search.value='';filter();}
+        });
+        // Close on completed click, not pointerdown: closing the inline disclosure
+        // earlier moves controls before the pointer can activate them.
+        document.addEventListener('click',event=>{
+            if(picker.open&&!picker.contains(event.target))picker.open=false;
+        });
+        updateCount();filter();
+    }
+    form.addEventListener('change',event=>{
+        if(event.target.name==='skop'){
+            serverReason=false;error.hidden=true;status.textContent='';
+            for(const fieldset of selections)showChoiceError(fieldset,'');
+            update();
+        }
+    });
+    reasonInput?.addEventListener('input',()=>{
+        reasonInput.setCustomValidity('');clearReasonError();
+    });
+    reasonInput?.addEventListener('invalid',()=>{
+        if(reasonInput.required&&!reasonInput.value.trim()){
+            reasonInput.setCustomValidity('Nyatakan alasan akses Superadmin bagi ekstrak draf Gaji & Emolumen.');
+            reasonInput.setAttribute('aria-invalid','true');
+            reasonError.textContent=reasonInput.validationMessage;reasonError.hidden=false;
+        }
+    });
+    const reportError=(message,focus=true)=>{
+        error.textContent=message;error.hidden=false;status.textContent='';
+        if(focus)error.focus();
+    };
+    const setBusy=value=>{
+        busy=value;button.disabled=value;
+        if(value)button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');
+        update();
+    };
     update();
+    // The original native form remains usable if download APIs are unavailable.
+    if(!window.fetch||!window.AbortController||!window.URL?.createObjectURL)return;
+    form.addEventListener('submit',async event=>{
+        if(event.defaultPrevented)return;
+        event.preventDefault();
+        if(busy)return;
+        error.hidden=true;status.textContent='';
+        for(const fieldset of selections)showChoiceError(fieldset,'');
+        clearReasonError();
+        const selected=chosenScope();
+        const fieldset=selections.find(field=>field.dataset.exportSelection===selected);
+        if(fieldset&&!fieldset.querySelector('input:checked')){
+            showChoiceError(fieldset,selected==='os'?'Pilih sekurang-kurangnya satu OS.':'Pilih sekurang-kurangnya satu Bidaan.');
+            return;
+        }
+        if(reasonInput?.required&&!reasonInput.value.trim()){
+            reasonInput.setAttribute('aria-invalid','true');
+            reasonError.textContent='Nyatakan alasan akses Superadmin bagi ekstrak draf Gaji & Emolumen.';
+            reasonError.hidden=false;reasonInput.focus();return;
+        }
+        const data=new FormData(form);
+        setBusy(true);status.textContent='Menjana fail Excel…';
+        const controller=new AbortController();
+        // A bounded wait; do not automatically retry an expensive audited operation.
+        const timer=setTimeout(()=>controller.abort(),180000);
+        let focusTarget=null;
+        try{
+            const response=await fetch(form.action,{
+                method:'POST',body:data,credentials:'same-origin',cache:'no-store',
+                redirect:'manual',headers:{Accept:'application/json'},signal:controller.signal
+            });
+            if(response.status===422){
+                const result=await response.json().catch(()=>({}));
+                const errors=result.errors??{};
+                if(errors.alasan&&reasonInput){
+                    serverReason=true;reasonInput.setAttribute('aria-invalid','true');
+                    reasonError.textContent=errors.alasan[0];reasonError.hidden=false;
+                    focusTarget=()=>reasonInput.focus();
+                }else if(fieldset&&errors[selected+'_ids']){
+                    focusTarget=()=>showChoiceError(fieldset,errors[selected+'_ids'][0]);
+                }else{
+                    reportError(errors.skop?.[0]??'Pilihan tidak sah. Semak skop ekstrak dan cuba lagi.',false);
+                    focusTarget=()=>error.focus();
+                }
+                status.textContent='';return;
+            }
+            if(response.type==='opaqueredirect'||[401,419].includes(response.status)){
+                reportError('Sesi mungkin telah tamat. Muat semula halaman dan log masuk semula jika diperlukan.',false);
+                focusTarget=()=>error.focus();return;
+            }
+            if(!response.ok){
+                reportError(response.status===403?'Akses ekstrak tidak dibenarkan. Semak kebenaran atau muat semula halaman.':
+                    response.status===429?'Terlalu banyak permintaan. Tunggu sebentar sebelum mencuba lagi.':
+                    'Fail Excel tidak dapat dijana. Cuba lagi atau hubungi pentadbir.',false);
+                focusTarget=()=>error.focus();return;
+            }
+            const disposition=response.headers.get('Content-Disposition')??'';
+            const filename=disposition.match(/filename="?([A-Za-z0-9_.-]+\.xlsx)"?/i)?.[1];
+            if(!/^attachment\b/i.test(disposition)||!filename)throw new Error('Unexpected attachment');
+            const blob=await response.blob();
+            const url=URL.createObjectURL(blob);
+            const link=document.createElement('a');link.href=url;link.download=filename;
+            document.body.append(link);link.click();link.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),30000);
+            status.textContent='Fail Excel sedia dimuat turun.';
+            focusTarget=()=>button.focus({preventScroll:true});
+        }catch(e){
+            reportError(e.name==='AbortError'?'Penjanaan mengambil masa terlalu lama. Semak muat turun sebelum mencuba lagi.':
+                'Muat turun gagal. Semak sambungan dan cuba lagi.',false);
+            focusTarget=()=>error.focus();
+        }finally{
+            clearTimeout(timer);setBusy(false);focusTarget?.();
+        }
+    });
 })();

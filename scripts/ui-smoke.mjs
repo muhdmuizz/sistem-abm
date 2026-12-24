@@ -2993,49 +2993,99 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
 
 
 
-/* AD-010 Excel extraction: native scope controls and mobile-safe layout. */
+/* AD-010 Excel extraction: native radios, searchable scope and recoverable download lifecycle. */
 {
     const exportPage=await browser.newPage();
-    for(const width of [1440,390,320]){
+    for(const width of [1920,1440,768,600,390,320]){
         await exportPage.setViewportSize({width,height:900});
         await exportPage.goto('http://127.0.0.1:4173/excel-export.html');
         await exportPage.getByRole('heading',{name:'Ekstrak Excel',exact:true}).waitFor();
         if(await exportPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Excel export document overflow '+width);
+        if(width>=768&&(await exportPage.locator('.cycle').textContent()).trim()!=='Kitaran ABM 2028')throw Error('Reporting context header mismatch');
         if(await exportPage.locator('[data-export-context-submit]').isVisible())throw Error('Export context fallback visible with JS');
+        const radios=exportPage.locator('input[name="skop"]');
+        for(const radio of await radios.all()){
+            const rect=await radio.boundingBox(),label=await radio.locator('..').boundingBox();
+            if(!rect||rect.width>20||rect.height>20||label.height<(width<768?44:40)-1)throw Error('Native radio/target sizing '+width);
+        }
+        const reason=exportPage.locator('#export-reason');
+        if(!await reason.isVisible()||await reason.getAttribute('required')===null)throw Error('Full scope active payroll reason must be required');
         if(await exportPage.locator('[data-export-selection="os"]').isVisible())throw Error('OS choices must be hidden for Keseluruhan Data');
         await exportPage.locator('input[name="skop"][value="os"]').check();
-        if(!await exportPage.locator('[data-export-selection="os"]').isVisible()||await exportPage.locator('[data-export-selection="bidaan"]').isVisible())throw Error('Selected OS scope UI incorrect');
         const bidChoices=exportPage.locator('[data-export-selection="bidaan"]');
         const osChoices=exportPage.locator('[data-export-selection="os"]');
+        if(!await osChoices.isVisible()||await bidChoices.isVisible())throw Error('Selected OS scope UI incorrect');
         const bidInput=bidChoices.locator('input[type="checkbox"]').first();
-        const osInput=osChoices.locator('input[type="checkbox"]').first();
-        // The HTML fieldset disables descendants, but Playwright's isDisabled() applies to controls, not fieldsets.
+        const osInput=osChoices.locator('input[type="checkbox"]:not([data-export-reason-required])').first();
         if(!(await bidChoices.evaluate(el=>el.disabled)) || !(await bidInput.isDisabled()) || !(await osInput.isEnabled()))throw Error('Inactive scope inputs must be disabled');
+        await osChoices.locator('summary').click();
         await osInput.check();
+        if(await reason.isVisible())throw Error('Non-payroll OS should not require reason');
+        if((await osChoices.locator('[data-export-count]').textContent()).trim()!=='1 dipilih')throw Error('OS selection count');
+        const search=osChoices.locator('[data-export-search]');
+        await search.fill('no-match-xyz');
+        if(!await osChoices.locator('[data-export-no-results]').isVisible()||!await osInput.isChecked())throw Error('Search must retain hidden selected values');
+        await search.press('Enter');
+        await search.fill('23000');if(!await osInput.isVisible())throw Error('Search by OS code');
+        await search.press('Escape');
+        if(await osChoices.locator('details').getAttribute('open')!==null)throw Error('Escape did not close dropdown');
         await exportPage.locator('input[name="skop"][value="bidaan"]').check();
-        if(!(await osInput.isDisabled()) || !(await bidInput.isEnabled()))throw Error('Scope change must disable and enable the respective inputs');
-        await bidInput.check();
+        if(!(await osInput.isDisabled()) || !(await bidInput.isEnabled()))throw Error('Scope change must disable and enable respective inputs');
+        await bidChoices.locator('summary').click();await bidInput.check();
         const payload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
         if(payload.includes('os_ids[]')||!payload.includes('bidaan_ids[]'))throw Error('Inactive OS selection must not be submitted');
+        if(!await reason.isVisible())throw Error('Selected draft payroll Bid requires reason');
         await exportPage.locator('input[name="skop"][value="os"]').check();
         const osPayload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
-        if(osPayload.includes('bidaan_ids[]')||!osPayload.includes('os_ids[]'))throw Error('Inactive Bidaan selection must not be submitted');
+        if(osPayload.includes('bidaan_ids[]')||!osPayload.includes('os_ids[]')||osPayload.includes('alasan'))throw Error('Inactive Bid/reason must not submit');
+        await osChoices.locator('summary').click();
+        await osChoices.locator('[data-export-clear]').click();
+        if(await osInput.isChecked()||(await osChoices.locator('[data-export-count]').textContent()).trim()!=='0 dipilih')throw Error('Clear selected');
+        const downloadButton=exportPage.locator('[data-export-form] button[type="submit"]');
+        await downloadButton.click();
+        if(!await osChoices.locator('[data-export-selection-error]').isVisible())throw Error('Missing selection validation');
+        await osInput.check();
+        await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
         if(width===1440){
-            // Attachment responses leave the page in place: verify the user can download again.
             const downloadUrl=await exportPage.locator('[data-export-form]').evaluate(form=>form.action);
-            await exportPage.route(downloadUrl,route=>route.fulfill({
-                status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="abm-export-test.xlsx"'},body:'synthetic browser download fixture'
-            }));
-            const downloadButton=exportPage.locator('[data-export-form] button[type="submit"]');
+            let requests=0;
+            await exportPage.route(downloadUrl,async route=>{
+                requests++;
+                await new Promise(resolve=>setTimeout(resolve,300));
+                await route.fulfill({status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="abm-export-test.xlsx"'},body:'synthetic browser download fixture'});
+            });
             for(let attempt=0;attempt<2;attempt++){
-                const [download]=await Promise.all([exportPage.waitForEvent('download'),downloadButton.click()]);
-                if(await download.failure()!==null||!(await downloadButton.isEnabled())||await downloadButton.getAttribute('aria-busy')==='true')throw Error('Native attachment must permit a subsequent export without refreshing');
+                const pending=exportPage.waitForEvent('download');
+                await downloadButton.click();
+                if(await downloadButton.getAttribute('aria-busy')!=='true'||await downloadButton.isEnabled())throw Error('Download in-flight guard');
+                await exportPage.locator('[data-export-form]').evaluate(form=>form.requestSubmit());
+                const download=await pending;
+                if(await download.failure()!==null||!(await downloadButton.isEnabled())||await downloadButton.getAttribute('aria-busy')==='true')throw Error('Attachment must permit subsequent export');
+                if(requests!==attempt+1)throw Error('Duplicate download');
             }
             await exportPage.unroute(downloadUrl);
+            await exportPage.route(downloadUrl,route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{alasan:['Nyatakan alasan akses Superadmin.']}})}));
+            await downloadButton.click();await exportPage.locator('#export-reason-error:visible').waitFor();
+            if(!await reason.isVisible()||!await osInput.isChecked()||!await downloadButton.isEnabled())throw Error('Validation recovery/retained selection');
+            await reason.fill('Ujian sintetik');await exportPage.unroute(downloadUrl);
+            await exportPage.route(downloadUrl,route=>route.fulfill({status:503,body:'Unavailable'}));
+            await downloadButton.click();await exportPage.locator('[data-export-error]:visible').waitFor();
+            if(!await downloadButton.isEnabled()||!await osInput.isChecked())throw Error('Server failure recovery');
+            await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-error-'+width+'.png',fullPage:true});
+            await exportPage.unroute(downloadUrl);
         }
-        await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
     }
     await exportPage.close();
+    const native=await browser.newContext({javaScriptEnabled:false});
+    const fallback=await native.newPage();
+    await fallback.goto('http://127.0.0.1:4173/excel-export.html');
+    if(!await fallback.locator('[data-export-context-submit]').isVisible())throw Error('No JS context fallback');
+    await fallback.locator('input[name="skop"][value="os"]').check();
+    await fallback.locator('[data-export-selection="os"] summary').click();
+    const nativeInput=fallback.locator('[data-export-selection="os"] input[type="checkbox"]').first();
+    await nativeInput.check();
+    if(!await nativeInput.isChecked())throw Error('Native checkbox fallback unavailable');
+    await native.close();
 }
-
+console.log('Ekstrak Excel radio sizing, searchable disclosure, selected counts, validation, duplicate guard, repeat downloads, recovery and native fallback passed.');
 await browser.close();

@@ -1390,16 +1390,45 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .analysis-detail-line { gap:var(--space-2); }
 }
 
-/* AD-010 workbook scope, using shared spacing and accessible native controls. */
-[data-export-context-submit][hidden], [data-export-selection][hidden] { display:none; }
-.export-form { display:grid; gap:var(--space-4); margin-top:var(--space-4); max-width:960px; }
-.export-form fieldset { min-width:0; margin:0; }
-.export-scope-options { display:flex; flex-wrap:wrap; gap:var(--space-4); border:0; padding:0; }
-.export-scope-options label,.export-choice-list label { display:flex; align-items:flex-start; gap:var(--space-2); }
-.export-selection { border:1px solid var(--line); border-radius:4px; padding:var(--space-4); }
-.export-selection legend { font-weight:600; padding-inline:var(--space-2); }
-.export-choice-list { display:grid; gap:var(--space-2); margin-top:var(--space-3); max-height:320px; overflow:auto; }
-.export-choice-list label { min-height:32px; padding:var(--space-2); border-bottom:1px solid var(--line); }
+/* AD-010 workbook scope: focused form, native radios and real checkbox disclosure. */
+.export-width { width:100%; max-width:800px; min-width:0; }
+.export-context { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto; }
+.export-context:has([data-export-context-submit][hidden]) { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
+.export-form { display:grid; gap:var(--space-4); margin-top:var(--space-4); min-width:0; }
+.export-form [hidden], [data-export-context-submit][hidden] { display:none!important; }
+.export-form fieldset { min-width:0; margin:0; border:0; padding:0; }
+.export-scope-options { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); }
+.export-scope-options label,.export-choice-list label { display:flex; align-items:center; gap:var(--space-2); margin:0; min-height:var(--control-height); cursor:pointer; }
+.export-scope-options input[type="radio"] { appearance:auto; flex:none; width:17px; height:17px; min-height:0; padding:0; margin:0; accent-color:var(--accent); }
+.export-choice-list input[type="checkbox"] { margin:0; }
+.export-picker { border:1px solid #7b8b9e; border-radius:6px; min-width:0; }
+.export-picker > summary { display:flex; align-items:center; gap:var(--space-2); min-height:var(--control-height); padding:0 var(--space-3); cursor:pointer; list-style:none; font-weight:500; }
+.export-picker > summary::-webkit-details-marker { display:none; }
+.export-picker > summary > .icon { margin-left:auto; }
+.export-picker[open] > summary > .icon { transform:rotate(90deg); }
+.export-count { color:var(--muted); font-size:12px; font-weight:400; white-space:nowrap; }
+.export-picker-content { border-top:1px solid var(--line); padding:var(--space-3); }
+.export-search-row { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; margin-bottom:var(--space-3); }
+.export-search-label { flex:1 1 220px; min-width:0; margin:0; }
+.export-search-row input,.export-form textarea { border-color:#7b8b9e; }
+.export-choice-list { display:grid; max-height:320px; overflow:auto; overscroll-behavior:contain; }
+.export-choice-list label { align-items:flex-start; padding:var(--space-2) var(--space-3); border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.export-choice-list label:last-child { border-bottom:0; }
+.export-choice-list input { margin-top:3px!important; }
 .export-choice-list small { display:block; color:var(--muted); }
-.export-form textarea { width:100%; max-width:640px; }
-@media(max-width:767px){.export-scope-options{flex-direction:column;gap:var(--space-3);}.export-choice-list label{min-height:44px;}}
+.export-no-results { margin:var(--space-2) 0 0; }
+.export-reason label { margin:0 0 var(--space-2); }
+.export-form textarea { width:100%; }
+.export-form [aria-invalid="true"] { border-color:#a53832; }
+.export-actions { margin:0; gap:var(--space-3); }
+.export-status,.export-error { margin:0; }
+.export-status:empty { display:none; }
+@media(max-width:767px) {
+    .export-context,.export-context:has([data-export-context-submit][hidden]) { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
+    .export-scope-options { flex-direction:column; gap:0; }
+    .export-search-row { gap:var(--space-2); }
+    .export-search-label { flex-basis:100%; }
+}
+@media(max-width:360px) {
+    .export-context,.export-context:has([data-export-context-submit][hidden]) { grid-template-columns:minmax(0,1fr); }
+}

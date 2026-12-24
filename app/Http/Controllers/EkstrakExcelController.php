@@ -35,7 +35,24 @@ final class EkstrakExcelController extends Controller
             ?: ($a['bid']->aktivitiKewangan->nama <=> $b['bid']->aktivitiKewangan->nama) ?: ($a['bid']->id <=> $b['bid']->id))->all();
         $refs=collect($candidates)->flatMap(fn($c)=>$c['refs'])->unique()->all();
         $objects=RujukanOs::whereIn('id',$refs)->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get();
-        return response()->view('abm.ekstrak-excel',compact('cycles','cycle','perspective','candidates','objects'))
+        // Advisory UI metadata only: derive the reason condition from already-authorised
+        // candidate/OS identities, without opening any payroll payload. POST rechecks it.
+        $adminCurrent=$perspective==='semasa'&&$request->user()->penugasanPeranan()->where('peranan',Peranan::Superadmin)->exists();
+        $reasonBidIds=[];$reasonOsIds=[];
+        if($adminCurrent) {
+            $drafts=array_filter($candidates,fn($c)=>$c['draft']&&$c['payrollDetail']);
+            $payrollIds=$objects->filter(fn($o)=>in_array((string)$o->kod_objek,EkstrakGaji::CODES,true))->modelKeys();
+            if($drafts&&$payrollIds) {
+                $active=DB::table('anggaran')->whereIn('bidaan_id',array_keys($drafts))
+                    ->whereIn('rujukan_os_id',$payrollIds)->where('diaktifkan',true)->get(['bidaan_id','rujukan_os_id']);
+                foreach($active as $estimate) {
+                    if(!in_array($estimate->rujukan_os_id,$drafts[$estimate->bidaan_id]['refs']))continue;
+                    $reasonBidIds[]=(int)$estimate->bidaan_id;
+                    $reasonOsIds[]=(int)$estimate->rujukan_os_id;
+                }
+            }
+        }
+        return response()->view('abm.ekstrak-excel',compact('cycles','cycle','perspective','candidates','objects','adminCurrent','reasonBidIds','reasonOsIds'))
             ->header('Cache-Control','private, no-store');
     }
 
