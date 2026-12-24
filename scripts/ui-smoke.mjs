@@ -2841,31 +2841,67 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     await historyPage.close();
 }
 
-/* AD-010: financial cards, exact table layout and direct OS detail. */
+/* AD-010: approved design, financial cards, exact table layout and direct OS detail. */
 {
     const analysisPage=await browser.newPage();
-    for(const width of [1440,390,320]){
+    for(const width of [1920,1440,768,600,390,320]){
         await analysisPage.setViewportSize({width,height:900});
-        for(const fixture of ['analysis-expanded','analysis-final']){
+        for(const fixture of ['analysis-expanded','analysis-final','analysis-negative','analysis-no-history']){
             await analysisPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
             await analysisPage.getByRole('heading',{name:'Analisis Bidaan',exact:true}).waitFor();
             if((await analysisPage.locator('[data-analysis-card]').count())!==2)throw Error('Analisis must have exactly two financial cards');
-            if(await analysisPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Analisis document overflow '+width);
+            if(await analysisPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Analisis document overflow '+width+' '+fixture);
             const names=await analysisPage.locator('[data-analysis-filters] select').evaluateAll(nodes=>nodes.map(n=>n.name));
             if(names.join('|')!=='kitaran_id|fasa_id|aktiviti_kewangan_id|ptj_id|os|paparan|banding')throw Error('Analisis filter chain changed '+names);
             if(await analysisPage.locator('[data-analysis-submit]').isVisible())throw Error('Analisis filter should update automatically');
+            const geometry=await analysisPage.locator('[data-analysis-filters]').evaluate((form,w)=>{
+                const r=e=>e.getBoundingClientRect(),s=e=>getComputedStyle(e);
+                const cascade=form.querySelector('.analysis-cascade');
+                const controls=[...cascade.querySelectorAll('select'),cascade.querySelector('a')].map(r);
+                const head=form.querySelector('.analysis-header'),cards=form.querySelector('.analysis-cards');
+                const compare=form.querySelector('.analysis-comparison'),region=form.querySelector('.analysis-scroll');
+                const detail=form.querySelector('.analysis-detail-panel');
+                const fail=(reason,actual)=>({reason,actual});
+                if(!head.contains(form.querySelector('#analysis-cycle'))||!head.contains(form.querySelector('#analysis-phase')))return fail('context not in header');
+                if(!(r(cascade).bottom<=r(cards).top&&r(cards).bottom<=r(compare).top))return fail('incorrect control ordering');
+                if(w>=1440&&Math.max(...controls.map(x=>x.bottom))-Math.min(...controls.map(x=>x.bottom))>1)return fail('cascade row bottom alignment',controls.map(x=>x.bottom));
+                if(w<768&&controls.slice(0,3).some(x=>x.height<43))return fail('mobile touch target',controls.map(x=>x.height));
+                if(s(head).backgroundImage==='none')return fail('header grid absent');
+                if(s(cards.children[0]).borderInlineStartColor===s(cards.children[1]).borderInlineStartColor)return fail('financial perspective accents identical');
+                if(detail&&r(detail).width>region.clientWidth+1)return fail('expanded panel exceeds viewport', {details:r(detail).width,viewport:region.clientWidth});
+                if(detail&&w<768){
+                    const scrollLeft=region.scrollLeft;region.scrollLeft=region.scrollWidth;
+                    const rr=r(region),dd=r(detail),identity=r(form.querySelector('[data-analysis-os] th'));
+                    region.scrollLeft=scrollLeft;
+                    if(dd.left<rr.left-1||dd.right>rr.right+1)return fail('detail outside scroll viewport',{left:dd.left,right:dd.right,regionLeft:rr.left,regionRight:rr.right});
+                    if(identity.left<rr.left-1||identity.right>rr.right+1)return fail('sticky OS identity outside viewport');
+                }
+                return null;
+            },width);
+            if(geometry)throw Error('Analisis layout '+width+' '+fixture+' '+JSON.stringify(geometry));
             const table=analysisPage.locator('tr[data-analysis-os="23000"]');
             if(fixture==='analysis-expanded'){
                 await table.getByText('1,200.00',{exact:true}).waitFor();
-                await table.getByText('50.00%',{exact:true}).waitFor();
-                await analysisPage.getByRole('heading',{name:'Butiran Perbelanjaan OS23000'}).waitFor();
-            }else{
+                await table.getByText('+50.0%',{exact:true}).waitFor();
+                await analysisPage.getByRole('heading',{name:/Butiran Perbelanjaan OS23000.*Belanja 2025/}).waitFor();
+                if(await analysisPage.locator('.analysis-detail-panel').count()!==1)throw Error('Direct selected-year detail expected');
+                if(!(await analysisPage.locator('thead th.analysis-reference').innerText()).includes('Belanja 2025'))throw Error('Comparison year not visibly highlighted');
+                if((await table.locator('td.analysis-reference').innerText()).trim()!=='800.00')throw Error('Comparison amount not highlighted');
+            }else if(fixture==='analysis-final'){
                 await table.getByText('800.00',{exact:true}).last().waitFor();
-                await table.getByText('60.00%',{exact:true}).waitFor();
+                await table.getByText('+60.0%',{exact:true}).waitFor();
+                if(!(await analysisPage.locator('thead th.analysis-reference').innerText()).includes('Belanja 2024'))throw Error('Comparison year not visibly highlighted');
+            }else if(fixture==='analysis-negative'){
+                await table.locator('.analysis-negative').filter({hasText:/^-100\.00$/}).waitFor();
+                await table.locator('.analysis-negative').filter({hasText:/^-40\.0%$/}).waitFor();
+            }else{
+                if(!(await analysisPage.locator('#analysis-compare').isDisabled())||await analysisPage.locator('thead th.analysis-reference').count())throw Error('Unverified year available');
+                await analysisPage.getByText('Tiada butiran sah.',{exact:true}).waitFor();
             }
             await analysisPage.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
         }
     }
+    await analysisPage.goto('http://127.0.0.1:4173/analysis-final.html');
     await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.submitted='yes';}));
     await analysisPage.locator('#analysis-activity').selectOption({index:1});
     if(await analysisPage.locator('#analysis-ptj').inputValue()!==''||await analysisPage.locator('#analysis-os').inputValue()!==''||await analysisPage.locator('[data-analysis-filters]').getAttribute('data-submitted')!=='yes')throw Error('Analisis cascade did not reset dependent controls');
