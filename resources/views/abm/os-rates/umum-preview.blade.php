@@ -4,7 +4,7 @@
 @section('content')
 <x-abm-page-header class="proposal-heading">
     <x-slot:heading>
-        <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p><h1>Semak Impak Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1>
+        <p class="eyebrow">RUJUKAN GLOBAL</p><h1>Semak Impak Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1>
     </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a>
 </x-abm-page-header>
@@ -23,13 +23,15 @@
 </section>
 <section class="form-section" aria-labelledby="rate-impact-title">
     <h2 id="rate-impact-title">Butiran Anggaran Terkesan</h2>
+    @include('abm.os-rates.global-impact')
     <p class="small">{{ count($result['changes']) }} butiran dalam {{ count($result['bids']) }} bidaan berubah. Anggaran semasa dikira semula; versi penghantaran asal tidak diubah.</p>
     @if($result['changes'])
         <div class="data-table proposal-list" role="region" aria-labelledby="rate-impact-title" tabindex="0">
             <table>
-                <thead><tr><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
+                <thead><tr><th scope="col">Kitaran</th><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
                 <tbody>@foreach($result['changes'] as $row)
                     <tr>
+                        <td data-label="Kitaran">{{ $row['tahun'] }}</td>
                         <th scope="row" data-label="Butiran">{{ $row['label'] ?? '#'.$row['id'] }}</th>
                         <td data-label="PTJ">{{ $row['ptj'] }}</td>
                         <td data-label="Status Bidaan">{{ \App\Services\RuangBidaPeruntukan::STATUS[$row['status']] }}@unless($row['active'])<div class="small">Tidak aktif</div>@endunless</td>

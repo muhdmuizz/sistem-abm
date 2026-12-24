@@ -22,9 +22,9 @@ final class PenerbitanKadarOs21000
         private JejakAudit $audit,
     ) {}
 
-    public function preview(Kitaran $cycle, string $key, string $amount): array
+    public function preview(Kitaran $cycle, string $key, string $amount, bool $allowInactive = false): array
     {
-        abort_unless($this->reference->active($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
+        abort_unless($allowInactive || $cycle->id === RujukanKadarGlobal::VIRTUAL_CYCLE || $this->reference->active($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
         $before = $this->reference->rows($cycle->id);
         $index = array_search($key, array_map(RujukanKadarPerjalanan::key(...), $before), true);
         abort_if($index === false || !RujukanKadarPerjalanan::publishable($before[$index]), 404);
@@ -173,12 +173,13 @@ final class PenerbitanKadarOs21000
             $actor = $this->guard->actor();
             abort_unless($actor->penugasanPeranan->contains('peranan', Peranan::Superadmin), 403);
             $cycle = $this->guard->prepareLocks($cycleId);
-            $result = $this->preview($cycle, $pending['key'], $pending['amount']);
+            $result = $this->preview($cycle, $pending['key'], $pending['amount'], (bool) ($pending['catchup'] ?? false));
             abort_unless($result['fingerprint'] === $pending['fingerprint'], 409,
                 'Kadar atau bidaan telah berubah. Semak impak semula sebelum menerbitkan kadar.');
 
             $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $pending, $result) {
                 $id = DB::table('penerbitan_kadar_os21000')->insertGetId([
+                    'global_rate_id' => $pending['global_rate_id'] ?? null,
                     'kitaran_id' => $cycle->id, 'padanan' => $pending['key'], 'kadar' => $pending['amount'],
                     'kemas_kini_bidaan' => true,
                     'diterbitkan_pada' => CarbonImmutable::now('UTC')->format('Y-m-d H:i:s.uP'),

@@ -552,7 +552,7 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertSame(0, $estimate->butiran()->count());
     }
 
-    public function test_superadmin_reviews_and_publishes_rates_for_one_cycle(): void
+    public function test_superadmin_reviews_global_rates_and_preserves_submitted_snapshots(): void
     {
         [$bid, $estimate, $place] = $this->gridContext();
         $program = $this->programme($bid, $place);
@@ -606,9 +606,9 @@ class TravelSpreadsheetTest extends TestCase
         $definition = $catalogue->untuk($this->os, $bid->fresh());
         $this->assertSame('1650', $definition->preview($row->fresh()->data_sumber));
         $this->assertSame('50.00', $definition->hasilRasmi($row->fresh()->data_sumber, '1650')[0]['data_output']['kadar_rujukan']);
-        $other = Kitaran::create(['tahun' => 2029]);
+        $other = app(\App\Services\PengurusanKitaran::class)->ciptaKitaran(['tahun' => 2029]);
         $reference = app(\App\Services\RujukanKadarPerjalanan::class);
-        $this->assertSame('45.00', collect($reference->rows($other->id))
+        $this->assertSame('50.00', collect($reference->rows($other->id))
             ->first(fn (array $source) => $reference::key($source) === $key)[3]);
 
         // Real immutable snapshot shape with two versions. The second publication
@@ -647,7 +647,7 @@ class TravelSpreadsheetTest extends TestCase
         $next = $this->post($preview, array_replace($input, ['kadar' => '55']))
             ->assertOk()->assertSee('1,650.00')->assertSee('1,815.00')->assertSee('Muktamad');
         $this->post($publish, ['confirmation' => $next->viewData('confirmation')])->assertRedirect();
-        $this->assertDatabaseCount('penerbitan_kadar_os21000', 3);
+        $this->assertDatabaseCount('penerbitan_kadar_os21000', 5);
         $freshBid = $bid->fresh();
         $this->assertSame($submittedRevision + 1, $freshBid->semakan);
         $this->get(route('reviews.show', $bid))->assertOk()->assertViewHas('currentTotal', '1815')->assertViewHas('total', '1650');
@@ -658,7 +658,7 @@ class TravelSpreadsheetTest extends TestCase
         $this->assertSame('1650', $locked->preview($row->fresh()->data_sumber));
         $this->assertSame([$encrypted, $encrypted], DB::table('penghantaran_bidaan')
             ->where('bidaan_id', $bid->id)->orderBy('versi')->pluck('snapshot')->all());
-        $this->assertSame('45.00', collect($reference->rows($other->id))
+        $this->assertSame('55.00', collect($reference->rows($other->id))
             ->first(fn (array $source) => $reference::key($source) === $key)[3]);
 
         $this->phase->forceFill(['dibuka' => false])->save();

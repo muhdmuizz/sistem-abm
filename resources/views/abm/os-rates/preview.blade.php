@@ -4,7 +4,7 @@
 @section('content')
 <x-abm-page-header class="proposal-heading">
     <x-slot:heading>
-        <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
+        <p class="eyebrow">RUJUKAN GLOBAL</p>
         <h1>Semak Impak Kadar OS21000</h1>
     </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('os-rates.edit', [$kitaran, 'padanan' => $input['padanan']] + $osContext) }}" title="Kembali ke Pindaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Pindaan</x-abm-action-label></a>
@@ -22,14 +22,16 @@
 </section>
 <section class="form-section" aria-labelledby="rate-impact-title">
     <h2 id="rate-impact-title">Butiran Anggaran Terkesan</h2>
-    <p class="small">{{ count($result['changes']) }} butiran terkesan dalam Kitaran ini. Nilai semasa bidaan akan dikemas kini; versi penghantaran asal kekal.</p>
+    @include('abm.os-rates.global-impact')
+    <p class="small">{{ count($result['changes']) }} butiran terkesan dalam Kitaran yang terlibat. Nilai semasa bidaan akan dikemas kini; versi penghantaran asal kekal.</p>
     @if($result['changes'])
         <div class="data-table proposal-list" role="region" aria-labelledby="rate-impact-title" tabindex="0">
             <table>
-                <thead><tr><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Anggaran</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
+                <thead><tr><th scope="col">Kitaran</th><th scope="col">Butiran</th><th scope="col">PTJ</th><th scope="col">Anggaran</th><th scope="col">Status Bidaan</th><th scope="col" class="numeric">Sebelum</th><th scope="col" class="numeric">Selepas</th></tr></thead>
                 <tbody>
                 @foreach($result['changes'] as $row)
                     <tr>
+                        <td data-label="Kitaran">{{ $row['tahun'] }}</td>
                         <th scope="row" data-label="Butiran">#{{ $row['id'] }}</th>
                         <td data-label="PTJ">{{ $row['ptj'] }}</td>
                         <td data-label="Anggaran">{{ $row['os'] }}@unless($row['active'])<div class="small">Tidak aktif</div>@endunless</td>

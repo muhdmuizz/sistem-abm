@@ -3413,4 +3413,17 @@ console.log('Batch 158: shared OS21000 category grouping, exact existing amounts
     await p.close();
 }
 console.log('Batch 159: 2026 display, exact filtered total, and non-Superadmin export permission passed.');
+
+// Batch 165: global publication impact is one readable, responsive review.
+for (const width of [1920,1440,768,390,320]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto('http://127.0.0.1:4173/global-rate-preview.html');
+    const impact=page.getByRole('region',{name:'Rumusan Impak Kitaran'});
+    if (await impact.locator('tbody tr').count()!==3) throw Error('Missing global cycle impact at '+width);
+    if (!(await impact.innerText()).includes('2,065.80')) throw Error('Global total not displayed at '+width);
+    if (!(await impact.innerText()).includes('Akan Datang')) throw Error('Upcoming cycle missing at '+width);
+    await page.getByRole('button',{name:'Sahkan dan Terbitkan Rujukan'}).waitFor();
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw Error('Global rate preview overflows at '+width);
+    await page.screenshot({path:'storage/app/ui-qa/global-rate-preview-'+width+'.png',fullPage:true});
+}
 await browser.close();

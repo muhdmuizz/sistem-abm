@@ -29,8 +29,11 @@ final class RujukanKadarUmum
     {
         $rows = [];
         $refs = (new DefinisiUmum(0))->references();
-        $versions = $cycleId === null ? collect() : DB::table(self::TABLE)
-            ->where('kitaran_id', $cycleId)->orderBy('id')->get()->keyBy('padanan');
+        $versions = match ($cycleId) {
+            null => collect(),
+            RujukanKadarGlobal::VIRTUAL_CYCLE => app(RujukanKadarGlobal::class)->familyRows('umum'),
+            default => DB::table(self::TABLE)->where('kitaran_id', $cycleId)->orderBy('id')->get()->keyBy('padanan'),
+        };
         foreach ($refs as $category => $services) {
             foreach ($services as $service => $ref) {
                 $grades = $ref['speaker_rates'] ?? ['' => $ref['kadar']];

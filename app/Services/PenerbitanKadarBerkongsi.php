@@ -22,10 +22,17 @@ final class PenerbitanKadarBerkongsi
         private AliranSemakanBidaan $workflow,
     ) {}
 
-    public function preview(Kitaran $cycle, string $family, string $key, string $amount): array
+    public function preview(Kitaran $cycle, string $family, string $key, string $amount, bool $allowInactive = false): array
     {
-        abort_unless($this->phases->kitaranAktif($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
-        $rate = $this->reference->rows($family, $cycle->id, $cycle->tahun)[$key] ?? abort(404);
+        abort_unless($allowInactive || $cycle->id === RujukanKadarGlobal::VIRTUAL_CYCLE || $this->phases->kitaranAktif($cycle->id), 409, 'Kitaran ini tidak mempunyai fasa aktif.');
+        $rate = $this->reference->rows($family, $cycle->id, $cycle->tahun)[$key] ?? null;
+        // A previously unavailable fuel baseline can be inherited only with an explicit
+        // preview; never invent a previous amount for an existing affected source.
+        if ($rate === null && $family === 'raw' && $cycle->id !== RujukanKadarGlobal::VIRTUAL_CYCLE) {
+            $rate = $this->reference->rows('raw', RujukanKadarGlobal::VIRTUAL_CYCLE, 0)[$key] ?? null;
+            if ($rate !== null) { $rate['amount'] = null; }
+        }
+        abort_unless($rate !== null, 404);
         if ($family === 'allowance') {
             return app(PenerbitanKadarElaun::class)->preview($cycle, $rate, $amount);
         }
@@ -53,6 +60,9 @@ final class PenerbitanKadarBerkongsi
             }
             $old = $original->preview($source);
             $new = $proposed->preview($source);
+            if ($family === 'raw' && $rate['amount'] === null && $old === null && $new !== null) {
+                throw ValidationException::withMessages(['kadar' => 'Butiran bahan api tidak mempunyai kadar terdahulu. Semak butiran sebelum penyelarasan.']);
+            }
             if ($old === null || $new === null || BigDecimal::of($old)->isEqualTo($new)) {
                 return;
             }
@@ -135,10 +145,11 @@ final class PenerbitanKadarBerkongsi
             $actor = $this->guard->actor();
             abort_unless($actor->penugasanPeranan->contains('peranan', Peranan::Superadmin), 403);
             $cycle = $this->guard->prepareLocks($cycleId);
-            $result = $this->preview($cycle, $pending['family'], $pending['key'], $pending['amount']);
+            $result = $this->preview($cycle, $pending['family'], $pending['key'], $pending['amount'], (bool) ($pending['catchup'] ?? false));
             abort_unless($pending['fingerprint'] === $result['fingerprint'], 409, 'Kadar atau bidaan telah berubah. Semak impak semula.');
             $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $pending, $result) {
                 $id = DB::table(RujukanKadarBerkongsi::TABLE)->insertGetId([
+                    'global_rate_id' => $pending['global_rate_id'] ?? null,
                     'kitaran_id' => $cycle->id, 'keluarga' => $pending['family'],
                     'padanan' => $result['rate']['sourceKey'], 'kadar' => $result['amount'], 'diterbitkan_pada' => now(),
                 ]);

@@ -56,7 +56,7 @@ class DefinisiBahanMentah extends DefinisiAnggaran
                 if(count($r)!==6||!isset($counts[$r[0]])||!isset($units[$key])||isset($seen[$key])||$r[4]!=='AUTO_REFERENCE'||!preg_match('/^\d+\.\d{2}$/D',$r[3]))throw new RuntimeException('Rekod OS26000 tidak sah.');
                 $seen[$key]=true;$counts[$r[0]]++;$fuel=str_starts_with($r[5],'Anggaran tanpa subsidi 2027');$fuelCount+=(int)$fuel;
                 if($fuel&&$r[3]!== (str_contains($r[5],'RON95')?'4.00':'5.00'))throw new RuntimeException('Andaian bahan api tidak sepadan.');
-                if(!in_array($r[0],$this->branches,true))continue;$approved=!$fuel||in_array($this->year,[2027,2028],true);
+                if(!in_array($r[0],$this->branches,true))continue;$rateKey=RujukanKadarBerkongsi::pathKey($r[0],$r[1],$r[2]);$approved=!$fuel||in_array($this->year,[2027,2028],true)||array_key_exists($rateKey,$this->publishedRates);
                 $refs[$r[0]][$r[1]][$r[2]]=['unit'=>$units[$key],'quantity_label'=>'Bil. '.$units[$key],'kadar'=>$approved?($this->publishedRates[RujukanKadarBerkongsi::pathKey($r[0], $r[1], $r[2])] ?? $r[3]):null,'basis'=>$fuel?($approved?'Kadar perancangan tanpa subsidi '.$this->year:'Kadar bahan api belum ditetapkan bagi kitaran ini.'):$r[5],'fuel'=>$fuel,'factors'=>$r[0]==='Pukal'?['bil_unit','kadar','kekerapan','bil_bulan']:['bil_unit','kadar']];
             }
             if($counts!==['Pukal'=>3,'Bukan Pukal'=>39]||count($seen)!==count($units)||$fuelCount!==5)throw new RuntimeException('Rujukan OS26000 tidak lengkap.');

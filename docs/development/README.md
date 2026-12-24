@@ -1110,3 +1110,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 098](batch-098-os-editor-columns.md) implements the confirmed non-financial OS26000, OS15000 and OS22000 editor column refinements. [PR 252](https://github.com/muhdmuizz/sistem-abm/pull/252) merged at dac221a650c554827ffb46ca9f364d3a4ddeda81. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49127556496) passed PostgreSQL, build and Chromium on the application commit. Owner acceptance pending.
 
 Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../architecture/AD-015-ipg-payroll-ptj.md); review, CI and Windows UAT required before promotion.
+
+[Batch 165](batch-165-global-reference.md): global Rujukan publication and cycle inheritance, owner-approved policy in #322; review and migration acceptance pending.
