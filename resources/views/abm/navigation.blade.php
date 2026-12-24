@@ -20,7 +20,7 @@
     <div class="nav-section" role="group" aria-label="Rujukan">
     <p class="nav-group" aria-hidden="true">Rujukan</p>
     @foreach (config('abm-navigation.rujukan') as $key => $item)
-        @php($activeReference = $key === 'rpm' ? request()->routeIs('rpm.*') : (request()->route('section') === $key || ($key==='aktiviti' && request()->routeIs('structure.index')) || ($key===request()->route('kind') && request()->routeIs('structure.*')) || ($key==='aktiviti' && request()->route('kind')==='pemetaan' && request()->routeIs('structure.*')) || ($key === 'os' && request()->routeIs('os-rates.*', 'os-catalogue.*', 'personnel.*', 'os-options.*'))))
+        @php($activeReference = $key === 'rpm' ? request()->routeIs('rpm.*') : ((request()->route('section') === $key || ($key === 'perbelanjaan-sejarah' && request()->routeIs('historical.*'))) || ($key==='aktiviti' && request()->routeIs('structure.index')) || ($key===request()->route('kind') && request()->routeIs('structure.*')) || ($key==='aktiviti' && request()->route('kind')==='pemetaan' && request()->routeIs('structure.*')) || ($key === 'os' && request()->routeIs('os-rates.*', 'os-catalogue.*', 'personnel.*', 'os-options.*'))))
         <a aria-label="{{ $item['label'] }}" href="{{ route($item['route'], $item['parameters'] ?? []) }}" @class(['nav-link', 'selected' => $activeReference]) @if($activeReference) aria-current="page" @endif><x-abm-icon :name="$item['icon']"/><span class="nav-label">{{ $item['label'] }}</span></a>
     @endforeach
     </div>

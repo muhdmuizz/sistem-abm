@@ -14,5 +14,6 @@ return [
         'os' => ['label' => 'OS', 'route' => 'references', 'parameters' => ['section' => 'os'], 'icon' => 'book'],
         'ptj' => ['label' => 'PTJ', 'route' => 'references', 'parameters' => ['section' => 'ptj'], 'icon' => 'building'],
         'tempat-bertugas' => ['label' => 'Tempat Bertugas', 'route' => 'references', 'parameters' => ['section' => 'tempat-bertugas'], 'icon' => 'map-pin'],
+        'perbelanjaan-sejarah' => ['label' => 'Perbelanjaan Terdahulu', 'route' => 'historical.index', 'icon' => 'file'],
     ],
 ];
