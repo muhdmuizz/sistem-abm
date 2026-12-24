@@ -19,7 +19,8 @@
     @endforeach
     <label for="rates-cycle">Kitaran ABM
         <select name="kitaran" id="rates-cycle" aria-describedby="rates-cycle-help">
-            <option value="">Rujukan asal (baca sahaja)</option>
+            <option value="0" @selected($cycle?->id === 0)>Rujukan Semasa (Global)</option>
+            <option value="asal" @selected(!$cycle)>Rujukan asal (baca sahaja)</option>
             @foreach($cycles as $entry)
                 <option value="{{ $entry->id }}" @selected($cycle?->id === $entry->id)>{{ $entry->tahun }}</option>
             @endforeach
@@ -41,16 +42,12 @@
 <div id="os-rate-results" data-live-filter-results>
     @if(!$cycle)
         <p class="notice" id="rates-cycle-help">
-            @if($cycles->isEmpty())
-                Tiada Kitaran ABM tersedia untuk pindaan. Rujukan asal kekal baca sahaja.
-            @else
-                Pilih Kitaran ABM untuk meminda kadar. Superadmin boleh meminda kadar sumber, menyemak impak dan menerbitkannya. Gred tanpa padanan kekal tanpa kelayakan baharu.
-            @endif
+            Rujukan asal kekal baca sahaja.
         </p>
     @elseif(!$canEdit)
         <p class="notice" id="rates-cycle-help">Kitaran ini tidak mempunyai fasa aktif. Kadar dipaparkan untuk rujukan sahaja.</p>
     @else
-        <p class="small" id="rates-cycle-help">Pindaan dan penerbitan hanya terpakai kepada kitaran yang dipilih.</p>
+        <p class="small" id="rates-cycle-help">Pindaan terpakai kepada Rujukan Global dan semua Kitaran yang terlibat.</p>
     @endif
     <p class="small" data-live-filter-count>{{ $records->total() }} kadar rujukan</p>
     <div class="data-table proposal-list os-rate-table" role="region" aria-labelledby="os-rates-title" tabindex="0">

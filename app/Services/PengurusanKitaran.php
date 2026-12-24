@@ -31,13 +31,15 @@ class PengurusanKitaran
     {
         return DB::transaction(function () use ($input) {
             $this->actor();
+            app(RujukanKadarGlobal::class)->lock();
             DB::select('select pg_advisory_xact_lock(41620101, 8011)');
             $data = Validator::make($input, ['tahun' => 'required|integer|between:1,9999|unique:kitarans,tahun'])->validate();
             $cycle = null;
             $this->audit->jalankan(Peranan::Superadmin, function () use ($data, &$cycle) {
                 $cycle = Kitaran::create(['tahun' => $data['tahun']]);
+                $inherited = app(RujukanKadarGlobal::class)->inheritEmpty($cycle);
                 return new PeristiwaAudit('cycle.created', Kitaran::class, (string) $cycle->id,
-                    ['exists' => false], ['tahun' => $cycle->tahun], 'Tambah Kitaran ABM.', kitaranId: $cycle->id);
+                    ['exists' => false], ['tahun' => $cycle->tahun, 'rujukan_global' => $inherited], 'Tambah Kitaran ABM.', kitaranId: $cycle->id);
             });
             return $cycle;
         });
@@ -112,9 +114,14 @@ class PengurusanKitaran
     {
         return DB::transaction(function () use ($cycleId, $phaseId, $input) {
             $this->actor();
+            app(RujukanKadarGlobal::class)->lock();
             $cycle = Kitaran::whereKey($cycleId)->lockForUpdate()->firstOrFail();
             $phase = $phaseId === null ? null : $cycle->fasa()->whereKey($phaseId)->lockForUpdate()->firstOrFail();
             $data = $this->validatePhase($cycle, $input, $phase);
+            if ($phase?->dibuka && $data['tarikh_tamat'] >= now('Asia/Kuala_Lumpur')->toDateString()
+                && app(RujukanKadarGlobal::class)->pendingForCycle($cycleId) !== []) {
+                abort(409, 'Tutup dan buka semula Fasa untuk menyemak impak penyelarasan Rujukan Global.');
+            }
             abort_if($phase && $phase->semakan !== (int) $data['semakan'], 409, 'Fasa telah berubah. Muat semula sebelum menyimpan.');
             $before = $phase ? $this->snapshot($phase) : ['exists' => false];
             $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $data, $before, &$phase) {
@@ -148,11 +155,13 @@ class PengurusanKitaran
         abort_unless(in_array($action, ['buka', 'tutup', 'buka-semula', 'lanjutkan'], true), 404);
         return DB::transaction(function () use ($cycleId, $phaseId, $action, $input) {
             $this->actor();
+            app(RujukanKadarGlobal::class)->lock();
             $cycle = Kitaran::whereKey($cycleId)->lockForUpdate()->firstOrFail();
             $phase = $cycle->fasa()->whereKey($phaseId)->lockForUpdate()->firstOrFail();
             $data = Validator::make($input, ['semakan' => 'required|integer|min:0',
                 'reason' => 'required|string|max:1000',
-                'tarikh_tamat' => $action === 'lanjutkan' ? 'required|date_format:Y-m-d' : 'prohibited'])->validate();
+                'tarikh_tamat' => $action === 'lanjutkan' ? 'required|date_format:Y-m-d' : 'prohibited',
+                'rujukan_fingerprint' => ['nullable', 'string', 'size:64']])->validate();
             abort_if($phase->semakan !== (int) $data['semakan'], 409, 'Fasa telah berubah. Muat semula.');
             $reason = trim($data['reason']);
             if ($reason === '') { throw ValidationException::withMessages(['reason' => 'Alasan tindakan diperlukan.']); }
@@ -167,6 +176,9 @@ class PengurusanKitaran
                 throw ValidationException::withMessages(['tarikh_tamat' => 'Tarikh baharu mesti selepas tarikh tamat semasa.']);
             }
             $before = $this->snapshot($phase);
+            if (in_array($action, ['buka', 'buka-semula'], true) || ($action === 'lanjutkan' && $phase->dibuka)) {
+                app(PenerbitanKadarGlobal::class)->catchUp($cycle, $data['rujukan_fingerprint'] ?? null, $reason);
+            }
             $this->audit->jalankan(Peranan::Superadmin, function () use ($cycle, $phase, $action, $data, $reason, $before) {
                 if ($action === 'lanjutkan') { $phase->tarikh_tamat = $data['tarikh_tamat']; }
                 elseif ($action === 'tutup') { $phase->dibuka = false; }

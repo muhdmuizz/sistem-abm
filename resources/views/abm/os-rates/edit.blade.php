@@ -4,7 +4,7 @@
 @section('content')
 <x-abm-page-header class="proposal-heading">
     <x-slot:heading>
-        <p class="eyebrow">Kitaran ABM {{ $kitaran->tahun }}</p>
+        <p class="eyebrow">RUJUKAN GLOBAL</p>
         <h1>Pinda Kadar OS21000</h1>
     </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>

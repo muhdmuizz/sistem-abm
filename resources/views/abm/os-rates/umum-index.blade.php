@@ -15,7 +15,8 @@
     @foreach($catalogueContext as $field => $value)<input type="hidden" name="senarai[{{ $field }}]" value="{{ $value }}">@endforeach
     <label for="rates-cycle">Kitaran ABM
         <select id="rates-cycle" name="kitaran">
-            <option value="">Rujukan asal (baca sahaja)</option>
+            <option value="0" @selected($cycle?->id === 0)>Rujukan Semasa (Global)</option>
+            <option value="asal" @selected(!$cycle)>Rujukan asal (baca sahaja)</option>
             @foreach($cycles as $entry)<option value="{{ $entry->id }}" @selected($cycle?->id === $entry->id)>{{ $entry->tahun }}</option>@endforeach
         </select>
     </label>
@@ -36,9 +37,9 @@
     <p class="small">KGT bagi BIPs menggunakan <a href="{{ route('os-rates.index', ['os' => $personnelOs->id] + ($cycle ? ['kitaran' => $cycle->id] : [])) }}">Rujukan Jawatan, Gred, Gaji dan KGT</a> yang dikongsi bersama OS11000.</p>
 @endif
 @if(!$canEdit)
-    <p class="notice">{{ $cycle ? 'Kitaran ini tidak mempunyai fasa aktif. Rujukan baca sahaja.' : 'Pilih Kitaran ABM yang mempunyai fasa aktif untuk meminda rujukan.' }}</p>
+    <p class="notice">{{ $cycle ? 'Kitaran ini tidak mempunyai fasa aktif. Rujukan baca sahaja.' : 'Rujukan asal kekal baca sahaja.' }}</p>
 @else
-    <p class="small">Pindaan hanya terpakai kepada Kitaran ABM {{ $cycle->tahun }}.</p>
+    <p class="small">Pindaan terpakai kepada Rujukan Global dan semua Kitaran yang terlibat.</p>
 @endif
 <div class="data-table proposal-list os-rate-table" role="region" aria-labelledby="os-rates-title" tabindex="0">
     <table>

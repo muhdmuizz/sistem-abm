@@ -14,7 +14,9 @@ class RujukanKadarPerjalanan
             return $rows;
         }
 
-        $published = DB::table('penerbitan_kadar_os21000')->where('kitaran_id', $cycle)
+        $published = $cycle === RujukanKadarGlobal::VIRTUAL_CYCLE
+            ? app(RujukanKadarGlobal::class)->familyRows('travel')
+            : DB::table('penerbitan_kadar_os21000')->where('kitaran_id', $cycle)
             ->when($through !== null, fn ($query) => $query->where('id', '<=', $through))
             ->selectRaw('distinct on (padanan) padanan, kadar, id')
             ->orderBy('padanan')->orderByDesc('id')->get()->keyBy('padanan');

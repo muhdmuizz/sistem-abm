@@ -94,6 +94,10 @@ final class RujukanKadarBerkongsi
 
     public function overrides(string $family, int $cycleId): array
     {
+        if ($cycleId === RujukanKadarGlobal::VIRTUAL_CYCLE) {
+            return app(RujukanKadarGlobal::class)->familyRows($family)->pluck('kadar', 'padanan')->all();
+        }
+
         return DB::table(self::TABLE)->where('keluarga', $family)->where('kitaran_id', $cycleId)
             ->selectRaw('distinct on (padanan) padanan, kadar')->orderBy('padanan')->orderByDesc('id')
             ->pluck('kadar', 'padanan')->all();
@@ -141,8 +145,8 @@ final class RujukanKadarBerkongsi
 
             return $rows;
         }
-        $base = $this->definition($family, $year)->references();
         $effective = $cycleId === null ? [] : $this->overrides($family, $cycleId);
+        $base = $this->definition($family, $year, $family === 'raw' ? $effective : [])->references();
         $rows = [];
         foreach ($this->fixedLeaves($base) as [$path, $row]) {
             $key = count($path) === 1 ? $path[0] : self::pathKey(...$path);

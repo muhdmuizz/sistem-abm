@@ -547,8 +547,9 @@ class FirstInterfaceTest extends TestCase
         $this->get(route('organisational-references.edit', ['section' => 'tempat-bertugas', 'record' => $workplace->id]))
             ->assertOk()->assertSee('Sekolah Bukan PTJ')->assertDontSee('sekolah_non_ptj');
         $managed = RujukanOs::where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Umum)')->sole();
-        $this->get(route('os-rates.index', ['os' => $managed->id]))
+        $this->get(route('os-rates.index', ['os' => $managed->id, 'kitaran' => 'asal']))
             ->assertOk()->assertSee('Rujukan asal (baca sahaja)')->assertDontSee('Pinda kadar Elaun Makan');
+        $this->get(route('os-rates.index', ['os' => $managed->id]))->assertOk()->assertSee('Rujukan Semasa (Global)');
     }
 
     public function test_source_browser_distinguishes_managed_manual_and_reference_only_os(): void

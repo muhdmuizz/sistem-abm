@@ -84,7 +84,9 @@ class KitaranController extends Controller
             'lanjutkan' => true,
         };
         abort_unless($valid, 409, 'Tindakan tidak lagi sesuai. Muat semula senarai Fasa.');
-        return view('abm.cycles.action', ['cycle' => $record, 'phase' => $fasa, 'action' => $action]);
+        $catchUp = in_array($action, ['buka', 'buka-semula'], true) || ($action === 'lanjutkan' && $fasa->dibuka)
+            ? app(\App\Services\PenerbitanKadarGlobal::class)->catchUpPreview($record) : null;
+        return view('abm.cycles.action', ['cycle' => $record, 'phase' => $fasa, 'action' => $action, 'catchUp' => $catchUp]);
     }
 
     public function actionSave(Request $request, int $cycle, int $phase, string $action, PengurusanPengguna $users, PengurusanKitaran $service)
