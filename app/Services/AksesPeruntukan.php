@@ -14,7 +14,7 @@ class AksesPeruntukan
     public function tetapanAktiviti(int $ptjId, int $aktivitiId): ?bool
     {
         $activity = AktivitiKewangan::find($aktivitiId);
-        if ($activity && !$activity->membenarkanPtj($ptjId)) return false;
+        if ($activity && (!$activity->membenarkanPtj($ptjId) || !RujukanIpg::allowsActivity(Ptj::find($ptjId), $activity))) return false;
         return $this->resolve($ptjId, $aktivitiId, null);
     }
 
@@ -22,7 +22,7 @@ class AksesPeruntukan
     public function tetapanOs(int $ptjId, int $aktivitiId, int $osId): ?bool
     {
         $activity = AktivitiKewangan::find($aktivitiId);
-        if ($activity && !$activity->membenarkanPtj($ptjId)) return false;
+        if ($activity && (!$activity->membenarkanPtj($ptjId) || !RujukanIpg::allowsActivity(Ptj::find($ptjId), $activity))) return false;
         return $this->resolve($ptjId, $aktivitiId, $osId);
     }
 
@@ -34,6 +34,7 @@ class AksesPeruntukan
     public function bolehAksesOs(int $ptjId, int $aktivitiId, int $osId): bool
     {
         $activity = AktivitiKewangan::find($aktivitiId);
+        if ($activity && !RujukanIpg::allowsOs(Ptj::find($ptjId), $activity, $osId)) return false;
         if ($activity?->skopTerhad() && !\App\Models\RujukanOs::whereKey($osId)->whereIn('kod_objek',RujukanPusatKokurikulum::OBJECTS)->exists()) return false;
         if (! $this->bolehAksesAktiviti($ptjId, $aktivitiId) ||
             $this->tetapanOs($ptjId, $aktivitiId, $osId) !== true) {

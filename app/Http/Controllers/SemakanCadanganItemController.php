@@ -24,7 +24,7 @@ class SemakanCadanganItemController extends Controller
             'os' => $classifications->pluck('kod_os')->unique()->sort()->mapWithKeys(fn ($os) => [$os => 'OS'.$os]),
             'kategori' => $classifications->map->kategoriCadangan()->unique()->sort()->mapWithKeys(fn ($label) => [$label => $label]),
             'subkategori' => $classifications->map->subkategoriCadangan()->filter()->unique()->sort()->mapWithKeys(fn ($label) => [$label => $label]),
-            'ptj' => Ptj::whereIn('id', (clone $base)->select('ptj_id'))->orderBy('nama')->pluck('nama', 'id'),
+            'ptj' => Ptj::whereIn('id', (clone $base)->select('ptj_id'))->susunHierarki()->pluck('nama', 'id'),
             'status' => Arr::except(CadanganItemAnggaran::STATUS, 'ditarik_balik'),
         ];
 

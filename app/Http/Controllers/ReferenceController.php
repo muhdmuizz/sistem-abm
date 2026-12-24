@@ -17,7 +17,7 @@ class ReferenceController extends Controller
     {
         abort_unless($request->user()->penugasanPeranan()->where('peranan', Peranan::Superadmin->value)->exists(), 403);
         $definitions = [
-            'ptj' => ['PTJ', Ptj::query()->orderBy('kod_ptj'), ['Kod PTJ', 'Nama PTJ', 'Kategori', 'Daerah']],
+            'ptj' => ['PTJ', Ptj::query()->susunHierarki(), ['Kod PTJ', 'Nama PTJ', 'Kategori', 'Daerah']],
             'aktiviti' => ['Aktiviti Kewangan', AktivitiKewangan::query()->withCount('kodAktiviti')->orderBy('nama'), ['Aktiviti Kewangan', 'Singkatan', 'Bil. Kod Aktiviti']],
             'tempat-bertugas' => ['Tempat Bertugas', TempatBertugas::query()->with('ptj')->orderBy('nama'), ['Tempat Bertugas', 'Jenis', 'PTJ']],
             'os' => ['OS', RujukanOs::query()->withCount('pemetaan')->denganPenggunaan(), ['Kod Objek', 'Butiran Perbelanjaan', 'Pemetaan', 'Status Rujukan']],
@@ -49,7 +49,7 @@ class ReferenceController extends Controller
             'tempat-bertugas' => [
                 'jenis' => ['Jenis', 'jenis', TempatBertugas::query()->select('jenis')->distinct()->orderBy('jenis')->get()
                     ->mapWithKeys(fn (TempatBertugas $row) => [$row->jenis => $row->labelJenis()])->sort(SORT_NATURAL)->all()],
-                'ptj' => ['PTJ', 'ptj_id', Ptj::query()->whereHas('tempatBertugas')->orderBy('nama')->pluck('nama', 'id')->all()],
+                'ptj' => ['PTJ', 'ptj_id', Ptj::query()->whereHas('tempatBertugas')->susunHierarki()->pluck('nama', 'id')->all()],
             ],
             default => [],
         };
@@ -103,7 +103,9 @@ class ReferenceController extends Controller
 
     private function ptjLabels(string $column): array
     {
-        return Ptj::query()->select($column)->whereNotNull($column)->where($column, '<>', '')
+        $labels = Ptj::query()->select($column)->whereNotNull($column)->where($column, '<>', '')
             ->distinct()->orderBy($column)->pluck($column, $column)->all();
+        if ($column !== 'kategori') return $labels;
+        return array_intersect_key(array_combine(Ptj::CATEGORY_ORDER, Ptj::CATEGORY_ORDER), $labels) + $labels;
     }
 }

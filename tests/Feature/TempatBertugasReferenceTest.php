@@ -24,8 +24,8 @@ class TempatBertugasReferenceTest extends TestCase
     public function test_imports_workplaces_under_the_correct_ptj_context(): void
     {
         $this->importReferences();
-        $this->assertDatabaseCount('ptjs', 69);
-        $this->assertDatabaseCount('tempat_bertugas', 579);
+        $this->assertDatabaseCount('ptjs', 70);
+        $this->assertDatabaseCount('tempat_bertugas', 580);
         $this->assertSame(71, TempatBertugas::sektor()->count());
         $jpnt = Ptj::where('kod_ptj', '41620101')->firstOrFail();
         $this->assertSame(15, $jpnt->tempatBertugas()->sektor()->count());
@@ -42,6 +42,9 @@ class TempatBertugasReferenceTest extends TestCase
             $this->assertFalse(TempatBertugas::where('nama', $ppd->nama)->exists());
         }
         $this->assertFalse(TempatBertugas::where('nama', 'JPNT')->exists());
+        $ipg = Ptj::where('kategori','IPG')->sole();
+        $this->assertSame('ipg',$ipg->tempatBertugas()->sole()->jenis);
+        $this->assertSame($ipg->namaKanonik(),$ipg->tempatBertugas()->sole()->namaKanonik());
         foreach (Ptj::where('kategori', 'SMK PTJ')->get() as $ptj) {
             $workplace = $ptj->tempatBertugas()->sole();
             $this->assertSame('smk_ptj', $workplace->jenis);
@@ -64,7 +67,7 @@ class TempatBertugasReferenceTest extends TestCase
             'nama' => 'Additional workplace', 'jenis' => 'sektor',
         ]);
         $this->seed(TempatBertugasReferenceSeeder::class);
-        $this->assertDatabaseCount('tempat_bertugas', 580);
+        $this->assertDatabaseCount('tempat_bertugas', 581);
         $this->assertSame($ids, TempatBertugas::where('id', '!=', $custom->id)->orderBy('id')->pluck('id')->all());
         $this->assertTrue($custom->fresh()->is($custom));
     }

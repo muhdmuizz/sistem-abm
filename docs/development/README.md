@@ -239,10 +239,10 @@ Tests/assertions above are full-suite totals at each tested revision, not the nu
 
 | Reference | Current count / state |
 | --- | --- |
-| PTJ | 69: 1 JPNT, 8 PPD, 60 SMK PTJ |
+| PTJ | 70: 1 JPNT, 8 PPD, 60 SMK PTJ, 1 IPG (AD-015) |
 | Aktiviti Kewangan | 5 |
 | Kod Aktiviti | 38 after TASKA correction; original Batch 002 imported 37 |
-| Workplace references | 579: 15 JPNT organisational entries + 56 PPD Sektor + 448 non-PTJ schools + 60 SMK PTJ self-workplaces |
+| Workplace references | 580: 15 JPNT organisational entries + 56 PPD Sektor + 448 non-PTJ schools + 60 SMK PTJ self-workplaces + 1 IPG self-workplace |
 | OS catalogue | 33: 31 eligible references + 2 exclusions (POL and AMal) |
 | Source OS mappings | 105: 103 non-excluded + 2 excluded |
 | TASKA | OS42000, Kod Aktiviti `010102`, PPN |
@@ -1102,3 +1102,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 [Batch 097](batch-097-proposal-review.md) moves Semakan Cadangan Item to a table and separate decision page. [PR 250](https://github.com/muhdmuizz/sistem-abm/pull/250) merged at 922372107c7ed732baa64c36217a2457b64f851f. PostgreSQL, build and Chromium passed in [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49126266050). Local Development is synced. UAT promotion and acceptance are pending.
 
 [Batch 098](batch-098-os-editor-columns.md) implements the confirmed non-financial OS26000, OS15000 and OS22000 editor column refinements. [PR 252](https://github.com/muhdmuizz/sistem-abm/pull/252) merged at dac221a650c554827ffb46ca9f364d3a4ddeda81. [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/49127556496) passed PostgreSQL, build and Chromium on the application commit. Owner acceptance pending.
+
+Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../architecture/AD-015-ipg-payroll-ptj.md); review, CI and Windows UAT required before promotion.

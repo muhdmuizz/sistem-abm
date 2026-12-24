@@ -102,6 +102,7 @@ class OsReferenceSeeder extends Seeder
             }
         });
         \App\Services\RujukanPusatKokurikulum::ensure();
+        \App\Services\RujukanIpg::ensurePayrollDefaults();
     }
 
     private function identity(array $row): string

@@ -20,7 +20,7 @@ class AksesPeruntukanController extends Controller
         $search = trim((string) $request->query('q'));
         $ptjs = Ptj::when($search !== '', fn ($q) => $q->where(fn ($row) =>
             $row->where('nama', 'ilike', '%'.$search.'%')->orWhere('kod_ptj', 'ilike', '%'.$search.'%')))
-            ->orderBy('nama')->orderBy('id')->paginate(25)->withQueryString();
+            ->susunHierarki()->paginate(25)->withQueryString();
         $overrides = TetapanAksesPtj::whereIn('ptj_id', $ptjs->pluck('id'))->get()->groupBy('ptj_id');
         return view('abm.permissions.index', ['ptjs' => $ptjs, 'search' => $search, 'overrides' => $overrides,
             'categories' => PengurusanAksesPeruntukan::KATEGORI]);

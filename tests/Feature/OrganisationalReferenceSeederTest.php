@@ -17,13 +17,14 @@ class OrganisationalReferenceSeederTest extends TestCase
     {
         $this->seed(OrganisationalReferenceSeeder::class);
 
-        $this->assertDatabaseCount('ptjs', 69);
+        $this->assertDatabaseCount('ptjs', 70);
         $this->assertDatabaseCount('aktiviti_kewangans', 5);
         $this->assertDatabaseCount('kod_aktivitis', 38);
 
         $this->assertSame(1, Ptj::where('kategori', 'JPNT')->count());
         $this->assertSame(8, Ptj::where('kategori', 'PPD')->count());
         $this->assertSame(60, Ptj::where('kategori', 'SMK PTJ')->count());
+        $this->assertDatabaseHas('ptjs', ['kod_ptj'=>'41220319','kategori'=>'IPG','daerah'=>'Kuala Nerus']);
 
         $this->assertDatabaseHas('ptjs', [
             'kod_ptj' => '41621601', 'daerah' => 'Kuala Nerus',
@@ -56,7 +57,7 @@ class OrganisationalReferenceSeederTest extends TestCase
         $this->seed(OrganisationalReferenceSeeder::class);
         $this->seed(OrganisationalReferenceSeeder::class);
 
-        $this->assertDatabaseCount('ptjs', 70);
+        $this->assertDatabaseCount('ptjs', 71);
         $this->assertDatabaseCount('aktiviti_kewangans', 5);
         $this->assertDatabaseCount('kod_aktivitis', 38);
         $this->assertDatabaseHas('ptjs', [

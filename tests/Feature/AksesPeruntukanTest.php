@@ -50,14 +50,15 @@ class AksesPeruntukanTest extends TestCase
         ], ['dibenarkan' => $allowed]);
     }
 
-    public function test_seeds_exactly_the_approved_activity_matrix_without_os_or_ptj_assignments(): void
+    public function test_seeds_approved_activity_matrix_and_only_ipg_payroll_os_without_ptj_assignments(): void
     {
         $this->references();
         $this->seed(AktivitiPermissionDefaultSeeder::class);
         $access = new AksesPeruntukan;
-        $this->assertDatabaseCount('tetapan_akses_ptj', 15);
+        $this->assertDatabaseCount('tetapan_akses_ptj', 23);
         $this->assertSame(0, TetapanAksesPtj::whereNotNull('ptj_id')->count());
-        $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->count());
+        $this->assertSame(3, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','IPG')->count());
+        $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','<>','IPG')->count());
         foreach (['JPNT', 'PPD', 'SMK PTJ'] as $category) {
             foreach (AktivitiKewangan::all() as $activity) {
                 $expected = ! ($category === 'SMK PTJ' && in_array($activity->nama, ['Pendidikan Awal', 'Pendidikan Rendah'], true));

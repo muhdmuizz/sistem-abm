@@ -30,6 +30,9 @@ final class EkstrakExcelController extends Controller
         abort_if(isset($filters['kitaran_id'])&&!$cycle,404);
         $perspective=$filters['paparan']??'semasa';
         $candidates=$cycle?$scope->candidates($request->user(),$cycle,$perspective):[];
+        // Presentation order only; the export selection and snapshot logic are unchanged.
+        $candidates=collect($candidates)->sort(fn($a,$b)=>($a['bid']->ptj->hierarchyKey() <=> $b['bid']->ptj->hierarchyKey())
+            ?: ($a['bid']->aktivitiKewangan->nama <=> $b['bid']->aktivitiKewangan->nama) ?: ($a['bid']->id <=> $b['bid']->id))->all();
         $refs=collect($candidates)->flatMap(fn($c)=>$c['refs'])->unique()->all();
         $objects=RujukanOs::whereIn('id',$refs)->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get();
         return response()->view('abm.ekstrak-excel',compact('cycles','cycle','perspective','candidates','objects'))

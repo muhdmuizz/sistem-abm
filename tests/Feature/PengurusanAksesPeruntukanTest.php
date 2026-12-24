@@ -72,8 +72,9 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $this->post($this->url('kategori', 'ppd'), $input)->assertRedirect();
         $state = $this->state('kategori', 'ppd');
         $this->assertSame(0, $state['count']);
-        $this->assertSame(15, TetapanAksesPtj::count());
-        $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->count());
+        $this->assertSame(23, TetapanAksesPtj::count());
+        $this->assertSame(3, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','IPG')->count());
+        $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','<>','IPG')->count());
         $audit = RekodAudit::sole();
         $this->assertSame($this->admin->id, $audit->pelaku_id);
         $this->assertSame('access.category_permissions_updated', $audit->tindakan);
@@ -176,7 +177,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
             $input = $base; $input['settings'][$id] = ['configured' => 1, 'allowed' => 1]; $variants[] = $input;
         }
         foreach ($variants as $input) { $this->post($this->url('kategori', 'ppd'), $input)->assertSessionHasErrors('settings'); }
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, RekodAudit::count());
     }
 
@@ -235,7 +236,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, RekodAudit::count());
     }
 
@@ -254,7 +255,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $resolver = app(AksesPeruntukan::class);
         $this->assertTrue($resolver->bolehAksesAktiviti($this->ppd->id, $this->activity->id));
         $this->assertNull($resolver->tetapanOs($this->ppd->id, $this->activity->id, $id));
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, RekodAudit::count());
     }
 
@@ -284,7 +285,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
 
     public function test_search_pagination_targets_exclusions_and_fixture_pages(): void
     {
-        $list = $this->get('/pentadbiran/aktiviti-kewangan')->assertOk()->assertSee('69 PTJ');
+        $list = $this->get('/pentadbiran/aktiviti-kewangan')->assertOk()->assertSee('70 PTJ');
         $this->get('/pentadbiran/aktiviti-kewangan?page=2')->assertOk()->assertSee('Halaman 2 daripada 3');
         $this->get('/pentadbiran/aktiviti-kewangan?q=41620101')->assertOk()->assertSee('1 PTJ');
         $category = $this->get('/pentadbiran/aktiviti-kewangan/kategori/ppd')->assertOk()->assertSee('Lalai Kategori');

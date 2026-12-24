@@ -45,13 +45,13 @@ class RuangBidaPeruntukan
         $assignments = $actor->penugasanPeranan()->get();
         if ($assignments->contains('peranan', Peranan::Superadmin) ||
             $assignments->contains(fn ($a) => $a->peranan === Peranan::PemantauBidaan && $a->ptj_id === null)) {
-            return Ptj::orderBy('nama')->get();
+            return Ptj::susunHierarki()->get();
         }
         $ids = $assignments->filter(fn ($a) =>
             in_array($a->peranan, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PemantauBidaan], true) &&
             ($a->tempat_bertugas_id === null || $a->tempat_bertugas_id === $actor->tempat_bertugas_id))
             ->pluck('ptj_id')->filter()->unique();
-        return Ptj::whereIn('id', $ids)->orderBy('nama')->get();
+        return Ptj::whereIn('id', $ids)->susunHierarki()->get();
     }
 
     private function assigned(User $actor, Peranan $role, int $ptj, int $activity): bool
@@ -76,7 +76,7 @@ class RuangBidaPeruntukan
     public function canView(User $actor, int $ptj, int $activity): bool
     {
         $scope = AktivitiKewangan::find($activity);
-        if (!$scope || !$scope->membenarkanPtj($ptj) || ! $this->canUse($actor)) {
+        if (!$scope || !$scope->membenarkanPtj($ptj) || !RujukanIpg::allowsActivity(Ptj::find($ptj), $scope) || ! $this->canUse($actor)) {
             return false;
         }
         if ($this->admin($actor)) {
@@ -105,6 +105,7 @@ class RuangBidaPeruntukan
         return RujukanOs::untukPelaksanaan()
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))
             ->when($bid->aktivitiKewangan->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
+            ->when($bid->ptj->kategori === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $bid->aktivitiKewangan))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get()
             ->filter(fn ($os) => $admin || $this->osAllowed($bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id))->values();
     }

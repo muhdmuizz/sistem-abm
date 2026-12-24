@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class PengurusanAksesPeruntukan
 {
-    public const KATEGORI = ['jpnt' => 'JPNT', 'ppd' => 'PPD', 'smk-ptj' => 'SMK PTJ'];
+    public const KATEGORI = ['jpnt' => 'JPNT', 'ppd' => 'PPD', 'smk-ptj' => 'SMK PTJ', 'ipg' => 'IPG'];
 
     public function __construct(private JejakAudit $audit, private PengurusanPengguna $users) {}
 
@@ -37,6 +37,7 @@ class PengurusanAksesPeruntukan
     {
         $catalogue = RujukanOs::untukPelaksanaan()
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $activity->id))
+            ->when($target['kategori'] === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $activity))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->orderBy('id')->get();
         $settings = TetapanAksesPtj::where('aktiviti_kewangan_id', $activity->id)
             ->where(function ($q) use ($target) {
@@ -105,6 +106,9 @@ class PengurusanAksesPeruntukan
             // Category activity defaults are explicit on/off toggles; only PTJ overrides inherit.
             if ($kind === 'kategori' && ! $data['activity']['configured']) {
                 throw ValidationException::withMessages(['activity' => 'Tetapkan Benarkan atau Sekat bagi Aktiviti Kewangan kategori.']);
+            }
+            if ($target['kategori'] === 'IPG' && $data['activity']['allowed'] && !RujukanIpg::isEarly($activity)) {
+                throw ValidationException::withMessages(['activity' => 'IPG hanya dibenarkan bagi Pendidikan Awal (030101).']);
             }
             $reason = trim($data['reason']);
             if ($reason === '') { throw ValidationException::withMessages(['reason' => 'Alasan perubahan diperlukan.']); }

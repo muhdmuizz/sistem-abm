@@ -3,12 +3,31 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['kod_ptj', 'nama', 'kategori', 'daerah'])]
 class Ptj extends Model
 {
+    /** Approved organisational presentation hierarchy; not an access grant. */
+    public const CATEGORY_ORDER = ['JPNT', 'PPD', 'SMK PTJ', 'IPG'];
+
+    public function scopeSusunHierarki(Builder $query): Builder
+    {
+        $case = 'CASE ptjs.kategori';
+        foreach (self::CATEGORY_ORDER as $index => $_) $case .= ' WHEN ? THEN '.$index;
+        $case .= ' ELSE '.count(self::CATEGORY_ORDER).' END';
+        return $query->orderByRaw($case, self::CATEGORY_ORDER)
+            ->orderByRaw('lower(ptjs.nama)')->orderBy('ptjs.kod_ptj')->orderBy('ptjs.id');
+    }
+
+    public function hierarchyKey(): array
+    {
+        $rank = array_search($this->kategori, self::CATEGORY_ORDER, true);
+        return [$rank === false ? count(self::CATEGORY_ORDER) : $rank, mb_strtolower($this->nama), $this->kod_ptj, $this->id];
+    }
+
     public function namaKanonik(): string
     {
         return $this->nama_kanonik ?? $this->nama;

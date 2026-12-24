@@ -22,6 +22,7 @@ class TempatBertugasReferenceSeeder extends Seeder
             $parents = [];
             $ppds = [];
             $schoolPtjs = [];
+            $ipgs = [];
             foreach ($ptjs as $row) {
                 $parent = Ptj::where('kod_ptj', $row['Kod PTJ'])->first();
                 if ($parent === null || $parent->namaKanonik() !== $row['PTJ'] ||
@@ -33,6 +34,8 @@ class TempatBertugasReferenceSeeder extends Seeder
                     $ppds[$row['PTJ']] = $parent;
                 } elseif ($row['Kategori'] === 'SMK PTJ') {
                     $schoolPtjs[] = $parent;
+                } elseif ($row['Kategori'] === 'IPG') {
+                    $ipgs[] = $parent;
                 }
             }
 
@@ -54,6 +57,10 @@ class TempatBertugasReferenceSeeder extends Seeder
             }
             foreach ($schoolPtjs as $parent) {
                 $records[] = ['ptj_id' => $parent->id, 'jenis' => 'smk_ptj', 'nama' => $parent->namaKanonik()];
+            }
+
+            foreach ($ipgs as $parent) {
+                $records[] = ['ptj_id' => $parent->id, 'jenis' => 'ipg', 'nama' => $parent->namaKanonik()];
             }
 
             $seen = [];

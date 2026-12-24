@@ -35,7 +35,7 @@ final class AnalisisBidaanController extends Controller
                 $pairs=array_filter($pairs,fn($p)=>$p['activity']->id===(int)$filters['aktiviti_kewangan_id']
                     || $p['activity']->aktiviti_induk_id===(int)$filters['aktiviti_kewangan_id']);
             }
-            $ptjs=collect($pairs)->pluck('ptj')->unique('id')->sortBy('nama')->values();
+            $ptjs=collect($pairs)->pluck('ptj')->unique('id')->sort(fn ($a,$b) => $a->hierarchyKey() <=> $b->hierarchyKey())->values();
             if (isset($filters['ptj_id'])) {
                 abort_unless($ptjs->contains('id',(int)$filters['ptj_id']),403);
                 $pairs=array_filter($pairs,fn($p)=>$p['ptj']->id===(int)$filters['ptj_id']);

@@ -25,6 +25,7 @@ class ProgramAktivitiController extends Controller
     private function context(Request $request, int $id): Bidaan
     {
         $bid = Bidaan::with(['ptj','aktivitiKewangan','kitaran'])->findOrFail($id);
+        abort_if($bid->ptj->kategori === 'IPG', 403);
         abort_unless(app(RuangBidaPeruntukan::class)->canView($request->user(), $bid->ptj_id, $bid->aktiviti_kewangan_id), 403);
         return $bid;
     }
@@ -84,7 +85,7 @@ class ProgramAktivitiController extends Controller
             ->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)
             ->whereIn('ptj_id', $workspace->ptjs($actor)->modelKeys())->get()
             ->filter(fn (Bidaan $candidate) => $workspace->canView($actor, $candidate->ptj_id, $candidate->aktiviti_kewangan_id))
-            ->sortBy('ptj.nama')->keyBy('ptj_id');
+            ->sort(fn ($a,$b) => $a->ptj->hierarchyKey() <=> $b->ptj->hierarchyKey())->keyBy('ptj_id');
 
         $ptj = (int) ($filters['ptj'] ?? $record->ptj_id);
         if ($ptj !== $record->ptj_id) {

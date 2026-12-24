@@ -61,6 +61,8 @@ class KawalanPenyediaanKewangan
     {
         $this->transaction();
         $scope = \App\Models\AktivitiKewangan::findOrFail($activity);
+        $owner = \App\Models\Ptj::findOrFail($ptj);
+        abort_unless(RujukanIpg::allowsActivity($owner, $scope) && ($os === null || RujukanIpg::allowsOs($owner, $scope, $os)), 403);
         abort_unless($scope->membenarkanPtj($ptj) && $scope->membenarkanTempat($workplaceId), 403);
         $admin = $actor->penugasanPeranan->contains('peranan', Peranan::Superadmin);
         $scopeWorkplace = $workplaceId ?? ($admin ? null : $actor->tempat_bertugas_id);
@@ -98,6 +100,7 @@ class KawalanPenyediaanKewangan
         return RujukanOs::untukPelaksanaan()->whereKey($osId)
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))
             ->when($bid->aktivitiKewangan->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
+            ->when($bid->ptj->kategori === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $bid->aktivitiKewangan))
             ->sharedLock()->firstOrFail();
     }
 }
