@@ -55,7 +55,7 @@ final class AnalisisBidaanController extends Controller
             $compare=isset($filters['banding'])?(int)$filters['banding']:$defaultCompare;
             abort_if(isset($filters['banding']) && !in_array($compare,$years,true),404);
             $perspective=$filters['paparan']??'semasa';
-            $report=$cycle?$analysis->report($cycle,$pairs,$selectedCodes,$sources,$perspective,$compare,$expanded):['rows'=>[],'current'=>null,'final'=>null,'incomplete'=>0,'unavailable'=>['semasa'=>0,'muktamad'=>0]];
+            $report=$cycle?$analysis->report($cycle,$pairs,$selectedCodes,$sources,$perspective,$compare,$selectedCodes):['rows'=>[],'current'=>null,'final'=>null,'incomplete'=>0,'unavailable'=>['semasa'=>0,'muktamad'=>0]];
             $query=array_filter($filters,fn($v)=>$v!==null); unset($query['butiran']);
             return compact('cycles','cycle','phases','phase','activities','ptjs','codes','years','compare','perspective','expanded','report','filters','query','pairs');
         });

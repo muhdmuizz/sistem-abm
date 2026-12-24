@@ -187,7 +187,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2025,'disahkan',[[$this->hq,'23000','2000.00'],[$this->hq,'11000','0.00']]);
         $response=$this->get($this->url(['butiran'=>'23000']))->assertOk()
             ->assertSee('-100.00')->assertSee('-40.0%')->assertSee('Belanja 2025 (Tahun Perbandingan)',false)
-            ->assertSee('010801 - Sumber Sintetik 23000')->assertDontSee('Tiada nilai atau beza tidak dapat dikira');
+            ->assertSee('010801 - Sumber Sintetik 23000')->assertSee('Tiada nilai atau tidak berkenaan. Beza (%) tidak dapat dikira jika belanja asas sifar atau tiada.')->assertSee('* Anggaran belum lengkap.');
         $this->capture('analysis-negative',$response);
         $this->assertSame('-40.00',(string)$this->responseData($response)['rows']['23000']['percent']);
         $this->assertSame('+8.3%',AnalisisBidaan::percentage(BigDecimal::of('8.33')));
@@ -263,8 +263,14 @@ final class AnalisisBidaanTest extends TestCase
             ->assertSee('Butiran Perbelanjaan OS11000')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('123,456.00');
         $this->assertSame('800.00',(string)$this->responseData($final)['rows']['23000']['muktamad']);
         $this->capture('analysis-all-final',$final);
-        $this->get($this->url(['butiran'=>'11000']))->assertOk()->assertSee('Butiran Perbelanjaan OS11000')->assertDontSee('Butiran Perbelanjaan OS23000');
-        $this->get($this->url())->assertOk()->assertDontSee('Butiran Perbelanjaan OS11000')->assertDontSee('Butiran Perbelanjaan OS23000');
+        $mixed=$this->get($this->url(['butiran'=>'11000']))->assertOk()
+            ->assertSee('Butiran Perbelanjaan OS11000')->assertSee('data-analysis-detail="23000" hidden',false);
+        $this->assertSame(['11000'],$mixed->viewData('expanded'));
+        $closed=$this->get($this->url())->assertOk()
+            ->assertSee('data-analysis-detail="11000" hidden',false)->assertSee('data-analysis-detail="23000" hidden',false);
+        $this->assertSame([],$closed->viewData('expanded'));
+        $this->assertSame('1200',(string)$this->responseData($closed)['rows']['23000']['selected']);
+        $this->assertNotEmpty($this->responseData($closed)['rows']['23000']['detailRows']);
         $this->get($this->url(['butiran'=>'11000,42000']))->assertForbidden();
         $this->get($this->url(['os'=>'23000','butiran'=>'11000,23000']))->assertForbidden();
         $this->get($this->url(['os'=>'23000','butiran'=>'semua']))->assertOk()->assertDontSee('Butiran Perbelanjaan OS11000');
@@ -382,6 +388,27 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertStringStartsWith('010801 - ',$detail['label']);
         $this->assertSame('800.00',(string)$detail['selected']);
         $this->assertSame($sealed+[4=>$newCipher],DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
+    }
+
+    public function test_collapsed_preloads_only_authorized_selected_perspective_and_notes(): void
+    {
+        $this->graph();
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00']]);
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $closed=$this->get($this->url())->assertOk()
+            ->assertSee('data-analysis-detail="23000" hidden',false)
+            ->assertSee('Tiada nilai atau tidak berkenaan. Beza (%) tidak dapat dikira jika belanja asas sifar atau tiada.')
+            ->assertSee('* Anggaran belum lengkap.')->assertDontSee('123,456.00');
+        $open=$this->get($this->url(['butiran'=>'semua']))->assertOk()->assertDontSee('123,456.00');
+        $closedRow=$this->responseData($closed)['rows']['23000'];
+        $openRow=$this->responseData($open)['rows']['23000'];
+        $this->assertEquals($closedRow['detailRows'],$openRow['detailRows']);
+        $this->assertSame('1200',(string)$closedRow['selected']);
+        $this->assertArrayNotHasKey('muktamad',$closedRow['details']);
+        $final=$this->responseData($this->get($this->url(['paparan'=>'muktamad']))->assertOk())['rows']['23000'];
+        $this->assertArrayNotHasKey('semasa',$final['details']);
+        $this->assertSame('800.00',(string)$final['selected']);
+        $this->get($this->url(['butiran'=>'42000']))->assertForbidden();
     }
 
 }

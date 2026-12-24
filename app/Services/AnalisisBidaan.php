@@ -44,7 +44,7 @@ final class AnalisisBidaan
         return $sources;
     }
 
-    public function report(Kitaran $cycle, array $pairs, array $codes, array $sources, string $perspective, ?int $compare, array $expanded): array
+    public function report(Kitaran $cycle, array $pairs, array $codes, array $sources, string $perspective, ?int $compare, array $detailCodes): array
     {
         $years=array_keys($sources);
         $data = ['semasa'=>[], 'muktamad'=>[], 'history'=>[], 'detail'=>[], 'detailRows'=>[], 'incomplete'=>[], 'unavailable'=>['semasa'=>0,'muktamad'=>0]];
@@ -60,19 +60,19 @@ final class AnalisisBidaan
                     ->whereExists(fn ($q)=>$q->from('keputusan_bidaan as k')->selectRaw('1')->whereColumn('k.penghantaran_id','s.id')->where('k.tindakan','muktamad'))
                     ->orderByDesc('s.versi')->first();
                 // Latest finalised submission remains the final perspective even when a newer draft is reopened.
-                if ($final) $this->snapshot($data,$bid,$pair,$final,'muktamad',$codes,$expanded,false);
+                if ($final) $this->snapshot($data,$bid,$pair,$final,'muktamad',$codes,$perspective==='muktamad'?$detailCodes:[],false);
                 if (!$bid->diaktifkan) continue;
                 $working = in_array($bid->status,[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan],true);
                 if ($working && $pair['work']) {
-                    $this->draft($data,$bid,$pair,$codes,$expanded);
+                    $this->draft($data,$bid,$pair,$codes,$perspective==='semasa'?$detailCodes:[]);
                 } elseif ($latest && ($pair['review'] || $pair['work'])) {
                     // Review-only users retain the existing submitted-snapshot boundary.
-                    $this->snapshot($data,$bid,$pair,$latest,'semasa',$codes,$expanded,true);
+                    $this->snapshot($data,$bid,$pair,$latest,'semasa',$codes,$perspective==='semasa'?$detailCodes:[],true);
                 } elseif (!$working) {
                     $data['unavailable']['semasa']++;
                 }
             }
-            if ($sources !== []) $this->history($data,$pairs,$codes,$sources,$expanded);
+            if ($sources !== []) $this->history($data,$pairs,$codes,$sources,$detailCodes);
         }
         $rows = [];
         foreach ($codes as $code) {

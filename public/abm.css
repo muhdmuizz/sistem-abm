@@ -1345,7 +1345,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .analysis-filters .analysis-negative { color:#a53832; }
 .analysis-expansion-actions { display:flex; justify-content:flex-end; flex-wrap:nowrap; align-items:center; gap:var(--space-2); margin:0; min-width:0; flex:0 0 auto; }
 .analysis-expansion-actions .button { white-space:nowrap; }
-.analysis-results[aria-busy=true] :is(.analysis-expand,.analysis-expansion-actions .button:not(:disabled)) { cursor:progress; }
+.analysis-detail-panel[hidden] { display:none!important; }
+.analysis-legend { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); margin:var(--space-3) 0 0; }
 @media(max-width:1200px) {
     .analysis-expansion-actions .button { width:var(--control-height); min-width:var(--control-height); height:var(--control-height); padding:0; flex:0 0 auto; }
     .analysis-expansion-actions .action-label[data-compact] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

@@ -277,7 +277,10 @@
     window.addEventListener('pageshow', () => {
         document.querySelectorAll('form').forEach(form => {
             delete form.dataset.submitting;
-            form.querySelectorAll('button[type=submit]').forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
+            form.querySelectorAll('button[type=submit]').forEach(button => {
+                if(!button.matches('[data-analysis-expand-all],[data-analysis-collapse-all]'))button.disabled = false;
+                button.removeAttribute('aria-busy');
+            });
         });
     });
     // Progressive enhancement: the scoped native select remains usable without JavaScript.
@@ -612,85 +615,80 @@
 })();
 
 
-// AD-010: changing a parent resets only the dependent controls; server re-authorises every selection.
+// AD-010: filter changes obtain a fresh authorised report; expansion only
+// reveals the already-rendered rows from the current read snapshot.
 (() => {
     const form=document.querySelector('[data-analysis-filters]');
     if(!form) return;
     const manual=form.querySelector('[data-analysis-submit]');
-    let pending=null;
+    const expansion=form.querySelector('input[name="butiran"]');
+    const rows=[...form.querySelectorAll('[data-analysis-os]')].map(row=>({
+        row,code:row.dataset.analysisOs,toggle:row.querySelector('.analysis-expand'),
+        details:form.querySelector('[data-analysis-detail="'+row.dataset.analysisOs+'"]'),
+    })).filter(r=>r.toggle&&r.details);
+    const expand=form.querySelector('[data-analysis-expand-all]'),collapse=form.querySelector('[data-analysis-collapse-all]');
     const reset={kitaran_id:['fasa_id','aktiviti_kewangan_id','ptj_id','os','banding'],fasa_id:['aktiviti_kewangan_id','ptj_id','os'],aktiviti_kewangan_id:['ptj_id','os'],ptj_id:['os']};
     form.addEventListener('change',event=>{
         if(!(event.target instanceof HTMLSelectElement)) return;
-        if(pending){pending.abort();pending=null;}
         for(const name of reset[event.target.name]??[]) {
             const field=form.elements.namedItem(name);
             if(field instanceof HTMLSelectElement) { field.value=''; if(name==='banding') field.disabled=true; }
         }
-        // Keep open details while switching financial perspective or comparison year.
-        // A new authorized scope must not retain an out-of-scope OS.
-        const expansion=form.elements.namedItem('butiran');
-        if(expansion instanceof HTMLInputElement) expansion.disabled=!['paparan','banding'].includes(event.target.name);
+        if(expansion) expansion.disabled=!['paparan','banding'].includes(event.target.name);
         form.requestSubmit();
     });
-    // Server-rendered progressive enhancement: update only report content and retain
-    // native authorized GET links when JavaScript is unavailable or a fetch fails.
-    form.addEventListener('click',async event=>{
-        const link=event.target.closest('a[data-analysis-expand-all],a[data-analysis-collapse-all],a.analysis-expand');
-        if(!link||!form.contains(link)||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return;
-        const url=new URL(link.href,location.href);
-        if(url.origin!==location.origin) return;
-        event.preventDefault();
-        if(pending) return;
-        const section=form.querySelector('.analysis-results');
-        const status=form.querySelector('[data-analysis-load-status]');
-        if(!section){location.assign(url);return;}
-        const isExpand=link.hasAttribute('data-analysis-expand-all'),isCollapse=link.hasAttribute('data-analysis-collapse-all');
-        const code=link.closest('[data-analysis-os]')?.dataset.analysisOs;
-        const request=new AbortController();pending=request;
-        section.setAttribute('aria-busy','true');
-        const active=[...section.querySelectorAll('a[data-analysis-expand-all],a[data-analysis-collapse-all],a.analysis-expand')];
-        active.forEach(a=>a.setAttribute('aria-disabled','true'));
-        if(status) status.textContent='Memuatkan…';
-        try{
-            const response=await fetch(url,{headers:{Accept:'text/html'},credentials:'same-origin',signal:request.signal});
-            if(!response.ok||response.redirected) throw Error('Analisis request failed');
-            const documentAfter=new DOMParser().parseFromString(await response.text(),'text/html');
-            const nextForm=documentAfter.querySelector('[data-analysis-filters]');
-            const nextResults=nextForm?.querySelector('.analysis-results'),nextCards=nextForm?.querySelector('.analysis-cards');
-            if(!nextResults||!nextCards||pending!==request) throw Error('Analisis response unavailable');
-            // The same response contains cards, warning, and report rows, avoiding a mixed-version view.
-            const scrollLeft=section.querySelector('.analysis-scroll')?.scrollLeft??0;
-            const cards=form.querySelector('.analysis-cards');
-            cards.replaceWith(document.importNode(nextCards,true));
-            const oldWarning=form.querySelector('.analysis-warning'),newWarning=nextForm.querySelector('.analysis-warning');
-            if(oldWarning&&newWarning)oldWarning.replaceWith(document.importNode(newWarning,true));
-            else if(oldWarning)oldWarning.remove();
-            else if(newWarning) form.querySelector('.analysis-cards').after(document.importNode(newWarning,true));
-            const expansion=form.querySelector('input[name=butiran]'),nextExpansion=nextForm.querySelector('input[name=butiran]');
-            if(expansion)expansion.remove();
-            if(nextExpansion)form.prepend(document.importNode(nextExpansion,true));
-            const replacement=document.importNode(nextResults,true);
-            section.replaceWith(replacement);
-            const region=replacement.querySelector('.analysis-scroll');if(region)region.scrollLeft=scrollLeft;
-            history.replaceState(history.state,'',url);
-            if(status)status.textContent='';
-            // Only restore focus when the person is still on the initiating action.
-            // The command that just completed may now be disabled; focus its applicable peer.
-            if(document.activeElement===document.body||document.activeElement===link){
-                let focus=isExpand?replacement.querySelector('[data-analysis-expand-all]:not(:disabled)'):
-                    isCollapse?replacement.querySelector('[data-analysis-collapse-all]:not(:disabled)'):
-                    (/^[0-9]{5}$/.test(code??'')?replacement.querySelector('[data-analysis-os="'+code+'"] .analysis-expand'):null);
-                if(!focus)focus=replacement.querySelector(isExpand?'[data-analysis-collapse-all]:not(:disabled)':'[data-analysis-expand-all]:not(:disabled)');
-                if(focus){focus.focus({preventScroll:true});const rect=focus.getBoundingClientRect();if(rect.top<0||rect.bottom>innerHeight)focus.scrollIntoView({block:'nearest'});}
+    const state=()=>rows.filter(r=>!r.details.hidden).map(r=>r.code);
+    const urlFor=open=>{
+        const url=new URL(form.action,location.href);
+        for(const field of form.querySelectorAll('select[name]')) if(!field.disabled&&field.name&&field.value) url.searchParams.set(field.name,field.value);
+        if(open.length)url.searchParams.set('butiran',open.length===rows.length?'semua':open.join(','));
+        url.hash='analysis-results';
+        return url;
+    };
+    if(expansion&&expand&&collapse&&rows.length){
+        const setOpen=(r,open)=>{
+            r.details.hidden=!open;
+            r.row.classList.toggle('analysis-row-expanded',open);
+            r.toggle.setAttribute('aria-expanded',String(open));
+            r.toggle.setAttribute('aria-label',(open?'Tutup':'Lihat')+' butiran OS'+r.code);
+        };
+        const syncButtons=()=>{
+            const count=state().length;
+            expand.disabled=count===rows.length;
+            collapse.disabled=count===0;
+        };
+        const sync=()=>{
+            const open=state();
+            expansion.value=open.join(',');expansion.disabled=true;
+            syncButtons();
+            // Keep the native GET href valid for modified clicks and no-script reloads.
+            for(const r of rows) r.toggle.href=urlFor(open.includes(r.code)?open.filter(c=>c!==r.code):[...open,r.code]).href;
+            history.replaceState(history.state,'',urlFor(open));
+        };
+        form.addEventListener('click',event=>{
+            const control=event.target.closest('[data-analysis-expand-all],[data-analysis-collapse-all],a.analysis-expand');
+            if(!control||!form.contains(control)||event.defaultPrevented||event.button!==0) return;
+            if(control.matches('a')&&(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;
+            if(control.disabled) return;
+            event.preventDefault();
+            const hadFocus=document.activeElement===control;
+            if(control===expand||control===collapse){
+                const open=control===expand;
+                for(const r of rows)if(r.details.hidden===open)setOpen(r,open);
+            }else{
+                const r=rows.find(r=>r.toggle===control);
+                if(!r)return;
+                setOpen(r,r.details.hidden);
             }
-        }catch(error){
-            if(!request.signal.aborted) location.assign(url);
-        }finally{
-            if(pending===request)pending=null;
-            if(section.isConnected){section.removeAttribute('aria-busy');active.forEach(a=>a.removeAttribute('aria-disabled'));}
-            if(status)status.textContent='';
-        }
-    });
+            sync();
+            if(hadFocus&&control.disabled)(control===expand?collapse:expand).focus({preventScroll:true});
+        });
+        // The shared form guard resets submit buttons on pageshow (including back/forward).
+        // Restore the specific no-op states from the current rendered detail groups.
+        syncButtons();
+        window.addEventListener('pageshow',syncButtons);
+        // Do not rewrite location until the user actually toggles a row.
+    }
     if(manual) manual.hidden=true;
 })();
 
