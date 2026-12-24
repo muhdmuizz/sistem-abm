@@ -37,7 +37,8 @@ final class EkstrakExcelController extends Controller
         $objects=RujukanOs::whereIn('id',$refs)->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get();
         // Advisory UI metadata only: derive the reason condition from already-authorised
         // candidate/OS identities, without opening any payroll payload. POST rechecks it.
-        $adminCurrent=$perspective==='semasa'&&$request->user()->penugasanPeranan()->where('peranan',Peranan::Superadmin)->exists();
+        $canExportAll=$scope->canExportAll($request->user());
+        $adminCurrent=$perspective==='semasa'&&$canExportAll;
         $reasonBidIds=[];$reasonOsIds=[];
         if($adminCurrent) {
             $drafts=array_filter($candidates,fn($c)=>$c['draft']&&$c['payrollDetail']);
@@ -52,7 +53,7 @@ final class EkstrakExcelController extends Controller
                 }
             }
         }
-        return response()->view('abm.ekstrak-excel',compact('cycles','cycle','perspective','candidates','objects','adminCurrent','reasonBidIds','reasonOsIds'))
+        return response()->view('abm.ekstrak-excel',compact('cycles','cycle','perspective','candidates','objects','canExportAll','adminCurrent','reasonBidIds','reasonOsIds'))
             ->header('Cache-Control','private, no-store');
     }
 
@@ -66,11 +67,14 @@ final class EkstrakExcelController extends Controller
             'os_ids'=>'nullable|array|max:50','os_ids.*'=>'required|integer|min:1|distinct',
             'alasan'=>'nullable|string|max:1000',
         ]);
+        abort_if($data['skop']==='keseluruhan'&&!$scope->canExportAll($request->user()),403);
         $path=tempnam(storage_path('app/private'),'abm-xlsx-');
         abort_unless($path!==false,503,'Fail ekstrak tidak dapat disediakan.');
         try {
             $cycle=DB::transaction(function() use($request,$scope,$context,$file,$audit,$data,$path) {
                 if(DB::transactionLevel()===1&&DB::connection()->getDriverName()==='pgsql')DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                // Recheck the full-export permission using the transaction snapshot before reading financial payloads.
+                abort_if($data['skop']==='keseluruhan'&&!$scope->canExportAll($request->user()),403);
                 $cycle=Kitaran::findOrFail($data['kitaran_id']);
                 $candidates=$scope->candidates($request->user(),$cycle,$data['paparan']);
                 $chosenBids=array_map('intval',$data['bidaan_ids']??[]);

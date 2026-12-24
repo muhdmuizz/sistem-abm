@@ -21,6 +21,11 @@ final class SkopEkstrak
 
     public function canUse(User $actor): bool { return $this->analysis->canUse($actor); }
 
+    public function canExportAll(User $actor): bool
+    {
+        return $this->canUse($actor) && $actor->penugasanPeranan()->where('peranan',Peranan::Superadmin)->exists();
+    }
+
     public function candidates(User $actor,Kitaran $cycle,string $perspective): array
     {
         abort_unless($this->canUse($actor),403);

@@ -68,12 +68,12 @@ final class AnalisisBidaanTest extends TestCase
         return $user;
     }
 
-    private function history(int $year,string $status,array $records): void
+    private function history(int $year,string $status,array $records,int $errors=0): void
     {
         $uid=uniqid();
         $id=DB::table('import_perbelanjaan_sejarah')->insertGetId(['tahun'=>$year,'nama_fail'=>'sintetik.xlsx','helaian'=>(string)$year,
             'sha256'=>hash('sha256',$uid),'cap_data'=>hash('sha256',$uid.'data'),'status'=>$status,'bil_baris'=>count($records),'bil_bukan_disember'=>0,
-            'bil_ralat'=>0,'ralat'=>'[]','jumlah_belanja'=>array_reduce($records,fn($sum,$r)=>$sum->plus($r[2]),BigDecimal::zero())->__toString(),
+            'bil_ralat'=>$errors,'ralat'=>'[]','jumlah_belanja'=>array_reduce($records,fn($sum,$r)=>$sum->plus($r[2]),BigDecimal::zero())->__toString(),
             'diimport_oleh'=>$this->admin->id,'disahkan_oleh'=>$status==='disahkan'?$this->admin->id:null,'catatan_sumber'=>'Sintetik',
             'disahkan_pada'=>$status==='disahkan'?now():null,'created_at'=>now(),'updated_at'=>now()]);
         foreach ($records as $i=>[$ptj,$code,$amount]) DB::table('butiran_perbelanjaan_sejarah')->insert([
@@ -117,11 +117,13 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2025,'diganti',[[$this->hq,'23000','777.00']]);
         $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00'],[$this->hq,'11000','0.00']]);
         $this->history(2026,'draf',[[$this->hq,'23000','999999.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','600.00'],[$this->hq,'11000','100.00'],[$this->foreign,'23000','123456.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','888888.00']],1);
         $this->history(2028,'disahkan',[[$this->hq,'23000','999999.00']]);
-        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertSee('Perbandingan Mengikut Objek Sebagai')->assertSee('Belanja 2025')->assertSee('+50.0%')->assertSee('Perhubungan dan Utiliti')->assertDontSee('Sumber perbelanjaan terdahulu dan Butiran Anggaran dipaparkan secara berasingan')->assertDontSee('Fasa menentukan skop PTJ')->assertDontSee('Belanja 2026')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
+        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertSee('Perbandingan Mengikut Objek Sebagai')->assertSee('Belanja 2025')->assertSee('+50.0%')->assertSee('Perhubungan dan Utiliti')->assertDontSee('Sumber perbelanjaan terdahulu dan Butiran Anggaran dipaparkan secara berasingan')->assertDontSee('Fasa menentukan skop PTJ')->assertSee('Belanja 2026')->assertSee('Jumlah Keseluruhan')->assertDontSee('Sementara')->assertDontSee('999,999.00')->assertDontSee('888,888.00')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
         $this->capture('analysis-expanded',$response);
         $report=$this->responseData($response);
-        $this->assertSame([2024,2025],$response->viewData('years'));
+        $this->assertSame([2024,2025,2026],$response->viewData('years'));
         $this->assertSame(2025,$response->viewData('compare'));
         $this->assertSame('1200',(string)$report['rows']['23000']['semasa']);
         $this->assertSame('800.00',(string)$report['rows']['23000']['muktamad']);
@@ -135,7 +137,16 @@ final class AnalisisBidaanTest extends TestCase
         $final->assertSee('+60.0%')->assertSee('Belanja 2024 (Tahun Perbandingan)',false);
         $this->capture('analysis-final',$final);
         $this->assertSame('60.00',(string)$this->responseData($final)['rows']['23000']['percent']);
-        $this->get($this->url(['banding'=>2026]))->assertNotFound();
+        $this->assertSame('700.00',(string)$report['total']['history'][2026]);
+        $this->assertSame('1200',(string)$report['total']['selected']);
+        $this->assertNull($report['total']['percent']); // payroll has historical coverage but no current amount
+        $comparison=$this->get($this->url(['fasa_id'=>$this->phase->id,'os'=>'23000','banding'=>2026,'butiran'=>'23000']))
+            ->assertOk()->assertSee('Belanja 2026 (Tahun Perbandingan)',false)->assertSee('+100.0%');
+        $this->assertSame('600.00',(string)$this->responseData($comparison)['total']['history'][2026]);
+        $this->assertSame('100.00',(string)$this->responseData($comparison)['total']['percent']);
+        $this->assertSame('600.00',(string)$this->responseData($comparison)['rows']['23000']['details'][2026]['010801 - Sumber Sintetik 23000']);
+        $this->capture('analysis-2026',$comparison);
+        $this->assertDatabaseHas('import_perbelanjaan_sejarah',['tahun'=>2026,'status'=>'draf','bil_ralat'=>0,'jumlah_belanja'=>'124156.00']);
         $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
         $this->assertDatabaseCount('hasil_pengiraan',0);
     }
@@ -144,8 +155,10 @@ final class AnalisisBidaanTest extends TestCase
     {
         $this->graph();
         $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','900.00'],[$this->foreign,'23000','234567.00']]);
         $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
-        $result=$this->get($this->url())->assertOk()->assertDontSee('PPD Luar Skop')->assertDontSee('123,456.00');
+        $result=$this->get($this->url())->assertOk()->assertDontSee('PPD Luar Skop')->assertDontSee('123,456.00')->assertDontSee('234,567.00');
+        $this->assertSame('900.00',(string)$this->responseData($result)['total']['history'][2026]);
         $this->assertSame('1200',(string)$this->responseData($result)['current']);
         $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertForbidden();
         $this->get($this->url(['aktiviti_kewangan_id'=>$this->otherActivity->id]))->assertForbidden();
@@ -203,4 +216,24 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('-1,234.50',AnalisisBidaan::money(BigDecimal::of('-1234.5')));
         $this->assertSame('—',AnalisisBidaan::money(null));
     }
+
+    public function test_current_2026_draft_is_read_only_and_confirmed_version_takes_precedence_after_year_end(): void
+    {
+        $this->travelTo(now()->setDate(2026,12,24));
+        $this->graph();
+        $this->history(2025,'draf',[[$this->hq,'23000','888.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','450.00']]);
+        $response=$this->get($this->url(['os'=>'23000']))->assertOk()->assertSee('Belanja 2026')->assertDontSee('Belanja 2025');
+        $this->assertSame([2026],$response->viewData('years'));
+        $this->assertSame('450.00',(string)$this->responseData($response)['total']['history'][2026]);
+        $this->assertDatabaseHas('import_perbelanjaan_sejarah',['tahun'=>2026,'status'=>'draf','disahkan_pada'=>null]);
+        $this->travelTo(now()->setDate(2027,6,1));
+        $this->withSession(['abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
+        $this->history(2026,'disahkan',[[$this->hq,'23000','500.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','987.00']]);
+        $response=$this->get($this->url(['os'=>'23000']))->assertOk()->assertDontSee('987.00');
+        $this->assertSame('500.00',(string)$this->responseData($response)['total']['history'][2026]);
+        $this->assertSame([2026],$response->viewData('years'));
+    }
+
 }

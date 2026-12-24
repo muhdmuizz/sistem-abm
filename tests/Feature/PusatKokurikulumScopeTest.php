@@ -234,4 +234,31 @@ final class PusatKokurikulumScopeTest extends TestCase
             $this->assertDatabaseCount('bidaan',0);
         } finally { @unlink($path); }
     }
+
+    public function test_provisional_2026_report_cannot_expand_restricted_pusat_kokurikulum_scope(): void
+    {
+        $admin=$this->actor($this->otherPlace,[['peranan'=>Peranan::Superadmin]]);
+        $path=tempnam(sys_get_temp_dir(),'pk-preview-');
+        try {
+            $writer=new Writer; $writer->openToFile($path);$writer->getCurrentSheet()->setName('2026');
+            $writer->addRow(Row::fromValues(BacaPerbelanjaanSejarah::HEADERS));
+            $writer->addRow(Row::fromValues(['PPN',$this->ptj->kod_ptj,$this->ptj->nama,'010802','21000','Perjalanan Sara Hidup',12,null,null,654321.98,null]));
+            $writer->close();
+            $id=app(ImportPerbelanjaanSejarah::class)->pratonton($admin,$path,'preview.xlsx',2026,'2026','Sintetik');
+            $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT,['id'=>$id,'status'=>'draf','bil_ralat'=>0]);
+            $url=route('analysis.index',['kitaran_id'=>$this->cycle->id,'banding'=>2026]);
+            $restricted=route('analysis.index',['kitaran_id'=>$this->cycle->id,'aktiviti_kewangan_id'=>$this->scope->id,'ptj_id'=>$this->ptj->id,'os'=>'21000','banding'=>2026]);
+            $this->get($restricted)->assertOk()->assertSee('654,321.98');
+            $this->actor($this->place,[['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$this->ptj->id,'aktiviti_kewangan_id'=>$this->scope->id]]);
+            $this->get($restricted)->assertOk()->assertSee('654,321.98');
+            $this->actor($this->otherPlace,[['peranan'=>Peranan::PemantauBidaan]]);
+            $this->get($url)->assertOk()->assertDontSee('654,321.98')->assertDontSee('Pusat Kokurikulum');
+            $this->get($restricted)->assertForbidden();
+            $ppdPlace=TempatBertugas::where('ptj_id',$this->ppd->id)->firstOrFail();
+            $this->actor($ppdPlace,[['peranan'=>Peranan::PemantauBidaan,'ptj_id'=>$this->ppd->id]]);
+            $this->get($url)->assertOk()->assertDontSee('654,321.98');
+            $this->get($restricted)->assertForbidden();
+            $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT,['id'=>$id,'status'=>'draf']);
+        } finally { @unlink($path); }
+    }
 }

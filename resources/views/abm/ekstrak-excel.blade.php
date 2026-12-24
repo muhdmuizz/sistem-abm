@@ -32,11 +32,17 @@
         @csrf
         <input type="hidden" name="kitaran_id" value="{{ $cycle->id }}">
         <input type="hidden" name="paparan" value="{{ $perspective }}">
+        @php
+            $allowedScopes=$canExportAll?['keseluruhan','bidaan','os']:['bidaan','os'];
+            $selectedScope=in_array(old('skop'),$allowedScopes,true)?old('skop'):$allowedScopes[0];
+        @endphp
         <fieldset class="export-scope-options">
             <legend class="sr-only">Pilih skop ekstrak</legend>
-            <label><input type="radio" name="skop" value="keseluruhan" @checked(old('skop','keseluruhan')==='keseluruhan')> Keseluruhan Data</label>
-            <label><input type="radio" name="skop" value="bidaan" @checked(old('skop')==='bidaan')> Bidaan Lengkap</label>
-            <label><input type="radio" name="skop" value="os" @checked(old('skop')==='os')> OS Terpilih</label>
+            @if($canExportAll)
+                <label><input type="radio" name="skop" value="keseluruhan" @checked($selectedScope==='keseluruhan')> Keseluruhan Data</label>
+            @endif
+            <label><input type="radio" name="skop" value="bidaan" @checked($selectedScope==='bidaan')> Bidaan Lengkap</label>
+            <label><input type="radio" name="skop" value="os" @checked($selectedScope==='os')> OS Terpilih</label>
         </fieldset>
         @foreach(['bidaan'=>'Bidaan Lengkap','os'=>'OS Terpilih'] as $scopeKey=>$scopeLabel)
             <fieldset class="export-selection" data-export-selection="{{ $scopeKey }}">
