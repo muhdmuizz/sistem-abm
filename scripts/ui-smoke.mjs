@@ -2844,9 +2844,9 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
 /* AD-010: approved design, financial cards, exact table layout and direct OS detail. */
 {
     const analysisPage=await browser.newPage();
-    for(const width of [1920,1440,768,600,390,320]){
+    for(const width of [1920,1440,1024,768,600,390,320]){
         await analysisPage.setViewportSize({width,height:900});
-        for(const fixture of ['analysis-expanded','analysis-final','analysis-negative','analysis-no-history','analysis-all','analysis-all-final']){
+        for(const fixture of ['analysis-expanded','analysis-final','analysis-negative','analysis-no-history','analysis-all','analysis-all-final','analysis-all-collapsed','analysis-verified-mapping']){
             await analysisPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
             await analysisPage.getByRole('heading',{name:'Analisis Bidaan',exact:true}).waitFor();
             if((await analysisPage.locator('[data-analysis-card]').count())!==2)throw Error('Analisis must have exactly two financial cards');
@@ -2861,12 +2861,20 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 const head=form.querySelector('.analysis-header'),cards=form.querySelector('.analysis-cards');
                 const compare=form.querySelector('.analysis-comparison'),region=form.querySelector('.analysis-scroll');
                 const detail=form.querySelector('.analysis-detail-panel');
+                const expand=form.querySelector('[data-analysis-expand-all]'),collapse=form.querySelector('[data-analysis-collapse-all]');
                 const fail=(reason,actual)=>({reason,actual});
                 if(!head.contains(form.querySelector('#analysis-cycle'))||!head.contains(form.querySelector('#analysis-phase')))return fail('context not in header');
                 if(!(r(cascade).bottom<=r(cards).top&&r(cards).bottom<=r(compare).top))return fail('incorrect control ordering');
                 if(w>=1440&&Math.max(...controls.map(x=>x.bottom))-Math.min(...controls.map(x=>x.bottom))>1)return fail('cascade row bottom alignment',controls.map(x=>x.bottom));
                 const compareControls=[...compare.querySelectorAll('select')].map(r);
                 if(w>=1440&&Math.abs(compareControls[0].bottom-compareControls[1].bottom)>1)return fail('comparison controls must sit in one row');
+                if(w>=1440&&[expand,collapse].some(b=>Math.abs(r(b).bottom-compareControls[0].bottom)>1))return fail('toolbar control bottoms misaligned');
+                if(Math.abs(r(expand).top-r(collapse).top)>1)return fail('expansion controls split across rows');
+                if(w<=767&&[expand,collapse].some(b=>Math.abs(r(b).width-44)>1||r(b).height<43))return fail('compact mobile expansion controls');
+                if(w<=1200&&[expand,collapse].some(b=>Math.abs(r(b).width-r(b).height)>1))return fail('compact control not square');
+                if(!expand.getAttribute('aria-label')||!collapse.getAttribute('aria-label')||!expand.title||!collapse.title)return fail('missing expansion action names');
+                const opens=form.querySelectorAll('.analysis-expand[aria-expanded="true"]').length,total=form.querySelectorAll('.analysis-expand').length;
+                if(expand.disabled!==(opens===total)||collapse.disabled!==(opens===0))return fail('inapplicable expansion commands enabled');
                 if(w<768&&[...form.querySelectorAll('.analysis-object')].some(el=>el.scrollWidth>el.clientWidth+1))return fail('mobile OS identity text overflow');
                 if(w<768&&controls.slice(0,3).some(x=>x.height<43))return fail('mobile touch target',controls.map(x=>x.height));
                 if(s(head).backgroundImage==='none')return fail('header grid absent');
@@ -2915,10 +2923,18 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 const expected=fixture==='analysis-all'?'1,200.00':'800.00';
                 if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|'+expected+'|—|—')throw Error('Selected ABM detail perspective is wrong');
                 const collapseHref=await analysisPage.locator('[data-analysis-collapse-all]').getAttribute('href');
-                const expandHref=await analysisPage.locator('[data-analysis-expand-all]').getAttribute('href');
-                if(new URL(collapseHref).searchParams.has('butiran')||new URL(expandHref).searchParams.get('butiran')!=='semua')throw Error('Bulk expansion links wrong');
+                if(new URL(collapseHref).searchParams.has('butiran')||!await analysisPage.locator('[data-analysis-expand-all]').isDisabled())throw Error('Bulk expansion states wrong');
                 const one=await analysisPage.locator('[data-analysis-os="11000"] .analysis-expand').getAttribute('href');
                 if(new URL(one).searchParams.get('butiran')!=='23000')throw Error('Individual collapse must preserve other expansion');
+            }else if(fixture==='analysis-all-collapsed'){
+                if(await analysisPage.locator('.analysis-detail-panel').count()||!await analysisPage.locator('[data-analysis-collapse-all]').isDisabled())throw Error('Collapsed controls incorrect');
+                const expandHref=await analysisPage.locator('[data-analysis-expand-all]').getAttribute('href');
+                if(new URL(expandHref).searchParams.get('butiran')!=='semua')throw Error('Native expand fallback missing');
+            }else if(fixture==='analysis-verified-mapping'){
+                const matched=analysisPage.locator('[data-analysis-detail-kind="matched"]');
+                if(await matched.count()!==1||(await matched.locator('th').textContent()).trim()!=='010801 - Bayaran Lebih Masa')throw Error('Verified historical and ABM identity not aligned');
+                if((await matched.locator('td').allTextContents()).join('|')!=='2,000.00|2,100.00|2,304.92|+304.92|+15.3%')throw Error('Mapped detail amounts or difference incorrect');
+                if(await analysisPage.getByText('PEGAWAI SINTETIK',{exact:true}).count())throw Error('Personal detail exposed');
             }else{
                 if(!(await analysisPage.locator('#analysis-compare').isDisabled())||await analysisPage.locator('thead th.analysis-reference').count())throw Error('Unverified year available');
                 await analysisPage.locator('[data-analysis-detail-kind="abm"]').first().waitFor();
@@ -2936,6 +2952,26 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='11000,23000')throw Error('Comparison year must preserve expanded OS');
     await analysisPage.locator('#analysis-activity').selectOption({index:1});
     if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='')throw Error('Changed scope must clear open OS');
+    // Intercept only the fixture's same-origin server GET. New DOM must replace
+    // the result in place, disable no-op commands, and restore applicable focus.
+    let expansionRequests=0;
+    await analysisPage.route('**/analisis-bidaan?**',async route=>{
+        const path=new URL(route.request().url()).searchParams.get('butiran')==='semua'?'analysis-all.html':'analysis-all-collapsed.html';
+        expansionRequests++;
+        await route.fulfill({status:200,contentType:'text/html',body:layoutFs.readFileSync(joinLayoutPath('storage/app/ui-qa',path),'utf8')});
+    });
+    await analysisPage.goto('http://127.0.0.1:4173/analysis-all-collapsed.html');
+    await analysisPage.evaluate(()=>{window.__analysisInPlace=1;});
+    await analysisPage.locator('[data-analysis-expand-all]').focus();
+    await analysisPage.locator('[data-analysis-expand-all]').press('Enter');
+    await analysisPage.locator('button[data-analysis-expand-all]:disabled').waitFor();
+    if(await analysisPage.locator('.analysis-detail-panel').count()!==2||await analysisPage.evaluate(()=>window.__analysisInPlace)!==1||expansionRequests!==1)throw Error('Expand all did not update in place');
+    if(!await analysisPage.locator('[data-analysis-collapse-all]').evaluate(el=>document.activeElement===el))throw Error('Expand all focus not restored to applicable command');
+    await analysisPage.locator('[data-analysis-collapse-all]').press('Enter');
+    await analysisPage.locator('button[data-analysis-collapse-all]:disabled').waitFor();
+    if(await analysisPage.locator('.analysis-detail-panel').count()||await analysisPage.evaluate(()=>window.__analysisInPlace)!==1||expansionRequests!==2)throw Error('Collapse all did not update in place');
+    if(!await analysisPage.locator('[data-analysis-expand-all]').evaluate(el=>document.activeElement===el))throw Error('Collapse all focus not restored');
+    await analysisPage.unroute('**/analisis-bidaan?**');
     await analysisPage.close();
 }
 /* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer

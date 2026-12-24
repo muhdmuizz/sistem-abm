@@ -46,13 +46,22 @@
                     @if(array_sum($report['unavailable']))Sebahagian snapshot tidak dapat disahkan.@endif
                 </p>
             @endif
+            <span class="sr-only" role="status" data-analysis-load-status></span>
             <section class="analysis-results" aria-labelledby="analysis-results">
                 <div class="analysis-results-heading">
                     <h2 id="analysis-results">Perbandingan Mengikut Objek Sebagai</h2>
                     @if($report['rows'])
                         <div class="analysis-expansion-actions" role="group" aria-label="Paparan butiran">
-                            <a class="button subtle" href="{{ route('analysis.index',$query+['butiran'=>'semua']) }}#analysis-results" data-analysis-expand-all><x-abm-action-label icon="expand-all">Kembangkan Semua</x-abm-action-label></a>
-                            <a class="button subtle" href="{{ $detailsUrl([]) }}" data-analysis-collapse-all><x-abm-action-label icon="collapse-all">Tutup Semua</x-abm-action-label></a>
+                            @if(count($expanded)===count($report['rows']))
+                                <button class="button subtle" type="button" disabled data-analysis-expand-all aria-label="Kembangkan Semua" title="Kembangkan Semua"><x-abm-action-label icon="expand-all" :compact="true">Kembangkan Semua</x-abm-action-label></button>
+                            @else
+                                <a class="button subtle" href="{{ route('analysis.index',$query+['butiran'=>'semua']) }}#analysis-results" data-analysis-expand-all aria-label="Kembangkan Semua" title="Kembangkan Semua"><x-abm-action-label icon="expand-all" :compact="true">Kembangkan Semua</x-abm-action-label></a>
+                            @endif
+                            @if($expanded===[])
+                                <button class="button subtle" type="button" disabled data-analysis-collapse-all aria-label="Tutup Semua" title="Tutup Semua"><x-abm-action-label icon="collapse-all" :compact="true">Tutup Semua</x-abm-action-label></button>
+                            @else
+                                <a class="button subtle" href="{{ $detailsUrl([]) }}" data-analysis-collapse-all aria-label="Tutup Semua" title="Tutup Semua"><x-abm-action-label icon="collapse-all" :compact="true">Tutup Semua</x-abm-action-label></a>
+                            @endif
                         </div>
                     @endif
                     <div class="analysis-comparison analysis-controls" role="group" aria-label="Paparan perbandingan">
@@ -98,41 +107,24 @@
                                 </tr>
                             </tbody>
                             @if($isExpanded)
-                                @php
-                                    $historyDetails=[];
-                                    foreach ($years as $year) {
-                                        foreach ($row['details'][$year]??[] as $label=>$amount) $historyDetails[$label][$year]=$amount;
-                                    }
-                                    ksort($historyDetails,SORT_NATURAL|SORT_FLAG_CASE);
-                                    $abmDetails=$row['selected']===null ? [] : ($row['details'][$perspective]??[]);
-                                    ksort($abmDetails,SORT_NATURAL|SORT_FLAG_CASE);
-                                @endphp
                                 <tbody class="analysis-detail-panel" id="analysis-detail-{{ $row['code'] }}" aria-labelledby="analysis-detail-title-{{ $row['code'] }}">
                                     <tr class="analysis-detail-heading">
                                         <th scope="rowgroup" class="analysis-object" id="analysis-detail-title-{{ $row['code'] }}"><h3>Butiran Perbelanjaan OS{{ $row['code'] }}</h3></th>
                                         <td colspan="{{ count($years)+3 }}"></td>
                                     </tr>
-                                    @foreach($historyDetails as $description=>$amounts)
-                                        <tr class="analysis-detail-line" data-analysis-detail-kind="history">
-                                            <th scope="row" class="analysis-object">{{ $description }}</th>
+                                    @forelse($row['detailRows'] as $detail)
+                                        <tr class="analysis-detail-line" data-analysis-detail-kind="{{ $detail['kind'] }}">
+                                            <th scope="row" class="analysis-object">{{ $detail['label'] }}</th>
                                             @foreach($years as $year)
-                                                <td @class(['numeric','analysis-reference'=>$compare===$year,'analysis-negative'=>$negative($amounts[$year]??null)])>{{ $money($amounts[$year]??null) }}</td>
+                                                <td @class(['numeric','analysis-reference'=>$compare===$year,'analysis-negative'=>$negative($detail['history'][$year])])>{{ $money($detail['history'][$year]) }}</td>
                                             @endforeach
-                                            <td class="numeric">—</td><td class="numeric">—</td><td class="numeric">—</td>
+                                            <td @class(['numeric','analysis-negative'=>$negative($detail['selected'])])>{{ $money($detail['selected']) }}</td>
+                                            <td @class(['numeric','analysis-negative'=>$negative($detail['difference'])])>{{ \App\Services\AnalisisBidaan::differenceMoney($detail['difference']) }}</td>
+                                            <td @class(['numeric','analysis-negative'=>$negative($detail['percent'])])>{{ \App\Services\AnalisisBidaan::percentage($detail['percent']) }}</td>
                                         </tr>
-                                    @endforeach
-                                    @foreach($abmDetails as $description=>$amount)
-                                        <tr class="analysis-detail-line" data-analysis-detail-kind="abm">
-                                            <th scope="row" class="analysis-object">{{ $description }}</th>
-                                            @foreach($years as $year)
-                                                <td @class(['numeric','analysis-reference'=>$compare===$year])>—</td>
-                                            @endforeach
-                                            <td @class(['numeric','analysis-negative'=>$negative($amount)])>{{ $money($amount) }}</td><td class="numeric">—</td><td class="numeric">—</td>
-                                        </tr>
-                                    @endforeach
-                                    @if($historyDetails===[]&&$abmDetails===[])
+                                    @empty
                                         <tr class="analysis-detail-empty"><td colspan="{{ count($years)+4 }}">Tiada butiran sah.</td></tr>
-                                    @endif
+                                    @endforelse
                                 </tbody>
                             @endif
                         @empty
@@ -153,7 +145,6 @@
                         @endif
                     </table>
                 </div>
-                <p class="analysis-legend small">— Tiada nilai atau beza tidak dapat dikira jika belanja asas sifar atau tiada.@if($perspective==='semasa'&&$report['incomplete']) <span>* Anggaran belum lengkap.</span>@endif</p>
             </section>
         @endif
     @endif

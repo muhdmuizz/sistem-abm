@@ -17,7 +17,7 @@ final class AnalisisBidaan
 {
     public function __construct(private AliranSemakanBidaan $workflow, private BidaanSemasa $projector,
         private KatalogDefinisiAnggaran $catalogue, private KelengkapanAnggaran $completeness,
-        private PakaianSeragamJik $uniform) {}
+        private PakaianSeragamJik $uniform, private PemetaanAnalisisBidaan $mapping) {}
 
     // Owner explicitly authorised displaying the validated 2026 preview. Other drafts
     // remain unpublished, and confirmation of 2026 still requires the existing workflow.
@@ -47,7 +47,7 @@ final class AnalisisBidaan
     public function report(Kitaran $cycle, array $pairs, array $codes, array $sources, string $perspective, ?int $compare, array $expanded): array
     {
         $years=array_keys($sources);
-        $data = ['semasa'=>[], 'muktamad'=>[], 'history'=>[], 'detail'=>[], 'incomplete'=>[], 'unavailable'=>['semasa'=>0,'muktamad'=>0]];
+        $data = ['semasa'=>[], 'muktamad'=>[], 'history'=>[], 'detail'=>[], 'detailRows'=>[], 'incomplete'=>[], 'unavailable'=>['semasa'=>0,'muktamad'=>0]];
         if ($pairs !== [] && $codes !== []) {
             $query = Bidaan::where('kitaran_id',$cycle->id)->with(['ptj','aktivitiKewangan','kitaran']);
             $bidPairs = array_filter($pairs,fn($p)=>$p['activity']->membenarkanPtj($p['ptj']->id));
@@ -91,7 +91,7 @@ final class AnalisisBidaan
                 ? null : $selected->minus($reference)->multipliedBy(100)->dividedBy($reference,2,RoundingMode::HalfUp);
             $difference=$selected===null || $reference===null || $unavailable ? null : $selected->minus($reference);
             $rows[$code]=['code'=>$code,'history'=>$history,'semasa'=>$current,'muktamad'=>$final,'selected'=>$unavailable?null:$selected,
-                'difference'=>$difference,'percent'=>$percent,'partial'=>$partial,'details'=>$data['detail'][$code] ?? []];
+                'difference'=>$difference,'percent'=>$percent,'partial'=>$partial,'details'=>$data['detail'][$code] ?? [],'detailRows'=>$this->detailRows($data['detailRows'][$code]??[],$years,$perspective,$compare,$unavailable)];
         }
         $sum = fn ($key) => $data['unavailable'][$key] ? null : $this->total(array_filter(array_map(fn ($r)=>$r[$key],$rows),fn($v)=>$v!==null));
         $current=$sum('semasa'); $final=$sum('muktamad');
@@ -139,9 +139,10 @@ final class AnalisisBidaan
             $data['history'][$row->kod_objek][(int)$row->tahun][$row->aktiviti_kewangan_id.':'.$row->ptj_id]=BigDecimal::of($row->amount);
         }
         if ($expanded!==[]) {
-            foreach ($query->whereIn('detail.kod_objek',$expanded)->selectRaw('detail.kod_objek,sumber.tahun,detail.kod_aktiviti_asal,detail.butiran_asal,sum(detail.belanja_bersih) as amount')
-                ->groupBy('detail.kod_objek','sumber.tahun','detail.kod_aktiviti_asal','detail.butiran_asal')->orderBy('detail.kod_objek')->orderBy('sumber.tahun')->orderBy('detail.kod_aktiviti_asal')->orderBy('detail.butiran_asal')->cursor() as $row) {
-                $this->detail($data,(string)$row->kod_objek,(string)$row->tahun,$row->kod_aktiviti_asal.' - '.$row->butiran_asal,$row->amount);
+            foreach ($query->whereIn('detail.kod_objek',$expanded)->selectRaw('detail.kod_objek,sumber.tahun,detail.aktiviti_kewangan_id,detail.kod_aktiviti_asal,detail.butiran_asal,sum(detail.belanja_bersih) as amount')
+                ->groupBy('detail.kod_objek','sumber.tahun','detail.aktiviti_kewangan_id','detail.kod_aktiviti_asal','detail.butiran_asal')->orderBy('detail.kod_objek')->orderBy('sumber.tahun')->orderBy('detail.kod_aktiviti_asal')->orderBy('detail.butiran_asal')->cursor() as $row) {
+                $this->detail($data,(string)$row->kod_objek,(string)$row->tahun,$row->kod_aktiviti_asal.' - '.$row->butiran_asal,$row->amount,
+                    $this->identity((int)$row->aktiviti_kewangan_id,(string)$row->kod_aktiviti_asal,(string)$row->butiran_asal));
             }
         }
     }
@@ -163,10 +164,12 @@ final class AnalisisBidaan
             $this->add($data,$kind,$code,$bid,$amount);
             if (!in_array($code,$expanded,true)) continue;
             $label=$estimate['tajuk_os'];
-            if ($estimate['amaun_gaji']!==null) $this->detail($data,$code,$kind,$label,$estimate['amaun_gaji']);
-            foreach ($estimate['hasil_jik_pakaian'] ?? [] as $row) $this->detail($data,$code,$kind,$label.' - '.($row['kategori1']??'JIK'),$row['amaun']);
+            $ref=(int)$estimate['rujukan_os_id'];
+            $mapping=$project?$this->mapping->current($bid,$ref):$this->mapping->sealed($bid,$snapshot,$estimate);
+            if ($estimate['amaun_gaji']!==null) $this->abmDetail($data,$code,$kind,$bid,$ref,$mapping,$label,$estimate['amaun_gaji']);
+            foreach ($estimate['hasil_jik_pakaian'] ?? [] as $row) $this->abmDetail($data,$code,$kind,$bid,$ref,$mapping,$label.' - '.($row['kategori1']??'JIK'),$row['amaun']);
             foreach ($estimate['butiran'] as $source) {
-                foreach ($source['hasil'] as $result) $this->detail($data,$code,$kind,$this->label($label,(array)$source['data_sumber'],(array)$result['data_output']),$result['amaun']);
+                foreach ($source['hasil'] as $result) $this->abmDetail($data,$code,$kind,$bid,$ref,$mapping,$this->label($label,(array)$source['data_sumber'],(array)$result['data_output']),$result['amaun']);
             }
         }
     }
@@ -179,12 +182,14 @@ final class AnalisisBidaan
         foreach ($estimates as $estimate) {
             $os=$estimate->rujukanOs; $code=(string)$os->kod_objek; $label=$os->butiran_perbelanjaan;
             if (!in_array($code,$codes,true)) continue;
+            $ref=(int)$os->id;
+            $mapping=in_array($code,$expanded,true)?$this->mapping->current($bid,$ref):null;
             if (!in_array($code,$pair['wholeCodes'],true)) $this->incomplete($data,$code);
             if (in_array($code,PengaktifanKewangan::PAYROLL_OS,true)) {
                 $amount=$salary[$estimate->id]->amaun ?? null;
                 if ($amount===null) { $this->incomplete($data,$code); continue; }
                 $this->add($data,'semasa',$code,$bid,$amount);
-                if (in_array($code,$expanded,true)) $this->detail($data,$code,'semasa',$label,$amount);
+                if (in_array($code,$expanded,true)) $this->abmDetail($data,$code,'semasa',$bid,$ref,$mapping,$label,$amount);
                 continue;
             }
             if ($this->uniform->applies($bid,$os)) {
@@ -192,7 +197,7 @@ final class AnalisisBidaan
                 catch (DecryptException|JsonException $e) { $this->incomplete($data,$code); continue; }
                 if ($uniform['issue']!==null || $uniform['total']===null) { $this->incomplete($data,$code); continue; }
                 $this->add($data,'semasa',$code,$bid,$uniform['total']);
-                if (in_array($code,$expanded,true)) foreach ($uniform['rows'] as $row) $this->detail($data,$code,'semasa',$label.' - '.$row['kategori1'],$row['amaun']);
+                if (in_array($code,$expanded,true)) foreach ($uniform['rows'] as $row) $this->abmDetail($data,$code,'semasa',$bid,$ref,$mapping,$label.' - '.$row['kategori1'],$row['amaun']);
                 continue;
             }
             $definition=$this->catalogue->untuk($os,$bid);
@@ -206,7 +211,7 @@ final class AnalisisBidaan
                 $total=$this->total(array_map(fn($r)=>BigDecimal::of($r['amaun']),$results));
                 if ($total===null || !$total->isEqualTo($amount)) { $this->incomplete($data,$code); continue; }
                 $this->add($data,'semasa',$code,$bid,$total);
-                if (in_array($code,$expanded,true)) foreach ($results as $result) $this->detail($data,$code,'semasa',$this->label($label,(array)$source->data_sumber,(array)$result['data_output']),$result['amaun']);
+                if (in_array($code,$expanded,true)) foreach ($results as $result) $this->abmDetail($data,$code,'semasa',$bid,$ref,$mapping,$this->label($label,(array)$source->data_sumber,(array)$result['data_output']),$result['amaun']);
             }
             if ($sources===0) $this->incomplete($data,$code);
         }
@@ -227,10 +232,50 @@ final class AnalisisBidaan
         $key=$bid->aktiviti_kewangan_id.':'.$bid->ptj_id;
         $data[$kind][$code][$key]=($data[$kind][$code][$key]??BigDecimal::zero())->plus($amount);
     }
-    private function detail(array &$data,string $code,string $kind,string $label,mixed $amount): void
+    /** Only a code plus exact source reference within the same activity is a compatible identity. */
+    private function identity(int $activity,string $code,string $source): string
+    {
+        return json_encode(['mapping',$activity,$code,$source],JSON_THROW_ON_ERROR);
+    }
+
+    private function abmDetail(array &$data,string $os,string $kind,Bidaan $bid,int $ref,?array $mapping,string $label,mixed $amount): void
+    {
+        $prefix=$mapping['code']??$bid->aktivitiKewangan->nama;
+        $display=$prefix.' - '.$label;
+        // A granular category is not identical to the historical reference description.
+        // An ambiguous code or a legacy snapshot without frozen context is never attributed.
+        $same=$mapping!==null && ($mapping['source']??null)===$label;
+        $key=$same ? $this->identity((int)$bid->aktiviti_kewangan_id,$mapping['code'],$label)
+            : json_encode(['abm',(int)$bid->aktiviti_kewangan_id,$ref,$mapping['code']??null,$label],JSON_THROW_ON_ERROR);
+        $this->detail($data,$os,$kind,$display,$amount,$key);
+    }
+
+    private function detail(array &$data,string $code,string $kind,string $label,mixed $amount,string $key): void
     {
         $data['detail'][$code][$kind][$label]=($data['detail'][$code][$kind][$label]??BigDecimal::zero())->plus($amount);
+        $data['detailRows'][$code][$key]['label']=$label;
+        $data['detailRows'][$code][$key]['amounts'][$kind]=($data['detailRows'][$code][$key]['amounts'][$kind]??BigDecimal::zero())->plus($amount);
     }
+
+    private function detailRows(array $rows,array $years,string $perspective,?int $compare,bool $unavailable): array
+    {
+        $result=[];
+        foreach ($rows as $key=>$row) {
+            $amounts=$row['amounts'];
+            $history=[];foreach ($years as $year) $history[$year]=$amounts[$year]??null;
+            $hasHistory=count(array_filter($history,fn($v)=>$v!==null))>0;
+            $abm=$unavailable?null:($amounts[$perspective]??null);
+            if (!$hasHistory&&$abm===null) continue;
+            $base=$compare===null?null:($history[$compare]??null);
+            $difference=$abm===null||$base===null?null:$abm->minus($base);
+            $percent=$difference===null||$base->isZero()?null:$difference->multipliedBy(100)->dividedBy($base,2,RoundingMode::HalfUp);
+            $result[]=['label'=>$row['label'],'history'=>$history,'selected'=>$abm,'difference'=>$difference,'percent'=>$percent,
+                'kind'=>$hasHistory?($abm===null?'history':'matched'):'abm'];
+        }
+        usort($result,fn($a,$b)=>($a['kind']==='abm')<=>($b['kind']==='abm') ?: strnatcasecmp($a['label'],$b['label']));
+        return $result;
+    }
+
     private function incomplete(array &$data,string $code): void { $data['incomplete'][$code]=($data['incomplete'][$code]??0)+1; }
     private function total(array $values): ?BigDecimal
     {
