@@ -277,7 +277,10 @@
     window.addEventListener('pageshow', () => {
         document.querySelectorAll('form').forEach(form => {
             delete form.dataset.submitting;
-            form.querySelectorAll('button[type=submit]').forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
+            form.querySelectorAll('button[type=submit]').forEach(button => {
+                if(!button.matches('[data-analysis-expand-all],[data-analysis-collapse-all]'))button.disabled = false;
+                button.removeAttribute('aria-busy');
+            });
         });
     });
     // Progressive enhancement: the scoped native select remains usable without JavaScript.
@@ -649,11 +652,15 @@
             r.toggle.setAttribute('aria-expanded',String(open));
             r.toggle.setAttribute('aria-label',(open?'Tutup':'Lihat')+' butiran OS'+r.code);
         };
+        const syncButtons=()=>{
+            const count=state().length;
+            expand.disabled=count===rows.length;
+            collapse.disabled=count===0;
+        };
         const sync=()=>{
             const open=state();
             expansion.value=open.join(',');expansion.disabled=true;
-            expand.disabled=open.length===rows.length;
-            collapse.disabled=open.length===0;
+            syncButtons();
             // Keep the native GET href valid for modified clicks and no-script reloads.
             for(const r of rows) r.toggle.href=urlFor(open.includes(r.code)?open.filter(c=>c!==r.code):[...open,r.code]).href;
             history.replaceState(history.state,'',urlFor(open));
@@ -676,8 +683,11 @@
             sync();
             if(hadFocus&&control.disabled)(control===expand?collapse:expand).focus({preventScroll:true});
         });
-        // The server already provided valid initial state and native navigation.
-        // Don't rewrite location until the user actually toggles a row.
+        // The shared form guard resets submit buttons on pageshow (including back/forward).
+        // Restore the specific no-op states from the current rendered detail groups.
+        syncButtons();
+        window.addEventListener('pageshow',syncButtons);
+        // Do not rewrite location until the user actually toggles a row.
     }
     if(manual) manual.hidden=true;
 })();
