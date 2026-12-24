@@ -224,6 +224,8 @@ final class AnalisisBidaanTest extends TestCase
     public function test_current_2026_draft_is_read_only_and_confirmed_version_takes_precedence_after_year_end(): void
     {
         $this->travelTo(now()->setDate(2026,12,24));
+        // Model a fresh sign-in at the simulated historical date.
+        $this->withSession(['abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
         $this->graph();
         $this->history(2025,'draf',[[$this->hq,'23000','888.00']]);
         $this->history(2026,'draf',[[$this->hq,'23000','450.00']]);
