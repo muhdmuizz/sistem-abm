@@ -73,7 +73,8 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $state = $this->state('kategori', 'ppd');
         $this->assertSame(0, $state['count']);
         $this->assertSame(23, TetapanAksesPtj::count());
-        $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->count());
+        $this->assertSame(3, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','IPG')->count());
+        $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','<>','IPG')->count());
         $audit = RekodAudit::sole();
         $this->assertSame($this->admin->id, $audit->pelaku_id);
         $this->assertSame('access.category_permissions_updated', $audit->tindakan);
