@@ -3211,4 +3211,34 @@ console.log('Batch 156 food summary, numeric alignment, paste recovery, Kembali 
     await p.close();
 }
 console.log('Batch 157: nested validation, reference state, long context, mobile master, and recovery context passed.');
+
+/* Batch 158: shared OS21000 classification must not activate unapproved paths. */
+{
+    const p=await browser.newPage();
+    for(const width of [1440,390]){
+        await p.setViewportSize({width,height:900});
+        await p.goto('http://127.0.0.1:4173/travel-empty.html');
+        const form=p.locator('[data-travel-claim]'),group=form.locator('[name="claim[group]"]'),claim=form.locator('[name="claim[claim]"]');
+        const value=await group.locator('option').evaluateAll(els=>els.find(el=>el.value&&el.value!=='semua'&&!el.disabled)?.value);
+        if(!value)throw Error('Travel fixture lacks eligible group');
+        await group.selectOption(value);
+        const groups=await claim.locator('optgroup').evaluateAll(els=>Object.fromEntries(els.map(el=>[el.label,[...el.querySelectorAll('option')].map(o=>o.value)])));
+        if(Object.keys(groups).length!==4||groups['Tambang Pengangkutan Awam']?.length!==4||groups['Belanja Pelbagai']||
+            Object.values(groups).flat().length!==7||Object.values(groups).flat().some(key=>key.includes('Tambang Gantian')))throw Error('Unexpected OS21000 claim eligibility '+JSON.stringify(groups));
+        await claim.selectOption('Bayaran Tambang Kereta Api|');
+        if(await claim.inputValue()!=='Bayaran Tambang Kereta Api|')throw Error('Existing stored travel claim identity changed');
+        await p.goto('http://127.0.0.1:4173/pertukaran-populated.html');
+        const rows=p.locator('[data-grid-body] tr');
+        const first=rows.first().locator('[data-field=komponen]'),second=rows.nth(1).locator('[data-field=komponen]');
+        const firstGroups=await first.locator('optgroup').evaluateAll(els=>els.map(el=>el.label));
+        const secondGroups=await second.locator('optgroup').evaluateAll(els=>els.map(el=>el.label));
+        if(!firstGroups.includes('Elaun Perjalanan Kenderaan')||!firstGroups.includes('Tambang Pengangkutan Awam')||
+            secondGroups.length!==1||secondGroups[0]!=='Tambang Pengangkutan Awam'||await second.inputValue()!=='Bayaran Kapal Terbang')
+            throw Error('Relocation permitted leaf classification or stored selection changed');
+        if(await rows.first().locator('[data-output=preview]').textContent()!=='4,320.00'||
+            await rows.nth(1).locator('[data-output=preview]').getAttribute('data-exact')!=='1234.567')throw Error('Relocation amount changed');
+    }
+    await p.close();
+}
+console.log('Batch 158: shared OS21000 category grouping, exact existing amounts, and permitted-path guard passed.');
 await browser.close();

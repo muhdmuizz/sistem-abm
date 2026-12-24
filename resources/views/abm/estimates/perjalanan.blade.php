@@ -21,7 +21,7 @@
 @endphp
 <link rel="stylesheet" href="{{ asset('programs.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('tuntutan-perjalanan.js').'?v=122' }}" defer></script>
+<script src="{{ asset('tuntutan-perjalanan.js').'?v=158' }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Anggaran</p>
@@ -92,8 +92,12 @@
             <label>Kategori / Komponen Tuntutan
                 <select name="claim[claim]" required @disabled(!$selectedGroup)>
                     <option value="">{{ $selectedGroup ? 'Pilih tuntutan' : 'Pilih kumpulan dahulu' }}</option>
-                    @foreach($groupChoices[$selectedGroup] ?? [] as $key)
-                        <option value="{{ $key }}" @selected($selectedClaim === $key)>{{ $choices[$key]['label'] }}</option>
+                    @foreach(collect($groupChoices[$selectedGroup] ?? [])->groupBy(fn($key) => $choices[$key]['category']) as $category => $keys)
+                        <optgroup label="{{ $category }}">
+                            @foreach($keys as $key)
+                                <option value="{{ $key }}" @selected($selectedClaim === $key)>{{ $choices[$key]['label'] }}</option>
+                            @endforeach
+                        </optgroup>
                     @endforeach
                 </select>
             </label>

@@ -186,8 +186,14 @@ class TravelSpreadsheetTest extends TestCase
 
         $url = route('estimates.program-category', [$bid->id, $estimate->id, 'program' => $program->id]);
         $editor = $this->gridUrl($bid, $estimate).'?program='.$program->id;
-        $this->gridCapture('travel-empty', $this->get($editor)->assertOk()
-            ->assertSee('Jemputan — Pegawai · Gred 9 · 40 orang')->assertSee('Peserta — Pegawai'));
+        $empty = $this->get($editor)->assertOk()
+            ->assertSee('Jemputan — Pegawai · Gred 9 · 40 orang')->assertSee('Peserta — Pegawai');
+        $choices = collect($empty->viewData('choices'));
+        $this->assertCount(7, $choices);
+        $this->assertSame(4, $choices->where('category','Tambang Pengangkutan Awam')->count());
+        $this->assertSame(0, $choices->where('category','Belanja Pelbagai')->count());
+        $this->assertSame(0, $choices->filter(fn($choice)=>str_contains($choice['label'],'Tambang Gantian'))->count());
+        $this->gridCapture('travel-empty', $empty);
         $this->post($url, $this->programmeClaim($bid, $estimate))->assertSessionHasNoErrors()->assertRedirect($editor);
         $meal = $estimate->butiran()->sole();
         $this->assertSame(40, $meal->data_sumber->headcount);
@@ -222,6 +228,15 @@ class TravelSpreadsheetTest extends TestCase
             ] + $factors]))->assertSessionHasNoErrors()->assertRedirect($editor);
             $this->assertSame($amount, $definition->preview($estimate->butiran()->latest('id')->firstOrFail()->data_sumber));
         }
+        $sharedSummary = $this->get(route('estimates.show',[$bid->id,$estimate->id]))->assertOk()->viewData('expenseSummary');
+        $this->assertSame('9670.9876',$sharedSummary['total']);
+        $this->assertSame([
+            'Bayaran Sewa Penginapan'=>'880',
+            'Elaun Makan'=>'1350',
+            'Elaun Perjalanan Kenderaan'=>'6000',
+            'Tambang Pengangkutan Awam'=>'1440.9876',
+        ],array_column($sharedSummary['rows'],'amount','first'));
+        $this->assertSame(4,collect($sharedSummary['rows'])->firstWhere('first','Tambang Pengangkutan Awam')['count']);
         $hotel = $estimate->butiran()->where('data_sumber->claim', 'Penginapan|')->sole();
         $this->post($url, $this->programmeClaim($bid, $estimate, [
             'butiran_id' => $hotel->id, 'semakan_butiran' => $hotel->semakan, 'claim' => [

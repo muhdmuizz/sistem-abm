@@ -97,7 +97,17 @@ document.querySelectorAll('[data-travel-claim]').forEach(form => {
         const previous = claims.value;
         claims.disabled = !allowed.length;
         claims.replaceChildren(new Option(claims.disabled ? 'Pilih kumpulan dahulu' : 'Pilih tuntutan', ''));
-        for (const key of allowed) claims.add(new Option(choices[key].label, key));
+        const categories = new Map();
+        for (const key of allowed) {
+            const category = choices[key].category;
+            if (!categories.has(category)) {
+                const group = document.createElement('optgroup');
+                group.label = category;
+                categories.set(category, group);
+                claims.append(group);
+            }
+            categories.get(category).append(new Option(choices[key].label, key));
+        }
         claims.value = allowed.includes(previous) ? previous : '';
         if (!claims.value) {
             for (const key of ['lokasi', 'quantity', 'jarak', 'kadar']) field(key).value = '';
