@@ -2973,6 +2973,19 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
         await exportPage.locator('input[name="skop"][value="os"]').check();
         const osPayload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
         if(osPayload.includes('bidaan_ids[]')||!osPayload.includes('os_ids[]'))throw Error('Inactive Bidaan selection must not be submitted');
+        if(width===1440){
+            // Attachment responses leave the page in place: verify the user can download again.
+            const downloadUrl=await exportPage.locator('[data-export-form]').evaluate(form=>form.action);
+            await exportPage.route(downloadUrl,route=>route.fulfill({
+                status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="abm-export-test.xlsx"'},body:'synthetic browser download fixture'
+            }));
+            const downloadButton=exportPage.locator('[data-export-form] button[type="submit"]');
+            for(let attempt=0;attempt<2;attempt++){
+                const [download]=await Promise.all([exportPage.waitForEvent('download'),downloadButton.click()]);
+                if(await download.failure()!==null||!(await downloadButton.isEnabled())||await downloadButton.getAttribute('aria-busy')==='true')throw Error('Native attachment must permit a subsequent export without refreshing');
+            }
+            await exportPage.unroute(downloadUrl);
+        }
         await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
     }
     await exportPage.close();

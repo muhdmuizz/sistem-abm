@@ -262,6 +262,9 @@
                 return;
             }
         }
+        // A native attachment response does not navigate or fire pageshow. Keep this
+        // read-only, server-rate-limited download form reusable without changing save guards.
+        if (form.matches('[data-export-form]')) { dirtyForms.delete(form); return; }
         if (form.dataset.submitting === 'yes') { event.preventDefault(); return; }
         form.dataset.submitting = 'yes';
         dirtyForms.clear();
