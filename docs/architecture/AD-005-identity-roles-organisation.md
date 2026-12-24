@@ -101,3 +101,8 @@ Routine read-only page access may be handled through access/security logs rather
 - Preserve AD-003 distinction between **Penyedia Bidaan** and **Penyedia Anggaran** and the requirement for active OS completeness.
 - This document defines **who can do what and where**; AD-009 will detail review-state transitions and Ulasan/ Kuiri interactions.
 - No additional role categories or approval layers are authorised by this decision.
+
+
+## Specific approved exception — Pusat Kokurikulum (24 December 2026)
+
+See [AD-014](AD-014-restricted-pusat-kokurikulum-bid.md). The PPN child scope for 010802 has a separate, restricted Bid identity and explicit role assignments. This does not enable general Sektor-level bidding or alter other PPN scopes.

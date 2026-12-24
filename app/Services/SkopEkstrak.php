@@ -47,6 +47,7 @@ final class SkopEkstrak
         $allRefs=RujukanOs::untukPelaksanaan()->pluck('id')->map(fn($v)=>(int)$v)->all();
         $admin=$assignments->contains('peranan',Peranan::Superadmin);$result=[];
         foreach($query->orderBy('id')->get() as $bid) {
+            if (!$bid->aktivitiKewangan->membenarkanPtj($bid->ptj_id)) continue;
             $pair=$pairs[$bid->aktiviti_kewangan_id.':'.$bid->ptj_id];
             $place=$pair['workplace']??null;
             $draft=$perspective==='semasa'&&$bid->diaktifkan&&$pair['work']&&in_array($bid->status,[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan],true);
@@ -58,7 +59,8 @@ final class SkopEkstrak
                 $submission=$submitted->first(['s.id','s.versi']);
                 if(!$submission)continue;
             }
-            if(!$draft&&$pair['review']) { $refs=$allRefs;$place=null; }
+            if(!$draft&&$pair['review']) { $refs=$bid->aktivitiKewangan->skopTerhad()
+                    ? \App\Models\PemetaanOs::untukPelaksanaan()->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->pluck('rujukan_os_id')->all() : $allRefs;$place=null; }
             elseif($place!==null) $refs=$this->workspace->catalogue($actor,$bid)->pluck('id')->map(fn($v)=>(int)$v)->all();
             else $refs=array_values(array_intersect($pair['refs'],$allRefs));
             if($refs===[])continue;

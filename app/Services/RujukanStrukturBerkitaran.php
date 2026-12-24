@@ -156,6 +156,7 @@ final class RujukanStrukturBerkitaran
             if (($input['kategori']??$record->kategori)!==$record->kategori) $blocked[]='Perubahan kategori PTJ boleh mengubah kebenaran pusat dan kelayakan kewangan. Ia memerlukan penyelarasan peranan/pemetaan berasingan.';
             $query=Bidaan::where('ptj_id',$id);
         } elseif ($kind==='pemetaan') {
+            if ($record->aktivitiKewangan->skopTerhad()) $blocked[]='Kod Aktiviti Pusat Kokurikulum (010802) dikunci mengikut skop Bidaan terhad.';
             $before=$this->mapping($record);$code=$input['kod_aktiviti'];$after=['kod_aktiviti'=>$code];
             $other=KodAktiviti::where('kod_aktiviti',$code)->first();
             if (!$record->kodAktiviti||$record->rujukanOs->dikecualikan||$record->kodAktiviti->aktiviti_kewangan_id!==$record->aktiviti_kewangan_id) $blocked[]='Pemetaan kanonik OS ini tidak tersedia untuk penggantian automatik.';

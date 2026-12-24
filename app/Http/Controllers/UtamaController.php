@@ -29,7 +29,10 @@ class UtamaController extends Controller
             : null;
 
         $assignments = $actor->penugasanPeranan
-            ->whereIn('peranan', [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran]);
+            ->whereIn('peranan', [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran])
+            ->filter(fn ($assignment) => !\App\Models\AktivitiKewangan::find($assignment->aktiviti_kewangan_id)?->skopTerhad() || app(\App\Services\SkopPeranan::class)->meliputi(
+                $actor->id, $assignment->peranan, $assignment->ptj_id, $assignment->aktiviti_kewangan_id,
+                $assignment->tempat_bertugas_id, false));
         $returns = collect();
         if ($assignments->isNotEmpty()) {
             $returns = DB::table('bidaan as bid')

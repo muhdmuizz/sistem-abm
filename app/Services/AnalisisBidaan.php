@@ -31,7 +31,8 @@ final class AnalisisBidaan
         $data = ['semasa'=>[], 'muktamad'=>[], 'history'=>[], 'detail'=>[], 'incomplete'=>[], 'unavailable'=>['semasa'=>0,'muktamad'=>0]];
         if ($pairs !== [] && $codes !== []) {
             $query = Bidaan::where('kitaran_id',$cycle->id)->with(['ptj','aktivitiKewangan','kitaran']);
-            $this->restrict($query,$pairs,'aktiviti_kewangan_id','ptj_id');
+            $bidPairs = array_filter($pairs,fn($p)=>$p['activity']->membenarkanPtj($p['ptj']->id));
+            $this->restrict($query,$bidPairs,'aktiviti_kewangan_id','ptj_id');
             foreach ($query->lazyById(25) as $bid) {
                 $key = $bid->aktiviti_kewangan_id.':'.$bid->ptj_id;
                 $pair = $pairs[$key];

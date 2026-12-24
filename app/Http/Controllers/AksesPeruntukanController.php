@@ -30,7 +30,9 @@ class AksesPeruntukanController extends Controller
     {
         abort_unless($users->bolehUrus($request->user()), 403);
         $target = $service->sasaran($kind, $key);
-        $states = AktivitiKewangan::orderBy('nama')->get()->map(fn ($activity) => $service->keadaan($target, $activity));
+        $states = AktivitiKewangan::orderBy('nama')->get()
+            ->filter(fn ($activity) => !$activity->skopTerhad() || ($target['kind'] === 'ptj' && $activity->membenarkanPtj($target['ptj_id'])))
+            ->map(fn ($activity) => $service->keadaan($target, $activity));
         return view('abm.permissions.edit', compact('target', 'states'));
     }
 

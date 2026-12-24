@@ -21,6 +21,19 @@ class KatalogDefinisiAnggaran
                 $locked && $submitted === null ? null : $bid->kitaran_id, $submitted === null ? null : (int) $submitted,
             );
         }
+        if ($bid->aktivitiKewangan->skopTerhad()) {
+            if (!in_array($os->kod_objek, RujukanPusatKokurikulum::OBJECTS,true)
+                || !PemetaanOs::untukPelaksanaan()->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)
+                    ->where('rujukan_os_id',$os->id)->whereHas('kodAktiviti',fn($q)=>$q->where('kod_aktiviti', RujukanPusatKokurikulum::CODE))->exists()) return null;
+            return match ($os->kod_objek) {
+                '21000' => new DefinisiPerjalanan($bid->kitaran->tahun,$travelRates),
+                '26000' => app(RujukanKadarBerkongsi::class)->forCycle('raw',$bid->kitaran->tahun,$bid->kitaran_id,$bid->ptj_id,['Bukan Pukal']),
+                '27000' => app(RujukanKadarBerkongsi::class)->forCycle('office',$bid->kitaran->tahun,$bid->kitaran_id,$bid->ptj_id),
+                '28000' => app(RujukanKadarBerkongsi::class)->forCycle('maintenance',$bid->kitaran->tahun,$bid->kitaran_id),
+                '29000' => new DefinisiUmumBerkumpulan($bid->kitaran->tahun,app(RujukanKadarUmum::class)->rows($bid->kitaran_id)),
+                default => null, // Payroll remains handled by the shared JIK workflow.
+            };
+        }
         $travel=new DefinisiPerjalanan($bid->kitaran->tahun, $travelRates);
         if($travel->supports($os)){
             if($bid->aktivitiKewangan->namaKanonik()!=='Pengurusan Pentadbiran Negeri')return null;

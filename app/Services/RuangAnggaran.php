@@ -30,6 +30,7 @@ class RuangAnggaran
             }
         }
         $workplaces = TempatBertugas::where('ptj_id', $bid->ptj_id);
+        if ($bid->aktivitiKewangan->skopTerhad()) $workplaces->whereKey($bid->aktivitiKewangan->tempat_bertugas_terhad_id);
         if (! $wide) {
             $own = $actor->tempat_bertugas_id;
             abort_unless($own && $this->roles->meliputi($actor->id, Peranan::PenyediaAnggaran,

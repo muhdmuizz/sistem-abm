@@ -49,19 +49,21 @@ class UjiPeranan
     {
         abort_unless($this->available($actor) && $actor->ptj?->kategori === 'JPNT' && $actor->tempat_bertugas_id, 403);
 
-        DB::transaction(function () use ($actor, $activity, $audit) {
+        abort_unless($activity->membenarkanPtj($actor->ptj_id),403);
+        $workplace = $activity->tempat_bertugas_terhad_id ?? $actor->tempat_bertugas_id;
+        DB::transaction(function () use ($actor, $activity, $audit, $workplace) {
             DB::select('select pg_advisory_xact_lock(41620101, 8059)');
-            $audit->jalankan(Peranan::Superadmin, function () use ($actor, $activity) {
+            $audit->jalankan(Peranan::Superadmin, function () use ($actor, $activity, $workplace) {
                 $created = [];
                 foreach ([Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PenyeliaBidaan, Peranan::KetuaBidaan, Peranan::PemantauBidaan] as $role) {
-                    $email = "{$role->value}.{$actor->ptj_id}.{$actor->tempat_bertugas_id}.{$activity->id}".self::PROFILE_DOMAIN;
+                    $email = "{$role->value}.{$actor->ptj_id}.{$workplace}.{$activity->id}".self::PROFILE_DOMAIN;
                     if (User::where('email', $email)->exists()) {
                         continue;
                     }
 
                     $profile = User::create(['name' => 'Profil Ujian', 'email' => $email]);
                     $profile->forceFill(['is_active' => true, 'ptj_id' => $actor->ptj_id,
-                        'tempat_bertugas_id' => $actor->tempat_bertugas_id])->save();
+                        'tempat_bertugas_id' => $workplace])->save();
                     $profile->penugasanPeranan()->create([
                         'peranan' => $role,
                         'ptj_id' => in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true) ? $actor->ptj_id : null,

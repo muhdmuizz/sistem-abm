@@ -15,8 +15,10 @@ class SkopPeranan
     public function meliputi(int $userId, Peranan $role, int $ptjId, int $activityId, ?int $workplaceId = null, bool $allowSuperadmin = true): bool
     {
         $user = User::with('ptj')->find($userId);
+        $activity = AktivitiKewangan::find($activityId);
         if ($user === null || ! $user->is_active || $user->ptj === null ||
-            ! Ptj::whereKey($ptjId)->exists() || ! AktivitiKewangan::whereKey($activityId)->exists()) {
+            ! Ptj::whereKey($ptjId)->exists() || !$activity || !$activity->membenarkanPtj($ptjId)
+            || ($role === Peranan::PenyediaAnggaran && !$activity->membenarkanTempat($workplaceId))) {
             return false;
         }
         if ($workplaceId !== null && ! TempatBertugas::whereKey($workplaceId)->where('ptj_id', $ptjId)->exists()) {
@@ -29,13 +31,20 @@ class SkopPeranan
         if ($role === Peranan::KetuaBidaan && $user->ptj->kategori !== 'JPNT') {
             return false;
         }
+        if ($activity->skopTerhad() && in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)
+            && ($user->ptj_id !== $activity->ptj_terhad_id || $user->tempat_bertugas_id !== $activity->tempat_bertugas_terhad_id)) {
+            return false;
+        }
         foreach (PenugasanPeranan::where('user_id', $userId)->where('peranan', $role->value)->get() as $assignment) {
+            // Wildcard monitoring and general PPN roles never inherit the restricted scope.
+            if ($activity->skopTerhad() && $assignment->aktiviti_kewangan_id !== $activityId) continue;
             $matches = match ($role) {
                 Peranan::Superadmin => false,
                 Peranan::KetuaBidaan, Peranan::PenyeliaBidaan => $assignment->aktiviti_kewangan_id === $activityId,
                 Peranan::PenyediaBidaan => $assignment->ptj_id === $ptjId && $assignment->aktiviti_kewangan_id === $activityId,
                 Peranan::PenyediaAnggaran => $assignment->ptj_id === $ptjId && $assignment->aktiviti_kewangan_id === $activityId &&
                     ($assignment->tempat_bertugas_id === null ||
+                        ($activity->skopTerhad() && $assignment->tempat_bertugas_id === $activity->tempat_bertugas_terhad_id) ||
                         ($workplaceId !== null && $assignment->tempat_bertugas_id === $workplaceId && $user->tempat_bertugas_id === $workplaceId)),
                 Peranan::PemantauBidaan => ($assignment->ptj_id === null || $assignment->ptj_id === $ptjId) &&
                     ($assignment->aktiviti_kewangan_id === null || $assignment->aktiviti_kewangan_id === $activityId),

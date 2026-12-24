@@ -48,24 +48,33 @@ final class SkopAnalisis
             foreach ($ptjs as $ptj) {
                 if ($phase && !$scopes->contains(fn ($s) => ($s->ptj_id === null || $s->ptj_id === $ptj->id)
                     && ($s->aktiviti_kewangan_id === null || $s->aktiviti_kewangan_id === $activity->id))) continue;
+                $restricted = $activity->skopTerhad();
+                $owner = $activity->membenarkanPtj($ptj->id);
+                $assigned = $restricted ? $assignments->where('aktiviti_kewangan_id', $activity->id) : $assignments;
+                $preparerAtWorkplace = !$restricted || ($actor->ptj_id === $activity->ptj_terhad_id
+                    && $actor->tempat_bertugas_id === $activity->tempat_bertugas_terhad_id);
                 $review = $admin || $assignments->contains(fn ($a) => $a->aktiviti_kewangan_id === $activity->id
                     && ($a->peranan === Peranan::PenyeliaBidaan || ($isJpnt && $a->peranan === Peranan::KetuaBidaan)));
-                $work = $admin || ($allowed($ptj,$activity->id) && $assignments->contains(fn ($a) => match ($a->peranan) {
-                    Peranan::PenyediaBidaan => $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id,
-                    Peranan::PenyediaAnggaran => $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id && $a->tempat_bertugas_id === null,
+                $work = $owner && ($admin || ($allowed($ptj,$activity->id) && $assigned->contains(fn ($a) => match ($a->peranan) {
+                    Peranan::PenyediaBidaan => $preparerAtWorkplace && $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id,
+                    Peranan::PenyediaAnggaran => $preparerAtWorkplace && $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id && ($a->tempat_bertugas_id === null || ($restricted && $a->tempat_bertugas_id === $activity->tempat_bertugas_terhad_id)),
                     Peranan::PemantauBidaan => ($a->ptj_id === null || $a->ptj_id === $ptj->id)
                         && ($a->aktiviti_kewangan_id === null || $a->aktiviti_kewangan_id === $activity->id),
                     default => false,
-                }));
-                if (!$work && !$review) continue;
+                })));
+                $historyOnly = $restricted && !$owner && $assigned->contains(fn ($a) => $a->peranan === Peranan::PemantauBidaan
+                    && ($a->ptj_id === null || $a->ptj_id === $ptj->id));
+                if (!$work && !$review && !$historyOnly) continue;
                 $refs = $mapped->get($activity->id, collect())->pluck('rujukan_os_id')->unique()->values();
-                $allowedRefs = $admin ? $objects->pluck('id')->all() : ($work ? $refs->filter(fn ($id) => $allowed($ptj,$activity->id,$id))->all() : []);
+                if ($restricted) $refs = $refs->filter(fn ($id) => in_array($byId[$id]->kod_objek, RujukanPusatKokurikulum::OBJECTS,true))->values();
+                $scopeCodes = $restricted ? $refs->map(fn ($id) => $byId[$id]->kod_objek)->unique()->values()->all() : $codes;
+                $allowedRefs = $admin ? ($restricted ? $refs->all() : $objects->pluck('id')->all()) : ($work ? $refs->filter(fn ($id) => $allowed($ptj,$activity->id,$id))->all() : []);
                 // Historical records identify Kod Objek, not individual ABM OS variants. A
                 // partial variant grant must not expose the entire historical object total.
-                $wholeCodes = $admin ? $codes : $refs->groupBy(fn ($id) => $byId[$id]->kod_objek)
+                $wholeCodes = $admin ? $scopeCodes : $refs->groupBy(fn ($id) => $byId[$id]->kod_objek)
                     ->filter(fn ($ids) => $ids->every(fn ($id) => in_array($id,$allowedRefs,true)))->keys()->map(fn ($code) => (string)$code)->all();
-                $historyCodes = $review ? $codes : $wholeCodes;
-                $visibleCodes = $review ? $codes : array_values(array_unique(array_map(fn ($id) => $byId[$id]->kod_objek,$allowedRefs)));
+                $historyCodes = ($review || $historyOnly) ? $scopeCodes : $wholeCodes;
+                $visibleCodes = ($review || $historyOnly) ? $scopeCodes : array_values(array_unique(array_map(fn ($id) => $byId[$id]->kod_objek,$allowedRefs)));
                 $result[$activity->id.':'.$ptj->id] = ['activity'=>$activity,'ptj'=>$ptj,'work'=>$work,'review'=>$review,
                     'refs'=>$allowedRefs,'codes'=>$visibleCodes,'history'=>$historyCodes,'wholeCodes'=>$wholeCodes];
             }

@@ -32,7 +32,8 @@ final class AnalisisBidaanController extends Controller
             $activities=collect($pairs)->pluck('activity')->unique('id')->sortBy('nama')->values();
             if (isset($filters['aktiviti_kewangan_id'])) {
                 abort_unless($activities->contains('id',(int)$filters['aktiviti_kewangan_id']),403);
-                $pairs=array_filter($pairs,fn($p)=>$p['activity']->id===(int)$filters['aktiviti_kewangan_id']);
+                $pairs=array_filter($pairs,fn($p)=>$p['activity']->id===(int)$filters['aktiviti_kewangan_id']
+                    || $p['activity']->aktiviti_induk_id===(int)$filters['aktiviti_kewangan_id']);
             }
             $ptjs=collect($pairs)->pluck('ptj')->unique('id')->sortBy('nama')->values();
             if (isset($filters['ptj_id'])) {

@@ -60,3 +60,8 @@ Actual availability is driven by configured Aktiviti Kewangan, applicable OS and
 - Detailed authorisation matrix and review status transitions.
 
 These decisions must be specified without contradicting this hierarchy.
+
+
+## Specific approved exception — Pusat Kokurikulum (24 December 2026)
+
+See [AD-014](AD-014-restricted-pusat-kokurikulum-bid.md). The PPN child scope for 010802 has a separate, restricted Bid identity and explicit role assignments. This does not enable general Sektor-level bidding or alter other PPN scopes.

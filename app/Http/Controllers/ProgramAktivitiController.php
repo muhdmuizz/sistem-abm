@@ -36,6 +36,7 @@ class ProgramAktivitiController extends Controller
         $roles = app(SkopPeranan::class);
         $workspace = app(RuangBidaPeruntukan::class);
         $places = TempatBertugas::where('ptj_id', $bid->ptj_id);
+        if ($bid->aktivitiKewangan->skopTerhad()) $places->whereKey($bid->aktivitiKewangan->tempat_bertugas_terhad_id);
         if (! $roles->meliputi($actor->id, Peranan::PenyediaAnggaran, $bid->ptj_id, $bid->aktiviti_kewangan_id)) {
             $own = $actor->tempat_bertugas_id;
             if ($own && $roles->meliputi($actor->id, Peranan::PenyediaAnggaran, $bid->ptj_id, $bid->aktiviti_kewangan_id, $own)) {
