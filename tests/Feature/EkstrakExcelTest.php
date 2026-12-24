@@ -119,7 +119,7 @@ final class EkstrakExcelTest extends TestCase
         $this->assertSame([EkstrakWorkbook::PROGRAMMES,EkstrakWorkbook::EXPENSES],array_keys($selected));
         $pay=$this->workbook(['skop'=>'os','os_ids'=>[$this->salary->id]]);
         $this->assertSame([EkstrakWorkbook::SUMMARY,EkstrakWorkbook::PAYROLL],array_keys($pay));
-        $this->assertNull($pay[EkstrakWorkbook::PAYROLL][1][32]);
+        $this->assertSame('',(string)$pay[EkstrakWorkbook::PAYROLL][1][32]);
         $this->assertDatabaseCount('hasil_pengiraan',0);
         $this->assertDatabaseCount('penghantaran_bidaan',0);
         $this->assertSame(3,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());

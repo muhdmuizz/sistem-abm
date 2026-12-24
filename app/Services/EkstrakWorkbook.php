@@ -80,7 +80,7 @@ final class EkstrakWorkbook
     private function writeBundle(Bidaan $bid,array $data,array $refs,bool $wholeBid): void
     {
         $context=[$bid->kitaran->tahun,$data['activity'],$data['kod_ptj'],$data['ptj'],(string)$bid->id,$data['version']];
-        $selected=$data['selectedPayroll']??[];
+        $selected=array_map('strval',$data['selectedPayroll']??[]);
         $pay=$data['payroll']??[];
         if(isset($this->sheets[self::SUMMARY])&&$selected!==[]) {
             $note=implode(' ',array_filter([$pay['note']??null,(empty($data['notes'])?null:'Semak '.count($data['notes']).' catatan hasil/sumber dalam skop ini.')]));

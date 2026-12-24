@@ -46,8 +46,8 @@ final class EkstrakWorkbookTest extends TestCase
         $row=$columns->rows('23000','=SUM(1,2)','Sektor Ujian',$source,[['amaun'=>'1200','data_output'=>[]]],new DefinisiPerhubunganUtiliti)[0];
         $this->assertCount(30,$row);$this->assertSame('1200',$row[26]);$this->assertSame('12',$row[25]);
         foreach([7,8,9] as $i)$this->assertNull($row[$i]);
-        $data=['activity'=>'PPN','ptj'=>'JPNT','kod_ptj'=>'41620101','version'=>'Draf 1','selectedPayroll'=>[],
-            'payroll'=>[],'programmes'=>[['id'=>5,'nama'=>'Program Ujian','refs'=>[8],'mula'=>'2028-01-01','tamat'=>'2028-01-02','jemputan'=>'2','peserta'=>'3']],
+        $data=['activity'=>'PPN','ptj'=>'JPNT','kod_ptj'=>'41620101','version'=>'Draf 1','selectedPayroll'=>[11000],
+            'payroll'=>['summary'=>[['place'=>'Pejabat JPNT','counts'=>[1,1,0],'amounts'=>['os11000'=>'62025.00']]]],'programmes'=>[['id'=>5,'nama'=>'Program Ujian','refs'=>[8],'mula'=>'2028-01-01','tamat'=>'2028-01-02','jemputan'=>'2','peserta'=>'3']],
             'rows'=>[1=>[['cells'=>$row,'ref_id'=>8,'variant'=>'Utiliti','source_id'=>3,'program_id'=>5,'note'=>null]]],'notes'=>[]];
         $path=tempnam(storage_path('app/private'),'xlsx-test-');
         try{
@@ -56,6 +56,7 @@ final class EkstrakWorkbookTest extends TestCase
             $reader=new Reader;$reader->open($path);$sheets=[];
             foreach($reader->getSheetIterator() as $sheet){$rows=[];foreach($sheet->getRowIterator() as $record)$rows[]=$record->toArray();$sheets[$sheet->getName()]=$rows;}
             $reader->close();
+            $this->assertEquals(62025,$sheets[EkstrakWorkbook::SUMMARY][1][10]);
             $this->assertSame(PerbelanjaanColumns::HEADERS,$sheets[EkstrakWorkbook::EXPENSES][0]);
             $this->assertSame('=SUM(1,2)',$sheets[EkstrakWorkbook::EXPENSES][1][1]);
             $this->assertEquals(1200,$sheets[EkstrakWorkbook::EXPENSES][1][26]);

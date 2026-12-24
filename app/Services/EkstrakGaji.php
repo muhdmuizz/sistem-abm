@@ -101,6 +101,7 @@ final class EkstrakGaji
 
     private function maskAndReconcile(array $summary,array $detail,array $amounts,array $unavailable,?string $note): array
     {
+        $unavailable=array_map('strval',$unavailable);
         $aggregate=[];
         foreach (self::CODES as $code) {
             $os='os'.$code;
