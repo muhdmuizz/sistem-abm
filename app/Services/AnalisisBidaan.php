@@ -89,8 +89,9 @@ final class AnalisisBidaan
             // Missing or unavailable values are not zero; a zero historical denominator is undefined.
             $percent = $selected===null || $reference===null || $reference->isZero() || $unavailable
                 ? null : $selected->minus($reference)->multipliedBy(100)->dividedBy($reference,2,RoundingMode::HalfUp);
+            $difference=$selected===null || $reference===null || $unavailable ? null : $selected->minus($reference);
             $rows[$code]=['code'=>$code,'history'=>$history,'semasa'=>$current,'muktamad'=>$final,'selected'=>$unavailable?null:$selected,
-                'percent'=>$percent,'partial'=>$partial,'details'=>$data['detail'][$code] ?? []];
+                'difference'=>$difference,'percent'=>$percent,'partial'=>$partial,'details'=>$data['detail'][$code] ?? []];
         }
         $sum = fn ($key) => $data['unavailable'][$key] ? null : $this->total(array_filter(array_map(fn ($r)=>$r[$key],$rows),fn($v)=>$v!==null));
         $current=$sum('semasa'); $final=$sum('muktamad');
@@ -99,11 +100,12 @@ final class AnalisisBidaan
         $selectedTotal=$perspective==='muktamad'?$final:$current;
         $referenceTotal=$compare===null?null:($historyTotals[$compare]??null);
         $incomplete=array_sum($data['incomplete']);
+        $totalDifference=$selectedTotal===null||$referenceTotal===null ? null : $selectedTotal->minus($referenceTotal);
         // Recompute from the displayed totals; never sum or average percentages.
         $totalPercent=$selectedTotal===null||$referenceTotal===null||$referenceTotal->isZero()
             ? null : $selectedTotal->minus($referenceTotal)->multipliedBy(100)->dividedBy($referenceTotal,2,RoundingMode::HalfUp);
         return ['rows'=>$rows,'current'=>$current,'final'=>$final,'incomplete'=>$incomplete,'unavailable'=>$data['unavailable'],
-            'total'=>['history'=>$historyTotals,'selected'=>$selectedTotal,'percent'=>$totalPercent]];
+            'total'=>['history'=>$historyTotals,'selected'=>$selectedTotal,'difference'=>$totalDifference,'percent'=>$totalPercent]];
     }
 
     private function restrict($query,array $pairs,string $activityColumn,string $ptjColumn,?string $objectColumn=null): void
@@ -263,6 +265,11 @@ final class AnalisisBidaan
         if ($amount===null) return '—';
         $display=$amount->toScale(1,RoundingMode::HalfUp);
         return ($display->isPositive()?'+':'').(string)$display.'%';
+    }
+
+    public static function differenceMoney(?BigDecimal $amount): string
+    {
+        return ($amount?->isPositive()?'+':'').self::money($amount);
     }
 
     public static function money(?BigDecimal $amount): string

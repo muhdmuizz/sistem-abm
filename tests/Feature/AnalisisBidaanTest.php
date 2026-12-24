@@ -128,6 +128,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('1200',(string)$report['rows']['23000']['semasa']);
         $this->assertSame('800.00',(string)$report['rows']['23000']['muktamad']);
         $this->assertSame('50.00',(string)$report['rows']['23000']['percent']);
+        $this->assertSame('400.00',(string)$report['rows']['23000']['difference']);
         $this->assertSame('0.00',(string)$report['rows']['11000']['history'][2025]);
         $this->assertNull($report['rows']['11000']['percent']);
         $this->assertSame('1200',(string)$report['current']);
@@ -139,11 +140,13 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('60.00',(string)$this->responseData($final)['rows']['23000']['percent']);
         $this->assertSame('700.00',(string)$report['total']['history'][2026]);
         $this->assertSame('1200',(string)$report['total']['selected']);
+        $this->assertSame('400.00',(string)$report['total']['difference']);
         $this->assertSame('50.00',(string)$report['total']['percent']); // displayed amounts, even with differing coverage
         $comparison=$this->get($this->url(['fasa_id'=>$this->phase->id,'os'=>'23000','banding'=>2026,'butiran'=>'23000']))
             ->assertOk()->assertSee('Belanja 2026 (Tahun Perbandingan)',false)->assertSee('+100.0%');
         $this->assertSame('600.00',(string)$this->responseData($comparison)['total']['history'][2026]);
         $this->assertSame('100.00',(string)$this->responseData($comparison)['total']['percent']);
+        $this->assertSame('600.00',(string)$this->responseData($comparison)['total']['difference']);
         $this->assertSame('600.00',(string)$this->responseData($comparison)['rows']['23000']['details'][2026]['010801 - Sumber Sintetik 23000']);
         $this->capture('analysis-2026',$comparison);
         $this->assertDatabaseHas('import_perbelanjaan_sejarah',['tahun'=>2026,'status'=>'draf','bil_ralat'=>0,'jumlah_belanja'=>'124156.00']);
@@ -204,12 +207,13 @@ final class AnalisisBidaanTest extends TestCase
         $this->capture('analysis-no-history',$response);
     }
 
-    public function test_missing_coverage_incomplete_rows_and_exact_money_do_not_fabricate_percentage(): void
+    public function test_differing_coverage_uses_displayed_amounts_without_fabricating_missing_values(): void
     {
         [$bid,$estimate,$source]=$this->graph();
         $this->history(2025,'disahkan',[[$this->foreign,'23000','20.00'],[$this->hq,'11000','0.00']]);
         $report=$this->responseData($this->get($this->url())->assertOk());
-        $this->assertNull($report['rows']['23000']['percent']);
+        $this->assertSame('5900.00',(string)$report['rows']['23000']['percent']);
+        $this->assertSame('1180.00',(string)$report['rows']['23000']['difference']);
         $this->assertNull($report['rows']['11000']['selected']);
         $this->assertSame('0.00',(string)$report['rows']['11000']['history'][2025]);
         $this->assertSame('12,345,678,901,234,567.89',AnalisisBidaan::money(BigDecimal::of('12345678901234567.89')));
@@ -293,11 +297,17 @@ final class AnalisisBidaanTest extends TestCase
         $zero=$this->responseData($this->get($this->url(['os'=>'23000','banding'=>2025]))->assertOk())['rows']['23000'];
         $this->assertSame('1200',(string)$zero['selected']);
         $this->assertSame('0.00',(string)$zero['history'][2025]);
+        $this->assertSame('1200.00',(string)$zero['difference']);
+        $this->assertSame('+1,200.00',AnalisisBidaan::differenceMoney($zero['difference']));
         $this->assertNull($zero['percent']);
         $missing=$this->responseData($this->get($this->url(['os'=>'23000','banding'=>2024]))->assertOk())['rows']['23000'];
         $this->assertSame('1200',(string)$missing['selected']);
         $this->assertNull($missing['history'][2024]);
+        $this->assertNull($missing['difference']);
         $this->assertNull($missing['percent']);
+        $this->assertSame('—',AnalisisBidaan::differenceMoney(null));
+        $this->assertSame('-800.00',AnalisisBidaan::differenceMoney(BigDecimal::of('-800.00')));
+        $this->assertSame('0.00',AnalisisBidaan::differenceMoney(BigDecimal::zero()));
     }
 
 }

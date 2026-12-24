@@ -2896,8 +2896,8 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 if(await analysisPage.locator('.analysis-detail-panel').count()!==1)throw Error('Direct detail expected');
                 const hist=analysisPage.locator('[data-analysis-detail-kind="history"]').first();
                 const abm=analysisPage.locator('[data-analysis-detail-kind="abm"]').first();
-                if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—')throw Error('History values not aligned to all year columns');
-                if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|1,200.00|—')throw Error('ABM breakdown not aligned to selected perspective');
+                if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—|—')throw Error('History values not aligned to all year columns');
+                if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|1,200.00|—|—')throw Error('ABM breakdown not aligned to selected perspective');
                 if(!(await analysisPage.locator('thead th.analysis-reference').innerText()).includes('Belanja 2025'))throw Error('Comparison year not visibly highlighted');
                 if((await table.locator('td.analysis-reference').innerText()).trim()!=='800.00')throw Error('Comparison amount not highlighted');
             }else if(fixture==='analysis-final'){
@@ -2911,9 +2911,9 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 if(await analysisPage.locator('.analysis-detail-panel').count()!==2||await analysisPage.locator('[data-analysis-os] [aria-expanded="true"]').count()!==2)throw Error('Expand all must open both scoped OS');
                 const hist=analysisPage.locator('#analysis-detail-23000 [data-analysis-detail-kind="history"]').first();
                 const abm=analysisPage.locator('#analysis-detail-23000 [data-analysis-detail-kind="abm"]').first();
-                if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—')throw Error('Expanded history changed');
+                if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—|—')throw Error('Expanded history changed');
                 const expected=fixture==='analysis-all'?'1,200.00':'800.00';
-                if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|'+expected+'|—')throw Error('Selected ABM detail perspective is wrong');
+                if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|'+expected+'|—|—')throw Error('Selected ABM detail perspective is wrong');
                 const collapseHref=await analysisPage.locator('[data-analysis-collapse-all]').getAttribute('href');
                 const expandHref=await analysisPage.locator('[data-analysis-expand-all]').getAttribute('href');
                 if(new URL(collapseHref).searchParams.has('butiran')||new URL(expandHref).searchParams.get('butiran')!=='semua')throw Error('Bulk expansion links wrong');
@@ -3275,8 +3275,8 @@ console.log('Batch 158: shared OS21000 category grouping, exact existing amounts
         if(await total.locator('th').textContent()!=='Jumlah Keseluruhan'||!(await table.locator('thead').textContent()).includes('Belanja 2026')||
             (await table.locator('thead').textContent()).includes('Sementara'))throw Error('Approved analysis label or total missing');
         if(await total.locator('[data-analysis-total-year="2026"]').textContent()!=='600.00'||await total.locator('[data-analysis-total-abm]').textContent()!=='1,200.00'||
-            await total.locator('[data-analysis-total-percent]').textContent()!=='+100.0%')throw Error('Scoped total or comparison arithmetic mismatch');
-        if(await total.locator('td').count()!==5||await p.locator('#analysis-compare').inputValue()!=='2026')throw Error('Total row must align with three years, ABM and percentage');
+            await total.locator('[data-analysis-total-difference]').textContent()!=='+600.00'||await total.locator('[data-analysis-total-percent]').textContent()!=='+100.0%')throw Error('Scoped total or comparison arithmetic mismatch');
+        if(await total.locator('td').count()!==6||await p.locator('#analysis-compare').inputValue()!=='2026')throw Error('Total row must align with three years, ABM and both differences');
         await p.screenshot({path:'storage/app/ui-qa/batch-159-analysis-'+width+'.png',fullPage:true});
         await p.goto('http://127.0.0.1:4173/excel-export-nonadmin.html');
         const form=p.locator('[data-export-form]');

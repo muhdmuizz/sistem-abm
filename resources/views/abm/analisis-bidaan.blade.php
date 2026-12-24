@@ -73,6 +73,7 @@
                                 </th>
                             @endforeach
                             <th scope="col" class="numeric analysis-abm-heading">{{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' }}</th>
+                            <th scope="col" class="numeric">Beza (RM)</th>
                             <th scope="col" class="numeric">Beza (%)</th>
                         </tr></thead>
                         @forelse($report['rows'] as $row)
@@ -92,6 +93,7 @@
                                         <td @class(['numeric','analysis-reference'=>$compare===$year,'analysis-negative'=>$negative($row['history'][$year])])>{{ $money($row['history'][$year]) }}</td>
                                     @endforeach
                                     <td @class(['numeric','analysis-abm-value','analysis-negative'=>$negative($row['selected'])])>{{ $money($row['selected']) }}@if($perspective==='semasa'&&$row['partial']) <span class="analysis-partial" aria-label="Anggaran belum lengkap">*</span>@endif</td>
+                                    <td @class(['numeric','analysis-difference','analysis-negative'=>$negative($row['difference'])])>{{ \App\Services\AnalisisBidaan::differenceMoney($row['difference']) }}</td>
                                     <td @class(['numeric','analysis-percent','analysis-negative'=>$negative($row['percent'])])>{{ \App\Services\AnalisisBidaan::percentage($row['percent']) }}</td>
                                 </tr>
                             </tbody>
@@ -108,7 +110,7 @@
                                 <tbody class="analysis-detail-panel" id="analysis-detail-{{ $row['code'] }}" aria-labelledby="analysis-detail-title-{{ $row['code'] }}">
                                     <tr class="analysis-detail-heading">
                                         <th scope="rowgroup" class="analysis-object" id="analysis-detail-title-{{ $row['code'] }}"><h3>Butiran Perbelanjaan OS{{ $row['code'] }}</h3></th>
-                                        <td colspan="{{ count($years)+2 }}"></td>
+                                        <td colspan="{{ count($years)+3 }}"></td>
                                     </tr>
                                     @foreach($historyDetails as $description=>$amounts)
                                         <tr class="analysis-detail-line" data-analysis-detail-kind="history">
@@ -116,7 +118,7 @@
                                             @foreach($years as $year)
                                                 <td @class(['numeric','analysis-reference'=>$compare===$year,'analysis-negative'=>$negative($amounts[$year]??null)])>{{ $money($amounts[$year]??null) }}</td>
                                             @endforeach
-                                            <td class="numeric">—</td><td class="numeric">—</td>
+                                            <td class="numeric">—</td><td class="numeric">—</td><td class="numeric">—</td>
                                         </tr>
                                     @endforeach
                                     @foreach($abmDetails as $description=>$amount)
@@ -125,16 +127,16 @@
                                             @foreach($years as $year)
                                                 <td @class(['numeric','analysis-reference'=>$compare===$year])>—</td>
                                             @endforeach
-                                            <td @class(['numeric','analysis-negative'=>$negative($amount)])>{{ $money($amount) }}</td><td class="numeric">—</td>
+                                            <td @class(['numeric','analysis-negative'=>$negative($amount)])>{{ $money($amount) }}</td><td class="numeric">—</td><td class="numeric">—</td>
                                         </tr>
                                     @endforeach
                                     @if($historyDetails===[]&&$abmDetails===[])
-                                        <tr class="analysis-detail-empty"><td colspan="{{ count($years)+3 }}">Tiada butiran sah.</td></tr>
+                                        <tr class="analysis-detail-empty"><td colspan="{{ count($years)+4 }}">Tiada butiran sah.</td></tr>
                                     @endif
                                 </tbody>
                             @endif
                         @empty
-                            <tbody><tr><td class="analysis-empty" colspan="{{ count($years)+3 }}">Tiada OS dalam skop ini.</td></tr></tbody>
+                            <tbody><tr><td class="analysis-empty" colspan="{{ count($years)+4 }}">Tiada OS dalam skop ini.</td></tr></tbody>
                         @endforelse
                         @if($report['rows'])
                             <tfoot>
@@ -144,6 +146,7 @@
                                         <td @class(['numeric','analysis-reference'=>$compare===$year,'analysis-negative'=>$negative($report['total']['history'][$year])]) data-analysis-total-year="{{ $year }}">{{ $money($report['total']['history'][$year]) }}</td>
                                     @endforeach
                                     <td @class(['numeric','analysis-abm-value','analysis-negative'=>$negative($report['total']['selected'])]) data-analysis-total-abm>{{ $money($report['total']['selected']) }}@if($perspective==='semasa'&&$report['incomplete']) <span class="analysis-partial" aria-label="Anggaran belum lengkap">*</span>@endif</td>
+                                    <td @class(['numeric','analysis-difference','analysis-negative'=>$negative($report['total']['difference'])]) data-analysis-total-difference>{{ \App\Services\AnalisisBidaan::differenceMoney($report['total']['difference']) }}</td>
                                     <td @class(['numeric','analysis-percent','analysis-negative'=>$negative($report['total']['percent'])]) data-analysis-total-percent>{{ \App\Services\AnalisisBidaan::percentage($report['total']['percent']) }}</td>
                                 </tr>
                             </tfoot>
