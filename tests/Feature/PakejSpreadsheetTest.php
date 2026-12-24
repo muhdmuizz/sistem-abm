@@ -259,4 +259,21 @@ class PakejSpreadsheetTest extends TestCase
         $this->operator->penugasanPeranan()->delete();$this->workspaceRole(Peranan::PenyediaAnggaran);
         $this->postJson($url,$this->payload($bid,$estimate,[],[['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan]]))->assertOk();$this->assertSame('source.draft_deleted',RekodAudit::orderByDesc('id')->first()->tindakan);
     }
+
+    public function test_nested_validation_feedback_identifies_record_component_and_visible_field(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();
+        $good=$this->groupRow($place,[$this->pakejComponent()]);
+        $bad=$this->groupRow($place,[$this->pakejComponent(),array_replace($this->pakejComponent(),['kadar'=>'oops'])]);
+        $response=$this->postJson($this->gridUrl($bid,$estimate),$this->payload($bid,$estimate,[$good,$bad]))->assertUnprocessable();
+        $response->assertJsonValidationErrors('rekod.1.komponen.1.kadar');
+        $message=$response->json('errors')['rekod.1.komponen.1.kadar'][0];
+        $this->assertStringContainsString('Kadar',$message);
+        $this->assertStringContainsString('rekod Bil. 2, komponen Bil. 2',$message);
+        $this->assertStringContainsString('Gunakan nombor perpuluhan biasa.',$message);
+        $this->assertStringNotContainsString('rekod.',$message);
+        $this->assertDatabaseCount('butiran_anggaran',0);
+        $this->assertDatabaseCount('rekod_audit',0);
+    }
+
 }

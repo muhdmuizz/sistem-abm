@@ -59,6 +59,13 @@
 
 [data-travel-field][hidden] { display: none; }
 
+.program-section .program-os-master {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+}
+.program-os-master > span { display: none; }
 .program-os-name label {
     color: inherit;
     font: inherit;
@@ -78,6 +85,30 @@
     .program-os-list {
         margin-top: var(--space-4);
     }
+    /* Keep the same master checkbox reachable when the table becomes mobile cards. */
+    .program-os-list thead.program-os-selectable {
+        display: block;
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        margin: 0;
+    }
+    .program-os-selectable tr,
+    .program-os-selectable th:first-child { display: block; }
+    .program-os-selectable th:first-child { padding: 0 var(--space-3); }
+    .program-os-selectable th:not(:first-child) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .program-section .program-os-master { min-height: 44px; }
+    .program-os-master > span { display: inline; }
+    .program-os-master input { width: 20px; height: 20px; }
     .program-os-list .program-os-row {
         display: grid;
         grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto);

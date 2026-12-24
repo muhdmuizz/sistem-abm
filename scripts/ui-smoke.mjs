@@ -3157,4 +3157,58 @@ console.log('Ekstrak Excel radio sizing, searchable disclosure, selected counts,
     await p.close();
 }
 console.log('Batch 156 food summary, numeric alignment, paste recovery, Kembali and native Malay validation passed.');
+
+/* Batch 157: reproduce and close five targeted technical UAT findings. */
+{
+    const p=await browser.newPage();
+    for(const width of [1920,1440,390,320]){
+        await p.setViewportSize({width,height:900});
+        await p.goto('http://127.0.0.1:4173/batch-157-proposal-long.html');
+        const facts=await p.locator('.proposal-origin').evaluate(el=>({
+            overflow:document.documentElement.scrollWidth>innerWidth+1,
+            values:[...el.querySelectorAll('dd')].map(dd=>{
+                const range=document.createRange();range.selectNodeContents(dd);
+                return {text:dd.textContent,lines:range.getClientRects().length,width:dd.clientWidth};
+            })
+        }));
+        if(facts.overflow||!facts.values[2].text.includes('SMK Kompleks Mengabang Telipot')||!facts.values[3].text.includes('OS26000')
+            ||(width>=1440&&(facts.values[2].lines!==1||facts.values[3].lines!==1)))throw Error('Long proposal context at '+width+': '+JSON.stringify(facts));
+        await p.screenshot({path:'storage/app/ui-qa/batch-157-proposal-'+width+'.png',fullPage:true});
+        await p.goto('http://127.0.0.1:4173/program-create.html');
+        const table=p.locator('.program-os-list table'),master=table.locator('[data-select-all]'),rows=table.locator('[data-program-os-select]:not([data-travel-kind]):enabled');
+        if(await rows.count()<2||await master.isDisabled())throw Error('Programme master fixture missing eligible OS');
+        await rows.first().check();
+        if(!await master.evaluate(e=>e.indeterminate))throw Error('Programme master did not indicate partial selection');
+        await master.click();
+        if(!await master.isChecked()||!await rows.evaluateAll(els=>els.every(e=>e.checked)))throw Error('Programme master cannot select all at '+width);
+        await master.click();
+        if(await master.isChecked()||!await rows.evaluateAll(els=>els.every(e=>!e.checked)))throw Error('Programme master cannot clear at '+width);
+        if(width<768&&!await table.getByText('Pilih semua OS',{exact:true}).isVisible())throw Error('Mobile master needs visible label');
+        await p.screenshot({path:'storage/app/ui-qa/batch-157-program-'+width+'.png',fullPage:true});
+        await p.goto('http://127.0.0.1:4173/program-travel-budget.html');
+        const travel=p.locator('[data-travel-kind]');
+        if(!await travel.count()||!await travel.evaluateAll(els=>els.every(el=>el.disabled)))throw Error('Travel choice no longer derived');
+        const eligible=p.locator('.program-os-list [data-select-all]');
+        if(!await eligible.isDisabled())throw Error('Travel-only master should remain disabled');
+        await p.goto('http://127.0.0.1:4173/batch-157-program-recovery.html');
+        const reload=new URL(await p.getByRole('link',{name:'Muat semula halaman',exact:true}).getAttribute('href'));
+        if(!reload.searchParams.get('asal_anggaran')||reload.searchParams.get('jenis')!=='Umum'||reload.searchParams.get('pakej')!=='1')
+            throw Error('Programme error reload lost validated create context');
+        await p.goto('http://127.0.0.1:4173/benefits-populated.html');
+        const row=p.locator('[data-grid-body] tr').first(),field=key=>row.locator('[data-field='+key+']'),
+            amount=row.locator('[data-output=preview]'),basis=row.locator('[data-output=basis]');
+        const job=await field('jawatan').inputValue();
+        if(await amount.textContent()!=='500.00')throw Error('Benefits fixed-rate fixture');
+        await field('gred').selectOption('');
+        if(await amount.textContent()!=='—'||await basis.textContent()!=='Lengkapkan pilihan rujukan dalam rekod ini.')throw Error('Incomplete grade confused with no matching rate');
+        await field('gred').selectOption('DG9');
+        if(await amount.textContent()!=='500.00'||!(await basis.textContent()).includes('Kadar rujukan mengikut gred'))throw Error('Benefits rate recovery');
+        await field('jawatan').selectOption('PENGARAH PENDIDIKAN NEGERI');await field('gred').selectOption('VU7');
+        if(await amount.textContent()!=='—'||!(await basis.textContent()).includes('Tiada padanan kadar'))throw Error('Unavailable grade rate falsely matched');
+        await field('jawatan').selectOption(job);await field('gred').selectOption('DG9');await field('kategori1').selectOption('Bayaran Balik Yuran');
+        if(await amount.textContent()!=='—'||await field('kadar').inputValue()!==''||!(await basis.textContent()).includes('Isi Tujuan Yuran dan Kadar'))throw Error('Manual rate incorrectly treated as missing reference');
+    }
+    await p.close();
+}
+console.log('Batch 157: nested validation, reference state, long context, mobile master, and recovery context passed.');
 await browser.close();

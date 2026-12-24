@@ -648,4 +648,29 @@ SQL);
         $this->get($destination)->assertOk()->assertSee('Other Programme PTJ');
     }
 
+
+    public function test_programme_error_reload_retains_validated_origin_and_create_context(): void
+    {
+        $os = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::PAKEJ)->sole();
+        $program = $this->programSave($this->programMetadata(['komponen'=>['Penginapan','Makan Minum']]), null, ['os_terpilih'=>[$os->id]]);
+        $estimate = $this->bid->anggaran()->where('rujukan_os_id',$os->id)->sole();
+        $create = route('programs.create',[$this->bid->id,'asal_anggaran'=>$estimate->id,'jenis'=>'Umum','pakej'=>1]);
+        $store = route('programs.store',[$this->bid->id,'asal_anggaran'=>$estimate->id]);
+        $invalid=$this->programInput($this->programMetadata(['nama'=>'']));
+        $this->from($create)->post($store,$invalid)->assertRedirect($create)->assertSessionHasErrors();
+        $response=$this->get($create)->assertOk()->assertSee('Kembali ke Anggaran')
+            ->assertSee('href="'.e($create).'">Muat semula halaman',false);
+        $this->capture('batch-157-program-recovery',$response);
+        $valid=$this->programInput($this->programMetadata(['nama'=>'Program Ujian Round-trip']));
+        $this->post($store,$valid)->assertRedirect();
+        $new=ProgramAktiviti::where('nama','Program Ujian Round-trip')->sole();
+        $edit=route('programs.edit',[$this->bid->id,$new->id,'asal_anggaran'=>$estimate->id]);
+        $invalid=$this->programInput($this->programMetadata(['nama'=>'']),$new);
+        $this->from($edit)->put(route('programs.update',[$this->bid->id,$new->id,'asal_anggaran'=>$estimate->id]),$invalid)
+            ->assertRedirect($edit)->assertSessionHasErrors();
+        $this->get($edit)->assertOk()->assertSee('href="'.e($edit).'">Muat semula halaman',false);
+        $estimate->forceFill(['diaktifkan'=>false])->save();
+        $this->get($create)->assertOk()->assertSee('Kembali ke Senarai')->assertDontSee('Kembali ke Anggaran');
+    }
+
 }
