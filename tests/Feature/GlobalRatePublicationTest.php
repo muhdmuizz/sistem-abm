@@ -145,6 +145,32 @@ class GlobalRatePublicationTest extends TestCase
         $this->assertSame(1, DB::table(RujukanKadarGlobal::TABLE)->where('keluarga','mystep')->count());
     }
 
+    public function test_downward_global_preview_preserves_exact_signed_impact_without_publication(): void
+    {
+        [$a]=$this->cycle(2028);
+        [$b]=$this->cycle(2029);
+        $this->cycle(2030,true,true);
+        $this->bid($a);
+        $this->bid($b);
+
+        $preview=$this->post($this->routeFor('preview'),$this->input('2500.00'))->assertOk()
+            ->assertSee('RM -415.05')->assertSee('RM -830.10')
+            ->assertSee('data-negative-amount',false);
+        $result=$preview->viewData('result');
+        $this->assertCount(3,$result['cycles']);
+        $this->assertSame('-830.10',$result['totals']['delta']);
+        $this->assertSame('2638.35',$this->rate($a));
+        $this->assertSame('2638.35',$this->rate($b));
+        $this->assertSame(0, DB::table(RujukanKadarGlobal::TABLE)->where('keluarga','mystep')->count());
+        $this->assertDatabaseCount(RujukanKadarBerkongsi::TABLE,0);
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            $html = preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time()+3600).'"', $preview->getContent());
+            file_put_contents($directory.'/global-rate-decrease.html', str_replace(['http://localhost', 'http://127.0.0.1:3000'], 'http://127.0.0.1:4173', $html));
+        }
+    }
+
     public function test_global_master_can_publish_without_open_cycle_then_new_cycle_inherits(): void
     {
         $response=$this->post($this->routeFor('preview'),$this->input())->assertOk();

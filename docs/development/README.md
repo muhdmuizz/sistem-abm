@@ -1112,3 +1112,5 @@ On 7 December 2026 (Asia/Kuala_Lumpur), the owner reported completing one end-to
 Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../architecture/AD-015-ipg-payroll-ptj.md); review, CI and Windows UAT required before promotion.
 
 [Batch 165](batch-165-global-reference.md): global Rujukan publication and cycle inheritance, owner-approved policy in #322; review and migration acceptance pending.
+
+[Batch 166](batch-166-release-technical.md): scoped release technical remediation, reporting integration and regression; review and separate approval pending.

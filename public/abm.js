@@ -497,11 +497,181 @@
         (document.getElementById(location.hash.slice(1)) || document.getElementById('review-amounts'))?.focus();
     }
 
-    const deadline = Number(document.body.dataset.deadline) * 1000;
-    if (deadline > 0) {
-        const warning = document.getElementById('session-warning');
-        setTimeout(() => { if (warning && !warning.open) warning.showModal(); }, Math.max(0, deadline - Date.now() - 300000));
-        setTimeout(() => { window.location.assign('/login'); }, Math.max(0, deadline - Date.now()));
+    // Server remains authoritative. Only trusted foreground interaction renews
+    // the idle lease; autosave, polling and visibility changes never renew it.
+    let deadline = Number(document.body.dataset.deadline) * 1000;
+    const warning = document.getElementById('session-warning');
+    const sessionForm = warning?.querySelector('form');
+    if (deadline > 0 && sessionForm) {
+        const action = sessionForm.querySelector('button[type="submit"]');
+        const description = document.getElementById('session-description');
+        const limit = document.getElementById('session-limit');
+        const token = sessionForm.querySelector('[name="_token"]').value;
+        const statusUrl = document.body.dataset.sessionStatusUrl;
+        const loginUrl = document.body.dataset.sessionLoginUrl;
+        const title = document.getElementById('session-title');
+        const normalTitle = title.textContent;
+        const normalDescription = description.textContent;
+        const normalLimit = limit.textContent;
+        const normalAction = action.innerHTML;
+        let timer, pending = false, expired = false, unverified = false, warnedDeadline = 0;
+        let lastRenewal = Date.now();
+        let resumeCheck = false;
+
+        function showWarning() {
+            warnedDeadline = deadline;
+            if (!warning.open) warning.showModal();
+        }
+
+        function expire(denied = false) {
+            if (expired) return;
+            expired = true;
+            warning.dataset.sessionLocked = 'true';
+            clearTimeout(timer);
+            title.textContent = denied ? 'Akses Tidak Dibenarkan' : 'Sesi Telah Tamat';
+            description.textContent = 'Sesi tidak lagi boleh digunakan untuk menyimpan perubahan. Log masuk semula untuk membuka draf terakhir yang berjaya disimpan.';
+            limit.textContent = 'Perubahan yang belum disimpan mungkin hilang apabila meninggalkan halaman.';
+            action.textContent = 'Log masuk semula';
+            if (!warning.open) warning.showModal();
+            // Lock interaction, but do not silently navigate away from
+            // potentially unsaved spreadsheet work. Reauthentication is explicit.
+        }
+
+        function lockUnverified(message) {
+            unverified = true;
+            warning.dataset.sessionLocked = 'true';
+            clearTimeout(timer);
+            title.textContent = 'Sesi Tidak Dapat Disahkan';
+            description.textContent = message;
+            limit.textContent = 'Semak sesi semula sebelum meneruskan kerja. Perubahan belum disimpan masih berada pada halaman ini.';
+            action.textContent = 'Semak sesi semula';
+            if (!warning.open) warning.showModal();
+        }
+
+        function resetWarning() {
+            unverified = false;
+            delete warning.dataset.sessionLocked;
+            title.textContent = normalTitle;
+            description.textContent = normalDescription;
+            limit.textContent = normalLimit;
+            action.innerHTML = normalAction;
+        }
+
+        function schedule() {
+            clearTimeout(timer);
+            if (expired || unverified) return;
+            const next = warnedDeadline === deadline ? deadline : deadline - 300000;
+            timer = setTimeout(checkDeadline, Math.max(0, next - Date.now()));
+        }
+
+        async function requestSession(renew = false) {
+            const response = await fetch(renew ? sessionForm.action : statusUrl, {
+                method: renew ? 'POST' : 'GET',
+                headers: {Accept: 'application/json', ...(renew ? {'X-CSRF-TOKEN': token} : {})},
+                credentials: 'same-origin', cache: 'no-store', redirect: 'manual',
+                signal: AbortSignal.timeout(10000),
+            });
+            if (response.type === 'opaqueredirect' || response.redirected || [401, 419].includes(response.status)) {
+                expire();
+                return false;
+            }
+            if (response.status === 403) {
+                expire(true);
+                return false;
+            }
+            if (response.status === 429) throw new Error('throttled');
+            if (!response.ok) throw new Error('unavailable');
+            const result = await response.json();
+            if (!Number.isSafeInteger(result.deadline) || result.deadline <= 0) throw new Error('Invalid session deadline');
+            deadline = result.deadline * 1000;
+            return true;
+        }
+
+        async function checkDeadline() {
+            if (expired) return;
+            if (pending) {
+                resumeCheck = true;
+                return;
+            }
+            pending = true;
+            let verified = false, message = 'Sambungan tidak tersedia. Semak sesi semula apabila sambungan pulih.';
+            if (unverified) action.disabled = true;
+            try {
+                // A different tab may have legitimately renewed this same
+                // session. Check the server before warning or leaving.
+                verified = await requestSession();
+                if (verified) resetWarning();
+            } catch (error) {
+                if (error.message === 'throttled') message = 'Terlalu banyak permintaan. Tunggu sebentar sebelum menyemak sesi semula.';
+                // Never assume a failed status request extended the session.
+            } finally {
+                pending = false;
+                action.disabled = false;
+            }
+            if (expired) return;
+            if (Date.now() >= deadline) {
+                if (verified) expire();
+                else lockUnverified(message);
+                return;
+            }
+            if (Date.now() >= deadline - 300000) showWarning();
+            else if (warning.open) warning.close();
+            resumeCheck = false;
+            schedule();
+        }
+
+        async function renewSession(explicit = false) {
+            if (expired || pending) return;
+            pending = true;
+            lastRenewal = Date.now();
+            if (explicit) action.disabled = true;
+            try {
+                if (await requestSession(true)) {
+                    resetWarning();
+                    if (explicit) {
+                        warning.close();
+                        // At the absolute limit, renewal cannot move the
+                        // deadline. Let the user work until that deadline.
+                        warnedDeadline = deadline - Date.now() <= 300000 ? deadline : 0;
+                    } else if (deadline - Date.now() > 300000 && warning.open) {
+                        warning.close();
+                    }
+                }
+            } catch (error) {
+                if (explicit) description.textContent = error.message === 'throttled'
+                    ? 'Terlalu banyak permintaan. Tunggu sebentar sebelum mencuba lagi.'
+                    : 'Sesi tidak dapat diteruskan. Cuba semula sebelum sesi tamat.';
+            } finally {
+                pending = false;
+                action.disabled = false;
+                if (!expired && (resumeCheck || Date.now() >= deadline)) {
+                    resumeCheck = false;
+                    void checkDeadline();
+                } else schedule();
+            }
+        }
+
+        const genuineActivity = event => {
+            if (!event.isTrusted || document.hidden || warning.open || expired || unverified || pending) return;
+            if (Date.now() - lastRenewal < 60000) return;
+            void renewSession();
+        };
+        for (const type of ['pointerdown', 'keydown', 'input', 'wheel']) {
+            document.addEventListener(type, genuineActivity, {capture: true, passive: true});
+        }
+        sessionForm.addEventListener('submit', event => {
+            event.preventDefault();
+            if (expired) window.location.assign(loginUrl);
+            else if (unverified) void checkDeadline();
+            else void renewSession(true);
+        });
+        warning.addEventListener('cancel', event => {
+            if (expired || unverified) event.preventDefault();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && !expired && !unverified && deadline - Date.now() <= 300000) void checkDeadline();
+        });
+        schedule();
     }
     for (const form of document.querySelectorAll('form[data-live-filter]')) {
         const resultsId = form.dataset.liveFilter;

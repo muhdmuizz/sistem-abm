@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log Masuk · Sistem ABM</title>
-    <link rel="stylesheet" href="{{ asset('abm.css') }}">
+    <link rel="stylesheet" href="{{ asset('abm.css').'?v=166' }}">
 </head>
 <body class="login-body">
 <main class="login-panel" aria-labelledby="login-heading">

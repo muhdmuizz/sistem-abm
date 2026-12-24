@@ -3426,4 +3426,66 @@ for (const width of [1920,1440,768,390,320]) {
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw Error('Global rate preview overflows at '+width);
     await page.screenshot({path:'storage/app/ui-qa/global-rate-preview-'+width+'.png',fullPage:true});
 }
+// Batch 166: shared ordinary controls retain WCAG/JDS contrast; a downward
+// global publication preview uses the existing negative semantic ink and sign.
+{
+    const p=await browser.newPage();
+    const formFixtures={
+        'user-form':['#name','#email','#identity-ptj'],
+        'phase-form':['#phase-start','#phase-end','#phase-scope'],
+        'reference-rate-form':['#revised-rate','#rate-reason']
+    };
+    for(const width of [1440,390,320]){
+        await p.setViewportSize({width,height:900});
+        for(const [fixture,selectors] of Object.entries(formFixtures)){
+            await p.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            for(const selector of selectors){
+                const control=p.locator(selector);
+                await control.waitFor({state:'visible'});
+                const colors=await control.evaluate(el=>{
+                    const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+                    const rgb=value=>[...value.matchAll(/[\d.]+/g)].map(m=>Number(m[0]));
+                    const contrast=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05);};
+                    const style=getComputedStyle(el), border=rgb(style.borderTopColor), fill=rgb(style.backgroundColor);
+                    let exterior=[255,255,255];
+                    for(let parent=el.parentElement; parent; parent=parent.parentElement){
+                        const candidate=rgb(getComputedStyle(parent).backgroundColor);
+                        if(candidate.length>=3&&(candidate.length===3||candidate[3]===1)){exterior=candidate;break;}
+                    }
+                    return {style:style.borderTopStyle,width:parseFloat(style.borderTopWidth),fill:contrast(border,fill),exterior:contrast(border,exterior)};
+                });
+                if(colors.style!=='solid'||colors.width<1||colors.fill<3||colors.exterior<3)throw Error('Ordinary control contrast '+fixture+' '+selector+' '+width+': '+JSON.stringify(colors));
+            }
+            if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Shared control form overflow '+fixture+' '+width);
+            await p.screenshot({path:'storage/app/ui-qa/batch-166-'+fixture+'-'+width+'.png',fullPage:true});
+        }
+    }
+    for(const width of [1920,1440,768,600,390,320]){
+        await p.setViewportSize({width,height:900});
+        await p.goto('http://127.0.0.1:4173/global-rate-decrease.html');
+        const impact=p.getByRole('region',{name:'Rumusan Impak Kitaran'});
+        const negative=impact.locator('[data-negative-amount]');
+        if(await negative.count()!==3)throw Error('Incorrect number of decreases at '+width);
+        if((await impact.locator('tbody [data-negative-amount]').allTextContents()).some(s=>s.trim()!=='RM -415.05')||
+            (await impact.locator('tfoot [data-negative-amount]').textContent()).trim()!=='RM -830.10')throw Error('Exact negative financial presentation lost at '+width);
+        for(const value of await negative.all()){
+            if(await value.evaluate(el=>getComputedStyle(el).color)!=='rgb(131, 39, 31)')throw Error('Negative global impact lacks semantic ink at '+width);
+        }
+        const unchanged=impact.locator('tbody td[data-label="Beza (RM)"] span').last();
+        if((await unchanged.textContent()).trim()!=='RM 0.00'||await unchanged.evaluate(el=>el.hasAttribute('data-negative-amount')||getComputedStyle(el).color==='rgb(131, 39, 31)'))throw Error('Zero impact wrongly presented as decrease at '+width);
+        if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Negative rate impact causes overflow at '+width);
+        if(width<768){
+            const cards=await impact.locator('table').evaluate(table=>{
+                const rect=el=>{const {left,right,width}=el.getBoundingClientRect();return {left,right,width};};
+                return {rows:[...table.tBodies[0].rows].map(rect),footer:rect(table.tFoot.rows[0])};
+            });
+            if(cards.rows.some(row=>Math.abs(row.width-cards.footer.width)>2||
+                Math.abs(row.left-cards.footer.left)>2||Math.abs(row.right-cards.footer.right)>2))
+                throw Error('Global impact mobile footer card is not aligned at '+width+': '+JSON.stringify(cards));
+        }
+        await p.screenshot({path:'storage/app/ui-qa/batch-166-rate-decrease-'+width+'.png',fullPage:true});
+    }
+    await p.close();
+}
+console.log('Batch 166: shared control boundary contrast and signed global rate decreases passed.');
 await browser.close();

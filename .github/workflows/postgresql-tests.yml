@@ -43,6 +43,7 @@ jobs:
           extensions: pdo_pgsql, zip, xmlreader, dom, mbstring
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer check-platform-reqs --lock --no-interaction
       - run: cp .env.example .env
       - run: php artisan key:generate
       - name: Verify isolated testing database
@@ -57,6 +58,8 @@ jobs:
           node-version: '24'
       - run: npm ci
       - run: npm run build
+      - name: Session lifecycle client regression
+        run: node scripts/session-lifecycle-check.mjs
       - run: npm install --no-save --package-lock=false @playwright/test
       - run: npx playwright install --with-deps chromium
       - name: Browser layout checks and screenshots
