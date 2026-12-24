@@ -44,7 +44,7 @@ class DefinisiPertukaran extends DefinisiAnggaran
             ['key'=>'kategori1','label'=>'Kategori1 — Perpindahan Rumah','type'=>'select','options'=>'references','width'=>240],
             ['key'=>'kategori2','label'=>'Kategori2 — Status Keluarga','type'=>'select','dependsOn'=>'kategori1','width'=>200],
             ['key'=>'kategori3','label'=>'Kategori3 — Jenis Tuntutan','type'=>'select','dependsOn'=>'kategori2','referenceParents'=>['kategori1','kategori2'],'referenceLeaf'=>true,'optionLabels'=>LabelTuntutanOs21000::LABELS,'width'=>330],
-            ['key'=>'komponen','label'=>'Komponen Tuntutan','type'=>'select','dependsOn'=>'kategori3','referenceParents'=>['kategori1','kategori2','kategori3'],'referenceLeaf'=>true,'optionLabels'=>LabelTuntutanOs21000::LABELS,'width'=>300],
+            ['key'=>'komponen','label'=>'Komponen Tuntutan','type'=>'select','dependsOn'=>'kategori3','referenceParents'=>['kategori1','kategori2','kategori3'],'referenceLeaf'=>true,'optionLabels'=>LabelTuntutanOs21000::LABELS,'optionGroups'=>LabelTuntutanOs21000::CATEGORY_BY_LEAF,'width'=>300],
             ['key'=>'padanan','label'=>'Padanan Kadar','type'=>'select','dependsOn'=>'komponen','referenceParents'=>['kategori1','kategori2','kategori3','komponen'],'referenceLeaf'=>true,'width'=>280],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'decimal','money'=>true,'mixed'=>true,'activeWhenReference'=>'matched','hintReference'=>'basis','resetOn'=>['kategori1','kategori2','kategori3','komponen','padanan','jawatan','gred'],'width'=>230],
             ['key'=>'jarak','label'=>'Jarak','type'=>'decimal','activeWhenReference'=>'distance','width'=>130],

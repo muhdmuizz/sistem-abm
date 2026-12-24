@@ -6,7 +6,7 @@
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=156' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('anggaran-grid.js').'?v=157' }}" defer></script>
+<script src="{{ asset('anggaran-grid.js').'?v=158' }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>

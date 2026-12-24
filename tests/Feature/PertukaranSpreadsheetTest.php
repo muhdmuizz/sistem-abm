@@ -172,6 +172,15 @@ class PertukaranSpreadsheetTest extends TestCase
         $columns = collect($response->viewData('columns'))->keyBy('key');
         $this->assertSame('Bayaran Sewa Penginapan', $columns['kategori3']['optionLabels']['Bayaran Sewa Hotel/ Elaun Lojing']);
         $this->assertSame('Tambang Pengangkutan Awam (Kapal Terbang)', $columns['komponen']['optionLabels']['Bayaran Kapal Terbang']);
+        $this->assertSame('Tambang Pengangkutan Awam',$columns['komponen']['optionGroups']['Bayaran Kapal Terbang']);
+        $this->assertSame('Elaun Perjalanan Kenderaan',$columns['komponen']['optionGroups']['Elaun Perjalanan Kenderaan']);
+        $summary=$this->get(route('estimates.show',[$bid->id,$estimate->id]))->assertOk()->viewData('expenseSummary');
+        $this->assertSame('5599.567',$summary['total']);
+        $this->assertSame([
+            'Elaun Makan'=>'45',
+            'Elaun Perjalanan Kenderaan'=>'4320',
+            'Tambang Pengangkutan Awam'=>'1234.567',
+        ],array_column($summary['rows'],'amount','first'));
         $this->view('abm.review.snapshot-fields', [
             'detail' => ['code' => '21000'],
             'fields' => ['kategori3' => 'Tambang Perjalanan', 'komponen' => $records[1]['komponen']],

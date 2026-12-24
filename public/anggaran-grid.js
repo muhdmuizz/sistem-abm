@@ -88,7 +88,10 @@
   const n=BigInt(digits)*100n,d=2504n*10n**BigInt(scale);let cents=n/d;if((n%d)*2n>=d)cents++;
   const raw=cents.toString().padStart(3,'0');return (negative&&cents!==0n?'-':'')+raw.slice(0,-2)+'.'+raw.slice(-2);
  }
- function option(select,value,label){const o=document.createElement('option');o.value=plain(value);o.textContent=label;select.append(o);}
+ function option(select,value,label,group){const o=document.createElement('option');o.value=plain(value);o.textContent=label;
+  if(group){let parent=[...select.children].find(el=>el.tagName==='OPTGROUP'&&el.label===group);if(!parent){parent=document.createElement('optgroup');parent.label=group;select.append(parent);}parent.append(o);}
+  else select.append(o);
+ }
  function lookupMessage(row, ref) {
   if (!references || typeof references !== 'object') return 'Rujukan gagal dimuatkan. Muat semula halaman.';
   const required = columns.filter(column => column.key === selector || column.key === childSelector || column.referenceLeaf);
@@ -219,7 +222,7 @@
     else{
      option(input,'','Pilih '+column.label);
      if(column.options==='programmePurpose'){option(input,'Operasi Pejabat','Operasi Pejabat');if(!row.butiran_id)programs.forEach(p=>option(input,'program:'+p.id,p.nama||('Program #'+p.id)));}
-     else if(column.dependsOn){const branch=(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references);const choices=column.valuesByParent?(column.valuesByParent[row[column.dependsOn]]||[]):Object.keys(branch||{}).filter(v=>v!=='');choices.filter(v=>validReferenceOption(column,row,v)&&(name!=='gred'||gradeMatches(v,row))&&(!branch?.[v]?.rejected||v===plain(row[name]))&&(!column.activeValuesByParent||(column.activeValuesByParent[row[column.dependsOn]]||[]).includes(v)||(row.butiran_id&&v===plain(row[name])))).forEach(v=>option(input,v,choiceLabel(column,v,branch?.[v],row)));input.disabled=!choices.length;if(row[column.dependsOn]&&Object.hasOwn(branch||{},'')){input.options[0].textContent='Tidak berkenaan';}}
+     else if(column.dependsOn){const branch=(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references);const choices=column.valuesByParent?(column.valuesByParent[row[column.dependsOn]]||[]):Object.keys(branch||{}).filter(v=>v!=='');choices.filter(v=>validReferenceOption(column,row,v)&&(name!=='gred'||gradeMatches(v,row))&&(!branch?.[v]?.rejected||v===plain(row[name]))&&(!column.activeValuesByParent||(column.activeValuesByParent[row[column.dependsOn]]||[]).includes(v)||(row.butiran_id&&v===plain(row[name])))).forEach(v=>option(input,v,choiceLabel(column,v,branch?.[v],row),column.optionGroups?.[v]));input.disabled=!choices.length;if(row[column.dependsOn]&&Object.hasOwn(branch||{},'')){input.options[0].textContent='Tidak berkenaan';}}
      else if(column.options==='values')column.values.filter(v=>(!column.activeValues||column.activeValues.includes(v)||(row.butiran_id&&v===plain(row[name])))&&(name!=='jawatan'||row.program_grade==null||(columns.find(c=>c.key==='gred')?.valuesByParent?.[v]||[]).some(g=>gradeMatches(g,row)))).forEach(v=>option(input,v,choiceLabel(column,v,null,row)));
      else if(column.options==='references')Object.keys(references).filter(v=>validReferenceOption(column,row,v)&&(!(headcountDriven&&name==='tujuan'&&!row.program_choice&&v.startsWith('Program #'))||v===plain(row[name]))&&(!column.activeValues||column.activeValues.includes(v)||(row.butiran_id&&v===plain(row[name])))).forEach(v=>option(input,v,choiceLabel(column,v,null,row)));else places.forEach(p=>option(input,p.id,p.nama));
      if(validReferenceOption(column,row,plain(row[name]))&&(!column.activeValuesByParent||row.butiran_id)&&(!column.activeValues||column.activeValues.includes(plain(row[name]))||row.butiran_id)&&!column.strictValues&&(name!=='gred'||gradeMatches(plain(row[name]),row))&&plain(row[name])&&!Array.from(input.options).some(o=>o.value===plain(row[name])))option(input,row[name],choiceLabel(column,row[name]));

@@ -24,7 +24,7 @@ class RumusanPerbelanjaan
             DefinisiPerubatan::class => ['Jenis Rawatan', 'kategori1'],
             DefinisiTaska::class => ['Tempat Bertugas', 'workplace'],
             DefinisiPerjalanan::class => ['Kategori Tuntutan', 'travel_category'],
-            DefinisiPertukaran::class => ['Kategori Tuntutan', 'kategori3'],
+            DefinisiPertukaran::class => ['Kategori Tuntutan', 'relocation_category'],
             DefinisiPengangkutan::class => ['Jenis Tuntutan', 'kategori1'],
             DefinisiUmumBerkumpulan::class => ['Jenis Perkhidmatan', 'kategori2', 'Skop', 'program'],
             DefinisiPakejBerkumpulan::class => ['Komponen Pakej', 'kategori1'],
@@ -56,9 +56,6 @@ class RumusanPerbelanjaan
             }
             foreach ($parts as [$part, $partAmount]) {
                 $first = $this->label($firstKey, $part, $row);
-                if ($definition instanceof DefinisiPertukaran) {
-                    $first = LabelTuntutanOs21000::LABELS[$first] ?? $first;
-                }
                 if ($definition instanceof DefinisiUmumBerkumpulan) {
                     $first = $references[$part->kategori1 ?? ''][$part->kategori2 ?? '']['label'] ?? $first;
                 }
@@ -99,6 +96,7 @@ class RumusanPerbelanjaan
             'program' => $row->program_aktiviti_id === null ? 'Butiran Bebas' : 'Program/ Aktiviti',
             'fixed_touchngo' => 'Touch ’n Go',
             'travel_category' => $this->travelCategory($part),
+            'relocation_category' => LabelTuntutanOs21000::category($part->kategori3 ?? '', $part->komponen ?? ''),
             default => ($part->{$key} ?? '') !== '' ? $part->{$key} : 'Belum dikategorikan',
         };
     }
@@ -108,10 +106,7 @@ class RumusanPerbelanjaan
         [$category, $component] = ($source->definition ?? null) === TuntutanPerjalananBerkumpulan::VERSION
             ? array_pad(explode('|', $source->claim, 2), 2, '')
             : [$source->kategori1 ?? '', $source->kategori2 ?? ''];
-        if ($category === DefinisiPerjalanan::COMBINED) {
-            return $component === DefinisiPerjalanan::VEHICLE ? 'Elaun Perjalanan Kenderaan' : 'Tambang Pengangkutan Awam';
-        }
-        return LabelTuntutanOs21000::LABELS[$category] ?? $category;
+        return LabelTuntutanOs21000::category($category, $component);
     }
 
     /** Use the same exact component amounts as the existing financial projection; never split a total by row count. */
