@@ -97,7 +97,7 @@
                                     <td @class(['numeric','analysis-percent','analysis-negative'=>$negative($row['percent'])])>{{ \App\Services\AnalisisBidaan::percentage($row['percent']) }}</td>
                                 </tr>
                             </tbody>
-                            <tbody class="analysis-detail-panel" id="analysis-detail-{{ $row['code'] }}" aria-labelledby="analysis-detail-title-{{ $row['code'] }}" data-analysis-detail="{{ $row['code'] }}" @if(!$isExpanded)hidden@endif>
+                            <tbody class="analysis-detail-panel" id="analysis-detail-{{ $row['code'] }}" aria-labelledby="analysis-detail-title-{{ $row['code'] }}" data-analysis-detail="{{ $row['code'] }}" @if(!$isExpanded)hidden @endif>
                                     <tr class="analysis-detail-heading">
                                         <th scope="rowgroup" class="analysis-object" id="analysis-detail-title-{{ $row['code'] }}"><h3>Butiran Perbelanjaan OS{{ $row['code'] }}</h3></th>
                                         <td colspan="{{ count($years)+3 }}"></td>
