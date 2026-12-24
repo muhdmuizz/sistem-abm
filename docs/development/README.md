@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 164 — Ekstrak Excel button identity](batch-164-excel-button.md) approved 24 December 2026; Batch 163 accepted after actual Windows review. Existing spreadsheet-file icon and Excel-green action, without unlicensed product logo. Workbook and access semantics unchanged; focused local verification passed, full CI and Windows sync pending.
+
 [Batch 163 - Analisis Bidaan stable columns](batch-163-analysis-stable-columns.md) approved 24 December 2026. Previous Batch 162 PR #319 merged/synced at 206f606 and signed-in UAT verified all 15 groups and legend. Correcting OS22000 overflow with full wrapping and stable column geometry; review tests, CI and Windows sync pending.
 
 [Batch 154 — AD-010 Analisis Bidaan design reconciliation](batch-154-ad010-analisis-design.md) approved 24 December MYT; compact filters, approved DSA Grid and Accent, visible comparison-year indicator and responsive direct detail. Financial and access logic unchanged; review CI and isolated Windows tests pending.

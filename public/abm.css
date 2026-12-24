@@ -1432,6 +1432,11 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .export-form textarea { width:100%; }
 .export-form [aria-invalid="true"] { border-color:#a53832; }
 .export-actions { margin:0; gap:var(--space-3); }
+/* Export-only colour identity; shared button geometry and busy/disabled states remain intact. */
+.app-body .button.export-excel {
+    --button-ink:#185c37; --button-surface:#e4f1e9;
+    --button-border:#107c41; --button-hover:#d2e9da;
+}
 .export-status,.export-error { margin:0; }
 .export-status:empty { display:none; }
 @media(max-width:767px) {

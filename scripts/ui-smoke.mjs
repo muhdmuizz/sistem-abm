@@ -3172,6 +3172,18 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
         await osChoices.locator('[data-export-clear]').click();
         if(await osInput.isChecked()||(await osChoices.locator('[data-export-count]').textContent()).trim()!=='0 dipilih')throw Error('Clear selected');
         const downloadButton=exportPage.locator('[data-export-form] button[type="submit"]');
+        const excelStyle=await downloadButton.evaluate(button=>{
+            const s=getComputedStyle(button);
+            const colours=[s.color,s.backgroundColor,s.borderTopColor];
+            const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).map(v=>{const x=Number(v)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0);
+            const contrast=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (x+.05)/(y+.05);};
+            return {ink:colours[0],surface:colours[1],border:colours[2],textContrast:contrast(colours[0],colours[1]),borderContrast:contrast(colours[2],colours[1]),radius:s.borderRadius,icon:button.querySelector('svg path')?.getAttribute('d'),hiddenIcon:button.querySelector('svg')?.getAttribute('aria-hidden')};
+        });
+        if(excelStyle.ink!=='rgb(24, 92, 55)'||excelStyle.surface!=='rgb(228, 241, 233)'||excelStyle.border!=='rgb(16, 124, 65)'||excelStyle.textContrast<4.5||excelStyle.borderContrast<3||excelStyle.radius!=='4px'||!excelStyle.icon?.startsWith('M5 3h10l4 4v14H5z')||excelStyle.hiddenIcon!=='true')throw Error('Excel button design '+width+': '+JSON.stringify(excelStyle));
+        if(await downloadButton.innerText()!=='Ekstrak Excel'||!await exportPage.getByRole('button',{name:'Ekstrak Excel',exact:true}).isVisible())throw Error('Excel accessible label');
+        await downloadButton.hover();
+        if(await downloadButton.evaluate(b=>getComputedStyle(b).backgroundColor)!=='rgb(210, 233, 218)')throw Error('Excel hover');
+        console.log('Batch 164 Excel button '+width+'px: '+JSON.stringify(excelStyle));
         await downloadButton.click();
         if(!await osChoices.locator('[data-export-selection-error]').isVisible())throw Error('Missing selection validation');
         await osInput.check();
@@ -3188,9 +3200,11 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
                 const pending=exportPage.waitForEvent('download');
                 await downloadButton.click();
                 if(await downloadButton.getAttribute('aria-busy')!=='true'||await downloadButton.isEnabled())throw Error('Download in-flight guard');
+                if(await downloadButton.evaluate(b=>getComputedStyle(b).backgroundColor)!=='rgb(228, 234, 240)')throw Error('Download busy neutral state');
                 await exportPage.locator('[data-export-form]').evaluate(form=>form.requestSubmit());
                 const download=await pending;
                 if(await download.failure()!==null||!(await downloadButton.isEnabled())||await downloadButton.getAttribute('aria-busy')==='true')throw Error('Attachment must permit subsequent export');
+                if(await downloadButton.evaluate(b=>getComputedStyle(b).borderTopColor)!=='rgb(16, 124, 65)')throw Error('Excel colour restored after download');
                 if(requests!==attempt+1)throw Error('Duplicate download');
             }
             await exportPage.unroute(downloadUrl);
