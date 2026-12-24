@@ -84,6 +84,7 @@ class SemakanBidaanController extends Controller
     public function show(Request $request, int $bid, RuangBidaPeruntukan $access)
     {
         $record = Bidaan::with(['ptj', 'aktivitiKewangan', 'kitaran'])->findOrFail($bid);
+        abort_unless($record->aktivitiKewangan->membenarkanPtj($record->ptj_id),403);
         abort_unless($access->admin($request->user())
             || in_array($record->aktiviti_kewangan_id, app(AliranSemakanBidaan::class)->queueActivities($request->user()), true), 403);
         abort_unless(in_array($record->status->value, $this->statuses(), true), 404);
@@ -204,7 +205,10 @@ class SemakanBidaanController extends Controller
     {
         $payrollRows = collect($estimate['amaun_gaji'] === null ? [] : ($payroll['workplaces'] ?? []));
         $workplaceIds = collect($estimate['butiran'])->pluck('tempat_bertugas_id')->merge($payrollRows->keys())->unique();
-        $names = TempatBertugas::where('ptj_id', $bid->ptj_id)->whereIn('id', $workplaceIds)->pluck('nama', 'id');
+        $names = TempatBertugas::where('ptj_id', $bid->ptj_id)->whereIn('id', $workplaceIds->filter(fn ($key) => ctype_digit((string)$key)))->pluck('nama', 'id');
+        if ($bid->aktivitiKewangan->skopTerhad()) {
+            $names['default'] = TempatBertugas::find($bid->aktivitiKewangan->tempat_bertugas_terhad_id)?->nama ?? 'Pusat Kokurikulum Negeri';
+        }
 
         $isOs21000 = $estimate['kod_os'] === '21000';
         $rows = collect($estimate['butiran'])->map(function (array $source) use ($names, $isOs21000) {

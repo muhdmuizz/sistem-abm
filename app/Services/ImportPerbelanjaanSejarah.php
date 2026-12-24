@@ -30,7 +30,8 @@ final class ImportPerbelanjaanSejarah
             $this->gagal('fail', 'Fail sumber tidak dapat disahkan.');
         }
         $programs = [];
-        foreach (AktivitiKewangan::all() as $activity) {
+        $knownActivities = AktivitiKewangan::all()->keyBy('id');
+        foreach ($knownActivities as $activity) {
             foreach ([$activity->nama, $activity->nama_kanonik, $activity->singkatan, $activity->singkatan_kanonik] as $name) {
                 if (is_string($name) && trim($name) !== '') {
                     $programs[$this->nama($name)][$activity->id] = $activity->id;
@@ -53,7 +54,7 @@ final class ImportPerbelanjaanSejarah
             }
         };
         $worksheet = $this->reader->baca($path, $year, $sheet, function (int $line, array $values) use (
-            $programs, $ptjs, $activities, $objects, &$rows, &$seen, &$ignored, &$total, $recordError
+            $programs, $ptjs, $activities, $objects, $knownActivities, &$rows, &$seen, &$ignored, &$total, $recordError
         ): void {
             try {
                 [$program, $ptjCode, $ptjName, $activityCode, $objectCode, $description, $month,
@@ -73,8 +74,19 @@ final class ImportPerbelanjaanSejarah
                 $description = $this->teks($description, 512, 'Butiran Perbelanjaan');
                 $matches = $programs[$this->nama($program)] ?? [];
                 $activityId = count($matches) === 1 ? (int) reset($matches) : null;
-                if ($activityId === null || (int) ($activities[$activityCode] ?? 0) !== $activityId) {
+                $mappedId = (int) ($activities[$activityCode] ?? 0);
+                $mappedActivity = $knownActivities->get($mappedId);
+                // DSA retains Program PPN. Resolve 010802 to the explicitly protected child
+                // by its authoritative code, never by the parent label alone.
+                if ($mappedActivity?->skopTerhad() && $activityCode === RujukanPusatKokurikulum::CODE
+                    && $activityId === $mappedActivity->aktiviti_induk_id) {
+                    $activityId = $mappedId;
+                }
+                if ($activityId === null || $mappedId !== $activityId) {
                     throw new \InvalidArgumentException("Program/Aktiviti tidak sepadan dengan rujukan ({$program}, {$activityCode}).");
+                }
+                if ($mappedActivity?->skopTerhad() && ($activityCode !== RujukanPusatKokurikulum::CODE || !in_array($objectCode,RujukanPusatKokurikulum::OBJECTS,true))) {
+                    throw new \InvalidArgumentException('Kod Aktiviti atau Objek di luar skop Pusat Kokurikulum (010802).');
                 }
                 if (!isset($ptjs[$ptjCode])) {
                     throw new \InvalidArgumentException("Kod PTJ tidak ditemui ({$ptjCode}).");

@@ -136,6 +136,7 @@ final class EkstrakGaji
     private function place(Bidaan $bid,string|int $key): string
     {
         if ($key==='office') return 'Pejabat PPD';
+        if ($key==='default' && $bid->aktivitiKewangan->skopTerhad()) return TempatBertugas::find($bid->aktivitiKewangan->tempat_bertugas_terhad_id)?->nama ?? RujukanPusatKokurikulum::WORKPLACE;
         if ($key==='default') return $bid->ptj->kategori==='JPNT'?'Pejabat JPNT':$bid->ptj->nama;
         return TempatBertugas::where('ptj_id',$bid->ptj_id)->whereKey($key)->value('nama')??'Tempat Bertugas #'.$key;
     }

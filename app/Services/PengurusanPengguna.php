@@ -99,6 +99,16 @@ class PengurusanPengguna
                     Peranan::PemantauBidaan => $w === null && ($p === null || $a === null),
                     default => false,
                 };
+                $activity = $a === null ? null : AktivitiKewangan::find($a);
+                if ($activity?->skopTerhad()) {
+                    $valid = $valid && $ptj->id === $activity->ptj_terhad_id && $workplaceId === $activity->tempat_bertugas_terhad_id;
+                    if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
+                        $valid = $valid && $p === $activity->ptj_terhad_id && $ptj->id === $activity->ptj_terhad_id
+                            && $workplaceId === $activity->tempat_bertugas_terhad_id && $activity->membenarkanTempat($w);
+                    } elseif ($role === Peranan::PemantauBidaan) {
+                        $valid = $valid && $p === null; // explicit activity-level monitor; no inherited wildcard
+                    }
+                }
                 if (! $valid || ! $references) {
                     throw ValidationException::withMessages(['roles' => 'Skop '.$role->value.' tidak sah. Semak PTJ, Aktiviti Kewangan dan Tempat Bertugas.']);
                 }

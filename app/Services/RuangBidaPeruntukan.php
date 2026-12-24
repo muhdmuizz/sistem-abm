@@ -75,7 +75,8 @@ class RuangBidaPeruntukan
 
     public function canView(User $actor, int $ptj, int $activity): bool
     {
-        if (! $this->canUse($actor)) {
+        $scope = AktivitiKewangan::find($activity);
+        if (!$scope || !$scope->membenarkanPtj($ptj) || ! $this->canUse($actor)) {
             return false;
         }
         if ($this->admin($actor)) {
@@ -103,6 +104,7 @@ class RuangBidaPeruntukan
         $admin = $this->admin($actor);
         return RujukanOs::untukPelaksanaan()
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))
+            ->when($bid->aktivitiKewangan->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get()
             ->filter(fn ($os) => $admin || $this->osAllowed($bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id))->values();
     }

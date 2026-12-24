@@ -28,6 +28,7 @@ class RuangProgramAktiviti
             if ($this->roles->meliputi($actor->id, $role, $bid->ptj_id, $bid->aktiviti_kewangan_id)) { $wide = true; break; }
         }
         $workplaces = TempatBertugas::where('ptj_id', $bid->ptj_id);
+        if ($bid->aktivitiKewangan->skopTerhad()) $workplaces->whereKey($bid->aktivitiKewangan->tempat_bertugas_terhad_id);
         if (! $wide) {
             $own = $actor->tempat_bertugas_id;
             abort_unless($own && $this->roles->meliputi($actor->id, Peranan::PenyediaAnggaran,

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AktivitiKewangan;
 use App\Models\PemetaanOs;
 use App\Models\Ptj;
 use App\Models\TetapanAksesPtj;
@@ -12,12 +13,16 @@ class AksesPeruntukan
     /** Null means unconfigured, distinct from an explicit false setting. */
     public function tetapanAktiviti(int $ptjId, int $aktivitiId): ?bool
     {
+        $activity = AktivitiKewangan::find($aktivitiId);
+        if ($activity && !$activity->membenarkanPtj($ptjId)) return false;
         return $this->resolve($ptjId, $aktivitiId, null);
     }
 
     /** Returns the stored effective OS setting even if the parent activity is disabled. */
     public function tetapanOs(int $ptjId, int $aktivitiId, int $osId): ?bool
     {
+        $activity = AktivitiKewangan::find($aktivitiId);
+        if ($activity && !$activity->membenarkanPtj($ptjId)) return false;
         return $this->resolve($ptjId, $aktivitiId, $osId);
     }
 
@@ -28,6 +33,8 @@ class AksesPeruntukan
 
     public function bolehAksesOs(int $ptjId, int $aktivitiId, int $osId): bool
     {
+        $activity = AktivitiKewangan::find($aktivitiId);
+        if ($activity?->skopTerhad() && !\App\Models\RujukanOs::whereKey($osId)->whereIn('kod_objek',RujukanPusatKokurikulum::OBJECTS)->exists()) return false;
         if (! $this->bolehAksesAktiviti($ptjId, $aktivitiId) ||
             $this->tetapanOs($ptjId, $aktivitiId, $osId) !== true) {
             return false;

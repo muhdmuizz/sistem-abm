@@ -20,6 +20,7 @@ class EditorAnggaran
     public function access(User $actor, Bidaan $bid, Anggaran $estimate): array
     {
         $places = TempatBertugas::where('ptj_id',$bid->ptj_id);
+        if ($bid->aktivitiKewangan->skopTerhad()) $places->whereKey($bid->aktivitiKewangan->tempat_bertugas_terhad_id);
         if (!$this->roles->meliputi($actor->id,Peranan::PenyediaAnggaran,$bid->ptj_id,$bid->aktiviti_kewangan_id)) {
             $own=$actor->tempat_bertugas_id;
             if ($own && $this->roles->meliputi($actor->id,Peranan::PenyediaAnggaran,$bid->ptj_id,$bid->aktiviti_kewangan_id,$own)) {

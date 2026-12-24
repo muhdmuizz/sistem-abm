@@ -81,6 +81,7 @@ class PengurusanAksesPeruntukan
             DB::select('select pg_advisory_xact_lock(41620101, 8010)');
             $target = $this->sasaran($kind, $key);
             $activity = AktivitiKewangan::findOrFail($activityId);
+            abort_if($activity->skopTerhad() && ($target['kind'] !== 'ptj' || !$activity->membenarkanPtj($target['ptj_id'])), 403);
             $state = $this->keadaan($target, $activity);
             $data = Validator::make($input, [
                 'revision' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
