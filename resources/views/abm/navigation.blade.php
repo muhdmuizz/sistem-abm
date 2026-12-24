@@ -11,6 +11,9 @@
     @if(app(\App\Services\SkopAnalisis::class)->canUse(auth()->user()))
         <a aria-label="Analisis Bidaan" href="{{ route('analysis.index') }}" @class(['nav-link', 'selected' => request()->routeIs('analysis.*')]) @if(request()->routeIs('analysis.*')) aria-current="page" @endif><x-abm-icon name="analysis-table"/><span class="nav-label">Analisis Bidaan</span></a>
     @endif
+    @if(app(\App\Services\SkopEkstrak::class)->canUse(auth()->user()))
+        <a aria-label="Ekstrak Excel" href="{{ route('exports.index') }}" @class(['nav-link', 'selected' => request()->routeIs('exports.*')]) @if(request()->routeIs('exports.*')) aria-current="page" @endif><x-abm-icon name="excel-file"/><span class="nav-label">Ekstrak Excel</span></a>
+    @endif
     </div>
     @if (auth()->user()->penugasanPeranan()->where('peranan', 'superadmin')->exists())
     <div class="nav-section" role="group" aria-label="Pentadbiran">

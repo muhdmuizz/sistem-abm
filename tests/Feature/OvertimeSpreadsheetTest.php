@@ -95,6 +95,10 @@ class OvertimeSpreadsheetTest extends TestCase
         $submission = DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->sole();
         $snapshot = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($submission->snapshot), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame($result->amaun, $snapshot['anggaran'][0]['butiran'][0]['hasil'][0]['amaun']);
+        $frozen=$snapshot['ekstrak']['rows'][(string)$estimate->id][0]['cells'];
+        $this->assertCount(30,$frozen);
+        $this->assertTrue(\Brick\Math\BigDecimal::of($frozen[26])->isEqualTo($result->amaun));
+        $this->assertSame('AHMAD UJIAN',$frozen[10]);
 
         $detail = route('reviews.show', ['bid' => $bid->id, 'anggaran' => $estimate->id]);
         $this->get($detail)->assertForbidden();

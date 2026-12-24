@@ -1,0 +1,159 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
+use App\Models\AktivitiKewangan;
+use App\Models\Anggaran;
+use App\Models\Bidaan;
+use App\Models\ButiranAnggaran;
+use App\Models\Kitaran;
+use App\Models\KodAktiviti;
+use App\Models\PemetaanOs;
+use App\Models\Ptj;
+use App\Models\RujukanOs;
+use App\Models\TempatBertugas;
+use App\Models\TetapanAksesPtj;
+use App\Models\User;
+use App\Services\DefinisiPerhubunganUtiliti;
+use App\Services\EkstrakWorkbook;
+use App\Services\KonteksEkstrakBidaan;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use OpenSpout\Reader\XLSX\Reader;
+use Tests\TestCase;
+
+final class EkstrakExcelTest extends TestCase
+{
+    use RefreshDatabase;
+    private User $admin;
+    private Ptj $hq;
+    private Ptj $foreign;
+    private AktivitiKewangan $activity;
+    private Kitaran $cycle;
+    private RujukanOs $utility;
+    private RujukanOs $salary;
+    private TempatBertugas $place;
+    private TempatBertugas $otherPlace;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->hq=Ptj::create(['kod_ptj'=>'41620101','nama'=>'JPNT Ujian','kategori'=>'JPNT','daerah'=>'Kuala Terengganu']);
+        $this->foreign=Ptj::create(['kod_ptj'=>'41620201','nama'=>'PPD Luar Skop','kategori'=>'PPD']);
+        $this->activity=AktivitiKewangan::create(['nama'=>'Pengurusan Pentadbiran Negeri','singkatan'=>'PPN']);
+        $code=KodAktiviti::create(['kod_aktiviti'=>'010801','aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->cycle=Kitaran::create(['tahun'=>2028]);
+        $this->utility=RujukanOs::create(['kod_objek'=>'23000','butiran_perbelanjaan'=>'Perhubungan dan Utiliti']);
+        $this->salary=RujukanOs::create(['kod_objek'=>'11000','butiran_perbelanjaan'=>'Gaji dan Upahan']);
+        foreach([$this->utility,$this->salary] as $os)PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$code->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>$os->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
+        foreach([null,$this->utility->id,$this->salary->id] as $id)TetapanAksesPtj::create(['kategori_ptj'=>'JPNT','aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$id,'dibenarkan'=>true]);
+        $this->place=TempatBertugas::create(['ptj_id'=>$this->hq->id,'nama'=>'Sektor Ujian','jenis'=>'sektor']);
+        $this->otherPlace=TempatBertugas::create(['ptj_id'=>$this->hq->id,'nama'=>'Sektor Luar Skop','jenis'=>'sektor']);
+        $this->admin=$this->actor(Peranan::Superadmin);
+    }
+
+    private function actor(Peranan $role,array $scope=[]): User
+    {
+        $user=User::factory()->create(['is_active'=>true,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,'google_subject'=>'eksport-'.$role->value.'-'.uniqid()]);
+        $user->penugasanPeranan()->create(['peranan'=>$role]+$scope);
+        $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
+        return $user;
+    }
+
+    private function bid(Ptj $ptj): Bidaan
+    {
+        return Bidaan::forceCreate(['kitaran_id'=>$this->cycle->id,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$this->activity->id,'diaktifkan'=>true,'semakan'=>5,'status'=>StatusBidaan::DalamPenyediaan]);
+    }
+
+    private function graph(): array
+    {
+        $bid=$this->bid($this->hq);
+        $estimate=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$this->hq->id,'rujukan_os_id'=>$this->utility->id,'diaktifkan'=>true]);
+        $source=ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,
+            'data_sumber'=>app(DefinisiPerhubunganUtiliti::class)->source(['kategori1'=>'Pukal','kategori2'=>'Air','kadar'=>'100'])]);
+        $second=ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->otherPlace->id,
+            'data_sumber'=>app(DefinisiPerhubunganUtiliti::class)->source(['kategori1'=>'Pukal','kategori2'=>'Air','kadar'=>'200'])]);
+        return [$bid,$estimate,$source,$second];
+    }
+
+    private function workbook(array $filters): array
+    {
+        $response=$this->post(route('exports.download'),$filters+['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'keseluruhan','alasan'=>'Ujian sintetik']);
+        $response->assertOk();$this->assertStringContainsString('private',$response->headers->get('Cache-Control'));
+        $path=$response->baseResponse->getFile()->getPathname();
+        try {
+            $reader=new Reader;$reader->open($path);$result=[];
+            foreach($reader->getSheetIterator() as $sheet) {
+                $rows=[]; foreach($sheet->getRowIterator() as $row)$rows[]=$row->toArray();$result[$sheet->getName()]=$rows;
+            }
+            $reader->close();
+            return $result;
+        } finally { @unlink($path); }
+    }
+
+    public function test_actual_consolidated_and_selected_workbooks_use_canonical_data_and_reconcile(): void
+    {
+        [$bid,$estimate]=$this->graph();
+        $salary=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
+        $id='a1fe6ca1-9f2a-4bd4-a8f0-72ed29c8ce0d';
+        $work=['jik'=>[['AKAUNTAN',1,1,$id]],'wizard'=>[['position'=>'AKAUNTAN','vacant'=>false,'fields'=>['=Nama Ujian','5000','WA9','4','ITP',null,'100.05','BISH'],'other'=>[],'jikId'=>$id]],'ketua'=>null];
+        DB::table('draf_gaji_emolumen')->insert(['bidaan_id'=>$bid->id,'revision'=>1,'payload'=>Crypt::encryptString(json_encode(['default'=>$work,'totals'=>['default'=>['os11000'=>'62025.00']]],JSON_THROW_ON_ERROR)),'created_at'=>now(),'updated_at'=>now()]);
+        DB::table('hasil_gaji_anggaran')->insert(['anggaran_id'=>$salary->id,'semakan_draf'=>1,'amaun'=>'62025.00']);
+        $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertSee('Ekstrak Excel')->assertSee('Keseluruhan Data');
+        if(getenv('ABM_UI_CAPTURE')==='1'){
+            $dir=storage_path('app/ui-qa');if(!is_dir($dir))mkdir($dir,0775,true);
+            file_put_contents($dir.'/excel-export.html',preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$page->getContent())));
+        }
+        $sheets=$this->workbook([]);
+        $this->assertSame([EkstrakWorkbook::SUMMARY,EkstrakWorkbook::PAYROLL,EkstrakWorkbook::PROGRAMMES,EkstrakWorkbook::EXPENSES],array_keys($sheets));
+        $this->assertEquals(62025,$sheets[EkstrakWorkbook::SUMMARY][1][10]);
+        $this->assertEquals(62025,$sheets[EkstrakWorkbook::PAYROLL][1][19]);
+        $this->assertSame('=Nama Ujian',$sheets[EkstrakWorkbook::PAYROLL][1][8]);
+        $this->assertEquals(1200,$sheets[EkstrakWorkbook::EXPENSES][1][26]);
+        $this->assertEquals(2400,$sheets[EkstrakWorkbook::EXPENSES][2][26]);
+        $selected=$this->workbook(['skop'=>'os','os_ids'=>[$this->utility->id]]);
+        $this->assertSame([EkstrakWorkbook::PROGRAMMES,EkstrakWorkbook::EXPENSES],array_keys($selected));
+        $pay=$this->workbook(['skop'=>'os','os_ids'=>[$this->salary->id]]);
+        $this->assertSame([EkstrakWorkbook::SUMMARY,EkstrakWorkbook::PAYROLL],array_keys($pay));
+        $this->assertSame('',(string)$pay[EkstrakWorkbook::PAYROLL][1][32]);
+        $this->assertDatabaseCount('hasil_pengiraan',0);
+        $this->assertDatabaseCount('penghantaran_bidaan',0);
+        $this->assertSame(3,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());
+    }
+
+    public function test_final_uses_latest_actual_final_snapshot_not_live_draft_or_later_submission(): void
+    {
+        [$bid,$estimate,$source]=$this->graph();
+        $sealed=[];
+        foreach([1=>6,2=>8,3=>9] as $version=>$months) {
+            $data=(array)app(DefinisiPerhubunganUtiliti::class)->source(['kategori1'=>'Bukan Pukal','kategori2'=>'Air','kadar'=>'100','bil_bulan'=>$months]);
+            $snapshot=['bidaan'=>['id'=>$bid->id,'semakan'=>1,'ptj_id'=>$bid->ptj_id,'aktiviti_kewangan_id'=>$bid->aktiviti_kewangan_id,'kitaran_id'=>$bid->kitaran_id],
+                'gaji'=>null,'anggaran'=>[['id'=>$estimate->id,'rujukan_os_id'=>$this->utility->id,'kod_os'=>'23000','tajuk_os'=>'Perhubungan dan Utiliti',
+                'amaun_gaji'=>null,'butiran'=>[['id'=>$source->id,'tempat_bertugas_id'=>$this->place->id,'program_aktiviti_id'=>null,'semakan'=>0,
+                'data_sumber'=>$data,'hasil'=>[['turutan'=>1,'amaun'=>(string)($months*100),'data_output'=>[]]]]]]]];
+            // Older versions lack the export context; newer ones freeze it once.
+            if($version===2)$snapshot['ekstrak']=app(KonteksEkstrakBidaan::class)->freeze($bid,$snapshot);
+            $sealed[$version]=Crypt::encryptString(json_encode($snapshot,JSON_THROW_ON_ERROR));
+            $sub=DB::table('penghantaran_bidaan')->insertGetId(['bidaan_id'=>$bid->id,'penghantar_id'=>$this->admin->id,'versi'=>$version,'dihantar_pada'=>now(),'snapshot'=>$sealed[$version]]);
+            if($version<3)DB::table('keputusan_bidaan')->insert(['penghantaran_id'=>$sub,'pelaku_id'=>$this->admin->id,'tindakan'=>'muktamad','berlaku_pada'=>now()]);
+        }
+        $final=$this->workbook(['paparan'=>'muktamad','skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
+        $this->assertCount(2,$final[EkstrakWorkbook::EXPENSES]);$this->assertEquals(800,$final[EkstrakWorkbook::EXPENSES][1][26]);
+        $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
+    }
+
+    public function test_scope_validation_and_workplace_level_export_excludes_other_records(): void
+    {
+        [$bid]=$this->graph();$foreign=$this->bid($this->foreign);
+        $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertDontSee('PPD Luar Skop');
+        $this->post(route('exports.download'),['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'bidaan','bidaan_ids'=>[$foreign->id]])->assertForbidden();
+        $file=$this->workbook(['skop'=>'os','os_ids'=>[$this->utility->id]]);
+        $rows=$file[EkstrakWorkbook::EXPENSES];$this->assertCount(2,$rows);
+        $this->assertSame('Sektor Ujian',$rows[1][2]);$this->assertEquals(1200,$rows[1][26]);
+    }
+}

@@ -1308,3 +1308,17 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .analysis-detail-grid section { min-width:0; padding:var(--space-3); border:1px solid var(--line); border-radius:4px; }
 .analysis-detail-line { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--space-3); padding:var(--space-2) 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 @media(max-width:767px){.analysis-controls label { flex-basis:100%; width:100%; }.analysis-cards { grid-template-columns:minmax(0,1fr); }.analysis-table { min-width:540px; }.analysis-detail-grid { grid-template-columns:minmax(0,1fr); }}
+
+/* AD-010 workbook scope, using shared spacing and accessible native controls. */
+[data-export-context-submit][hidden], [data-export-selection][hidden] { display:none; }
+.export-form { display:grid; gap:var(--space-4); margin-top:var(--space-4); max-width:960px; }
+.export-form fieldset { min-width:0; margin:0; }
+.export-scope-options { display:flex; flex-wrap:wrap; gap:var(--space-4); border:0; padding:0; }
+.export-scope-options label,.export-choice-list label { display:flex; align-items:flex-start; gap:var(--space-2); }
+.export-selection { border:1px solid var(--line); border-radius:4px; padding:var(--space-4); }
+.export-selection legend { font-weight:600; padding-inline:var(--space-2); }
+.export-choice-list { display:grid; gap:var(--space-2); margin-top:var(--space-3); max-height:320px; overflow:auto; }
+.export-choice-list label { min-height:32px; padding:var(--space-2); border-bottom:1px solid var(--line); }
+.export-choice-list small { display:block; color:var(--muted); }
+.export-form textarea { width:100%; max-width:640px; }
+@media(max-width:767px){.export-scope-options{flex-direction:column;gap:var(--space-3);}.export-choice-list label{min-height:44px;}}

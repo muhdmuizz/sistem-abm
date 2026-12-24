@@ -2945,4 +2945,50 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
 console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spacing, state origins, table action centering and responsive action visibility passed.');
 
 
+
+/* AD-010 Excel extraction: native scope controls and mobile-safe layout. */
+{
+    const exportPage=await browser.newPage();
+    for(const width of [1440,390,320]){
+        await exportPage.setViewportSize({width,height:900});
+        await exportPage.goto('http://127.0.0.1:4173/excel-export.html');
+        await exportPage.getByRole('heading',{name:'Ekstrak Excel',exact:true}).waitFor();
+        if(await exportPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Excel export document overflow '+width);
+        if(await exportPage.locator('[data-export-context-submit]').isVisible())throw Error('Export context fallback visible with JS');
+        if(await exportPage.locator('[data-export-selection="os"]').isVisible())throw Error('OS choices must be hidden for Keseluruhan Data');
+        await exportPage.locator('input[name="skop"][value="os"]').check();
+        if(!await exportPage.locator('[data-export-selection="os"]').isVisible()||await exportPage.locator('[data-export-selection="bidaan"]').isVisible())throw Error('Selected OS scope UI incorrect');
+        const bidChoices=exportPage.locator('[data-export-selection="bidaan"]');
+        const osChoices=exportPage.locator('[data-export-selection="os"]');
+        const bidInput=bidChoices.locator('input[type="checkbox"]').first();
+        const osInput=osChoices.locator('input[type="checkbox"]').first();
+        // The HTML fieldset disables descendants, but Playwright's isDisabled() applies to controls, not fieldsets.
+        if(!(await bidChoices.evaluate(el=>el.disabled)) || !(await bidInput.isDisabled()) || !(await osInput.isEnabled()))throw Error('Inactive scope inputs must be disabled');
+        await osInput.check();
+        await exportPage.locator('input[name="skop"][value="bidaan"]').check();
+        if(!(await osInput.isDisabled()) || !(await bidInput.isEnabled()))throw Error('Scope change must disable and enable the respective inputs');
+        await bidInput.check();
+        const payload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
+        if(payload.includes('os_ids[]')||!payload.includes('bidaan_ids[]'))throw Error('Inactive OS selection must not be submitted');
+        await exportPage.locator('input[name="skop"][value="os"]').check();
+        const osPayload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
+        if(osPayload.includes('bidaan_ids[]')||!osPayload.includes('os_ids[]'))throw Error('Inactive Bidaan selection must not be submitted');
+        if(width===1440){
+            // Attachment responses leave the page in place: verify the user can download again.
+            const downloadUrl=await exportPage.locator('[data-export-form]').evaluate(form=>form.action);
+            await exportPage.route(downloadUrl,route=>route.fulfill({
+                status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="abm-export-test.xlsx"'},body:'synthetic browser download fixture'
+            }));
+            const downloadButton=exportPage.locator('[data-export-form] button[type="submit"]');
+            for(let attempt=0;attempt<2;attempt++){
+                const [download]=await Promise.all([exportPage.waitForEvent('download'),downloadButton.click()]);
+                if(await download.failure()!==null||!(await downloadButton.isEnabled())||await downloadButton.getAttribute('aria-busy')==='true')throw Error('Native attachment must permit a subsequent export without refreshing');
+            }
+            await exportPage.unroute(downloadUrl);
+        }
+        await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
+    }
+    await exportPage.close();
+}
+
 await browser.close();

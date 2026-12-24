@@ -64,6 +64,15 @@ class HantarBidaan
                 throw ValidationException::withMessages(['justifikasi' => 'Nyatakan justifikasi bagi penghantaran Tiada Perubahan.']);
             }
             $data['penghantaran'] = ['tiada_perubahan' => $unchanged, 'justifikasi' => $unchanged ? trim($justification) : null];
+            // Freeze the display/source context required by the approved workbook for
+            // new submissions only. The financial content and prior sealed versions are unchanged.
+            try {
+                $data['ekstrak'] = app(KonteksEkstrakBidaan::class)->freeze($bid, $data);
+            } catch (\Throwable $exception) {
+                // Missing historical display detail must never alter a valid bid's financial
+                // status. A legacy-safe export will identify what is unavailable.
+                \Illuminate\Support\Facades\Log::warning('Konteks ekstrak tidak lengkap.', ['bidaan_id'=>$bid->id,'versi'=>$version]);
+            }
             $snapshot = Crypt::encryptString(json_encode($data, JSON_THROW_ON_ERROR));
             $this->audit->jalankan(Peranan::PenyediaBidaan, function () use ($table, $actor, $bid, $version, $snapshot, $unchanged, $justification) {
                 $table->insert([

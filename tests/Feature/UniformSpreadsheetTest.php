@@ -206,6 +206,10 @@ class UniformSpreadsheetTest extends TestCase
         $this->assertSame(['2070.00', '1500.00'], array_column($snapshot['anggaran'][0]['hasil_jik_pakaian'], 'amaun'));
         $this->assertSame(2, $snapshot['anggaran'][0]['semakan_jik_pakaian']);
         $this->assertSame('3570.00', $workflow->submittedTotal($snapshot));
+        $frozen=$snapshot['ekstrak']['rows'][(string)$estimate->id];
+        $this->assertCount(2,$frozen);
+        $this->assertTrue(\Brick\Math\BigDecimal::of($frozen[0]['cells'][26])->isEqualTo('2070.00'));
+        $this->assertTrue(\Brick\Math\BigDecimal::of($frozen[1]['cells'][26])->isEqualTo('1500.00'));
         $this->assertSame('5', $legacy->fresh()->data_sumber->bil_unit);
         $this->assertDatabaseCount('hasil_pengiraan', 0);
         $this->putJik($bid, [['Pembantu Makmal', '6', '1']], 3);

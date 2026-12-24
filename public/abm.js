@@ -262,6 +262,9 @@
                 return;
             }
         }
+        // A native attachment response does not navigate or fire pageshow. Keep this
+        // read-only, server-rate-limited download form reusable without changing save guards.
+        if (form.matches('[data-export-form]')) { dirtyForms.delete(form); return; }
         if (form.dataset.submitting === 'yes') { event.preventDefault(); return; }
         form.dataset.submitting = 'yes';
         dirtyForms.clear();
@@ -624,4 +627,26 @@
         form.requestSubmit();
     });
     if(manual) manual.hidden=true;
+})();
+
+// AD-010: context refresh and selections only for the three approved scopes.
+(() => {
+    const context=document.querySelector('[data-export-context]');
+    if(context){
+        context.querySelector('[data-export-context-submit]').hidden=true;
+        context.addEventListener('change',event=>{
+            if(event.target instanceof HTMLSelectElement)context.requestSubmit();
+        });
+    }
+    const form=document.querySelector('[data-export-form]');
+    if(!form)return;
+    const update=()=>{
+        const selected=form.querySelector('input[name="skop"]:checked')?.value;
+        for(const fieldset of form.querySelectorAll('[data-export-selection]')){
+            const visible=fieldset.dataset.exportSelection===selected;
+            fieldset.hidden=!visible;fieldset.disabled=!visible;
+        }
+    };
+    form.addEventListener('change',event=>{if(event.target.name==='skop')update();});
+    update();
 })();
