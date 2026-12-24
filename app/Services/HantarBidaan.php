@@ -73,6 +73,13 @@ class HantarBidaan
                 // status. A legacy-safe export will identify what is unavailable.
                 \Illuminate\Support\Facades\Log::warning('Konteks ekstrak tidak lengkap.', ['bidaan_id'=>$bid->id,'versi'=>$version]);
             }
+            // Preserve verified activity-code metadata for new immutable reporting versions only.
+            // It is deliberately outside financialContent(), so a display change isn't a financial change.
+            try {
+                $data['analisis'] = app(PemetaanAnalisisBidaan::class)->freeze($bid,$data);
+            } catch (\Throwable $exception) {
+                \Illuminate\Support\Facades\Log::warning('Konteks analisis tidak lengkap.', ['bidaan_id'=>$bid->id,'versi'=>$version]);
+            }
             $snapshot = Crypt::encryptString(json_encode($data, JSON_THROW_ON_ERROR));
             $this->audit->jalankan(Peranan::PenyediaBidaan, function () use ($table, $actor, $bid, $version, $snapshot, $unchanged, $justification) {
                 $table->insert([

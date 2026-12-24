@@ -76,10 +76,10 @@ final class AnalisisBidaanTest extends TestCase
             'bil_ralat'=>$errors,'ralat'=>'[]','jumlah_belanja'=>array_reduce($records,fn($sum,$r)=>$sum->plus($r[2]),BigDecimal::zero())->__toString(),
             'diimport_oleh'=>$this->admin->id,'disahkan_oleh'=>$status==='disahkan'?$this->admin->id:null,'catatan_sumber'=>'Sintetik',
             'disahkan_pada'=>$status==='disahkan'?now():null,'created_at'=>now(),'updated_at'=>now()]);
-        foreach ($records as $i=>[$ptj,$code,$amount]) DB::table('butiran_perbelanjaan_sejarah')->insert([
+        foreach ($records as $i=>$record) { [$ptj,$code,$amount]=$record; DB::table('butiran_perbelanjaan_sejarah')->insert([
             'import_id'=>$id,'aktiviti_kewangan_id'=>$this->activity->id,'ptj_id'=>$ptj->id,'program_asal'=>'PPN','kod_ptj_asal'=>$ptj->kod_ptj,
-            'nama_ptj_asal'=>$ptj->nama,'kod_aktiviti_asal'=>'010801','kod_objek'=>$code,'butiran_asal'=>'Sumber Sintetik '.$code,
-            'baris_sumber'=>$i+2,'belanja_bersih'=>$amount]);
+            'nama_ptj_asal'=>$ptj->nama,'kod_aktiviti_asal'=>$record[4]??'010801','kod_objek'=>$code,'butiran_asal'=>$record[3]??('Sumber Sintetik '.$code),
+            'baris_sumber'=>$i+2,'belanja_bersih'=>$amount]); }
     }
 
     private function graph(): array
@@ -187,7 +187,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2025,'disahkan',[[$this->hq,'23000','2000.00'],[$this->hq,'11000','0.00']]);
         $response=$this->get($this->url(['butiran'=>'23000']))->assertOk()
             ->assertSee('-100.00')->assertSee('-40.0%')->assertSee('Belanja 2025 (Tahun Perbandingan)',false)
-            ->assertSee('010801 - Sumber Sintetik 23000')->assertSee('Tiada nilai atau beza tidak dapat dikira');
+            ->assertSee('010801 - Sumber Sintetik 23000')->assertDontSee('Tiada nilai atau beza tidak dapat dikira');
         $this->capture('analysis-negative',$response);
         $this->assertSame('-40.00',(string)$this->responseData($response)['rows']['23000']['percent']);
         $this->assertSame('+8.3%',AnalisisBidaan::percentage(BigDecimal::of('8.33')));
@@ -257,6 +257,8 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('1200',(string)array_sum(array_map(fn($v)=>(string)$v,$row['details']['semasa'])));
         $this->assertSame('20.00',(string)$this->responseData($response)['total']['percent']);
         $this->capture('analysis-all',$response);
+        $collapsed=$this->get($this->url(['fasa_id'=>$this->phase->id,'banding'=>2026]))->assertOk();
+        $this->capture('analysis-all-collapsed',$collapsed);
         $final=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'11000,23000','paparan'=>'muktamad','banding'=>2025]))->assertOk()
             ->assertSee('Butiran Perbelanjaan OS11000')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('123,456.00');
         $this->assertSame('800.00',(string)$this->responseData($final)['rows']['23000']['muktamad']);
@@ -308,6 +310,78 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('—',AnalisisBidaan::differenceMoney(null));
         $this->assertSame('-800.00',AnalisisBidaan::differenceMoney(BigDecimal::of('-800.00')));
         $this->assertSame('0.00',AnalisisBidaan::differenceMoney(BigDecimal::zero()));
+    }
+
+    public function test_unique_overtime_mapping_joins_exact_history_and_preserves_ambiguous_codes(): void
+    {
+        [$bid]=$this->graph();
+        $os=RujukanOs::create(['kod_objek'=>'14000','butiran_perbelanjaan'=>'Bayaran Lebih Masa']);
+        $code=KodAktiviti::where('kod_aktiviti','010801')->firstOrFail();
+        PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$code->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>'Bayaran Lebih Masa','status_sumber'=>'Aktif']);
+        $estimate=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$this->hq->id,'rujukan_os_id'=>$os->id,'diaktifkan'=>true]);
+        $def=new \App\Services\DefinisiLebihMasa(2028);
+        $source=$def->source(['tujuan'=>\App\Services\DefinisiLebihMasa::PURPOSES[0],'nama'=>'PEGAWAI SINTETIK','jawatan'=>'JURUTERA','gred'=>'J9','jam'=>'3','kekerapan'=>'2','bil_bulan'=>'12']);
+        ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,'data_sumber'=>$source]);
+        $this->history(2025,'disahkan',[[$this->hq,'14000','2000.00','Bayaran Lebih Masa'],[$this->foreign,'14000','100.00','Nama Sumber Berbeza']]);
+        $this->history(2026,'draf',[[$this->hq,'14000','2100.00','Bayaran Lebih Masa']]);
+        $response=$this->get($this->url(['os'=>'14000','butiran'=>'semua','banding'=>2025]))->assertOk()->assertSee('010801 - Bayaran Lebih Masa')->assertDontSee('PEGAWAI SINTETIK');
+        $row=$this->responseData($response)['rows']['14000'];
+        $this->assertSame('2304.92',(string)$row['selected']);
+        $detail=collect($row['detailRows'])->firstWhere('kind','matched');
+        $this->assertSame('010801 - Bayaran Lebih Masa',$detail['label']);
+        $this->assertSame('2000.00',(string)$detail['history'][2025]);
+        $this->assertSame('2100.00',(string)$detail['history'][2026]);
+        $this->assertSame('2304.92',(string)$detail['selected']);
+        $this->assertSame('304.92',(string)$detail['difference']);
+        $this->assertSame('15.25',(string)$detail['percent']);
+        $this->assertCount(2,$row['detailRows']);
+        $this->capture('analysis-verified-mapping',$response);
+        // A second possible Kod Aktiviti must not be assigned from amount or description.
+        $other=KodAktiviti::create(['kod_aktiviti'=>'010809','aktiviti_kewangan_id'=>$this->activity->id]);
+        PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$other->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>'Bayaran Lebih Masa','status_sumber'=>'Aktif']);
+        $response=$this->get($this->url(['os'=>'14000','butiran'=>'semua']))->assertOk();
+        $row=$this->responseData($response)['rows']['14000'];
+        $this->assertSame('2304.92',(string)$row['selected']);
+        $this->assertNull(collect($row['detailRows'])->firstWhere('kind','matched'));
+        $unmatched=collect($row['detailRows'])->firstWhere('kind','abm');
+        $this->assertSame('Pengurusan Pentadbiran Negeri - Bayaran Lebih Masa',$unmatched['label']);
+        $this->assertSame('2304.92',(string)$unmatched['selected']);
+        $this->assertNull($unmatched['difference']);
+    }
+
+    public function test_sealed_mapping_is_not_reconstructed_from_changed_live_references(): void
+    {
+        [$bid,$estimate,$source,$sealed]=$this->graph();
+        $resolver=app(\App\Services\PemetaanAnalisisBidaan::class);
+        $legacy=json_decode(Crypt::decryptString($sealed[2]),true,flags:JSON_THROW_ON_ERROR);
+        $this->assertNull($resolver->sealed($bid,$legacy,$legacy['anggaran'][0]));
+        $metadata=$resolver->freeze($bid,$legacy);
+        $this->assertSame('010801',$metadata['rows'][(string)$estimate->id]['mapping']['code']);
+        $frozen=$legacy+['analisis'=>$metadata];
+        $second=KodAktiviti::create(['kod_aktiviti'=>'010809','aktiviti_kewangan_id'=>$this->activity->id]);
+        PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$this->utility->id,'kod_aktiviti_id'=>$second->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>$this->utility->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
+        $current=app(\App\Services\PemetaanAnalisisBidaan::class);
+        $this->assertNull($current->current($bid,$estimate->rujukan_os_id));
+        $this->assertSame('010801',$current->sealed($bid,$frozen,$legacy['anggaran'][0])['code']);
+        $this->assertNull($current->sealed($bid,$legacy,$legacy['anggaran'][0]));
+        $response=$this->get($this->url(['os'=>'23000','butiran'=>'semua','paparan'=>'muktamad']))->assertOk();
+        $detail=collect($this->responseData($response)['rows']['23000']['detailRows'])->firstWhere('kind','abm');
+        $this->assertStringStartsWith('Pengurusan Pentadbiran Negeri - ',$detail['label']);
+        $this->assertSame('800.00',(string)$detail['selected']);
+        $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
+        // A distinct synthetic sealed version demonstrates the final reporting
+        // path trusts frozen identity, not the now ambiguous live mapping.
+        $newCipher=Crypt::encryptString(json_encode($frozen,JSON_THROW_ON_ERROR));
+        $sub=DB::table('penghantaran_bidaan')->insertGetId(['bidaan_id'=>$bid->id,'penghantar_id'=>$this->admin->id,'versi'=>4,'dihantar_pada'=>now(),'snapshot'=>$newCipher]);
+        DB::table('keputusan_bidaan')->insert(['penghantaran_id'=>$sub,'pelaku_id'=>$this->admin->id,'tindakan'=>'muktamad','berlaku_pada'=>now()]);
+        $response=$this->get($this->url(['os'=>'23000','butiran'=>'semua','paparan'=>'muktamad']))->assertOk();
+        $detail=collect($this->responseData($response)['rows']['23000']['detailRows'])->firstWhere('kind','abm');
+        $this->assertStringStartsWith('010801 - ',$detail['label']);
+        $this->assertSame('800.00',(string)$detail['selected']);
+        $this->assertSame($sealed+[4=>$newCipher],DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
     }
 
 }
