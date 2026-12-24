@@ -3088,4 +3088,69 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
     await native.close();
 }
 console.log('Ekstrak Excel radio sizing, searchable disclosure, selected counts, validation, duplicate guard, repeat downloads, recovery and native fallback passed.');
+/* Batch 156: exact OS25000 summary, numeric alignment, local paste feedback and Malay native validation. */
+{
+    const p=await browser.newPage();
+    for(const width of [1440,390]){
+        await p.setViewportSize({width,height:900});
+        await p.goto('http://127.0.0.1:4173/rumusan-makanan-minuman.html');
+        const summary=p.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+        for(const [category,amount] of [['Air Minuman','52.50'],['Biskut','75.00'],['Gula-gula','60.00'],['Kekacang','90.00']]){
+            const row=summary.getByRole('row').filter({hasText:category});
+            if(await row.count()!==1||!(await row.textContent()).includes(amount))throw Error('Food category summary '+category);
+        }
+        if(!(await summary.getByRole('row').last().textContent()).includes('277.50')
+            ||!await summary.getByText('1 butiran belum lengkap',{exact:false}).count()
+            ||await p.getByRole('heading',{name:'Senarai Butiran Anggaran',exact:true}).count()
+            ||await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('OS25000 summary scope/total or layout');
+        await p.screenshot({path:'storage/app/ui-qa/rumusan-makanan-minuman-'+width+'.png',fullPage:true});
+        await p.goto('http://127.0.0.1:4173/rumusan-makanan-minuman-empty.html');
+        const empty=p.getByRole('region',{name:'Rumusan Anggaran',exact:true});
+        if(!await empty.getByText('Tiada butiran lengkap untuk dirumuskan.').count()||await empty.getByRole('table').count())throw Error('Empty food summary must not manufacture a total');
+        await p.goto('http://127.0.0.1:4173/utilities-populated.html');
+        const numbers=p.locator('input[data-field=bil_bulan],input[data-grid-add-count]');
+        if(await numbers.count()<2||!(await numbers.evaluateAll(els=>els.every(el=>getComputedStyle(el).textAlign==='right'&&getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')))))throw Error('Integer month and add-count alignment '+width);
+        await p.goto('http://127.0.0.1:4173/rental-populated.html');
+        const cell=p.locator('input[data-field=bil_unit]:not([readonly])').first();
+        const serverError=p.locator('[data-grid-error]'),pasteError=p.locator('[data-grid-paste-error]');
+        const paste=async (text)=>cell.evaluate((x,val)=>{const d=new DataTransfer();d.setData('text/plain',val);x.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}));},text);
+        await paste(Array(20).fill('1').join('\t'));
+        if(!await pasteError.isVisible()||await serverError.isVisible()||!(await pasteError.textContent()).includes('Tampal hanya lajur input'))throw Error('Rejected paste must use local alert only');
+        await paste('2\n3');
+        if(await pasteError.isVisible()||await cell.inputValue()!=='2'||await serverError.isVisible())throw Error('Accepted paste must clear only local warning');
+        // Exercise real form response handling with a synthetic server error, not a persisted write.
+        const url=await p.locator('[data-anggaran-grid]').evaluate(el=>el.action);
+        await p.route(url,route=>route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.bil_unit':['Semak kuantiti di pelayan.']}})}));
+        await p.getByRole('button',{name:'Simpan Draf',exact:true}).click();
+        await p.waitForFunction(()=>document.querySelector('[data-grid-error]')?.textContent.includes('Semak kuantiti di pelayan.'));
+        await paste(Array(20).fill('1').join('\t'));await paste('4\n5');
+        if(await pasteError.isVisible()||!await serverError.isVisible()||!(await serverError.textContent()).includes('Semak kuantiti di pelayan.')||await cell.inputValue()!=='4')throw Error('Paste must not erase unrelated server feedback');
+        await p.unroute(url);
+        await p.goto('http://127.0.0.1:4173/program-create.html');
+        const back=p.getByRole('link',{name:'Kembali ke Senarai',exact:true});
+        if(!await back.evaluate(el=>el.classList.contains('return-action')&&getComputedStyle(el).backgroundColor==='rgb(251, 237, 237)'))throw Error('Programme back action not muted red');
+        const group=p.locator('[data-person-group=peserta]');
+        await group.locator('[data-add-person]').click();
+        const row=group.locator('[data-person-row]').last();
+        const category=row.locator('[data-person-category]'),count=row.locator('[data-person-count]'),classification=row.locator('[data-person-class]');
+        const validity=async locator=>locator.evaluate(el=>({valid:el.checkValidity(),message:el.validationMessage}));
+        let result=await validity(category);
+        if(result.valid||result.message!=='Sila pilih Kategori.')throw Error('Native required select not Malay');
+        await category.selectOption('AKP');
+        if(!(await validity(category)).valid)throw Error('Corrected category stranded by custom validity');
+        await count.fill('0');result=await validity(count);
+        if(result.valid||result.message!=='Bilangan mesti sekurang-kurangnya 1.')throw Error('Native count minimum not Malay');
+        await count.fill('1.5');result=await validity(count);
+        if(result.valid||result.message!=='Masukkan nombor bulat bagi Bilangan.')throw Error('Native step validation not preserved in Malay');
+        await count.fill('2');if(!(await validity(count)).valid)throw Error('Count correction not recovered');
+        await classification.fill('9');result=await validity(classification);
+        if(result.valid||result.message!=='Gred tidak boleh melebihi 8.')throw Error('Native classification maximum not Malay');
+        await category.selectOption('Pegawai');await classification.fill('9');
+        if(!(await validity(classification)).valid)throw Error('Dependent category constraints stuck');
+        await p.evaluate(()=>scrollTo(0,0));
+        await p.screenshot({path:'storage/app/ui-qa/batch-156-program-'+width+'.png',fullPage:true});
+    }
+    await p.close();
+}
+console.log('Batch 156 food summary, numeric alignment, paste recovery, Kembali and native Malay validation passed.');
 await browser.close();

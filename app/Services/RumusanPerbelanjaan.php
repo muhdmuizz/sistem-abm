@@ -15,7 +15,7 @@ class RumusanPerbelanjaan
         return match ($definition ? get_class($definition) : null) {
             DefinisiPerhubunganUtiliti::class => ['Jenis Bil', 'kategori2', 'Kaedah Bayaran', 'kategori1'],
             DefinisiUtilitiSbk::class => ['Jenis Bil', 'kategori2'],
-            DefinisiAnggaran::class => ['Jenis Bekalan', 'kategori1'],
+            DefinisiAnggaran::class, DefinisiMakananMinuman::class => ['Jenis Bekalan', 'kategori1'],
             DefinisiBahanMentah::class => ['Subkategori Bekalan', 'kategori2', 'Kaedah Bekalan', 'kategori1'],
             DefinisiAlatPejabat::class => ['Kategori Bekalan', 'kategori1'],
             DefinisiPenyelenggaraan::class => ['Kategori Kerja', 'kategori1'],

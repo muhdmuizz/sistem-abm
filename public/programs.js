@@ -149,6 +149,51 @@
             refresh(group);
         });
     });
+    // Keep native required/min/max/step validation, but localise its browser-supplied
+    // message for this form. Never relax a constraint or supersede another component's custom error.
+    const nativeMessages = new Set();
+    const labels = {
+        'program-place': 'Tempat Bertugas',
+        'program-place-search': 'Tempat Bertugas',
+        'program-teras': 'Teras Strategik',
+        'program-strategy': 'Strategi',
+        'program-initiative': 'Prakarsa',
+        'program-name': 'Nama Program/ Aktiviti',
+        'program-tarikh_mula': 'Tarikh Mula',
+        'program-tarikh_tamat': 'Tarikh Tamat',
+    };
+    const fieldLabel = control => {
+        if (control.matches('[data-person-category]')) return 'Kategori';
+        if (control.matches('[data-person-class]')) return control.closest('label')?.querySelector('[data-class-label]')?.textContent || 'Klasifikasi';
+        if (control.matches('[data-person-note]')) return 'Catatan';
+        if (control.matches('[data-person-count]')) return 'Bilangan';
+        if (control.name === 'reason') return 'Alasan pintasan Superadmin';
+        return labels[control.id] || 'medan ini';
+    };
+    function clearNativeMessages() {
+        for (const control of nativeMessages) control.setCustomValidity('');
+        nativeMessages.clear();
+    }
+    form.addEventListener('invalid', event => {
+        const control = event.target;
+        if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement)
+            || !control.willValidate || control.validity.customError) return;
+        const v = control.validity, label = fieldLabel(control);
+        let message;
+        if (v.badInput) message = 'Masukkan nilai yang sah bagi '+label+'.';
+        else if (v.valueMissing) message = (control instanceof HTMLSelectElement || control.id === 'program-place-search' ? 'Sila pilih ' : 'Sila isi ')+label+'.';
+        else if (control.type === 'date' && (v.rangeUnderflow || v.rangeOverflow)) message = label+' mesti dalam tempoh Kitaran ABM.';
+        else if (v.rangeUnderflow) message = label+' mesti sekurang-kurangnya '+control.min+'.';
+        else if (v.rangeOverflow) message = label+' tidak boleh melebihi '+control.max+'.';
+        else if (v.stepMismatch && control.type === 'number') message = 'Masukkan nombor bulat bagi '+label+'.';
+        else message = 'Semak nilai bagi '+label+'.';
+        control.setCustomValidity(message);
+        nativeMessages.add(control);
+    }, true);
+    // A category change alters dependent constraints; clear our messages and let
+    // the browser recompute native validity on the next submission/check.
+    form.addEventListener('input', clearNativeMessages);
+    form.addEventListener('change', clearNativeMessages);
     form.addEventListener('input', () => { if(status) status.textContent = 'Perubahan belum disimpan.'; });
     form.addEventListener('submit', event => { if (status && !event.defaultPrevented) status.textContent = 'Menyimpan draf…'; });
     const errors = document.querySelector('[data-program-errors]');
