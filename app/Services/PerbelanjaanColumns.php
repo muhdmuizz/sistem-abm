@@ -23,7 +23,7 @@ final class PerbelanjaanColumns
     public function rows(string $code,string $ptj,string $place,array $source,array $results,?DefinisiAnggaran $definition=null,?array $programme=null): array
     {
         $rows=[]; $parts=[];
-        foreach ($source['komponen']??[] as $component) {
+        foreach (is_array($source['komponen']??null)?$source['komponen']:[] as $component) {
             $component=(array)$component;
             if(!isset($component['id'])||isset($parts[$component['id']])) throw new DomainException('Identiti komponen tidak sah.');
             $parts[$component['id']]=$component;
@@ -84,7 +84,7 @@ final class PerbelanjaanColumns
             $category2=$component!==''?LabelTuntutanOs21000::display($component):null;
             $grade=$s['grade']??null;$participant=$s['group_label']??null;$name=null;
             $quantity=$component===DefinisiPerjalanan::VEHICLE?($s['headcount']??null):($s['eligible']??null);
-            $unit=$component===DefinisiPerjalanan::VEHICLE?'Kenderaan':'Orang';
+            $unit='Orang';
             $kind=$definition instanceof DefinisiPerjalanan?(app(TuntutanPerjalananBerkumpulan::class)->choices($definition)[$s['claim']]['kind']??null):null;
             if(!$kind) $kind=match($claim){DefinisiPerjalanan::MEALS=>'meal',DefinisiPerjalanan::HOTEL=>'hotel',default=>null};
             if(in_array($kind,['meal','hotel'],true)) $days=app(TuntutanPerjalananBerkumpulan::class)->quantity((object)$s,$kind);
@@ -97,11 +97,15 @@ final class PerbelanjaanColumns
             $category2=LabelTuntutanOs21000::savedField('kategori2',$category2);
             $category3=LabelTuntutanOs21000::savedField('kategori3',$category3);
         }
+        if(isset($ref['label'])) {
+            if(is_string($category3)&&str_starts_with($category3,'cadangan:'))$category3=$ref['label'];
+            elseif(is_string($category2)&&str_starts_with($category2,'cadangan:'))$category2=$ref['label'];
+        }
         if($version===DefinisiPerhubunganUtiliti::VERSION) {
             $months=$category1==='Pukal'?'12':(array_key_exists('bil_bulan',$s)?$s['bil_bulan']:'12');
         }
         if($version===DefinisiUtilitiSbk::VERSION) { $category1='Pukal';$months='12'; }
-        if($version===DefinisiMystep::VERSION||$definition instanceof DefinisiMystep) $unit='Orang';
+        if(str_starts_with($version,'os29000.mystep.')||$definition instanceof DefinisiMystep) $unit='Orang';
         if($version===DefinisiTaska::VERSION) $unit='Anak';
         if(str_starts_with($version,'os27000.pakaian-seragam.')) $unit='Pasang';
         if($version===DefinisiTouchNgo::VERSION) $category1='Touch n Go';

@@ -118,7 +118,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00'],[$this->hq,'11000','0.00']]);
         $this->history(2026,'draf',[[$this->hq,'23000','999999.00']]);
         $this->history(2028,'disahkan',[[$this->hq,'23000','999999.00']]);
-        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Jumlah Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('Ekstrak Excel')->assertDontSee('123,456.00');
+        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Jumlah Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
         $this->capture('analysis-expanded',$response);
         $report=$this->responseData($response);
         $this->assertSame([2024,2025],$response->viewData('years'));

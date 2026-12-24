@@ -91,7 +91,11 @@ final class KonteksEkstrakBidaan
                 continue;
             }
             $definition=$this->catalogue->untuk($estimate->rujukanOs,$bid);
-            if(!$definition) { $notes[]='Definisi OS tidak tersedia: '.$estimate->rujukanOs->butiran_perbelanjaan;continue; }
+            if(!$definition) {
+                $notes[]='Definisi OS tidak tersedia: '.$estimate->rujukanOs->butiran_perbelanjaan;
+                if($workplace===null)$results[(string)$estimate->id]=[$this->missing($bid,$estimate,'Definisi OS tidak tersedia.')];
+                continue;
+            }
             $snapshot=['id'=>$estimate->id,'rujukan_os_id'=>$estimate->rujukan_os_id,'kod_os'=>$code,
                 'tajuk_os'=>$estimate->rujukanOs->butiran_perbelanjaan,'amaun_gaji'=>null,'butiran'=>[]];
             if($this->uniform->applies($bid,$estimate->rujukanOs)) {
@@ -118,6 +122,9 @@ final class KonteksEkstrakBidaan
             }
             if($snapshot['butiran']===[]&&empty($snapshot['hasil_jik_pakaian'])) $notes[]='Tiada hasil sah OS'.$code.' bagi Anggaran #'.$estimate->id;
             $results[(string)$estimate->id]=$this->estimateRows($bid,$snapshot,$places,$programme,$definition);
+            if($workplace===null&&$results[(string)$estimate->id]===[]) {
+                $results[(string)$estimate->id]=[$this->missing($bid,$estimate,'Tiada hasil sah. Amaun kosong bukan sifar.')];
+            }
         }
         return ['ptj'=>$bid->ptj->nama,'kod_ptj'=>$bid->ptj->kod_ptj,'activity'=>$bid->aktivitiKewangan->nama,
             'rows'=>$results,'programmes'=>$programme,'payroll'=>$payrollDetail?$this->payroll->capture($bid,$payrollSource,$amounts):$this->payroll->aggregateOnly($amounts),
@@ -197,6 +204,15 @@ final class KonteksEkstrakBidaan
             'version'=>($original?'Muktamad v':'Penghantaran v').$submission->versi,'selectedPayroll'=>array_keys($amounts)];
     }
 
+    private function missing(Bidaan $bid, object $estimate,string $note): array
+    {
+        // Existing Anggaran identity, not an invented financial row; no amount or quantity.
+        $cells=array_fill(0,30,null);
+        $cells[0]=(string)$estimate->rujukanOs->kod_objek;$cells[1]=$bid->ptj->nama;
+        return ['cells'=>$cells,'source_id'=>null,'program_id'=>null,'ref_id'=>$estimate->rujukan_os_id,
+            'variant'=>$estimate->rujukanOs->butiran_perbelanjaan,'note'=>$note];
+    }
+
     /** Every row amount must reconcile to the existing output total for this estimate. */
     private function estimateRows(Bidaan $bid,array $estimate,array $places,array $programme,?DefinisiAnggaran $definition): array
     {
@@ -207,9 +223,11 @@ final class KonteksEkstrakBidaan
             $place=$places[$source['tempat_bertugas_id']]??('Tempat Bertugas #'.$source['tempat_bertugas_id']);
             foreach($this->columns->rows($code,$ptj,$place,(array)$source['data_sumber'],$source['hasil'],$definition,$recordProgramme) as $row) {
                 if($row[26]!==null)$total=$total->plus($row[26]);
+                $component=$source['data_sumber']['komponen']??null;
+                $extra=is_string($component)?'Komponen: '.$component.'; padanan: '.($source['data_sumber']['padanan']??'') : null;
                 $rows[]=['cells'=>$row,'source_id'=>$source['id'],'place_id'=>$source['tempat_bertugas_id'],'program_id'=>$source['program_aktiviti_id'],
                     'ref_id'=>(int)$estimate['rujukan_os_id'],'variant'=>$estimate['tajuk_os'],
-                    'note'=>empty($source['hasil'])?'Butiran belum lengkap; amaun tidak diambil kira.':($definition===null?'Medan sumber dan hasil tersimpan sahaja.':null)];
+                    'note'=>trim(implode(' ',array_filter([$extra,empty($source['hasil'])?'Butiran belum lengkap; amaun tidak diambil kira.':($definition===null?'Medan sumber dan hasil tersimpan sahaja.':null)])))?:null];
             }
         }
         foreach($estimate['hasil_jik_pakaian']??[] as $result) {

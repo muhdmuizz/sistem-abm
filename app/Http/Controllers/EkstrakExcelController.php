@@ -74,7 +74,8 @@ final class EkstrakExcelController extends Controller
                 // Existing Superadmin reason requirement for opening working payroll data.
                 $adminReason=$request->user()->penugasanPeranan()->where('peranan',Peranan::Superadmin)->exists()
                     && collect($candidates)->contains(fn($c)=>$c['draft']&&$c['payrollDetail']&&$payroll
-                        &&collect($c['refs'])->contains(fn($id)=>in_array((string)($objects[$id]??''),EkstrakGaji::CODES,true)));
+                        &&$c['bid']->anggaran()->where('diaktifkan',true)->whereIn('rujukan_os_id',
+                            collect($c['refs'])->filter(fn($id)=>in_array((string)($objects[$id]??''),EkstrakGaji::CODES,true))->values()->all())->exists());
                 $reason=trim($data['alasan']??'');
                 if($adminReason&&$reason==='')throw ValidationException::withMessages(['alasan'=>'Nyatakan alasan akses Superadmin bagi ekstrak draf Gaji & Emolumen.']);
                 $bundles=(function() use($candidates,$context,$data) {
