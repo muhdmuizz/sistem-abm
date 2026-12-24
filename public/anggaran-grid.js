@@ -1,6 +1,6 @@
 (() => {
  const form=document.querySelector('[data-anggaran-grid]'); if(!form)return;
- const body=form.querySelector('[data-grid-body]'),error=form.querySelector('[data-grid-error]'),status=form.querySelector('[data-grid-status]');
+ const body=form.querySelector('[data-grid-body]'),error=form.querySelector('[data-grid-error]'),status=form.querySelector('[data-grid-status]'),pasteError=form.querySelector('[data-grid-paste-error]');
  const references=JSON.parse(form.dataset.references),places=JSON.parse(form.dataset.places),editable=form.dataset.editable==='yes';
  const programs=JSON.parse(form.dataset.programChoices||'[]'), scopedProgram=form.dataset.programId, headcountDriven=form.dataset.headcountDriven==='yes', fixedCount=headcountDriven&&!!scopedProgram;
  const lockedRow=r=>headcountDriven&&!!r.program_choice;
@@ -273,14 +273,15 @@
   const input=event.target.closest('[data-field]'),text=event.clipboardData?.getData('text/plain');
   if(!input||!text||!/[\t\n]/.test(text)||!editable)return;
   const data=tsv(text),start=fieldNames.indexOf(input.dataset.field),visible=rows.filter(r=>!r.deleted),first=visible.findIndex(r=>r.key===Number(input.closest('tr').dataset.key));
-  if(fixedCount&&first+data.length>visible.length){event.preventDefault();error.hidden=false;error.textContent='Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.';return;}
-  if(data.some(line=>line.length+start>fieldNames.length)){error.hidden=false;error.textContent='Tampal hanya lajur input: '+inputColumns.map(c=>c.label).join(', ')+'.';event.preventDefault();return;}
+  if(fixedCount&&first+data.length>visible.length){event.preventDefault();pasteError.hidden=false;pasteError.textContent='Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti.';return;}
+  if(data.some(line=>line.length+start>fieldNames.length)){pasteError.hidden=false;pasteError.textContent='Tampal hanya lajur input: '+inputColumns.map(c=>c.label).join(', ')+'.';event.preventDefault();return;}
   event.preventDefault();
-  if(data.some(line=>line.some((value,j)=>{const c=inputColumns[start+j];return c.strictValues&&value!==''&&!(c.values||Object.keys(references)).includes(value);}))) {error.hidden=false;error.textContent='Pilih Jawatan yang terpakai daripada senarai.';return;}
+  if(data.some(line=>line.some((value,j)=>{const c=inputColumns[start+j];return c.strictValues&&value!==''&&!(c.values||Object.keys(references)).includes(value);}))) {pasteError.hidden=false;pasteError.textContent='Pilih Jawatan yang terpakai daripada senarai.';return;}
   data.forEach((line,i)=>{const row=visible[first+i]||add();if(!row.editable)return;line.forEach((value,j)=>{const name=fieldNames[start+j];if((sewaanUmum&&row.program_choice&&name==='kategori1')||(mystepFamily&&row.readonly_fields?.includes(name)))return;if(row.notices)delete row.notices[name];if(name==='tempat_bertugas_id'){row[name]=(places.find(p=>String(p.id)===value||p.nama===value)?.id)??value;}else row[name]=columns.find(c=>c.key===name)?.money?(money.normalise(value)??value):value;});inputColumns.filter(c=>fixed(row,c)||!active(row,c)).forEach(c=>row[c.key]=null);});
-  render();dirty();
+  // Clear only the local clipboard warning, not an independent server validation error.
+  pasteError.hidden=true;pasteError.textContent='';render();dirty();
  });
- function clearErrors(){error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('grid-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});}
+ function clearErrors(){pasteError.hidden=true;pasteError.textContent='';error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('grid-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});}
  function markGridErrors(errors,retained){
    let firstInvalid;
    for(const [key,values] of Object.entries(errors)){

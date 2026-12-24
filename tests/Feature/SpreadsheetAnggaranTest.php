@@ -134,6 +134,46 @@ class SpreadsheetAnggaranTest extends TestCase
         $this->assertSame('Balang/ Paket',$refs['Gula-gula']['unit']);$this->assertSame('15.00',$refs['Air Minuman']['kadar']);
         $this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
     }
+    public function test_food_overview_groups_four_categories_exactly_excludes_incomplete_and_respects_scope(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();
+        $overview=route('estimates.show',[$bid->id,$estimate->id]);
+        $empty=$this->get($overview)->assertOk()->assertSee('Rumusan Anggaran')
+            ->assertSee('Tiada butiran lengkap untuk dirumuskan.')->assertDontSee('Senarai Butiran Anggaran');
+        $this->assertSame([], $empty->viewData('expenseSummary')['rows']);
+        $this->assertDatabaseCount('butiran_anggaran',0);
+        $this->workspaceCapture('rumusan-makanan-minuman-empty',$empty);
+        $otherPlace=\App\Models\TempatBertugas::create(['ptj_id'=>$bid->ptj_id,'nama'=>'Sektor Pengurusan','jenis'=>'sektor']);
+        $rows=[
+            $this->row($place,['bil_unit'=>'3']),
+            $this->row($place,['kategori1'=>'Gula-gula','bil_unit'=>'4']),
+            $this->row($place,['kategori1'=>'Biskut','bil_unit'=>'5']),
+            $this->row($place,['kategori1'=>'Kekacang','bil_unit'=>'6']),
+            $this->row($place,['bil_unit'=>'0.5']),
+            $this->row($place,['kategori1'=>'Biskut','bil_unit'=>null]),
+            $this->row($otherPlace,['bil_unit'=>'99']),
+        ];
+        $this->postJson($this->gridUrl($bid,$estimate),$this->payload($bid,$estimate,$rows))->assertOk();
+        $broad=$this->get($overview)->assertOk()->viewData('expenseSummary');
+        $this->assertSame('1762.5',$broad['total']);
+        $this->assertSame(6,$broad['complete']);$this->assertSame(1,$broad['incomplete']);
+        $this->operator->penugasanPeranan()->delete();
+        $this->operator->penugasanPeranan()->create(['peranan'=>Peranan::PenyediaAnggaran,
+            'ptj_id'=>$bid->ptj_id,'aktiviti_kewangan_id'=>$bid->aktiviti_kewangan_id,'tempat_bertugas_id'=>$place->id]);
+        $response=$this->get($overview)->assertOk()->assertSee('Rumusan Anggaran')
+            ->assertSee('1 butiran belum lengkap')->assertDontSee('Senarai Butiran Anggaran');
+        $summary=$response->viewData('expenseSummary');
+        $this->assertSame('Jenis Bekalan',$summary['first_label']);
+        $this->assertNull($summary['second_label']);
+        $this->assertSame(['Air Minuman'=>'52.5','Biskut'=>'75','Gula-gula'=>'60','Kekacang'=>'90'],
+            array_column($summary['rows'],'amount','first'));
+        $this->assertSame('277.5',$summary['total']);
+        $this->assertSame(5,$summary['complete']);$this->assertSame(1,$summary['incomplete']);
+        $this->assertDatabaseCount('butiran_anggaran',7);
+        $this->assertDatabaseCount('hasil_pengiraan',0);
+        $this->workspaceCapture('rumusan-makanan-minuman',$response);
+    }
+
     public function test_actual_multirow_json_save_reopen_edit_and_no_op_preserve_source_ids_and_decimal_text(): void
     {
         [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);
