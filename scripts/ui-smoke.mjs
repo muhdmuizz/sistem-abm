@@ -2958,7 +2958,21 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
         if(await exportPage.locator('[data-export-selection="os"]').isVisible())throw Error('OS choices must be hidden for Keseluruhan Data');
         await exportPage.locator('input[name="skop"][value="os"]').check();
         if(!await exportPage.locator('[data-export-selection="os"]').isVisible()||await exportPage.locator('[data-export-selection="bidaan"]').isVisible())throw Error('Selected OS scope UI incorrect');
-        if(!(await exportPage.locator('[data-export-selection="bidaan"]').isDisabled()))throw Error('Inactive scope inputs must be disabled');
+        const bidChoices=exportPage.locator('[data-export-selection="bidaan"]');
+        const osChoices=exportPage.locator('[data-export-selection="os"]');
+        const bidInput=bidChoices.locator('input[type="checkbox"]').first();
+        const osInput=osChoices.locator('input[type="checkbox"]').first();
+        // The HTML fieldset disables descendants, but Playwright's isDisabled() applies to controls, not fieldsets.
+        if(!(await bidChoices.evaluate(el=>el.disabled)) || !(await bidInput.isDisabled()) || !(await osInput.isEnabled()))throw Error('Inactive scope inputs must be disabled');
+        await osInput.check();
+        await exportPage.locator('input[name="skop"][value="bidaan"]').check();
+        if(!(await osInput.isDisabled()) || !(await bidInput.isEnabled()))throw Error('Scope change must disable and enable the respective inputs');
+        await bidInput.check();
+        const payload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
+        if(payload.includes('os_ids[]')||!payload.includes('bidaan_ids[]'))throw Error('Inactive OS selection must not be submitted');
+        await exportPage.locator('input[name="skop"][value="os"]').check();
+        const osPayload=await exportPage.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
+        if(osPayload.includes('bidaan_ids[]')||!osPayload.includes('os_ids[]'))throw Error('Inactive Bidaan selection must not be submitted');
         await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
     }
     await exportPage.close();
