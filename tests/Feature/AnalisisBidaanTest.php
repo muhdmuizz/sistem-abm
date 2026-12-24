@@ -158,7 +158,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('900.00',(string)$this->responseData($review)['current']);
         $this->assertSame('800.00',(string)$this->responseData($review)['final']);
         $this->get($this->url(['aktiviti_kewangan_id'=>$this->otherActivity->id]))->assertForbidden();
-        $this->actor(Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->actor(Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id]);
         $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertForbidden();
         $this->get($this->url())->assertOk()->assertDontSee('123,456.00');
     }
