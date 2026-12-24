@@ -17,6 +17,7 @@ class EnsureAbmSession
         $active = $request->session()->get('abm_last_activity');
         if ($user === null || ! $user->is_active || $user->ptj_id === null || $user->google_subject === null ||
             ! $user->penugasanPeranan()->exists() || $request->session()->get('abm_access_revision') !== $user->access_revision || ! is_int($authenticated) || ! is_int($active) ||
+            $authenticated > $active || $active > $now ||
             $now - $authenticated >= 28800 || $now - $active >= 1800) {
             Auth::logout();
             $request->session()->invalidate();
@@ -24,8 +25,16 @@ class EnsureAbmSession
             return redirect()->route('login')->withErrors(['login' => 'Sesi telah tamat atau akses tidak lagi dibenarkan. Sila log masuk semula.']);
         }
         Auth::setUser($user);
-        // These are server-rendered navigations or explicit renewal, not background polling/autosave.
-        $request->session()->put('abm_last_activity', $now);
+        // Only top-level navigations/form submissions and explicit, CSRF-protected
+        // renewal count. Background draft requests must never renew the idle clock,
+        // even when a client requests HTML instead of JSON.
+        $navigation = $request->header('Sec-Fetch-Mode');
+        $background = $request->routeIs('gaji.draft-show', 'gaji.draft-update', 'gaji.preview-save', 'session.status')
+            || ($navigation !== null && $navigation !== 'navigate')
+            || $request->expectsJson() || $request->ajax();
+        if ($request->routeIs('session.continue') || ! $background) {
+            $request->session()->put('abm_last_activity', $now);
+        }
         $mode = $request->session()->get(UjiPeranan::SESSION_KEY);
         $profile = null;
         if ($mode !== null && ! $request->routeIs('role-test.stop')) {

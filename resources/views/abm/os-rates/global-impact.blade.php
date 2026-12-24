@@ -1,4 +1,4 @@
-<div class="data-table proposal-list" role="region" aria-label="Rumusan Impak Kitaran" tabindex="0">
+<div class="data-table proposal-list global-rate-impact" role="region" aria-label="Rumusan Impak Kitaran" tabindex="0">
     <table>
         <thead><tr><th scope="col">Kitaran ABM</th><th scope="col">Status Fasa</th><th scope="col" class="numeric">Bil. Bidaan</th><th scope="col" class="numeric">Sebelum (RM)</th><th scope="col" class="numeric">Selepas (RM)</th><th scope="col" class="numeric">Beza (RM)</th></tr></thead>
         <tbody>

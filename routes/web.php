@@ -66,7 +66,7 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::post('/bida-peruntukan/{bid}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateBid'])
         ->whereNumber('bid')->middleware('throttle:30,1')->name('bids.deactivate');
     Route::post('/bida-peruntukan/{bid}/hantar', [BidaPeruntukanController::class, 'submit'])
-        ->whereNumber('bid')->name('bids.submit');
+        ->whereNumber('bid')->middleware('throttle:30,1,abm-bid-submit:')->name('bids.submit');
     Route::get('/bida-peruntukan/{bid}/os/{os}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateOsForm'])
         ->whereNumber(['bid', 'os'])->name('bids.os-deactivate-form');
     Route::post('/bida-peruntukan/{bid}/os/{os}/nyahaktifkan', [BidaPeruntukanController::class, 'deactivateOs'])
@@ -137,7 +137,7 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/pentadbiran/rujukan/{section}/{record}/pinda', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'edit'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.edit');
     Route::put('/pentadbiran/rujukan/{section}/{record}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'update'])
-        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->name('organisational-references.update');
+        ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')->middleware('throttle:30,1,org-reference-update:')->name('organisational-references.update');
     Route::get('/pentadbiran/rujukan/{section}/{record}/tindakan/{action}', [\App\Http\Controllers\PindaRujukanOrganisasiController::class, 'lifecycleConfirm'])
         ->whereIn('section', ['ptj', 'aktiviti', 'tempat-bertugas'])->whereNumber('record')
         ->whereIn('action', ['padam', 'nyahaktifkan', 'aktifkan-semula'])->name('organisational-references.lifecycle-confirm');
@@ -196,5 +196,14 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('kitaran')->middleware('throttle:30,1,os-rate-preview:')->name('os-rates.preview');
     Route::post('/pentadbiran/rujukan/os/kadar/{kitaran}/terbit', [KadarOsController::class, 'publish'])
         ->whereNumber('kitaran')->middleware('throttle:10,1,os-rate-publish:')->name('os-rates.publish');
-    Route::post('/sesi/teruskan', fn () => redirect()->route('home'))->name('session.continue');
+    Route::get('/sesi/status', function (\Illuminate\Http\Request $request) {
+        return response()->json(['deadline' => min($request->session()->get('abm_last_activity') + 1800,
+            $request->session()->get('abm_authenticated_at') + 28800)]);
+    })->middleware('throttle:30,1,abm-session-status:')->name('session.status');
+    Route::post('/sesi/teruskan', function (\Illuminate\Http\Request $request) {
+        return $request->expectsJson()
+            ? response()->json(['deadline' => min($request->session()->get('abm_last_activity') + 1800,
+                $request->session()->get('abm_authenticated_at') + 28800)])
+            : redirect()->route('home');
+    })->middleware('throttle:30,1,abm-session-continue:')->name('session.continue');
 });
