@@ -278,6 +278,24 @@ final class AnalisisBidaanTest extends TestCase
         $this->get($this->url(['butiran'=>'semua']))->assertOk()->assertDontSee('123,456.00');
     }
 
+    public function test_long_os22000_descriptions_remain_complete_in_both_expansion_states(): void
+    {
+        $this->graph();
+        $os=RujukanOs::create(['kod_objek'=>'22000','butiran_perbelanjaan'=>'Tuntutan Perbelanjaan Pertukaran / Penempatan Baharu / Penempatan Semula']);
+        $code=KodAktiviti::where('kod_aktiviti','010801')->firstOrFail();
+        PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$code->id,'singkatan_sumber'=>'PPN','butiran_asal'=>$os->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
+        TetapanAksesPtj::create(['kategori_ptj'=>'JPNT','aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'dibenarkan'=>true]);
+        $long='Tuntutan Perbelanjaan Pertukaran/ Penempatan Baharu/ Penempatan Semula / Pertukaran/ Penempatan / Bujang / Tambang Pengangkutan Barang';
+        foreach([2024,2025,2026] as $year) {
+            $this->history($year,$year===2026?'draf':'disahkan',[[$this->hq,'22000','1234567890.12',$long],[$this->hq,'23000','500.00']]);
+        }
+        $collapsed=$this->get($this->url(['banding'=>2025]))->assertOk()->assertSee($long)->assertSee('data-analysis-detail="22000" hidden',false);
+        $this->capture('analysis-long-labels',$collapsed);
+        $expanded=$this->get($this->url(['banding'=>2025,'butiran'=>'22000']))->assertOk()->assertSee($long)->assertSee('Butiran Perbelanjaan OS22000');
+        $this->assertEquals($this->responseData($collapsed)['total'],$this->responseData($expanded)['total']);
+        $this->assertSame('1234567890.12',(string)$this->responseData($expanded)['rows']['22000']['history'][2025]);
+    }
+
     public function test_working_percentage_uses_displayed_amounts_even_when_estimates_are_incomplete(): void
     {
         [$bid,$estimate]=$this->graph();
