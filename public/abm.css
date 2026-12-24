@@ -1299,9 +1299,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .analysis-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:var(--space-3); min-width:0; }
 .analysis-controls label { display:grid; gap:var(--space-2); margin:0; min-width:0; }
 .analysis-controls select { width:100%; min-width:0; border-color:#7b8b9e; }
-.analysis-context { flex:0 1 auto; }
-.analysis-context label { flex:1 1 9rem; min-width:9rem; max-width:15rem; }
-.analysis-context label:first-child { flex-basis:8rem; min-width:8rem; }
+.analysis-context { flex:0 1 auto; display:grid; grid-template-columns:9rem minmax(12rem,15rem); max-width:100%; }
+.analysis-context label { min-width:0; max-width:none; }
 .analysis-cascade {
     padding:var(--space-4); background:#fff;
     border:1px solid var(--line); border-radius:6px;
@@ -1315,24 +1314,23 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .analysis-cards strong { font-size:clamp(1.15rem,2.2vw,1.75rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; line-height:1.35; display:block; }
 .analysis-warning { margin-block:0; }
 .analysis-results { min-width:0; padding:var(--space-4); border:1px solid var(--line); border-radius:6px; background:#fff; }
-.analysis-results-heading { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:var(--space-4); margin-bottom:var(--space-4); }
+.analysis-results-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-4); margin-bottom:var(--space-4); }
 .analysis-results-heading h2 { margin:0; flex:1 1 15rem; }
-.analysis-comparison { flex:0 1 auto; }
-.analysis-comparison label { flex:1 1 9rem; min-width:9rem; }
-.analysis-comparison label:first-child { flex-basis:13rem; }
+.analysis-comparison { flex:0 1 auto; display:grid; grid-template-columns:13rem 11rem; max-width:100%; }
+.analysis-comparison label { min-width:0; }
 .analysis-results > .notice { margin:0 0 var(--space-4); }
 .analysis-scroll-hint { display:none; margin:0 0 var(--space-2); }
 .analysis-scroll { overflow:auto; max-width:100%; min-width:0; border:1px solid var(--line); border-radius:6px; background:#fff; container-type:inline-size; }
 .analysis-scroll:focus-visible { outline:2px solid #668fb9; outline-offset:2px; }
 .analysis-table { border-collapse:separate; border-spacing:0; width:100%; min-width:640px; }
-.analysis-table :is(th,td) { padding:var(--space-3); text-align:start; border-top:1px solid var(--line); vertical-align:middle; }
+.analysis-table :is(th,td) { font-size:13px; padding:var(--space-3); text-align:start; border-top:1px solid var(--line); vertical-align:middle; }
 .analysis-table thead th { border-top:0; background:#edf2f8; white-space:nowrap; }
 .analysis-table tr > :first-child { padding-inline-start:var(--space-4); }
 .analysis-table tr > :last-child { padding-inline-end:var(--space-4); }
 .analysis-table .numeric { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .analysis-table .analysis-object { min-width:16rem; max-width:25rem; font-weight:400; }
 .analysis-object-identity { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); }
-.analysis-object-name { flex:1 1 9rem; min-width:0; overflow-wrap:anywhere; }
+.analysis-object-name { flex:1 1 9rem; min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .analysis-expand { width:max-content; white-space:nowrap; flex-shrink:0; }
 .analysis-expand[aria-expanded=true] .icon { transform:rotate(90deg); }
 .analysis-table .analysis-reference { color:#244f9e; background:#f1f5fc; }
@@ -1371,16 +1369,16 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .analysis-cascade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); }
     .analysis-cascade label { min-width:0; }
     .analysis-cascade label:first-child { grid-column:1/-1; }
-    .analysis-cascade a { grid-column:2; justify-self:end; }
+    .analysis-cascade a { grid-column:1/-1; justify-self:end; white-space:nowrap; }
     .analysis-cards { grid-template-columns:minmax(0,1fr); }
     .analysis-results-heading h2 { flex:auto; }
-    .analysis-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; flex:auto; }
+    .analysis-comparison { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); width:100%; flex:auto; }
     .analysis-comparison label { min-width:0; }
     .analysis-results { padding:var(--space-3); }
-    .analysis-table .analysis-object-heading,.analysis-table .analysis-object { position:sticky; inset-inline-start:0; z-index:1; background:#fff; min-width:9rem; max-width:9rem; width:9rem; box-shadow:1px 0 0 var(--line); }
+    .analysis-table .analysis-object-heading,.analysis-table .analysis-object { position:sticky; inset-inline-start:0; z-index:1; background:#fff; min-width:10rem; max-width:10rem; width:10rem; white-space:normal; box-shadow:1px 0 0 var(--line); }
     .analysis-table .analysis-object-heading { z-index:2; background:#edf2f8; white-space:normal; }
     .analysis-table .analysis-row-expanded > .analysis-object { background:#edf4fb; }
-    .analysis-object-identity { display:grid; gap:var(--space-2); }
+    .analysis-object-identity { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-2); }
     .analysis-table .analysis-object-name { font-size:12px; overflow-wrap:anywhere; }
     .analysis-detail-panel { inset-inline-start:var(--space-3); width:min(100%,calc(100cqi - 24px)); }
     .analysis-detail > td { padding-inline:var(--space-3); }
@@ -1388,7 +1386,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media(max-width:360px) {
     .analysis-cascade,.analysis-header.abm-page-heading { padding:var(--space-3); }
     .analysis-results { padding:var(--space-2); }
-    .analysis-table .analysis-object-heading,.analysis-table .analysis-object { min-width:8rem; max-width:8rem; width:8rem; }
+    .analysis-table .analysis-object-heading,.analysis-table .analysis-object { min-width:9.75rem; max-width:9.75rem; width:9.75rem; }
     .analysis-detail-line { gap:var(--space-2); }
 }
 

@@ -2865,6 +2865,9 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 if(!head.contains(form.querySelector('#analysis-cycle'))||!head.contains(form.querySelector('#analysis-phase')))return fail('context not in header');
                 if(!(r(cascade).bottom<=r(cards).top&&r(cards).bottom<=r(compare).top))return fail('incorrect control ordering');
                 if(w>=1440&&Math.max(...controls.map(x=>x.bottom))-Math.min(...controls.map(x=>x.bottom))>1)return fail('cascade row bottom alignment',controls.map(x=>x.bottom));
+                const compareControls=[...compare.querySelectorAll('select')].map(r);
+                if(w>=1440&&Math.abs(compareControls[0].bottom-compareControls[1].bottom)>1)return fail('comparison controls must sit in one row');
+                if(w<768&&[...form.querySelectorAll('.analysis-object')].some(el=>el.scrollWidth>el.clientWidth+1))return fail('mobile OS identity text overflow');
                 if(w<768&&controls.slice(0,3).some(x=>x.height<43))return fail('mobile touch target',controls.map(x=>x.height));
                 if(s(head).backgroundImage==='none')return fail('header grid absent');
                 if(s(cards.children[0]).borderInlineStartColor===s(cards.children[1]).borderInlineStartColor)return fail('financial perspective accents identical');
