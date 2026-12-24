@@ -85,7 +85,7 @@
             </div>
         @endif
         <div class="form-actions export-actions">
-            <button type="submit" class="button primary"><x-abm-action-label icon="download">Ekstrak Excel</x-abm-action-label></button>
+            <button type="submit" class="button primary export-excel"><x-abm-action-label icon="excel-file">Ekstrak Excel</x-abm-action-label></button>
             <p class="export-status" role="status" aria-live="polite" data-export-status></p>
         </div>
         <p class="notice error export-error" role="alert" tabindex="-1" data-export-error hidden></p>
