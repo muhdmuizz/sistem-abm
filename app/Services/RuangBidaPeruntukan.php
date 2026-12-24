@@ -45,13 +45,13 @@ class RuangBidaPeruntukan
         $assignments = $actor->penugasanPeranan()->get();
         if ($assignments->contains('peranan', Peranan::Superadmin) ||
             $assignments->contains(fn ($a) => $a->peranan === Peranan::PemantauBidaan && $a->ptj_id === null)) {
-            return Ptj::orderBy('nama')->get();
+            return Ptj::susunHierarki()->get();
         }
         $ids = $assignments->filter(fn ($a) =>
             in_array($a->peranan, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PemantauBidaan], true) &&
             ($a->tempat_bertugas_id === null || $a->tempat_bertugas_id === $actor->tempat_bertugas_id))
             ->pluck('ptj_id')->filter()->unique();
-        return Ptj::whereIn('id', $ids)->orderBy('nama')->get();
+        return Ptj::whereIn('id', $ids)->susunHierarki()->get();
     }
 
     private function assigned(User $actor, Peranan $role, int $ptj, int $activity): bool

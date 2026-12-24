@@ -85,7 +85,7 @@ class ProgramAktivitiController extends Controller
             ->where('aktiviti_kewangan_id', $record->aktiviti_kewangan_id)
             ->whereIn('ptj_id', $workspace->ptjs($actor)->modelKeys())->get()
             ->filter(fn (Bidaan $candidate) => $workspace->canView($actor, $candidate->ptj_id, $candidate->aktiviti_kewangan_id))
-            ->sortBy('ptj.nama')->keyBy('ptj_id');
+            ->sort(fn ($a,$b) => $a->ptj->hierarchyKey() <=> $b->ptj->hierarchyKey())->keyBy('ptj_id');
 
         $ptj = (int) ($filters['ptj'] ?? $record->ptj_id);
         if ($ptj !== $record->ptj_id) {

@@ -46,7 +46,7 @@ final class RujukanStrukturController extends Controller
         $this->admin($request);$record=$this->record($kind,$id);
         $before=match($kind){'ptj'=>$this->service->ptj($record),'pemetaan'=>$this->service->mapping($record),default=>['jenis'=>$record->jenis,'ptj_id'=>$record->ptj_id]};
         $districts=app(UrusRujukanOrganisasi::class)->daerah();
-        $ptjs=Ptj::whereNull('nyahaktif_pada')->orderBy('nama')->get(['id','nama']);
+        $ptjs=Ptj::whereNull('nyahaktif_pada')->susunHierarki()->get(['id','nama']);
         return view('abm.structure.form',compact('kind','id','record','before','districts','ptjs'));
     }
     public function preview(Request $request,string $kind,int $id)

@@ -41,7 +41,7 @@ class PenggunaController extends Controller
         return view('abm.users.form', [
             'account' => $user, 'roles' => $roles, 'roleCases' => Peranan::cases(),
             'ptjs' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(Ptj::query(),
-                $user->penugasanPeranan->pluck('ptj_id')->push($user->ptj_id))->orderBy('nama')->get(),
+                $user->penugasanPeranan->pluck('ptj_id')->push($user->ptj_id))->susunHierarki()->get(),
             'activities' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(AktivitiKewangan::query(),
                 $user->penugasanPeranan->pluck('aktiviti_kewangan_id'))->orderBy('nama')->get(),
             'workplaces' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(TempatBertugas::with('ptj'),

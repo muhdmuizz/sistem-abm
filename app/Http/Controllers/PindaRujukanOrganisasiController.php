@@ -79,7 +79,7 @@ public function create(Request $request, string $section)
             'ptj' => ['kategori' => array_combine(UrusRujukanOrganisasi::KATEGORI, UrusRujukanOrganisasi::KATEGORI),
                 'daerah' => $this->service->daerah()],
             'tempat-bertugas' => ['jenis' => UrusRujukanOrganisasi::JENIS,
-                'ptj_id' => \App\Models\Ptj::query()->whereNull('nyahaktif_pada')->orderBy('nama')->orderBy('kod_ptj')
+                'ptj_id' => \App\Models\Ptj::query()->whereNull('nyahaktif_pada')->susunHierarki()
                     ->get()->mapWithKeys(fn ($ptj) => [$ptj->id => $ptj->nama.' ('.$ptj->kod_ptj.')'])->all()],
             default => [],
         };
