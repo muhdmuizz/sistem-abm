@@ -624,6 +624,10 @@
             const field=form.elements.namedItem(name);
             if(field instanceof HTMLSelectElement) { field.value=''; if(name==='banding') field.disabled=true; }
         }
+        // Keep open details while switching financial perspective or comparison year.
+        // A new authorized scope must not retain an out-of-scope OS.
+        const expansion=form.elements.namedItem('butiran');
+        if(expansion instanceof HTMLInputElement) expansion.disabled=!['paparan','banding'].includes(event.target.name);
         form.requestSubmit();
     });
     if(manual) manual.hidden=true;

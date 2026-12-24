@@ -139,7 +139,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('60.00',(string)$this->responseData($final)['rows']['23000']['percent']);
         $this->assertSame('700.00',(string)$report['total']['history'][2026]);
         $this->assertSame('1200',(string)$report['total']['selected']);
-        $this->assertNull($report['total']['percent']); // payroll has historical coverage but no current amount
+        $this->assertSame('50.00',(string)$report['total']['percent']); // displayed amounts, even with differing coverage
         $comparison=$this->get($this->url(['fasa_id'=>$this->phase->id,'os'=>'23000','banding'=>2026,'butiran'=>'23000']))
             ->assertOk()->assertSee('Belanja 2026 (Tahun Perbandingan)',false)->assertSee('+100.0%');
         $this->assertSame('600.00',(string)$this->responseData($comparison)['total']['history'][2026]);
@@ -193,12 +193,12 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('—',AnalisisBidaan::percentage(null));
     }
 
-    public function test_no_verified_year_retains_two_cards_and_direct_empty_detail(): void
+    public function test_no_verified_year_retains_two_cards_and_current_details(): void
     {
         $this->graph();
         $this->history(2025,'draf',[[$this->hq,'23000','800.00']]);
         $response=$this->get($this->url(['butiran'=>'23000']))->assertOk()
-            ->assertSee('Tiada tahun perbelanjaan terdahulu yang disahkan')->assertSee('Tiada butiran sah.')
+            ->assertSee('Tiada tahun perbelanjaan terdahulu yang disahkan')->assertSee('data-analysis-detail-kind="abm"',false)
             ->assertDontSee('Belanja 2025')->assertDontSee('800.00%');
         $this->assertSame([], $response->viewData('years'));
         $this->capture('analysis-no-history',$response);
@@ -234,6 +234,70 @@ final class AnalisisBidaanTest extends TestCase
         $response=$this->get($this->url(['os'=>'23000']))->assertOk()->assertDontSee('987.00');
         $this->assertSame('500.00',(string)$this->responseData($response)['total']['history'][2026]);
         $this->assertSame([2026],$response->viewData('years'));
+    }
+
+    public function test_expand_all_preserves_authorized_scope_and_aligns_all_perspectives(): void
+    {
+        $this->graph();
+        $this->history(2024,'disahkan',[[$this->hq,'23000','500.00'],[$this->hq,'11000','100.00']]);
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->hq,'11000','300.00'],[$this->foreign,'23000','123456.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','600.00'],[$this->hq,'11000','400.00']]);
+        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'semua','banding'=>2026]))->assertOk()
+            ->assertSee('Kembangkan Semua')->assertSee('Tutup Semua')->assertSee('Butiran Perbelanjaan OS11000')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('123,456.00');
+        $this->assertSame(['11000','23000'],$response->viewData('expanded'));
+        $row=$this->responseData($response)['rows']['23000'];
+        foreach ([2024=>'500.00',2025=>'800.00',2026=>'600.00'] as $year=>$amount) {
+            $this->assertSame($amount,(string)$row['details'][$year]['010801 - Sumber Sintetik 23000']);
+            $this->assertSame($amount,(string)$row['history'][$year]);
+        }
+        $this->assertSame('1200',(string)array_sum(array_map(fn($v)=>(string)$v,$row['details']['semasa'])));
+        $this->assertSame('20.00',(string)$this->responseData($response)['total']['percent']);
+        $this->capture('analysis-all',$response);
+        $final=$this->get($this->url(['butiran'=>'11000,23000','paparan'=>'muktamad','banding'=>2025]))->assertOk()
+            ->assertSee('Butiran Perbelanjaan OS11000')->assertSee('Butiran Perbelanjaan OS23000');
+        $this->assertSame('800.00',(string)$this->responseData($final)['rows']['23000']['muktamad']);
+        $this->capture('analysis-all-final',$final);
+        $this->get($this->url(['butiran'=>'11000']))->assertOk()->assertSee('Butiran Perbelanjaan OS11000')->assertDontSee('Butiran Perbelanjaan OS23000');
+        $this->get($this->url())->assertOk()->assertDontSee('Butiran Perbelanjaan OS11000')->assertDontSee('Butiran Perbelanjaan OS23000');
+        $this->get($this->url(['butiran'=>'11000,42000']))->assertForbidden();
+        $this->get($this->url(['os'=>'23000','butiran'=>'11000,23000']))->assertForbidden();
+        $this->get($this->url(['os'=>'23000','butiran'=>'semua']))->assertOk()->assertDontSee('Butiran Perbelanjaan OS11000');
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->get($this->url(['butiran'=>'semua']))->assertOk()->assertDontSee('123,456.00');
+    }
+
+    public function test_working_percentage_uses_displayed_amounts_even_when_estimates_are_incomplete(): void
+    {
+        [$bid,$estimate]=$this->graph();
+        ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,
+            'data_sumber'=>app(DefinisiPerhubunganUtiliti::class)->source(['kategori1'=>'Pukal','kategori2'=>'Elektrik'])]);
+        Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$this->hq->id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->hq,'11000','200.00']]);
+        $response=$this->get($this->url())->assertOk()->assertSee('Anggaran belum lengkap')->assertSee('+20.0%');
+        $report=$this->responseData($response);
+        $this->assertGreaterThan(0,$report['incomplete']);
+        $this->assertTrue($report['rows']['23000']['partial']);
+        $this->assertSame('50.00',(string)$report['rows']['23000']['percent']);
+        $this->assertNull($report['rows']['11000']['selected']);
+        $this->assertNull($report['rows']['11000']['percent']);
+        $this->assertSame('1200',(string)$report['total']['selected']);
+        $this->assertSame('1000.00',(string)$report['total']['history'][2025]);
+        $this->assertSame('20.00',(string)$report['total']['percent']);
+    }
+
+    public function test_new_bid_with_zero_or_missing_history_still_shows_amount_but_not_percentage(): void
+    {
+        $this->graph();
+        $this->history(2024,'disahkan',[[$this->hq,'11000','10.00']]);
+        $this->history(2025,'disahkan',[[$this->hq,'23000','0.00']]);
+        $zero=$this->responseData($this->get($this->url(['os'=>'23000','banding'=>2025]))->assertOk())['rows']['23000'];
+        $this->assertSame('1200',(string)$zero['selected']);
+        $this->assertSame('0.00',(string)$zero['history'][2025]);
+        $this->assertNull($zero['percent']);
+        $missing=$this->responseData($this->get($this->url(['os'=>'23000','banding'=>2024]))->assertOk())['rows']['23000'];
+        $this->assertSame('1200',(string)$missing['selected']);
+        $this->assertNull($missing['history'][2024]);
+        $this->assertNull($missing['percent']);
     }
 
 }

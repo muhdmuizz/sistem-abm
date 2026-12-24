@@ -17,7 +17,7 @@ final class AnalisisBidaanController extends Controller
             'kitaran_id'=>'nullable|integer|min:1','fasa_id'=>'nullable|integer|min:1',
             'aktiviti_kewangan_id'=>'nullable|integer|min:1','ptj_id'=>'nullable|integer|min:1',
             'os'=>'nullable|regex:/^[0-9]{5}$/D','paparan'=>'nullable|in:semasa,muktamad',
-            'banding'=>'nullable|integer|min:1900|max:2200','butiran'=>'nullable|regex:/^[0-9]{5}$/D',
+            'banding'=>'nullable|integer|min:1900|max:2200','butiran'=>'nullable|string|max:359|regex:/^(semua|[0-9]{5}(,[0-9]{5})*)$/D',
         ]);
         $view=DB::transaction(function () use ($request,$scope,$analysis,$filters) {
             // A stable read snapshot prevents mixing concurrently changed versions or imports.
@@ -43,8 +43,10 @@ final class AnalisisBidaanController extends Controller
             $codes=collect($pairs)->flatMap(fn($p)=>$p['codes'])->unique()->sort()->map(fn($code)=>(string)$code)->values()->all();
             $selectedCodes=isset($filters['os']) ? [(string)$filters['os']] : $codes;
             abort_if(isset($filters['os']) && !in_array((string)$filters['os'],$codes,true),403);
-            $expanded=isset($filters['butiran'])?(string)$filters['butiran']:null;
-            abort_if($expanded!==null && !in_array($expanded,$selectedCodes,true),403);
+            $expanded=($filters['butiran']??null)==='semua' ? $selectedCodes : array_values(array_unique(explode(',', $filters['butiran']??'')));
+            if ($expanded===['']) $expanded=[];
+            abort_if(array_diff($expanded,$selectedCodes)!==[],403);
+            $expanded=array_values(array_intersect($selectedCodes,$expanded));
             $sources=$cycle ? $analysis->imports($cycle) : [];
             $years=array_keys($sources);
             $provisionalYears=array_keys(array_filter($sources,fn($source)=>$source['provisional']));
