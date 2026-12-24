@@ -14,12 +14,21 @@ class KiraGajiAsas
 
     public function kira(string $jawatan, ?string $gred, bool $kosong, ?string $tpg, ?string $gajiAsal): ?string
     {
+        return $this->perincian($jawatan, $gred, $kosong, $tpg, $gajiAsal)['jumlah'] ?? null;
+    }
+
+    /** Same server calculation; expose its components without a second formula. */
+    public function perincian(string $jawatan, ?string $gred, bool $kosong, ?string $tpg, ?string $gajiAsal): ?array
+    {
         $grades = $this->grades($jawatan);
         if ($kosong) {
             $gred = $this->lowestGrade(array_keys($grades));
             $median = $grades[$gred]['median'] ?? null;
 
-            return $median === null ? null : (string) BigDecimal::of($median)->multipliedBy(3)->toScale(2);
+            if ($median === null) return null;
+            $amount = (string) BigDecimal::of($median)->multipliedBy(3)->toScale(2);
+            return ['gred'=>$gred,'asal'=>(string) $median,'bulan_asal'=>3,'kecil_asal'=>$amount,
+                'kgt'=>null,'baharu'=>null,'bulan_baharu'=>null,'kecil_baharu'=>null,'jumlah'=>$amount];
         }
 
         $rate = $grades[$gred] ?? null;
@@ -44,7 +53,10 @@ class KiraGajiAsas
         $before = $salary->multipliedBy($monthsBefore);
         $after = $salary->plus($increment)->multipliedBy(12 - $monthsBefore);
 
-        return (string) $before->plus($after)->toScale(2);
+        return ['gred'=>$gred,'asal'=>(string)$salary->toScale(2),'bulan_asal'=>$monthsBefore,
+            'kecil_asal'=>(string)$before->toScale(2),'kgt'=>(string)$increment->toScale(2),
+            'baharu'=>(string)$salary->plus($increment)->toScale(2),'bulan_baharu'=>12-$monthsBefore,
+            'kecil_baharu'=>(string)$after->toScale(2),'jumlah'=>(string)$before->plus($after)->toScale(2)];
     }
 
     public function gred(string $jawatan, ?string $gred, bool $kosong): ?string

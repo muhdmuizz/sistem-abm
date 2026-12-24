@@ -29,6 +29,12 @@ class KiraElaunGaji
     /** @param list<array{?string, ?string}> $lain Named monthly allowances. */
     public function os12000(string $gred, string $daerah, bool $kosong, ?string $perumahan, ?string $saraHidup, array $lain): ?string
     {
+        return $this->perincianOs12000($gred, $daerah, $kosong, $perumahan, $saraHidup, $lain)['jumlah'] ?? null;
+    }
+
+    /** Expose the exact resolved allowance components used by os12000. */
+    public function perincianOs12000(string $gred, string $daerah, bool $kosong, ?string $perumahan, ?string $saraHidup, array $lain): ?array
+    {
         $paths = $this->referencePaths($gred, $daerah, $kosong, $perumahan, $saraHidup);
         if ($paths === null) { return null; }
         $rates = $this->rates();
@@ -38,6 +44,7 @@ class KiraElaunGaji
             return null;
         }
 
+        $other = null;
         foreach ($lain as [$name, $amount]) {
             if (trim($name ?? '') === '' && trim($amount ?? '') === '') {
                 continue;
@@ -46,6 +53,7 @@ class KiraElaunGaji
                 return null;
             }
             $monthly[] = $amount;
+            $other = ($other ?? BigDecimal::zero())->plus($amount);
         }
 
         $total = null;
@@ -55,7 +63,14 @@ class KiraElaunGaji
             }
         }
 
-        return $this->annual($total, $kosong);
+        $result = [];
+        foreach (['executive','service','housing','living'] as $component) {
+            $value = $this->amount($monthly[$component] ?? null);
+            $result[$component] = ['bulan'=>$value === null ? null : (string)$value->toScale(2), 'tahun'=>$this->annual($value, $kosong)];
+        }
+        $result['other'] = ['bulan'=>$other === null ? null : (string)$other->toScale(2),'tahun'=>$this->annual($other,$kosong)];
+        $result['jumlah'] = $this->annual($total, $kosong);
+        return $result;
     }
 
     /** Exact REF-08 rate determinants. No new grade, district or eligibility assumptions. */

@@ -2945,4 +2945,23 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
 console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spacing, state origins, table action centering and responsive action visibility passed.');
 
 
+
+/* AD-010 Excel extraction: native scope controls and mobile-safe layout. */
+{
+    const exportPage=await browser.newPage();
+    for(const width of [1440,390,320]){
+        await exportPage.setViewportSize({width,height:900});
+        await exportPage.goto('http://127.0.0.1:4173/excel-export.html');
+        await exportPage.getByRole('heading',{name:'Ekstrak Excel',exact:true}).waitFor();
+        if(await exportPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Excel export document overflow '+width);
+        if(await exportPage.locator('[data-export-context-submit]').isVisible())throw Error('Export context fallback visible with JS');
+        if(await exportPage.locator('[data-export-selection="os"]').isVisible())throw Error('OS choices must be hidden for Keseluruhan Data');
+        await exportPage.locator('input[name="skop"][value="os"]').check();
+        if(!await exportPage.locator('[data-export-selection="os"]').isVisible()||await exportPage.locator('[data-export-selection="bidaan"]').isVisible())throw Error('Selected OS scope UI incorrect');
+        if(!(await exportPage.locator('[data-export-selection="bidaan"]').isDisabled()))throw Error('Inactive scope inputs must be disabled');
+        await exportPage.screenshot({path:'storage/app/ui-qa/excel-export-'+width+'.png',fullPage:true});
+    }
+    await exportPage.close();
+}
+
 await browser.close();

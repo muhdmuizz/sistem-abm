@@ -46,6 +46,7 @@
 @case('send')<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>@break
 @case('menu')<path d="M4 6h16M4 12h16M4 18h16"/>@break
 @case('arrow-right')<path d="M5 12h14m-7-7 7 7-7 7"/>@break
+@case('excel-file')<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 11h8M8 15h8M8 19h8M12 11v8"/>@break
 @case('download')<path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/>@break
 @case('link')<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>@break
 @case('play')<path d="m8 4 12 8-12 8z"/>@break
