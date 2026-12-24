@@ -1,7 +1,7 @@
 @extends('abm.layout')
-@section('title','Ekstrak Excel')
-@section('page-variant','index')
-@section('page-spacing','stack')
+@section('title', 'Ekstrak Excel')
+@section('page-variant', 'index')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading>
