@@ -118,7 +118,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00'],[$this->hq,'11000','0.00']]);
         $this->history(2026,'draf',[[$this->hq,'23000','999999.00']]);
         $this->history(2028,'disahkan',[[$this->hq,'23000','999999.00']]);
-        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Jumlah Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
+        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertSee('Perbandingan Mengikut Objek Sebagai')->assertSee('Belanja 2025')->assertSee('+50.0%')->assertSee('Perhubungan dan Utiliti')->assertDontSee('Sumber perbelanjaan terdahulu dan Butiran Anggaran dipaparkan secara berasingan')->assertDontSee('Fasa menentukan skop PTJ')->assertDontSee('Belanja 2026')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
         $this->capture('analysis-expanded',$response);
         $report=$this->responseData($response);
         $this->assertSame([2024,2025],$response->viewData('years'));
@@ -132,6 +132,7 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('800.00',(string)$report['final']);
         $this->assertSame('1200',(string)array_sum(array_map(fn($v)=>(string)$v,$report['rows']['23000']['details']['semasa'])));
         $final=$this->get($this->url(['ptj_id'=>$this->hq->id,'os'=>'23000','paparan'=>'muktamad','banding'=>2024]))->assertOk();
+        $final->assertSee('+60.0%')->assertSee('Belanja 2024 (Tahun Perbandingan)',false);
         $this->capture('analysis-final',$final);
         $this->assertSame('60.00',(string)$this->responseData($final)['rows']['23000']['percent']);
         $this->get($this->url(['banding'=>2026]))->assertNotFound();
@@ -161,6 +162,33 @@ final class AnalisisBidaanTest extends TestCase
         $this->actor(Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id]);
         $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertForbidden();
         $this->get($this->url())->assertOk()->assertDontSee('123,456.00');
+    }
+
+    public function test_signed_display_selected_history_details_and_negative_amounts(): void
+    {
+        $this->graph();
+        $this->history(2024,'disahkan',[[$this->hq,'23000','-100.00']]);
+        $this->history(2025,'disahkan',[[$this->hq,'23000','2000.00'],[$this->hq,'11000','0.00']]);
+        $response=$this->get($this->url(['butiran'=>'23000']))->assertOk()
+            ->assertSee('-100.00')->assertSee('-40.0%')->assertSee('Belanja 2025 (Tahun Perbandingan)',false)
+            ->assertSee('010801 - Sumber Sintetik 23000')->assertSee('Tiada nilai atau beza tidak dapat dikira');
+        $this->capture('analysis-negative',$response);
+        $this->assertSame('-40.00',(string)$this->responseData($response)['rows']['23000']['percent']);
+        $this->assertSame('+8.3%',AnalisisBidaan::percentage(BigDecimal::of('8.33')));
+        $this->assertSame('-5.3%',AnalisisBidaan::percentage(BigDecimal::of('-5.33')));
+        $this->assertSame('0.0%',AnalisisBidaan::percentage(BigDecimal::zero()));
+        $this->assertSame('—',AnalisisBidaan::percentage(null));
+    }
+
+    public function test_no_verified_year_retains_two_cards_and_direct_empty_detail(): void
+    {
+        $this->graph();
+        $this->history(2025,'draf',[[$this->hq,'23000','800.00']]);
+        $response=$this->get($this->url(['butiran'=>'23000']))->assertOk()
+            ->assertSee('Tiada tahun perbelanjaan terdahulu yang disahkan')->assertSee('Tiada butiran sah.')
+            ->assertDontSee('Belanja 2025')->assertDontSee('800.00%');
+        $this->assertSame([], $response->viewData('years'));
+        $this->capture('analysis-no-history',$response);
     }
 
     public function test_missing_coverage_incomplete_rows_and_exact_money_do_not_fabricate_percentage(): void

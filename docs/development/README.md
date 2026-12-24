@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 154 — AD-010 Analisis Bidaan design reconciliation](batch-154-ad010-analisis-design.md) approved 24 December MYT; compact filters, approved DSA Grid and Accent, visible comparison-year indicator and responsive direct detail. Financial and access logic unchanged; review CI and isolated Windows tests pending.
+
 [Batch 149 - AD-010 historical expenditure import](batch-149-ad010-historical-import.md) approved 24 December 2026 MYT. Separate versioned December dataset, Superadmin preview and verification; initial CI identified preview variable collision, corrected; retest and isolated Windows UAT pending. Analisis follows.
 
 [Batch 148 — ABM-UAT-FIX-02](batch-148-abm-uat-fix-02.md) approved 24 December 2026 MYT, correcting two ABM-PROG-UAT feedback findings. Baseline merged dev `20dd8db`; runtime review `35bdece` passed 683 tests / 10,198 assertions, build/browser and signed-in Windows UAT. [PR #304](https://github.com/muhdmuizz/sistem-abm/pull/304) merged into dev at `e0fa31ed746b330e8d79b48aee39cb4bf9ef13ed` after owner approval and [final review-head CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/51418409528). [Overnight scoped acceptance](https://github.com/muhdmuizz/sistem-abm/issues/297#issuecomment-8005789971) also verified REV/REF/ITEM. Windows 8001 synchronized to the merged tree; signed-in Utama, HTTP 200, unchanged configuration and three ordinary UAT bids verified. Cloud and production untouched; release gates remain open.

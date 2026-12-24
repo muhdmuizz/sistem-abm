@@ -206,6 +206,36 @@ final class AnalisisBidaan
         if ($values===[]) return null;
         $total=BigDecimal::zero(); foreach ($values as $amount) $total=$total->plus($amount); return $total;
     }
+    /** Display-only Object Sebagai group labels; never substitute for granular reference identities. */
+    public static function objectLabel(string $code): string
+    {
+        return [
+            '11000'=>'Gaji dan Upahan',
+            '12000'=>'Elaun dan Imbuhan Tetap',
+            '13000'=>'Sumbangan Berkanun Untuk Kakitangan',
+            '14000'=>'Bayaran Lebih Masa',
+            '15000'=>'Faedah-faedah Kewangan Yang Lain',
+            '21000'=>'Perjalanan dan Sara Hidup',
+            '22000'=>'Tuntutan Perbelanjaan Pertukaran / Penempatan Baharu / Penempatan Semula',
+            '23000'=>'Perhubungan dan Utiliti',
+            '24000'=>'Sewaan',
+            '25000'=>'Bahan-bahan Makanan dan Minuman',
+            '26000'=>'Bekalan Bahan Mentah dan Bahan-bahan Untuk Penyelenggaraan dan Pembaikan',
+            '27000'=>'Bekalan dan Bahan-bahan Lain',
+            '28000'=>'Penyelenggaraan dan Pembaikan Kecil Yang Dibeli',
+            '29000'=>'Perkhidmatan Yang Dibeli',
+            '42000'=>'Bayaran Bil Utiliti Sekolah Bantuan Kerajaan (SBK) / Subsidi Yuran TASKA',
+        ][$code] ?? '';
+    }
+
+    /** Render the existing calculated percentage with the approved signed one-decimal display. */
+    public static function percentage(?BigDecimal $amount): string
+    {
+        if ($amount===null) return '—';
+        $display=$amount->toScale(1,RoundingMode::HalfUp);
+        return ($display->isPositive()?'+':'').(string)$display.'%';
+    }
+
     public static function money(?BigDecimal $amount): string
     {
         if ($amount===null) return '—';
