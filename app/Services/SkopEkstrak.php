@@ -63,6 +63,7 @@ final class SkopEkstrak
                     ? \App\Models\PemetaanOs::untukPelaksanaan()->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->whereHas('rujukanOs',fn($q)=>$q->whereIn('kod_objek',RujukanPusatKokurikulum::OBJECTS))->pluck('rujukan_os_id')->unique()->values()->all() : $allRefs;$place=null; }
             elseif($place!==null) $refs=$this->workspace->catalogue($actor,$bid)->pluck('id')->map(fn($v)=>(int)$v)->all();
             else $refs=array_values(array_intersect($pair['refs'],$allRefs));
+            if ($bid->ptj->kategori === 'IPG') $refs=array_values(array_intersect($refs,RujukanIpg::filterCatalogue(RujukanOs::untukPelaksanaan(),$bid->aktivitiKewangan)->pluck('id')->all()));
             if($refs===[])continue;
             $payrollDetail=$admin||(!$draft&&$pair['review'])||$this->roles->meliputi($actor->id,Peranan::PenyediaAnggaran,
                 $bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false);

@@ -180,9 +180,9 @@ class FirstInterfaceTest extends TestCase
             ->assertSee('© 2026 Jabatan Pendidikan Negeri Terengganu')
             ->assertSee('Pembangunan & pengurusan sistem oleh')->assertSee('Unit Kewangan, Sektor Pengurusan');
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
-        $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('69 rekod')->assertSee('Halaman 1 daripada 3');
+        $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('70 rekod')->assertSee('Halaman 1 daripada 3');
         $activities = $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
-        $workplaces = $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('579 rekod');
+        $workplaces = $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('580 rekod');
         $os = $this->get('/pentadbiran/rujukan/os')->assertOk()->assertSee('30 rekod');
         $this->get('/pentadbiran/rujukan/os?page=2')->assertOk()->assertSee('Dikecualikan');
         if (getenv('ABM_UI_CAPTURE') === '1') {
@@ -455,7 +455,7 @@ class FirstInterfaceTest extends TestCase
         $this->assertSame('JPNT · nama paparan ujian', $ptj->fresh()->nama);
         $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
         $this->assertSame('Sektor · nama paparan ujian', $workplace->fresh()->nama);
-        $this->assertDatabaseCount('tempat_bertugas', 579);
+        $this->assertDatabaseCount('tempat_bertugas', 580);
         $this->assertDatabaseHas('pemetaan_os', ['aktiviti_kewangan_id' => $activity->id, 'rujukan_os_id' => $os->id]);
         $this->assertSame($ptj->id, $workplace->fresh()->ptj_id);
     }
@@ -772,7 +772,7 @@ class FirstInterfaceTest extends TestCase
         $this->get('/pentadbiran/rujukan/os?q=11000')->assertOk()->assertSee('11000');
         $filtered = $this->get('/pentadbiran/rujukan/ptj?q=SMK')->assertOk()->assertSee('q=SMK', false);
         $empty = $this->get('/pentadbiran/rujukan/ptj?q=NO_MATCH_079')->assertOk()->assertSee('Tiada rekod sepadan')->assertSee('Set Semula');
-        $this->get('/pentadbiran/rujukan/ptj?q%5B%5D=invalid')->assertOk()->assertSee('69 rekod');
+        $this->get('/pentadbiran/rujukan/ptj?q%5B%5D=invalid')->assertOk()->assertSee('70 rekod');
         if (getenv('ABM_UI_CAPTURE') === '1') {
             $this->capture('references-filtered', $filtered->getContent());
             $this->capture('references-no-results', $empty->getContent());

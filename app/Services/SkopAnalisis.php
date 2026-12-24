@@ -47,6 +47,7 @@ final class SkopAnalisis
         foreach ($activities as $activity) {
             if (!$admin && !$activity->penggunaDalamSkop($actor)) continue;
             foreach ($ptjs as $ptj) {
+                if (!RujukanIpg::allowsActivity($ptj, $activity)) continue;
                 if ($phase && !$scopes->contains(fn ($s) => ($s->ptj_id === null || $s->ptj_id === $ptj->id)
                     && ($s->aktiviti_kewangan_id === null || $s->aktiviti_kewangan_id === $activity->id))) continue;
                 $restricted = $activity->skopTerhad();
@@ -68,8 +69,10 @@ final class SkopAnalisis
                 if (!$work && !$review && !$historyOnly) continue;
                 $refs = $mapped->get($activity->id, collect())->pluck('rujukan_os_id')->unique()->values();
                 if ($restricted) $refs = $refs->filter(fn ($id) => in_array($byId[$id]->kod_objek, RujukanPusatKokurikulum::OBJECTS,true))->values();
-                $scopeCodes = $restricted ? $refs->map(fn ($id) => $byId[$id]->kod_objek)->unique()->values()->all() : $codes;
-                $allowedRefs = $admin ? ($restricted ? $refs->all() : $objects->pluck('id')->all()) : ($work ? $refs->filter(fn ($id) => $allowed($ptj,$activity->id,$id))->all() : []);
+                $isIpg = $ptj->kategori === 'IPG';
+                if ($isIpg) $refs = $refs->filter(fn ($id) => in_array($byId[$id]->kod_objek,RujukanIpg::OBJECTS,true))->values();
+                $scopeCodes = ($restricted || $isIpg) ? $refs->map(fn ($id) => $byId[$id]->kod_objek)->unique()->values()->all() : $codes;
+                $allowedRefs = $admin ? (($restricted || $isIpg) ? $refs->all() : $objects->pluck('id')->all()) : ($work ? $refs->filter(fn ($id) => $allowed($ptj,$activity->id,$id))->all() : []);
                 // Historical records identify Kod Objek, not individual ABM OS variants. A
                 // partial variant grant must not expose the entire historical object total.
                 $wholeCodes = $admin ? $scopeCodes : $refs->groupBy(fn ($id) => $byId[$id]->kod_objek)

@@ -12,7 +12,7 @@
 
 | Group | Count | Notes |
 | --- | ---: | --- |
-| PTJ | **69** | **1 JPNT** (Kod PTJ `41620101`), **8 PPD**, **60 SMK PTJ**, each PTJ identified by its own Kod PTJ |
+| PTJ | **70** | **1 JPNT** (Kod PTJ `41620101`), **8 PPD**, **60 SMK PTJ**, **1 IPG** (Kod PTJ `41220319`); see [AD-015](../architecture/AD-015-ipg-payroll-ptj.md) |
 | JPNT subordinate organisational entries | **15** | Updated 16-entry list **minus Pusat Kokurikulum Daerah**; **Pusat Kokurikulum Negeri remains** |
 | PPD Sektor entries | **56** | 7 named Sektor under each of 8 PPD |
 | Non-PTJ schools | **448** | Derived from 516 supplied full-list records, excluding **60 SMK PTJ** and **8 PPD**; see `non-ptj-schools.csv` and `non-ptj-exclusion-audit.csv` |
@@ -57,7 +57,7 @@ See the committed clarifications in **AD-002, AD-004, AD-005, and AD-011**:
 
 ## Current implementation and evidence
 
-- [ptj-master.csv](ptj-master.csv) contains the 69-PTJ roster. Batch 002 implemented its reference import with five Aktiviti Kewangan and initially 37 Kod Aktiviti.
+- [ptj-master.csv](ptj-master.csv) contains the current 70-PTJ roster (69 original PTJ plus IPG). Batch 002 implemented its reference import with five Aktiviti Kewangan and initially 37 Kod Aktiviti.
 - [sektor-master.csv](sektor-master.csv) contains 15 JPNT organisational entries and 56 PPD Sektor entries. Batch 003 implemented their workplace references, 448 non-PTJ schools and 60 SMK PTJ self-workplaces: 579 total.
 - The owner-confirmed TASKA correction adds Kod Aktiviti `010102` under PPN; the current code inventory is 38. Batch 004 imports 33 OS catalogue entries and 105 source mappings, retaining POL/AMal as exclusions.
 - Category/activity permission defaults and configuration resolution are implemented by Batch 005; no OS default choices or individual PTJ exceptions were selected/seeded.
@@ -82,3 +82,6 @@ The initial Batch 004 inventory above is historical. Following Batch 031 utiliti
 ## Batch 042 implementation checkpoint — 17 November 2026
 
 OS26000 single-card correction merged in [PR #95](https://github.com/muhdmuizz/sistem-abm/pull/95) at `ae59695121bf72c1adc061ada09f1693187c513a`. One retained identity supports Pukal/Bukan Pukal per row, preserving nine distinct activity codes and all 42 approved references/units/rates. Supersedes Batch 041's separate identities. Catalogue 30/28 eligible/two excluded; mappings 105/103 eligible. Tested `4113f1985ecd26153ae39e50e39a55a263d933d9`: 548 tests / 5,719 assertions plus build/exact-money/Chromium. Targeted obsolete development-card migration and normal reference import required; local acceptance pending. Proposal governance and official financial integration remain deferred; AD-008 stays Draft, Steps 02/03 in progress. Evidence and limits: [Batch 042](../development/batch-042-unified-os26000-spreadsheet.md).
+
+### IPG PTJ (24 December 2026)
+The approved new IPG category adds one separate self-workplace (580 current workplaces), and the payroll-only Pendidikan Awal scope described in [AD-015](../architecture/AD-015-ipg-payroll-ptj.md).

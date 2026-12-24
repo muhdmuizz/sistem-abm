@@ -284,7 +284,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
 
     public function test_search_pagination_targets_exclusions_and_fixture_pages(): void
     {
-        $list = $this->get('/pentadbiran/aktiviti-kewangan')->assertOk()->assertSee('69 PTJ');
+        $list = $this->get('/pentadbiran/aktiviti-kewangan')->assertOk()->assertSee('70 PTJ');
         $this->get('/pentadbiran/aktiviti-kewangan?page=2')->assertOk()->assertSee('Halaman 2 daripada 3');
         $this->get('/pentadbiran/aktiviti-kewangan?q=41620101')->assertOk()->assertSee('1 PTJ');
         $category = $this->get('/pentadbiran/aktiviti-kewangan/kategori/ppd')->assertOk()->assertSee('Lalai Kategori');

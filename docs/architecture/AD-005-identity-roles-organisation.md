@@ -106,3 +106,5 @@ Routine read-only page access may be handled through access/security logs rather
 ## Specific approved exception — Pusat Kokurikulum (24 December 2026)
 
 See [AD-014](AD-014-restricted-pusat-kokurikulum-bid.md). The PPN child scope for 010802 has a separate, restricted Bid identity and explicit role assignments. This does not enable general Sektor-level bidding or alter other PPN scopes.
+
+The independent IPG PTJ has its own self-workplace (type IPG), with scope restricted to the Pendidikan Awal payroll trio; see [AD-015](AD-015-ipg-payroll-ptj.md).

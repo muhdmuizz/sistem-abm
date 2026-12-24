@@ -25,6 +25,7 @@ class ProgramAktivitiController extends Controller
     private function context(Request $request, int $id): Bidaan
     {
         $bid = Bidaan::with(['ptj','aktivitiKewangan','kitaran'])->findOrFail($id);
+        abort_if($bid->ptj->kategori === 'IPG', 403);
         abort_unless(app(RuangBidaPeruntukan::class)->canView($request->user(), $bid->ptj_id, $bid->aktiviti_kewangan_id), 403);
         return $bid;
     }

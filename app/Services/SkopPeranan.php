@@ -16,8 +16,9 @@ class SkopPeranan
     {
         $user = User::with('ptj')->find($userId);
         $activity = AktivitiKewangan::find($activityId);
+        $ptj = Ptj::find($ptjId);
         if ($user === null || ! $user->is_active || $user->ptj === null ||
-            ! Ptj::whereKey($ptjId)->exists() || !$activity || !$activity->membenarkanPtj($ptjId)
+            ! $ptj || !$activity || !$activity->membenarkanPtj($ptjId) || !RujukanIpg::allowsActivity($ptj, $activity)
             || ($role === Peranan::PenyediaAnggaran && !$activity->membenarkanTempat($workplaceId))) {
             return false;
         }

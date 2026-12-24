@@ -14,11 +14,11 @@ class AktivitiPermissionDefaultSeeder extends Seeder
     public function run(): void
     {
         $defaults = [
-            'Pengurusan Pentadbiran Negeri' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true],
-            'Pendidikan Awal' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => false],
-            'Pendidikan Rendah' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => false],
-            'Pendidikan Menengah' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true],
-            'Pengurusan Asrama' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true],
+            'Pengurusan Pentadbiran Negeri' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true, 'IPG' => false],
+            'Pendidikan Awal' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => false, 'IPG' => true],
+            'Pendidikan Rendah' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => false, 'IPG' => false],
+            'Pendidikan Menengah' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true, 'IPG' => false],
+            'Pengurusan Asrama' => ['JPNT' => true, 'PPD' => true, 'SMK PTJ' => true, 'IPG' => false],
         ];
         DB::transaction(function () use ($defaults): void {
             $activities = AktivitiKewangan::all()
@@ -37,6 +37,7 @@ class AktivitiPermissionDefaultSeeder extends Seeder
                     ], ['dibenarkan' => $allowed]);
                 }
             }
+            \App\Services\RujukanIpg::ensurePayrollDefaults();
         });
     }
 }

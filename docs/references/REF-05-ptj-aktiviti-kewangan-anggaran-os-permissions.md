@@ -72,3 +72,6 @@ Batch 005 implements configuration storage for category defaults and individual 
 No OS defaults or individual PTJ overrides were chosen/seeded by delivery. [Batch 010](../development/batch-010-central-permissions.md) adds Superadmin-only category and individual PTJ editors, per-setting inheritance/reset, explicit activity/OS toggles and transactional audited saves with stale-state protection. Code is merged in PR #20; requested local inspection is user-confirmed; actual local permission-mutation acceptance remains unverified. Passing these tests does not certify financial workflows or production readiness.
 
 See [Batch 005](../development/batch-005-ptj-permissions.md) and the [development register](../development/README.md) for actual CI/merge/local evidence. The approved rules in sections 1–5 and existing Architecture Decisions remain unchanged.
+
+## 7. Approved IPG exception (24 December 2026)
+[AD-015](../architecture/AD-015-ipg-payroll-ptj.md) adds the separate IPG category. Only Pendidikan Awal (030101) and the existing OS11000/12000/13000 payroll trio are eligible and initially enabled; other activities and OS are outside the scope. Existing three-category defaults are unchanged. Superadmin can disable the approved settings, but extension requires a separate decision. No accounts or roles are assigned automatically.

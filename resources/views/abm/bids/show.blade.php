@@ -111,7 +111,9 @@
         @endif
     </section>
 @endif
+@if($bid->ptj->kategori !== 'IPG')
 <div class="bid-section-heading"><h2>Program/ Aktiviti</h2><a class="button info-action" href="{{ route('programs.index',$bid->id) }}" title="Buka Program/ Aktiviti"><x-abm-action-label icon="calendar" :compact="true">Buka Program/ Aktiviti</x-abm-action-label></a></div>
+@endif
 <div class="bid-section-heading"><h2>OS tersedia</h2><p class="small">{{ $cards->count() }} OS</p></div>
 @if(! $bid->diaktifkan)<p class="notice">Bidaan belum diaktifkan. Pengaktifan OS belum tersedia.</p>@endif
 @if($cards->isEmpty())

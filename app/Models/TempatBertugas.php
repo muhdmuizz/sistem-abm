@@ -24,6 +24,7 @@ class TempatBertugas extends Model
             'sektor' => 'Sektor',
             'sekolah_non_ptj' => 'Sekolah Bukan PTJ',
             'smk_ptj' => 'SMK PTJ',
+            'ipg' => 'IPG',
             default => str($this->jenis)->replace('_', ' ')->title()->toString(),
         };
     }

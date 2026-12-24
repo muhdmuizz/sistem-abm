@@ -30,7 +30,7 @@ class OrganisationalReferenceSeeder extends Seeder
             if (! preg_match('/^[A-Za-z0-9]{8}$/D', $code) || isset($seenPtjs[$code])) {
                 throw new RuntimeException('Invalid or duplicated PTJ code in reference CSV.');
             }
-            if (! in_array($row['Kategori'], ['JPNT', 'PPD', 'SMK PTJ'], true) ||
+            if (! in_array($row['Kategori'], ['JPNT', 'PPD', 'SMK PTJ', 'IPG'], true) ||
                 $row['PTJ'] === '') {
                 throw new RuntimeException('Invalid PTJ category or name in reference CSV.');
             }

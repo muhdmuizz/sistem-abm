@@ -38,7 +38,7 @@ final class ImportPerbelanjaanSejarah
                 }
             }
         }
-        $ptjs = Ptj::query()->pluck('id', 'kod_ptj')->all();
+        $ptjs = Ptj::query()->get(['id','kod_ptj','kategori'])->keyBy('kod_ptj');
         $activities = KodAktiviti::query()->pluck('aktiviti_kewangan_id', 'kod_aktiviti')->all();
         $objects = array_fill_keys(RujukanOs::query()->distinct()->pluck('kod_objek')->all(), true);
         $rows = [];
@@ -94,7 +94,11 @@ final class ImportPerbelanjaanSejarah
                 if (!isset($objects[$objectCode])) {
                     throw new \InvalidArgumentException("Kod Objek tidak ditemui ({$objectCode}).");
                 }
-                $ptjId = (int) $ptjs[$ptjCode];
+                $ptj = $ptjs->get($ptjCode);
+                if ($ptj->kategori === 'IPG' && ($activityCode !== RujukanIpg::ACTIVITY_CODE || !in_array($objectCode,RujukanIpg::OBJECTS,true))) {
+                    throw new \InvalidArgumentException('Kod Aktiviti atau Objek di luar skop IPG (030101).');
+                }
+                $ptjId = (int) $ptj->id;
                 $key = implode('|', [$activityId, $ptjId, $activityCode, $objectCode]);
                 if (isset($seen[$key])) {
                     throw new \InvalidArgumentException("Rekod Disember bertindih dengan baris {$seen[$key]} (Program/PTJ/Aktiviti/Objek).");
