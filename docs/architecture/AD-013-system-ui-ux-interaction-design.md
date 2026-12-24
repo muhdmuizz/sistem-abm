@@ -365,7 +365,7 @@ Use a compact, **single-page** official Excel extraction interface, **separate f
 - **Keseluruhan Data** requires no manual selection. **Bidaan Lengkap** permits selection of **one or more Bidaan**; **OS Terpilih** permits **one or more OS**.
 - Use a **searchable multi-select dropdown with checkboxes** for Bidaan and OS selections, showing the **number selected**. Populate from actual authorised records/catalogue, not illustrative placeholder values.
 - Provide a clear **Ekstrak Excel** action with generation/loading feedback, duplicate-submit protection, retained selections and actionable errors on failure. Enforce authorisation and financial versioning server-side.
-- The complete workbook uses the two approved worksheets: **Gaji & Emolumen** (OS11000–OS13000, official column template still pending) and **Perbelanjaan** (OS14000–OS29000/OS42000, current approved 30-column granular structure under AD-008's later revision). Selected OS exports contain only selected OS in applicable worksheet format.
+- The complete workbook uses the four owner-approved worksheets in order: **Rumusan Gaji & Emolumen**, **Gaji & Emolumen Terperinci**, **Senarai Program & Aktiviti**, **Senarai Butiran Anggaran**. AD-010's owner-confirmed 24 December 2026 format refinement governs the existing payroll structure and canonical 30-column expenditure contract. Selected OS exports contain only selected OS in applicable worksheet format.
 - Do not invent additional export filters, worksheet-presence rules, filenames, calculation rules or Program/ Aktiviti export selections. This is a **UI presentation decision**, not an amendment to AD-010.
 
 ### 11.3 Pentadbiran — Approved

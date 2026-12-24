@@ -146,6 +146,32 @@ final class EkstrakExcelTest extends TestCase
         $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
     }
 
+    public function test_reason_hint_is_advisory_and_matches_authorised_active_payroll_scope(): void
+    {
+        [$bid]=$this->graph();
+        $other=$this->bid($this->foreign);
+        Anggaran::forceCreate(['bidaan_id'=>$other->id,'ptj_id'=>$other->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>false]);
+        $url=route('exports.index',['kitaran_id'=>$this->cycle->id]);
+        $this->get($url)->assertOk()->assertViewHas('reasonBidIds',[])
+            ->assertViewHas('reasonOsIds',[])->assertViewHas('adminCurrent',true);
+        Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
+        $this->get($url)->assertOk()->assertViewHas('reasonBidIds',[$bid->id])
+            ->assertViewHas('reasonOsIds',[$this->salary->id]);
+        $common=['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'os'];
+        $this->postJson(route('exports.download'),$common+['os_ids'=>[$this->salary->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('alasan');
+        $this->postJson(route('exports.download'),$common+['os_ids'=>[]])
+            ->assertUnprocessable()->assertJsonValidationErrors('os_ids');
+        $response=$this->post(route('exports.download'),$common+['os_ids'=>[$this->utility->id]]);
+        $response->assertOk();
+        @unlink($response->baseResponse->getFile()->getPathname());
+        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id,'paparan'=>'muktamad']))
+            ->assertOk()->assertViewHas('adminCurrent',false)->assertViewHas('reasonBidIds',[]);
+        $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $this->get($url)->assertOk()->assertViewHas('adminCurrent',false)->assertViewHas('reasonOsIds',[])
+            ->assertDontSee('data-export-reason-required',false);
+    }
+
     public function test_scope_validation_and_workplace_level_export_excludes_other_records(): void
     {
         [$bid]=$this->graph();$foreign=$this->bid($this->foreign);
