@@ -205,7 +205,10 @@ class SemakanBidaanController extends Controller
     {
         $payrollRows = collect($estimate['amaun_gaji'] === null ? [] : ($payroll['workplaces'] ?? []));
         $workplaceIds = collect($estimate['butiran'])->pluck('tempat_bertugas_id')->merge($payrollRows->keys())->unique();
-        $names = TempatBertugas::where('ptj_id', $bid->ptj_id)->whereIn('id', $workplaceIds)->pluck('nama', 'id');
+        $names = TempatBertugas::where('ptj_id', $bid->ptj_id)->whereIn('id', $workplaceIds->filter(fn ($key) => ctype_digit((string)$key)))->pluck('nama', 'id');
+        if ($bid->aktivitiKewangan->skopTerhad()) {
+            $names['default'] = TempatBertugas::find($bid->aktivitiKewangan->tempat_bertugas_terhad_id)?->nama ?? 'Pusat Kokurikulum Negeri';
+        }
 
         $isOs21000 = $estimate['kod_os'] === '21000';
         $rows = collect($estimate['butiran'])->map(function (array $source) use ($names, $isOs21000) {

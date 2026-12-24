@@ -24,7 +24,7 @@ return new class extends Migration
 
         // Defence in depth: storage cannot admit a different PTJ, workplace, or unmapped OS.
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION abm_restricted_bid_scope() RETURNS trigger LANGUAGE plpgsql AS $
+CREATE OR REPLACE FUNCTION abm_restricted_bid_scope() RETURNS trigger LANGUAGE plpgsql AS $abm_scope$
 DECLARE a record;
 BEGIN
     IF TG_TABLE_NAME = 'bidaan' THEN
@@ -56,7 +56,7 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$;
+$abm_scope$;
 CREATE TRIGGER abm_restricted_bid_check BEFORE INSERT OR UPDATE OF ptj_id, aktiviti_kewangan_id ON bidaan FOR EACH ROW EXECUTE FUNCTION abm_restricted_bid_scope();
 CREATE TRIGGER abm_restricted_os_check BEFORE INSERT OR UPDATE OF bidaan_id, rujukan_os_id ON anggaran FOR EACH ROW EXECUTE FUNCTION abm_restricted_bid_scope();
 CREATE TRIGGER abm_restricted_place_check BEFORE INSERT OR UPDATE OF anggaran_id, tempat_bertugas_id ON butiran_anggaran FOR EACH ROW EXECUTE FUNCTION abm_restricted_bid_scope();

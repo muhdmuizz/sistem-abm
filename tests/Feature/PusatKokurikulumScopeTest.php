@@ -105,11 +105,16 @@ final class PusatKokurikulumScopeTest extends TestCase
     public function test_ordinary_ppn_and_global_monitor_cannot_see_restricted_bid_analysis_or_export(): void
     {
         $bid=$this->bid();
+        $parentBid=Bidaan::forceCreate(['kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->ptj->id,
+            'aktiviti_kewangan_id'=>$this->scope->aktiviti_induk_id,'diaktifkan'=>true]);
+        TetapanAksesPtj::firstOrCreate(['ptj_id'=>$this->ptj->id,'aktiviti_kewangan_id'=>$this->scope->aktiviti_induk_id,
+            'rujukan_os_id'=>null],['dibenarkan'=>true]);
         $ordinary=$this->actor($this->otherPlace,[
             ['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$this->ptj->id,'aktiviti_kewangan_id'=>$this->scope->aktiviti_induk_id],
             ['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->scope->aktiviti_induk_id],
             ['peranan'=>Peranan::PemantauBidaan],
         ]);
+        $this->get(route('bids.show',$parentBid->id))->assertOk();
         $this->assertFalse(app(RuangBidaPeruntukan::class)->canView($ordinary,$this->ptj->id,$this->scope->id));
         $this->get(route('bids.show',$bid->id))->assertForbidden();
         $this->get(route('reviews.show',$bid->id))->assertForbidden();
@@ -136,6 +141,9 @@ final class PusatKokurikulumScopeTest extends TestCase
         $this->assertFalse($parent->fresh()->diaktifkan);
         $workspace=app(RuangBidaPeruntukan::class);
         $this->assertSame(RujukanPusatKokurikulum::OBJECTS,$workspace->catalogue($actor,$bid)->pluck('kod_objek')->all());
+        foreach ($workspace->catalogue($actor,$bid)->whereNotIn('kod_objek',['11000','12000','13000']) as $os) {
+            $this->assertNotNull(app(\App\Services\KatalogDefinisiAnggaran::class)->untuk($os,$bid),$os->kod_objek);
+        }
         $this->assertSame([$this->place->id],app(RuangProgramAktiviti::class)->workplaces($actor,$bid)->pluck('id')->all());
         $this->get(route('bids.show',$bid->id))->assertOk()->assertSee('Pusat Kokurikulum');
         $this->get(route('bids.show',$parent->id))->assertForbidden();
@@ -143,6 +151,25 @@ final class PusatKokurikulumScopeTest extends TestCase
         $notMapped=RujukanOs::where('kod_objek','23000')->firstOrFail();
         $this->get(route('bids.os-form',[$bid->id,$notMapped->id]))->assertNotFound();
         $this->assertArrayHasKey($this->scope->id.':'.$this->ptj->id,app(SkopAnalisis::class)->pairs($actor,null));
+    }
+
+    public function test_explicit_review_and_monitor_roles_can_only_see_the_restricted_scope_when_assigned(): void
+    {
+        $bid=$this->bid();
+        $reviewer=$this->actor($this->otherPlace,[['peranan'=>Peranan::PenyeliaBidaan,'aktiviti_kewangan_id'=>$this->scope->id]]);
+        $scope=app(SkopPeranan::class);
+        $this->assertTrue($scope->meliputi($reviewer->id,Peranan::PenyeliaBidaan,$this->ptj->id,$this->scope->id));
+        $this->assertFalse($scope->meliputi($reviewer->id,Peranan::PenyeliaBidaan,$this->ppd->id,$this->scope->id));
+        $this->assertArrayHasKey($this->scope->id.':'.$this->ppd->id,app(SkopAnalisis::class)->pairs($reviewer,null));
+        $monitor=$this->actor($this->otherPlace,[['peranan'=>Peranan::PemantauBidaan,'aktiviti_kewangan_id'=>$this->scope->id]]);
+        $this->get(route('bids.show',$bid->id))->assertOk();
+        $this->assertTrue($scope->meliputi($monitor->id,Peranan::PemantauBidaan,$this->ptj->id,$this->scope->id));
+        $this->assertFalse($scope->meliputi($monitor->id,Peranan::PemantauBidaan,$this->ppd->id,$this->scope->id));
+        $pairs=app(SkopAnalisis::class)->pairs($monitor,null);
+        $this->assertTrue($pairs[$this->scope->id.':'.$this->ptj->id]['work']);
+        $this->assertFalse($pairs[$this->scope->id.':'.$this->ppd->id]['work']);
+        $this->assertArrayNotHasKey($this->scope->aktiviti_induk_id.':'.$this->ptj->id,$pairs);
+        $this->assertArrayHasKey($bid->id,app(SkopEkstrak::class)->candidates($monitor,$this->cycle,'semasa'));
     }
 
     public function test_storage_rejects_wrong_ptj_os_and_workplace_even_if_request_guard_is_bypassed(): void

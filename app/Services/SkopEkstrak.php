@@ -60,7 +60,7 @@ final class SkopEkstrak
                 if(!$submission)continue;
             }
             if(!$draft&&$pair['review']) { $refs=$bid->aktivitiKewangan->skopTerhad()
-                    ? \App\Models\PemetaanOs::untukPelaksanaan()->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->pluck('rujukan_os_id')->all() : $allRefs;$place=null; }
+                    ? \App\Models\PemetaanOs::untukPelaksanaan()->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->whereHas('rujukanOs',fn($q)=>$q->whereIn('kod_objek',RujukanPusatKokurikulum::OBJECTS))->pluck('rujukan_os_id')->unique()->values()->all() : $allRefs;$place=null; }
             elseif($place!==null) $refs=$this->workspace->catalogue($actor,$bid)->pluck('id')->map(fn($v)=>(int)$v)->all();
             else $refs=array_values(array_intersect($pair['refs'],$allRefs));
             if($refs===[])continue;
