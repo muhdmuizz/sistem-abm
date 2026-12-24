@@ -327,4 +327,13 @@ $this->assertDatabaseCount('butiran_anggaran',0);$this->assertDatabaseCount('rek
         try{$this->migration()->up();$this->fail('Non-draft reconciliation must stop.');}catch(\RuntimeException $e){$this->assertStringContainsString('bukan draf',$e->getMessage());}
         $this->assertNotNull($old->fresh());$this->assertNotNull($oldEstimate->fresh());$this->assertNotNull($estimate->fresh());
     }
+
+    public function test_proposal_context_preserves_long_ptj_and_os_names(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();
+        $bid->ptj->forceFill(['nama'=>'SMK Kompleks Mengabang Telipot'])->save();
+        $this->gridCapture('batch-157-proposal-long',$this->get(route('estimates.item-proposals',[$bid->id,$estimate->id]))
+            ->assertOk()->assertSee('SMK Kompleks Mengabang Telipot')->assertSee('OS26000'));
+    }
+
 }

@@ -298,10 +298,13 @@ class EditorAnggaranController extends Controller
                     $row = (int) $match[1] + 1;
                     $component = $match[2] === '' ? '' : ', komponen Bil. '.((int) $match[2] + 1);
                     $location = " bagi rekod Bil. {$row}{$component}.";
-                    $messages = array_map(function ($message) use ($failed, $key, $column, $label, $location) {
+                    $messages = array_map(function ($message) use ($failed, $key, $column, $label, $location, $component) {
                         if (!str_contains($message, $key)
                             && !str_contains($message, str_replace('_', ' ', $key))
-                            && !str_starts_with($message, 'validation.')) return $message;
+                            && !str_starts_with($message, 'validation.')) {
+                            // Preserve the specific domain reason while identifying a nested component in the summary.
+                            return $component !== '' ? $label.$location.' '.$message : $message;
+                        }
                         $action = isset($failed[$key]['Required'])
                             ? (($column['type'] ?? null) === 'select' ? 'Sila pilih ' : 'Sila isi ')
                             : 'Sila semak ';

@@ -123,6 +123,10 @@
   for(const column of columns.filter(c=>c.type==='output')){
    const columnReference=column.referenceKey ? references[column.referenceKey] : ref;
    let value=column.value??columnReference?.[column.reference];
+   if(column.reference==='basis'&&columnReference?.mode==='NO_MATCH'
+      &&(columnReference.ratesByGrade||columnReference.ratesByJob)&&(!row.jawatan||!row.gred)){
+    value=lookupMessage(row,columnReference);
+   }
    if(column.formula?.operation==='inclusiveDays'){
     const day=value=>{const match=plain(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!match)return null;const d=new Date(0);d.setUTCHours(0,0,0,0);d.setUTCFullYear(Number(match[1]),Number(match[2])-1,Number(match[3]));return d.getUTCFullYear()===Number(match[1])&&d.getUTCMonth()===Number(match[2])-1&&d.getUTCDate()===Number(match[3])?d.getTime():null;};
     const [start,end]=column.formula.inputs.map(key=>day(row[key]));value=start!==null&&end!==null&&end>=start?String((end-start)/86400000+1):'—';

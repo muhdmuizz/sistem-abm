@@ -3,11 +3,12 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'workspace')
 @section('content')
-<link rel="stylesheet" href="{{ asset('programs.css').'?v=146' }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=157' }}">
 <script src="{{ asset('programs.js').'?v=156' }}" defer></script>
 @php
 $scalar = fn($value) => is_scalar($value) ? (string)$value : '';
 $entryJenis = !$program && in_array(request()->query('jenis'),\App\Services\DrafProgramAktiviti::JENIS,true) ? request()->query('jenis') : null;
+$createContext = $origin + ($entryJenis !== null ? ['jenis'=>$entryJenis] : []) + (!$program && request()->boolean('pakej') ? ['pakej'=>1] : []);
 $value = fn($field) => $scalar(old('maklumat.'.$field, in_array($field,['tarikh_mula','tarikh_tamat']) ? $program?->{$field}?->toDateString() : ($field==='jenis' ? ($program?->jenis ?? $entryJenis) : $program?->{$field})));
 $workplace = $scalar(old('tempat_bertugas_id',$program?->tempat_bertugas_id ?? ($places->count()===1 ? $places->first()->id : null)));
 $selectedComponents = old('maklumat.komponen',$program?->komponen->pluck('komponen')->all() ?? []);
@@ -20,7 +21,7 @@ $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
     <a class="button subtle return-action" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</x-abm-action-label></a>
 </x-abm-page-header>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
-@if($errors->any())<div class="notice error" role="alert" tabindex="-1" data-program-errors data-messages="{{ json_encode($errors->getMessages()) }}"><h2>Draf belum disimpan</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a href="{{ $program ? route('programs.edit',[$bid->id,$program->id]) : route('programs.create',$bid->id) }}">Muat semula halaman</a><p>Salin perubahan anda sebelum memuat semula.</p></div>@endif
+@if($errors->any())<div class="notice error" role="alert" tabindex="-1" data-program-errors data-messages="{{ json_encode($errors->getMessages()) }}"><h2>Draf belum disimpan</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('programs.create',[$bid->id] + $createContext) }}">Muat semula halaman</a><p>Salin perubahan anda sebelum memuat semula.</p></div>@endif
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan tidak tersedia untuk skop atau status semasa.</p>@else<p class="small">Teras Strategik, Strategi, Prakarsa dan Nama Program/ Aktiviti diperlukan untuk menyimpan draf. Maklumat lain boleh dilengkapkan kemudian.</p>@endif
 <nav class="program-section-nav" aria-label="Bahagian Program/ Aktiviti"><a href="#program-objectives">A. Objektif</a><a href="#program-details">B. Maklumat</a><a href="#program-implementation">C. Pelaksanaan</a><a href="#program-headcounts">D. Bilangan</a><a href="#program-budget">E. Butiran Anggaran</a></nav>
 <form method="post" action="{{ $program ? route('programs.update',[$bid->id,$program->id] + $origin) : route('programs.store',[$bid->id] + $origin) }}" class="program-form" data-program-form data-track-unsaved>
@@ -69,7 +70,7 @@ $services = old('os_checklist') ? old('perkhidmatan_terpilih',[]) : ($program?->
 $services = is_array($services) ? $services : [];
 $checkedOs = array_filter(old('os_checklist') ? (array) old('os_terpilih', []) : $defaultOs, 'is_scalar');
 @endphp
-<div class="data-table program-os-list"><table><thead><tr><th scope="col"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
+<div class="data-table program-os-list"><table><thead @class(['program-os-selectable' => $editable])><tr><th scope="col"><label class="program-os-master"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled><span>Pilih semua OS</span></label></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
 @foreach($osChoices as $choice)
 @php
 $estimate = $estimates->get($choice->id);
