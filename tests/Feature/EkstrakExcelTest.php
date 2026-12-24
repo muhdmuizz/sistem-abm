@@ -103,7 +103,7 @@ final class EkstrakExcelTest extends TestCase
         $work=['jik'=>[['AKAUNTAN',1,1,$id]],'wizard'=>[['position'=>'AKAUNTAN','vacant'=>false,'fields'=>['=Nama Ujian','5000','WA9','4','ITP',null,'100.05','BISH'],'other'=>[],'jikId'=>$id]],'ketua'=>null];
         DB::table('draf_gaji_emolumen')->insert(['bidaan_id'=>$bid->id,'revision'=>1,'payload'=>Crypt::encryptString(json_encode(['default'=>$work,'totals'=>['default'=>['os11000'=>'62025.00']]],JSON_THROW_ON_ERROR)),'created_at'=>now(),'updated_at'=>now()]);
         DB::table('hasil_gaji_anggaran')->insert(['anggaran_id'=>$salary->id,'semakan_draf'=>1,'amaun'=>'62025.00']);
-        $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertSee('Ekstrak Excel')->assertSee('Keseluruhan Data')->assertSee('Kitaran ABM 2028')->assertDontSee('Kitaran belum ditetapkan');
+        $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertViewHas('canExportAll',true)->assertSee('Ekstrak Excel')->assertSee('Keseluruhan Data')->assertSee('Kitaran ABM 2028')->assertDontSee('Kitaran belum ditetapkan');
         if(getenv('ABM_UI_CAPTURE')==='1'){
             $dir=storage_path('app/ui-qa');if(!is_dir($dir))mkdir($dir,0775,true);
             file_put_contents($dir.'/excel-export.html',preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$page->getContent())));
@@ -176,10 +176,40 @@ final class EkstrakExcelTest extends TestCase
     {
         [$bid]=$this->graph();$foreign=$this->bid($this->foreign);
         $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
-        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertDontSee('PPD Luar Skop');
+        $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()
+            ->assertViewHas('canExportAll',false)->assertDontSee('PPD Luar Skop')->assertDontSee('Keseluruhan Data')
+            ->assertSee('Bidaan Lengkap')->assertSee('OS Terpilih');
+        if(getenv('ABM_UI_CAPTURE')==='1'){
+            $dir=storage_path('app/ui-qa');if(!is_dir($dir))mkdir($dir,0775,true);
+            file_put_contents($dir.'/excel-export-nonadmin.html',preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$page->getContent())));
+        }
         $this->post(route('exports.download'),['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'bidaan','bidaan_ids'=>[$foreign->id]])->assertForbidden();
         $file=$this->workbook(['skop'=>'os','os_ids'=>[$this->utility->id]]);
         $rows=$file[EkstrakWorkbook::EXPENSES];$this->assertCount(2,$rows);
         $this->assertSame('Sektor Ujian',$rows[1][2]);$this->assertEquals(1200,$rows[1][26]);
     }
+
+    public function test_complete_export_is_denied_to_every_non_superadmin_role_before_export(): void
+    {
+        [$bid]=$this->graph();
+        $common=['kitaran_id'=>$this->cycle->id,'skop'=>'keseluruhan'];
+        foreach ([
+            [Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]],
+            [Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]],
+            [Peranan::PenyeliaBidaan,['aktiviti_kewangan_id'=>$this->activity->id]],
+            [Peranan::KetuaBidaan,['aktiviti_kewangan_id'=>$this->activity->id]],
+            [Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id]],
+        ] as [$role,$scope]) {
+            $this->actor($role,$scope);
+            $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()
+                ->assertViewHas('canExportAll',false)->assertDontSee('Keseluruhan Data');
+            foreach(['semasa','muktamad'] as $perspective) $this->postJson(route('exports.download'),$common+['paparan'=>$perspective])->assertForbidden();
+        }
+        $this->assertSame(0,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());
+        $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $permitted=$this->workbook(['skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
+        $this->assertEquals(1200,$permitted[EkstrakWorkbook::EXPENSES][1][26]);
+        $this->assertCount(2,$permitted[EkstrakWorkbook::EXPENSES]);
+    }
+
 }

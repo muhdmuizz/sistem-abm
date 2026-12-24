@@ -3241,4 +3241,32 @@ console.log('Batch 157: nested validation, reference state, long context, mobile
     await p.close();
 }
 console.log('Batch 158: shared OS21000 category grouping, exact existing amounts, and permitted-path guard passed.');
+
+/* Batch 159: 2026 preview display and scoped totals, with complete Excel export restricted. */
+{
+    const p=await browser.newPage();
+    for(const width of [1920,1440,768,600,390,320]){
+        await p.setViewportSize({width,height:900});
+        await p.goto('http://127.0.0.1:4173/analysis-2026.html');
+        const table=p.locator('.analysis-table'),total=table.locator('tfoot [data-analysis-total]');
+        if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Analysis total causes page overflow '+width);
+        if(await total.locator('th').textContent()!=='Jumlah Keseluruhan'||!(await table.locator('thead').textContent()).includes('Belanja 2026')||
+            (await table.locator('thead').textContent()).includes('Sementara'))throw Error('Approved analysis label or total missing');
+        if(await total.locator('[data-analysis-total-year="2026"]').textContent()!=='600.00'||await total.locator('[data-analysis-total-abm]').textContent()!=='1,200.00'||
+            await total.locator('[data-analysis-total-percent]').textContent()!=='+100.0%')throw Error('Scoped total or comparison arithmetic mismatch');
+        if(await total.locator('td').count()!==5||await p.locator('#analysis-compare').inputValue()!=='2026')throw Error('Total row must align with three years, ABM and percentage');
+        await p.screenshot({path:'storage/app/ui-qa/batch-159-analysis-'+width+'.png',fullPage:true});
+        await p.goto('http://127.0.0.1:4173/excel-export-nonadmin.html');
+        const form=p.locator('[data-export-form]');
+        if(await form.locator('input[name="skop"][value="keseluruhan"]').count()||await form.getByText('Keseluruhan Data',{exact:true}).count()||
+            !await form.locator('input[name="skop"][value="bidaan"]').isChecked())throw Error('Non-Superadmin scope leaked or invalid default');
+        if(!await form.locator('[data-export-selection="bidaan"]').isVisible()||await form.locator('[data-export-selection="os"]').isVisible())throw Error('Non-Superadmin bid selection not usable');
+        await form.locator('input[name="skop"][value="os"]').check();
+        if(!await form.locator('[data-export-selection="os"]').isVisible()||await form.locator('[data-export-selection="bidaan"]').isVisible())throw Error('Permitted OS selection not usable');
+        if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Non-Superadmin export overflow');
+        await p.screenshot({path:'storage/app/ui-qa/batch-159-export-'+width+'.png',fullPage:true});
+    }
+    await p.close();
+}
+console.log('Batch 159: 2026 display, exact filtered total, and non-Superadmin export permission passed.');
 await browser.close();

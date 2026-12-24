@@ -45,11 +45,15 @@ final class AnalisisBidaanController extends Controller
             abort_if(isset($filters['os']) && !in_array((string)$filters['os'],$codes,true),403);
             $expanded=isset($filters['butiran'])?(string)$filters['butiran']:null;
             abort_if($expanded!==null && !in_array($expanded,$selectedCodes,true),403);
-            $years=$cycle ? $analysis->years($cycle) : [];
-            $compare=isset($filters['banding'])?(int)$filters['banding']:($years===[]?null:max($years));
+            $sources=$cycle ? $analysis->imports($cycle) : [];
+            $years=array_keys($sources);
+            $provisionalYears=array_keys(array_filter($sources,fn($source)=>$source['provisional']));
+            $confirmedYears=array_values(array_diff($years,$provisionalYears));
+            $defaultCompare=$confirmedYears!==[]?max($confirmedYears):($years===[]?null:max($years));
+            $compare=isset($filters['banding'])?(int)$filters['banding']:$defaultCompare;
             abort_if(isset($filters['banding']) && !in_array($compare,$years,true),404);
             $perspective=$filters['paparan']??'semasa';
-            $report=$cycle?$analysis->report($cycle,$pairs,$selectedCodes,$years,$perspective,$compare,$expanded):['rows'=>[],'current'=>null,'final'=>null,'incomplete'=>0,'unavailable'=>['semasa'=>0,'muktamad'=>0]];
+            $report=$cycle?$analysis->report($cycle,$pairs,$selectedCodes,$sources,$perspective,$compare,$expanded):['rows'=>[],'current'=>null,'final'=>null,'incomplete'=>0,'unavailable'=>['semasa'=>0,'muktamad'=>0]];
             $query=array_filter($filters,fn($v)=>$v!==null); unset($query['butiran']);
             return compact('cycles','cycle','phases','phase','activities','ptjs','codes','years','compare','perspective','expanded','report','filters','query','pairs');
         });

@@ -1337,6 +1337,8 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .analysis-table .analysis-reference { color:#244f9e; background:#f1f5fc; }
 .analysis-table thead .analysis-reference { background:#dce7fa; }
 .analysis-reference-label { display:block; font-size:11px; font-weight:500; }
+.analysis-table .analysis-total > :is(th,td) { background:#edf0f3; font-weight:600; }
+.analysis-table .analysis-total > .analysis-reference { background:#dce7fa; }
 .analysis-abm-value,.analysis-percent { font-weight:600; }
 .analysis-table .analysis-row-expanded > :is(th,td) { background:#edf4fb; }
 .analysis-table .analysis-row-expanded > .analysis-reference { background:#e1ebfc; }

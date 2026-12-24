@@ -94,6 +94,18 @@
                                 @endif
                             @empty <tr><td class="analysis-empty" colspan="{{ count($years)+3 }}">Tiada OS dalam skop ini.</td></tr> @endforelse
                         </tbody>
+                        @if($report['rows'])
+                            <tfoot>
+                                <tr class="analysis-total" data-analysis-total>
+                                    <th scope="row" class="analysis-object">Jumlah Keseluruhan</th>
+                                    @foreach($years as $year)
+                                        <td @class(['numeric','analysis-reference'=>$compare===$year,'analysis-negative'=>$negative($report['total']['history'][$year])]) data-analysis-total-year="{{ $year }}">{{ $money($report['total']['history'][$year]) }}</td>
+                                    @endforeach
+                                    <td @class(['numeric','analysis-abm-value','analysis-negative'=>$negative($report['total']['selected'])]) data-analysis-total-abm>{{ $money($report['total']['selected']) }}@if($perspective==='semasa'&&$report['incomplete']) <span class="analysis-partial" aria-label="Anggaran belum lengkap">*</span>@endif</td>
+                                    <td @class(['numeric','analysis-percent','analysis-negative'=>$negative($report['total']['percent'])]) data-analysis-total-percent>{{ \App\Services\AnalisisBidaan::percentage($report['total']['percent']) }}</td>
+                                </tr>
+                            </tfoot>
+                        @endif
                     </table>
                 </div>
                 <p class="analysis-legend small">— Tiada nilai atau beza tidak dapat dikira jika belanja asas sifar atau tiada.@if($perspective==='semasa'&&$report['incomplete']) <span>* Anggaran belum lengkap.</span>@endif</p>

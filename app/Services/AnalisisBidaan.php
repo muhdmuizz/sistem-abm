@@ -17,17 +17,36 @@ final class AnalisisBidaan
 {
     public function __construct(private AliranSemakanBidaan $workflow, private BidaanSemasa $projector,
         private KatalogDefinisiAnggaran $catalogue, private KelengkapanAnggaran $completeness,
-        private PakaianSeragamJik $uniform, private ImportPerbelanjaanSejarah $historical) {}
+        private PakaianSeragamJik $uniform) {}
 
-    public function years(Kitaran $cycle): array
+    // Owner explicitly authorised displaying the validated 2026 preview. Other drafts
+    // remain unpublished, and confirmation of 2026 still requires the existing workflow.
+    private const PROVISIONAL_YEAR = 2026;
+
+    /** One immutable import identity per displayed year, chosen inside the report read snapshot. */
+    public function imports(Kitaran $cycle): array
     {
-        return DB::table(ImportPerbelanjaanSejarah::IMPORT)->where('status','disahkan')->where('bil_ralat',0)
-            ->where('bil_baris','>',0)->whereNotNull('disahkan_pada')->where('tahun','<',$cycle->tahun)
-            ->where('tahun','<',now('Asia/Kuala_Lumpur')->year)->orderBy('tahun')->pluck('tahun')->map(fn ($y)=>(int)$y)->all();
+        $year=now('Asia/Kuala_Lumpur')->year;
+        $eligible=DB::table(ImportPerbelanjaanSejarah::IMPORT)->where('bil_ralat',0)
+            ->where('bil_baris','>',0)->where('tahun','<',$cycle->tahun);
+        $sources=[];
+        foreach ((clone $eligible)->where('status','disahkan')->whereNotNull('disahkan_pada')->where('tahun','<',$year)
+            ->orderBy('tahun')->get(['id','tahun']) as $import) {
+            $sources[(int)$import->tahun]=['id'=>(int)$import->id,'provisional'=>false];
+        }
+        if (self::PROVISIONAL_YEAR<=$year && !isset($sources[self::PROVISIONAL_YEAR])) {
+            $preview=(clone $eligible)->where('tahun',self::PROVISIONAL_YEAR)
+                ->where('status','draf')->whereNull('disahkan_pada')->whereNull('menggantikan_id')
+                ->orderByDesc('id')->first(['id']);
+            if ($preview) $sources[self::PROVISIONAL_YEAR]=['id'=>(int)$preview->id,'provisional'=>true];
+        }
+        ksort($sources);
+        return $sources;
     }
 
-    public function report(Kitaran $cycle, array $pairs, array $codes, array $years, string $perspective, ?int $compare, ?string $expanded): array
+    public function report(Kitaran $cycle, array $pairs, array $codes, array $sources, string $perspective, ?int $compare, ?string $expanded): array
     {
+        $years=array_keys($sources);
         $data = ['semasa'=>[], 'muktamad'=>[], 'history'=>[], 'detail'=>[], 'incomplete'=>[], 'unavailable'=>['semasa'=>0,'muktamad'=>0]];
         if ($pairs !== [] && $codes !== []) {
             $query = Bidaan::where('kitaran_id',$cycle->id)->with(['ptj','aktivitiKewangan','kitaran']);
@@ -53,9 +72,9 @@ final class AnalisisBidaan
                     $data['unavailable']['semasa']++;
                 }
             }
-            if ($years !== []) $this->history($data,$pairs,$codes,$years,$expanded);
+            if ($sources !== []) $this->history($data,$pairs,$codes,$sources,$expanded);
         }
-        $rows = [];
+        $rows = []; $sameCoverage=true;
         foreach ($codes as $code) {
             $code=(string)$code;
             $current = $this->total($data['semasa'][$code] ?? []);
@@ -67,6 +86,7 @@ final class AnalisisBidaan
             $currentPairs=array_keys($data[$perspective][$code] ?? []);
             $historicalPairs=array_keys($data['history'][$code][$compare] ?? []);
             sort($currentPairs); sort($historicalPairs);
+            if ($currentPairs!==$historicalPairs) $sameCoverage=false;
             $unavailable = $data['unavailable'][$perspective] > 0;
             $partial = $perspective==='semasa' && !empty($data['incomplete'][$code]);
             // A missing PTJ value is not zero. Only like-for-like observed pair coverage is comparable.
@@ -76,8 +96,18 @@ final class AnalisisBidaan
                 'percent'=>$percent,'partial'=>$partial,'details'=>$data['detail'][$code] ?? []];
         }
         $sum = fn ($key) => $data['unavailable'][$key] ? null : $this->total(array_filter(array_map(fn ($r)=>$r[$key],$rows),fn($v)=>$v!==null));
-        return ['rows'=>$rows,'current'=>$sum('semasa'),'final'=>$sum('muktamad'),'incomplete'=>array_sum($data['incomplete']),
-            'unavailable'=>$data['unavailable']];
+        $current=$sum('semasa'); $final=$sum('muktamad');
+        $historyTotals=[];
+        foreach ($years as $year) $historyTotals[$year]=$this->total(array_filter(array_map(fn($r)=>$r['history'][$year],$rows),fn($v)=>$v!==null));
+        $selectedTotal=$perspective==='muktamad'?$final:$current;
+        $referenceTotal=$compare===null?null:($historyTotals[$compare]??null);
+        $incomplete=array_sum($data['incomplete']);
+        // Compare totals only on like-for-like OS/activity/PTJ coverage. Never sum percentages or invent zeros.
+        $totalPercent=$selectedTotal===null||$referenceTotal===null||$referenceTotal->isZero()||!$sameCoverage
+            ||($perspective==='semasa'&&$incomplete)
+            ? null : $selectedTotal->minus($referenceTotal)->multipliedBy(100)->dividedBy($referenceTotal,2,RoundingMode::HalfUp);
+        return ['rows'=>$rows,'current'=>$current,'final'=>$final,'incomplete'=>$incomplete,'unavailable'=>$data['unavailable'],
+            'total'=>['history'=>$historyTotals,'selected'=>$selectedTotal,'percent'=>$totalPercent]];
     }
 
     private function restrict($query,array $pairs,string $activityColumn,string $ptjColumn,?string $objectColumn=null): void
@@ -99,9 +129,12 @@ final class AnalisisBidaan
         });
     }
 
-    private function history(array &$data,array $pairs,array $codes,array $years,?string $expanded): void
+    private function history(array &$data,array $pairs,array $codes,array $sources,?string $expanded): void
     {
-        $query=$this->historical->disahkan()->whereIn('sumber.tahun',$years)->whereIn('detail.kod_objek',$codes);
+        // imports() has selected exact eligible import IDs in the same repeatable-read snapshot.
+        $query=DB::table(ImportPerbelanjaanSejarah::DETAIL.' as detail')
+            ->join(ImportPerbelanjaanSejarah::IMPORT.' as sumber','sumber.id','=','detail.import_id')
+            ->whereIn('sumber.id',array_column($sources,'id'))->whereIn('detail.kod_objek',$codes);
         $this->restrict($query,$pairs,'detail.aktiviti_kewangan_id','detail.ptj_id','detail.kod_objek');
         foreach ((clone $query)->selectRaw('sumber.tahun,detail.kod_objek,detail.aktiviti_kewangan_id,detail.ptj_id,sum(detail.belanja_bersih) as amount')
             ->groupBy('sumber.tahun','detail.kod_objek','detail.aktiviti_kewangan_id','detail.ptj_id')->cursor() as $row) {
