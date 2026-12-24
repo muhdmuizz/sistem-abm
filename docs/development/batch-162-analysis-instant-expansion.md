@@ -1,0 +1,5 @@
+# Batch 162 — Instant Analisis Bidaan expansion
+
+Owner asked for individual OS, Kembangkan Semua and Tutup Semua to feel responsive, and explicitly requested the two notation notes. Previous Batch 161 made expansion an in-place server GET, which still repeated the expensive report calculation. Batch 162 renders scoped details once with the initial consistent authorised report; JavaScript toggles hidden row groups synchronously with no additional HTTP request, recalculation or storage. Preserve exact amounts, reference identities, permission checks, native no-script GET, URL, focus, JDS controls and filter reauthorisation. Only the selected ABM perspective's detail is collected. Restore only the requested dash/asterisk legend.
+
+Verify preloaded permitted rows, no out-of-scope data or other perspective details, same open/closed totals, note wording, synchronous local actions with zero report requests, focus/scroll, scope changes, disabled states, and JavaScript-disabled GET fallback. No migrations, no financial data change or production/Cloud deployment.

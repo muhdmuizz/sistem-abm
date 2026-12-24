@@ -10,7 +10,7 @@
     $detailsUrl = fn (array $open) => route('analysis.index',$query+($open ? ['butiran'=>implode(',',$open)] : [])).'#analysis-results';
 @endphp
 <form class="analysis-filters" method="get" action="{{ route('analysis.index') }}" data-analysis-filters>
-    @if($expanded!==[])<input type="hidden" name="butiran" value="{{ implode(',',$expanded) }}" disabled>@endif
+    <input type="hidden" name="butiran" value="{{ implode(',',$expanded) }}" disabled>
     <x-abm-page-header class="analysis-header">
         <x-slot:heading>
             <p class="eyebrow">Ruang Kerja</p>
@@ -46,22 +46,13 @@
                     @if(array_sum($report['unavailable']))Sebahagian snapshot tidak dapat disahkan.@endif
                 </p>
             @endif
-            <span class="sr-only" role="status" data-analysis-load-status></span>
             <section class="analysis-results" aria-labelledby="analysis-results">
                 <div class="analysis-results-heading">
                     <h2 id="analysis-results">Perbandingan Mengikut Objek Sebagai</h2>
                     @if($report['rows'])
                         <div class="analysis-expansion-actions" role="group" aria-label="Paparan butiran">
-                            @if(count($expanded)===count($report['rows']))
-                                <button class="button subtle" type="button" disabled data-analysis-expand-all aria-label="Kembangkan Semua" title="Kembangkan Semua"><x-abm-action-label icon="expand-all" :compact="true">Kembangkan Semua</x-abm-action-label></button>
-                            @else
-                                <a class="button subtle" href="{{ route('analysis.index',$query+['butiran'=>'semua']) }}#analysis-results" data-analysis-expand-all aria-label="Kembangkan Semua" title="Kembangkan Semua"><x-abm-action-label icon="expand-all" :compact="true">Kembangkan Semua</x-abm-action-label></a>
-                            @endif
-                            @if($expanded===[])
-                                <button class="button subtle" type="button" disabled data-analysis-collapse-all aria-label="Tutup Semua" title="Tutup Semua"><x-abm-action-label icon="collapse-all" :compact="true">Tutup Semua</x-abm-action-label></button>
-                            @else
-                                <a class="button subtle" href="{{ $detailsUrl([]) }}" data-analysis-collapse-all aria-label="Tutup Semua" title="Tutup Semua"><x-abm-action-label icon="collapse-all" :compact="true">Tutup Semua</x-abm-action-label></a>
-                            @endif
+                            <button class="button subtle" type="submit" name="butiran" value="semua" @disabled(count($expanded)===count($report['rows'])) data-analysis-expand-all aria-label="Kembangkan Semua" title="Kembangkan Semua"><x-abm-action-label icon="expand-all" :compact="true">Kembangkan Semua</x-abm-action-label></button>
+                            <button class="button subtle" type="submit" name="butiran" value="" @disabled($expanded===[]) data-analysis-collapse-all aria-label="Tutup Semua" title="Tutup Semua"><x-abm-action-label icon="collapse-all" :compact="true">Tutup Semua</x-abm-action-label></button>
                         </div>
                     @endif
                     <div class="analysis-comparison analysis-controls" role="group" aria-label="Paparan perbandingan">
@@ -94,7 +85,7 @@
                                 <tr data-analysis-os="{{ $row['code'] }}" @class(['analysis-row-expanded'=>$isExpanded])>
                                     <th scope="row" class="analysis-object">
                                         <div class="analysis-object-identity">
-                                            <a class="button subtle analysis-expand" href="{{ $detailsUrl($nextExpanded) }}" aria-expanded="{{ $isExpanded?'true':'false' }}" @if($isExpanded) aria-controls="analysis-detail-{{ $row['code'] }}" @endif aria-label="{{ $isExpanded?'Tutup':'Lihat' }} butiran OS{{ $row['code'] }}"><x-abm-icon name="chevron"/> OS{{ $row['code'] }}</a>
+                                            <a class="button subtle analysis-expand" href="{{ $detailsUrl($nextExpanded) }}" aria-expanded="{{ $isExpanded?'true':'false' }}" aria-controls="analysis-detail-{{ $row['code'] }}" aria-label="{{ $isExpanded?'Tutup':'Lihat' }} butiran OS{{ $row['code'] }}"><x-abm-icon name="chevron"/> OS{{ $row['code'] }}</a>
                                             <span class="analysis-object-name">{{ \App\Services\AnalisisBidaan::objectLabel($row['code']) }}</span>
                                         </div>
                                     </th>
@@ -106,8 +97,7 @@
                                     <td @class(['numeric','analysis-percent','analysis-negative'=>$negative($row['percent'])])>{{ \App\Services\AnalisisBidaan::percentage($row['percent']) }}</td>
                                 </tr>
                             </tbody>
-                            @if($isExpanded)
-                                <tbody class="analysis-detail-panel" id="analysis-detail-{{ $row['code'] }}" aria-labelledby="analysis-detail-title-{{ $row['code'] }}">
+                            <tbody class="analysis-detail-panel" id="analysis-detail-{{ $row['code'] }}" aria-labelledby="analysis-detail-title-{{ $row['code'] }}" data-analysis-detail="{{ $row['code'] }}" @if(!$isExpanded)hidden@endif>
                                     <tr class="analysis-detail-heading">
                                         <th scope="rowgroup" class="analysis-object" id="analysis-detail-title-{{ $row['code'] }}"><h3>Butiran Perbelanjaan OS{{ $row['code'] }}</h3></th>
                                         <td colspan="{{ count($years)+3 }}"></td>
@@ -125,8 +115,7 @@
                                     @empty
                                         <tr class="analysis-detail-empty"><td colspan="{{ count($years)+4 }}">Tiada butiran sah.</td></tr>
                                     @endforelse
-                                </tbody>
-                            @endif
+                            </tbody>
                         @empty
                             <tbody><tr><td class="analysis-empty" colspan="{{ count($years)+4 }}">Tiada OS dalam skop ini.</td></tr></tbody>
                         @endforelse
@@ -144,6 +133,10 @@
                             </tfoot>
                         @endif
                     </table>
+                </div>
+                <div class="analysis-legend small" aria-label="Petunjuk">
+                    <span>— Tiada nilai atau tidak berkenaan. Beza (%) tidak dapat dikira jika belanja asas sifar atau tiada.</span>
+                    <span>* Anggaran belum lengkap.</span>
                 </div>
             </section>
         @endif
