@@ -732,7 +732,9 @@
             if(picker.open&&!fieldset.disabled)search.focus({preventScroll:true});
             if(!picker.open){search.value='';filter();}
         });
-        document.addEventListener('pointerdown',event=>{
+        // Close on completed click, not pointerdown: closing the inline disclosure
+        // earlier moves controls before the pointer can activate them.
+        document.addEventListener('click',event=>{
             if(picker.open&&!picker.contains(event.target))picker.open=false;
         });
         updateCount();filter();
