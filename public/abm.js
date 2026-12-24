@@ -607,3 +607,21 @@
         manual.hidden = true;
     }
 })();
+
+
+// AD-010: changing a parent resets only the dependent controls; server re-authorises every selection.
+(() => {
+    const form=document.querySelector('[data-analysis-filters]');
+    if(!form) return;
+    const manual=form.querySelector('[data-analysis-submit]');
+    const reset={kitaran_id:['fasa_id','aktiviti_kewangan_id','ptj_id','os','banding'],fasa_id:['aktiviti_kewangan_id','ptj_id','os'],aktiviti_kewangan_id:['ptj_id','os'],ptj_id:['os']};
+    form.addEventListener('change',event=>{
+        if(!(event.target instanceof HTMLSelectElement)) return;
+        for(const name of reset[event.target.name]??[]) {
+            const field=form.elements.namedItem(name);
+            if(field instanceof HTMLSelectElement) { field.value=''; if(name==='banding') field.disabled=true; }
+        }
+        form.requestSubmit();
+    });
+    if(manual) manual.hidden=true;
+})();

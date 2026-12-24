@@ -2833,6 +2833,36 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     await historyPage.close();
 }
 
+/* AD-010: financial cards, exact table layout and direct OS detail. */
+{
+    const analysisPage=await browser.newPage();
+    for(const width of [1440,390,320]){
+        await analysisPage.setViewportSize({width,height:900});
+        for(const fixture of ['analysis-expanded','analysis-final']){
+            await analysisPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            await analysisPage.getByRole('heading',{name:'Analisis Bidaan',exact:true}).waitFor();
+            if((await analysisPage.locator('[data-analysis-card]').count())!==2)throw Error('Analisis must have exactly two financial cards');
+            if(await analysisPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Analisis document overflow '+width);
+            const names=await analysisPage.locator('[data-analysis-filters] select').evaluateAll(nodes=>nodes.map(n=>n.name));
+            if(names.join('|')!=='kitaran_id|fasa_id|aktiviti_kewangan_id|ptj_id|os|paparan|banding')throw Error('Analisis filter chain changed '+names);
+            if(await analysisPage.locator('[data-analysis-submit]').isVisible())throw Error('Analisis filter should update automatically');
+            const table=analysisPage.locator('tr[data-analysis-os="23000"]');
+            if(fixture==='analysis-expanded'){
+                await table.getByText('1,200.00',{exact:true}).waitFor();
+                await table.getByText('50.00%',{exact:true}).waitFor();
+                await analysisPage.getByRole('heading',{name:'Butiran Perbelanjaan OS23000'}).waitFor();
+            }else{
+                await table.getByText('800.00',{exact:true}).last().waitFor();
+                await table.getByText('60.00%',{exact:true}).waitFor();
+            }
+            await analysisPage.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
+        }
+    }
+    await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.submitted='yes';}));
+    await analysisPage.locator('#analysis-activity').selectOption({index:1});
+    if(await analysisPage.locator('#analysis-ptj').inputValue()!==''||await analysisPage.locator('#analysis-os').inputValue()!==''||await analysisPage.locator('[data-analysis-filters]').getAttribute('data-submitted')!=='yes')throw Error('Analisis cascade did not reset dependent controls');
+    await analysisPage.close();
+}
 /* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer
    workspace anchors. Do not flatten intended dense/mobile variants. */
 {

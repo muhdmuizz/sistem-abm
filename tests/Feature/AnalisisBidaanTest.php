@@ -1,0 +1,178 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
+use App\Models\AktivitiKewangan;
+use App\Models\Anggaran;
+use App\Models\Bidaan;
+use App\Models\ButiranAnggaran;
+use App\Models\Fasa;
+use App\Models\Kitaran;
+use App\Models\KodAktiviti;
+use App\Models\PemetaanOs;
+use App\Models\Ptj;
+use App\Models\RujukanOs;
+use App\Models\TempatBertugas;
+use App\Models\TetapanAksesPtj;
+use App\Models\User;
+use App\Services\AnalisisBidaan;
+use App\Services\DefinisiPerhubunganUtiliti;
+use Brick\Math\BigDecimal;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+final class AnalisisBidaanTest extends TestCase
+{
+    use RefreshDatabase;
+    private User $admin;
+    private Ptj $hq;
+    private Ptj $foreign;
+    private AktivitiKewangan $activity;
+    private AktivitiKewangan $otherActivity;
+    private Kitaran $cycle;
+    private Fasa $phase;
+    private RujukanOs $utility;
+    private RujukanOs $salary;
+    private TempatBertugas $place;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(now()->setDate(2027,6,1));
+        $this->hq=Ptj::create(['kod_ptj'=>'41620101','nama'=>'JPNT Ujian','kategori'=>'JPNT']);
+        $this->foreign=Ptj::create(['kod_ptj'=>'41620201','nama'=>'PPD Luar Skop','kategori'=>'PPD']);
+        $this->activity=AktivitiKewangan::create(['nama'=>'Pengurusan Pentadbiran Negeri','singkatan'=>'PPN']);
+        $this->otherActivity=AktivitiKewangan::create(['nama'=>'Pendidikan Awal','singkatan'=>'PA']);
+        $code=KodAktiviti::create(['kod_aktiviti'=>'010801','aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->cycle=Kitaran::create(['tahun'=>2028]);
+        $this->phase=Fasa::forceCreate(['kitaran_id'=>$this->cycle->id,'tahun_kitaran'=>2028,'jenis'=>'bidaan_awal','tarikh_mula'=>'2027-06-01','tarikh_tamat'=>'2027-07-31','jenis_skop'=>'ptj','dibuka'=>true,'pernah_dibuka'=>true]);
+        $this->phase->skop()->create(['jenis_skop'=>'ptj','ptj_id'=>$this->hq->id]);
+        $this->utility=RujukanOs::create(['kod_objek'=>'23000','butiran_perbelanjaan'=>'Perhubungan dan Utiliti']);
+        $this->salary=RujukanOs::create(['kod_objek'=>'11000','butiran_perbelanjaan'=>'Gaji dan Upahan']);
+        foreach ([$this->utility,$this->salary] as $os) PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$code->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>$os->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
+        foreach ([null,$this->utility->id,$this->salary->id] as $id) TetapanAksesPtj::create(['kategori_ptj'=>'JPNT','aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$id,'dibenarkan'=>true]);
+        $this->place=TempatBertugas::create(['ptj_id'=>$this->hq->id,'nama'=>'Sektor Ujian','jenis'=>'sektor']);
+        $this->admin=$this->actor(Peranan::Superadmin);
+    }
+
+    private function actor(Peranan $role,array $scope=[]): User
+    {
+        $user=User::factory()->create(['is_active'=>true,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,'google_subject'=>'analisis-'.$role->value.'-'.count($scope).'-'.uniqid()]);
+        $user->penugasanPeranan()->create(['peranan'=>$role]+$scope);
+        $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
+        return $user;
+    }
+
+    private function history(int $year,string $status,array $records): void
+    {
+        $uid=uniqid();
+        $id=DB::table('import_perbelanjaan_sejarah')->insertGetId(['tahun'=>$year,'nama_fail'=>'sintetik.xlsx','helaian'=>(string)$year,
+            'sha256'=>hash('sha256',$uid),'cap_data'=>hash('sha256',$uid.'data'),'status'=>$status,'bil_baris'=>count($records),'bil_bukan_disember'=>0,
+            'bil_ralat'=>0,'ralat'=>'[]','jumlah_belanja'=>array_reduce($records,fn($sum,$r)=>$sum->plus($r[2]),BigDecimal::zero())->__toString(),
+            'diimport_oleh'=>$this->admin->id,'disahkan_oleh'=>$status==='disahkan'?$this->admin->id:null,'catatan_sumber'=>'Sintetik',
+            'disahkan_pada'=>$status==='disahkan'?now():null,'created_at'=>now(),'updated_at'=>now()]);
+        foreach ($records as $i=>[$ptj,$code,$amount]) DB::table('butiran_perbelanjaan_sejarah')->insert([
+            'import_id'=>$id,'aktiviti_kewangan_id'=>$this->activity->id,'ptj_id'=>$ptj->id,'program_asal'=>'PPN','kod_ptj_asal'=>$ptj->kod_ptj,
+            'nama_ptj_asal'=>$ptj->nama,'kod_aktiviti_asal'=>'010801','kod_objek'=>$code,'butiran_asal'=>'Sumber Sintetik '.$code,
+            'baris_sumber'=>$i+2,'belanja_bersih'=>$amount]);
+    }
+
+    private function graph(): array
+    {
+        $bid=Bidaan::forceCreate(['kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'diaktifkan'=>true,'semakan'=>5,'status'=>StatusBidaan::DalamPenyediaan]);
+        $estimate=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$this->hq->id,'rujukan_os_id'=>$this->utility->id,'diaktifkan'=>true]);
+        $source=ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,
+            'data_sumber'=>app(DefinisiPerhubunganUtiliti::class)->source(['kategori1'=>'Pukal','kategori2'=>'Air','kadar'=>'100'])]);
+        $sealed=[];
+        foreach ([1=>'700.00',2=>'800.00',3=>'900.00'] as $version=>$amount) {
+            $snapshot=['bidaan'=>['id'=>$bid->id,'semakan'=>1,'ptj_id'=>$bid->ptj_id,'aktiviti_kewangan_id'=>$bid->aktiviti_kewangan_id,'kitaran_id'=>$bid->kitaran_id],
+                'gaji'=>null,'anggaran'=>[['id'=>$estimate->id,'rujukan_os_id'=>$this->utility->id,'kod_os'=>'23000','tajuk_os'=>$this->utility->butiran_perbelanjaan,
+                'amaun_gaji'=>null,'butiran'=>[['id'=>$source->id,'tempat_bertugas_id'=>$this->place->id,'program_aktiviti_id'=>null,'semakan'=>0,'data_sumber'=>(array)$source->data_sumber,
+                    'hasil'=>[['turutan'=>1,'amaun'=>$amount,'data_output'=>[]]]]]]]];
+            $sealed[$version]=Crypt::encryptString(json_encode($snapshot,JSON_THROW_ON_ERROR));
+            $sub=DB::table('penghantaran_bidaan')->insertGetId(['bidaan_id'=>$bid->id,'penghantar_id'=>$this->admin->id,'versi'=>$version,'dihantar_pada'=>now(),'snapshot'=>$sealed[$version]]);
+            if ($version<3) DB::table('keputusan_bidaan')->insert(['penghantaran_id'=>$sub,'pelaku_id'=>$this->admin->id,'tindakan'=>'muktamad','berlaku_pada'=>now()]);
+        }
+        return [$bid,$estimate,$source,$sealed];
+    }
+
+    private function url(array $q=[]): string { return route('analysis.index',$q+['kitaran_id'=>$this->cycle->id]); }
+    private function responseData($response): array { return $response->viewData('report'); }
+    private function capture(string $name,$response): void
+    {
+        if (getenv('ABM_UI_CAPTURE')!=='1') return;
+        $directory=storage_path('app/ui-qa'); if(!is_dir($directory))mkdir($directory,0775,true);
+        file_put_contents($directory.'/'.$name.'.html',preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+    }
+
+    public function test_current_final_versions_verified_years_and_expanded_details_reconcile_without_writes(): void
+    {
+        [$bid,$estimate,$source,$sealed]=$this->graph();
+        $this->history(2024,'disahkan',[[$this->hq,'23000','500.00']]);
+        $this->history(2025,'diganti',[[$this->hq,'23000','777.00']]);
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00'],[$this->hq,'11000','0.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','999999.00']]);
+        $this->history(2028,'disahkan',[[$this->hq,'23000','999999.00']]);
+        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Jumlah Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertDontSee('Ekstrak Excel')->assertDontSee('123,456.00');
+        $this->capture('analysis-expanded',$response);
+        $report=$this->responseData($response);
+        $this->assertSame([2024,2025],$response->viewData('years'));
+        $this->assertSame(2025,$response->viewData('compare'));
+        $this->assertSame('1200',(string)$report['rows']['23000']['semasa']);
+        $this->assertSame('800.00',(string)$report['rows']['23000']['muktamad']);
+        $this->assertSame('50.00',(string)$report['rows']['23000']['percent']);
+        $this->assertSame('0.00',(string)$report['rows']['11000']['history'][2025]);
+        $this->assertNull($report['rows']['11000']['percent']);
+        $this->assertSame('1200',(string)$report['current']);
+        $this->assertSame('800.00',(string)$report['final']);
+        $this->assertSame('1200',(string)array_sum(array_map(fn($v)=>(string)$v,$report['rows']['23000']['details']['semasa'])));
+        $final=$this->get($this->url(['ptj_id'=>$this->hq->id,'os'=>'23000','paparan'=>'muktamad','banding'=>2024]))->assertOk();
+        $this->capture('analysis-final',$final);
+        $this->assertSame('60.00',(string)$this->responseData($final)['rows']['23000']['percent']);
+        $this->get($this->url(['banding'=>2026]))->assertNotFound();
+        $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
+        $this->assertDatabaseCount('hasil_pengiraan',0);
+    }
+
+    public function test_scope_applies_to_filters_current_and_history_and_workplace_grants_cannot_expand(): void
+    {
+        $this->graph();
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','123456.00']]);
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $result=$this->get($this->url())->assertOk()->assertDontSee('PPD Luar Skop')->assertDontSee('123,456.00');
+        $this->assertSame('1200',(string)$this->responseData($result)['current']);
+        $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $this->get($this->url(['aktiviti_kewangan_id'=>$this->otherActivity->id]))->assertForbidden();
+        $this->get($this->url(['os'=>'42000']))->assertForbidden();
+        $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $limited=$this->get($this->url())->assertOk()->assertSee('Tiada skop PTJ lengkap');
+        $this->assertNull($this->responseData($limited)['current']);
+        $this->get($this->url(['ptj_id'=>$this->hq->id]))->assertForbidden();
+        $this->actor(Peranan::PenyeliaBidaan,['aktiviti_kewangan_id'=>$this->activity->id]);
+        $review=$this->get($this->url(['ptj_id'=>$this->hq->id]))->assertOk();
+        $this->assertSame('900.00',(string)$this->responseData($review)['current']);
+        $this->assertSame('800.00',(string)$this->responseData($review)['final']);
+        $this->get($this->url(['aktiviti_kewangan_id'=>$this->otherActivity->id]))->assertForbidden();
+        $this->actor(Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $this->get($this->url())->assertOk()->assertDontSee('123,456.00');
+    }
+
+    public function test_missing_coverage_incomplete_rows_and_exact_money_do_not_fabricate_percentage(): void
+    {
+        [$bid,$estimate,$source]=$this->graph();
+        $this->history(2025,'disahkan',[[$this->foreign,'23000','20.00'],[$this->hq,'11000','0.00']]);
+        $report=$this->responseData($this->get($this->url())->assertOk());
+        $this->assertNull($report['rows']['23000']['percent']);
+        $this->assertNull($report['rows']['11000']['selected']);
+        $this->assertSame('0.00',(string)$report['rows']['11000']['history'][2025]);
+        $this->assertSame('12,345,678,901,234,567.89',AnalisisBidaan::money(BigDecimal::of('12345678901234567.89')));
+        $this->assertSame('-1,234.50',AnalisisBidaan::money(BigDecimal::of('-1234.5')));
+        $this->assertSame('—',AnalisisBidaan::money(null));
+    }
+}
