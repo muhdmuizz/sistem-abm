@@ -2846,7 +2846,7 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     const analysisPage=await browser.newPage();
     for(const width of [1920,1440,768,600,390,320]){
         await analysisPage.setViewportSize({width,height:900});
-        for(const fixture of ['analysis-expanded','analysis-final','analysis-negative','analysis-no-history']){
+        for(const fixture of ['analysis-expanded','analysis-final','analysis-negative','analysis-no-history','analysis-all','analysis-all-final']){
             await analysisPage.goto('http://127.0.0.1:4173/'+fixture+'.html');
             await analysisPage.getByRole('heading',{name:'Analisis Bidaan',exact:true}).waitFor();
             if((await analysisPage.locator('[data-analysis-card]').count())!==2)throw Error('Analisis must have exactly two financial cards');
@@ -2871,12 +2871,18 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 if(w<768&&controls.slice(0,3).some(x=>x.height<43))return fail('mobile touch target',controls.map(x=>x.height));
                 if(s(head).backgroundImage==='none')return fail('header grid absent');
                 if(s(cards.children[0]).borderInlineStartColor===s(cards.children[1]).borderInlineStartColor)return fail('financial perspective accents identical');
-                if(detail&&r(detail).width>region.clientWidth+1)return fail('expanded panel exceeds viewport', {details:r(detail).width,viewport:region.clientWidth});
+                for(const line of form.querySelectorAll('tr.analysis-detail-line')){
+                    const header=[...form.querySelectorAll('.analysis-table thead th')];
+                    const cells=[...line.cells];
+                    if(cells.length!==header.length)return fail('detail column count',cells.length);
+                    if(cells.some((c,i)=>Math.abs(r(c).left-r(header[i]).left)>1||Math.abs(r(c).right-r(header[i]).right)>1))return fail('detail financial columns misaligned');
+                }
                 if(detail&&w<768){
                     const scrollLeft=region.scrollLeft;region.scrollLeft=region.scrollWidth;
-                    const rr=r(region),dd=r(detail),identity=r(form.querySelector('[data-analysis-os] th'));
+                    const rr=r(region),identity=r(form.querySelector('[data-analysis-os] th'));
+                    const detailIdentity=r(detail.querySelector('.analysis-object'));
                     region.scrollLeft=scrollLeft;
-                    if(dd.left<rr.left-1||dd.right>rr.right+1)return fail('detail outside scroll viewport',{left:dd.left,right:dd.right,regionLeft:rr.left,regionRight:rr.right});
+                    if(detailIdentity.left<rr.left-1||detailIdentity.right>rr.right+1)return fail('sticky detail identity outside viewport');
                     if(identity.left<rr.left-1||identity.right>rr.right+1)return fail('sticky OS identity outside viewport');
                 }
                 return null;
@@ -2886,8 +2892,12 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
             if(fixture==='analysis-expanded'){
                 await table.getByText('1,200.00',{exact:true}).waitFor();
                 await table.getByText('+50.0%',{exact:true}).waitFor();
-                await analysisPage.getByRole('heading',{name:/Butiran Perbelanjaan OS23000.*Belanja 2025/}).waitFor();
-                if(await analysisPage.locator('.analysis-detail-panel').count()!==1)throw Error('Direct selected-year detail expected');
+                await analysisPage.getByRole('heading',{name:'Butiran Perbelanjaan OS23000'}).waitFor();
+                if(await analysisPage.locator('.analysis-detail-panel').count()!==1)throw Error('Direct detail expected');
+                const hist=analysisPage.locator('[data-analysis-detail-kind="history"]').first();
+                const abm=analysisPage.locator('[data-analysis-detail-kind="abm"]').first();
+                if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—|—')throw Error('History values not aligned to all year columns');
+                if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|1,200.00|—|—')throw Error('ABM breakdown not aligned to selected perspective');
                 if(!(await analysisPage.locator('thead th.analysis-reference').innerText()).includes('Belanja 2025'))throw Error('Comparison year not visibly highlighted');
                 if((await table.locator('td.analysis-reference').innerText()).trim()!=='800.00')throw Error('Comparison amount not highlighted');
             }else if(fixture==='analysis-final'){
@@ -2897,9 +2907,21 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
             }else if(fixture==='analysis-negative'){
                 await table.locator('.analysis-negative').filter({hasText:/^-100\.00$/}).waitFor();
                 await table.locator('.analysis-negative').filter({hasText:/^-40\.0%$/}).waitFor();
+            }else if(fixture==='analysis-all'||fixture==='analysis-all-final'){
+                if(await analysisPage.locator('.analysis-detail-panel').count()!==2||await analysisPage.locator('[data-analysis-os] [aria-expanded="true"]').count()!==2)throw Error('Expand all must open both scoped OS');
+                const hist=analysisPage.locator('#analysis-detail-23000 [data-analysis-detail-kind="history"]').first();
+                const abm=analysisPage.locator('#analysis-detail-23000 [data-analysis-detail-kind="abm"]').first();
+                if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—|—')throw Error('Expanded history changed');
+                const expected=fixture==='analysis-all'?'1,200.00':'800.00';
+                if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|'+expected+'|—|—')throw Error('Selected ABM detail perspective is wrong');
+                const collapseHref=await analysisPage.locator('[data-analysis-collapse-all]').getAttribute('href');
+                const expandHref=await analysisPage.locator('[data-analysis-expand-all]').getAttribute('href');
+                if(new URL(collapseHref).searchParams.has('butiran')||new URL(expandHref).searchParams.get('butiran')!=='semua')throw Error('Bulk expansion links wrong');
+                const one=await analysisPage.locator('[data-analysis-os="11000"] .analysis-expand').getAttribute('href');
+                if(new URL(one).searchParams.get('butiran')!=='23000')throw Error('Individual collapse must preserve other expansion');
             }else{
                 if(!(await analysisPage.locator('#analysis-compare').isDisabled())||await analysisPage.locator('thead th.analysis-reference').count())throw Error('Unverified year available');
-                await analysisPage.getByText('Tiada butiran sah.',{exact:true}).waitFor();
+                await analysisPage.locator('[data-analysis-detail-kind="abm"]').first().waitFor();
             }
             await analysisPage.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'.png',fullPage:true});
         }
@@ -2908,6 +2930,12 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.submitted='yes';}));
     await analysisPage.locator('#analysis-activity').selectOption({index:1});
     if(await analysisPage.locator('#analysis-ptj').inputValue()!==''||await analysisPage.locator('#analysis-os').inputValue()!==''||await analysisPage.locator('[data-analysis-filters]').getAttribute('data-submitted')!=='yes')throw Error('Analisis cascade did not reset dependent controls');
+    await analysisPage.goto('http://127.0.0.1:4173/analysis-all.html');
+    await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.openScope=new FormData(form).get('butiran')??'';}));
+    await analysisPage.locator('#analysis-compare').selectOption('2025');
+    if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='11000,23000')throw Error('Comparison year must preserve expanded OS');
+    await analysisPage.locator('#analysis-activity').selectOption({index:1});
+    if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='')throw Error('Changed scope must clear open OS');
     await analysisPage.close();
 }
 /* ABM-SPACING-01: measure rendered edge-to-edge spacing, not just outer
@@ -3253,8 +3281,8 @@ console.log('Batch 158: shared OS21000 category grouping, exact existing amounts
         if(await total.locator('th').textContent()!=='Jumlah Keseluruhan'||!(await table.locator('thead').textContent()).includes('Belanja 2026')||
             (await table.locator('thead').textContent()).includes('Sementara'))throw Error('Approved analysis label or total missing');
         if(await total.locator('[data-analysis-total-year="2026"]').textContent()!=='600.00'||await total.locator('[data-analysis-total-abm]').textContent()!=='1,200.00'||
-            await total.locator('[data-analysis-total-percent]').textContent()!=='+100.0%')throw Error('Scoped total or comparison arithmetic mismatch');
-        if(await total.locator('td').count()!==5||await p.locator('#analysis-compare').inputValue()!=='2026')throw Error('Total row must align with three years, ABM and percentage');
+            await total.locator('[data-analysis-total-difference]').textContent()!=='+600.00'||await total.locator('[data-analysis-total-percent]').textContent()!=='+100.0%')throw Error('Scoped total or comparison arithmetic mismatch');
+        if(await total.locator('td').count()!==6||await p.locator('#analysis-compare').inputValue()!=='2026')throw Error('Total row must align with three years, ABM and both differences');
         await p.screenshot({path:'storage/app/ui-qa/batch-159-analysis-'+width+'.png',fullPage:true});
         await p.goto('http://127.0.0.1:4173/excel-export-nonadmin.html');
         const form=p.locator('[data-export-form]');
