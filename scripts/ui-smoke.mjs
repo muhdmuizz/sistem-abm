@@ -2874,7 +2874,7 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
                 if(w<=1200&&[expand,collapse].some(b=>Math.abs(r(b).width-r(b).height)>1))return fail('compact control not square');
                 if(!expand.getAttribute('aria-label')||!collapse.getAttribute('aria-label')||!expand.title||!collapse.title)return fail('missing expansion action names');
                 const opens=form.querySelectorAll('.analysis-expand[aria-expanded="true"]').length,total=form.querySelectorAll('.analysis-expand').length;
-                if(expand.disabled!==(opens===total)||collapse.disabled!==(opens===0))return fail('inapplicable expansion commands enabled');
+                if(expand.matches(':disabled')!==(opens===total)||collapse.matches(':disabled')!==(opens===0))return fail('inapplicable expansion commands enabled');
                 if(w<768&&[...form.querySelectorAll('.analysis-object')].some(el=>el.scrollWidth>el.clientWidth+1))return fail('mobile OS identity text overflow');
                 if(w<768&&controls.slice(0,3).some(x=>x.height<43))return fail('mobile touch target',controls.map(x=>x.height));
                 if(s(head).backgroundImage==='none')return fail('header grid absent');

@@ -323,7 +323,7 @@ final class AnalisisBidaanTest extends TestCase
         $def=new \App\Services\DefinisiLebihMasa(2028);
         $source=$def->source(['tujuan'=>\App\Services\DefinisiLebihMasa::PURPOSES[0],'nama'=>'PEGAWAI SINTETIK','jawatan'=>'JURUTERA','gred'=>'J9','jam'=>'3','kekerapan'=>'2','bil_bulan'=>'12']);
         ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$this->hq->id,'tempat_bertugas_id'=>$this->place->id,'data_sumber'=>$source]);
-        $this->history(2025,'disahkan',[[$this->hq,'14000','2000.00','Bayaran Lebih Masa'],[$this->hq,'14000','100.00','Nama Sumber Berbeza']]);
+        $this->history(2025,'disahkan',[[$this->hq,'14000','2000.00','Bayaran Lebih Masa'],[$this->foreign,'14000','100.00','Nama Sumber Berbeza']]);
         $this->history(2026,'draf',[[$this->hq,'14000','2100.00','Bayaran Lebih Masa']]);
         $response=$this->get($this->url(['os'=>'14000','butiran'=>'semua','banding'=>2025]))->assertOk()->assertSee('010801 - Bayaran Lebih Masa')->assertDontSee('PEGAWAI SINTETIK');
         $row=$this->responseData($response)['rows']['14000'];
@@ -372,6 +372,16 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertStringStartsWith('Pengurusan Pentadbiran Negeri - ',$detail['label']);
         $this->assertSame('800.00',(string)$detail['selected']);
         $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
+        // A distinct synthetic sealed version demonstrates the final reporting
+        // path trusts frozen identity, not the now ambiguous live mapping.
+        $newCipher=Crypt::encryptString(json_encode($frozen,JSON_THROW_ON_ERROR));
+        $sub=DB::table('penghantaran_bidaan')->insertGetId(['bidaan_id'=>$bid->id,'penghantar_id'=>$this->admin->id,'versi'=>4,'dihantar_pada'=>now(),'snapshot'=>$newCipher]);
+        DB::table('keputusan_bidaan')->insert(['penghantaran_id'=>$sub,'pelaku_id'=>$this->admin->id,'tindakan'=>'muktamad','berlaku_pada'=>now()]);
+        $response=$this->get($this->url(['os'=>'23000','butiran'=>'semua','paparan'=>'muktamad']))->assertOk();
+        $detail=collect($this->responseData($response)['rows']['23000']['detailRows'])->firstWhere('kind','abm');
+        $this->assertStringStartsWith('010801 - ',$detail['label']);
+        $this->assertSame('800.00',(string)$detail['selected']);
+        $this->assertSame($sealed+[4=>$newCipher],DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
     }
 
 }
