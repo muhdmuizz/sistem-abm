@@ -19,6 +19,7 @@ Route::get('/auth/google', [GoogleSignInController::class, 'redirect'])->middlew
 Route::get('/auth/google/callback', [GoogleSignInController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
 Route::post('/logout', [GoogleSignInController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
+    Route::get('/analisis-bidaan', [\App\Http\Controllers\AnalisisBidaanController::class, 'index'])->name('analysis.index');
     Route::get('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'index'])->name('role-test.index');
     Route::post('/uji-peranan/profil', [\App\Http\Controllers\UjiPerananController::class, 'createProfiles'])->name('role-test.profiles');
     Route::post('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'start'])->name('role-test.start');

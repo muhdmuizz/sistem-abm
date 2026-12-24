@@ -8,6 +8,9 @@
     @if(app(\App\Services\RuangBidaPeruntukan::class)->admin(auth()->user()) || auth()->user()->penugasanPeranan()->whereIn('peranan', auth()->user()->ptj?->kategori === 'JPNT' ? ['penyelia_bidaan', 'ketua_bidaan'] : ['penyelia_bidaan'])->exists())
         <a aria-label="Semakan Bidaan" href="{{ route('reviews.index') }}" @class(['nav-link', 'selected' => request()->routeIs('reviews.*')]) @if(request()->routeIs('reviews.*')) aria-current="page" @endif><x-abm-icon name="review"/><span class="nav-label">Semakan Bidaan</span></a>
     @endif
+    @if(app(\App\Services\SkopAnalisis::class)->canUse(auth()->user()))
+        <a aria-label="Analisis Bidaan" href="{{ route('analysis.index') }}" @class(['nav-link', 'selected' => request()->routeIs('analysis.*')]) @if(request()->routeIs('analysis.*')) aria-current="page" @endif><x-abm-icon name="analysis-table"/><span class="nav-label">Analisis Bidaan</span></a>
+    @endif
     </div>
     @if (auth()->user()->penugasanPeranan()->where('peranan', 'superadmin')->exists())
     <div class="nav-section" role="group" aria-label="Pentadbiran">

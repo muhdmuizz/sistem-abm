@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\StatusBidaan;
+use App\Models\Bidaan;
+use App\Models\Kitaran;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use JsonException;
+
+/** A read-only projection of canonical OS amounts. Never writes, reprices or reconstructs a missing snapshot. */
+final class AnalisisBidaan
+{
+    public function __construct(private AliranSemakanBidaan $workflow, private BidaanSemasa $projector,
+        private KatalogDefinisiAnggaran $catalogue, private KelengkapanAnggaran $completeness,
+        private PakaianSeragamJik $uniform, private ImportPerbelanjaanSejarah $historical) {}
+
+    public function years(Kitaran $cycle): array
+    {
+        return DB::table(ImportPerbelanjaanSejarah::IMPORT)->where('status','disahkan')->where('bil_ralat',0)
+            ->where('bil_baris','>',0)->whereNotNull('disahkan_pada')->where('tahun','<',$cycle->tahun)
+            ->where('tahun','<',now('Asia/Kuala_Lumpur')->year)->orderBy('tahun')->pluck('tahun')->map(fn ($y)=>(int)$y)->all();
+    }
+
+    public function report(Kitaran $cycle, array $pairs, array $codes, array $years, string $perspective, ?int $compare, ?string $expanded): array
+    {
+        $data = ['semasa'=>[], 'muktamad'=>[], 'history'=>[], 'detail'=>[], 'incomplete'=>[], 'unavailable'=>['semasa'=>0,'muktamad'=>0]];
+        if ($pairs !== [] && $codes !== []) {
+            $query = Bidaan::where('kitaran_id',$cycle->id)->with(['ptj','aktivitiKewangan','kitaran']);
+            $this->restrict($query,$pairs,'aktiviti_kewangan_id','ptj_id');
+            foreach ($query->lazyById(25) as $bid) {
+                $key = $bid->aktiviti_kewangan_id.':'.$bid->ptj_id;
+                $pair = $pairs[$key];
+                $latest = DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderByDesc('versi')->first();
+                $final = DB::table('penghantaran_bidaan as s')->where('s.bidaan_id',$bid->id)
+                    ->whereExists(fn ($q)=>$q->from('keputusan_bidaan as k')->selectRaw('1')->whereColumn('k.penghantaran_id','s.id')->where('k.tindakan','muktamad'))
+                    ->orderByDesc('s.versi')->first();
+                // Latest finalised submission remains the final perspective even when a newer draft is reopened.
+                if ($final) $this->snapshot($data,$bid,$pair,$final,'muktamad',$codes,$expanded,false);
+                if (!$bid->diaktifkan) continue;
+                $working = in_array($bid->status,[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan],true);
+                if ($working && $pair['work']) {
+                    $this->draft($data,$bid,$pair,$codes,$expanded);
+                } elseif ($latest && ($pair['review'] || $pair['work'])) {
+                    // Review-only users retain the existing submitted-snapshot boundary.
+                    $this->snapshot($data,$bid,$pair,$latest,'semasa',$codes,$expanded,true);
+                } elseif (!$working) {
+                    $data['unavailable']['semasa']++;
+                }
+            }
+            if ($years !== []) $this->history($data,$pairs,$codes,$years,$expanded);
+        }
+        $rows = [];
+        foreach ($codes as $code) {
+            $code=(string)$code;
+            $current = $this->total($data['semasa'][$code] ?? []);
+            $final = $this->total($data['muktamad'][$code] ?? []);
+            $history = [];
+            foreach ($years as $year) $history[$year]=$this->total($data['history'][$code][$year] ?? []);
+            $selected = $perspective === 'muktamad' ? $final : $current;
+            $reference = $compare === null ? null : ($history[$compare] ?? null);
+            $currentPairs=array_keys($data[$perspective][$code] ?? []);
+            $historicalPairs=array_keys($data['history'][$code][$compare] ?? []);
+            sort($currentPairs); sort($historicalPairs);
+            $unavailable = $data['unavailable'][$perspective] > 0;
+            $partial = $perspective==='semasa' && !empty($data['incomplete'][$code]);
+            // A missing PTJ value is not zero. Only like-for-like observed pair coverage is comparable.
+            $percent = $selected===null || $reference===null || $reference->isZero() || $unavailable || $partial || $currentPairs!==$historicalPairs
+                ? null : $selected->minus($reference)->multipliedBy(100)->dividedBy($reference,2,RoundingMode::HalfUp);
+            $rows[$code]=['code'=>$code,'history'=>$history,'semasa'=>$current,'muktamad'=>$final,'selected'=>$unavailable?null:$selected,
+                'percent'=>$percent,'partial'=>$partial,'details'=>$data['detail'][$code] ?? []];
+        }
+        $sum = fn ($key) => $data['unavailable'][$key] ? null : $this->total(array_filter(array_map(fn ($r)=>$r[$key],$rows),fn($v)=>$v!==null));
+        return ['rows'=>$rows,'current'=>$sum('semasa'),'final'=>$sum('muktamad'),'incomplete'=>array_sum($data['incomplete']),
+            'unavailable'=>$data['unavailable']];
+    }
+
+    private function restrict($query,array $pairs,string $activityColumn,string $ptjColumn,?string $objectColumn=null): void
+    {
+        $groups=[];
+        foreach ($pairs as $pair) {
+            $activity=$pair['activity']->id; $ptj=$pair['ptj']->id;
+            $codes=$objectColumn ? $pair['history'] : [];
+            if ($objectColumn && $codes===[]) continue;
+            sort($codes); $key=$activity.':'.implode(',',$codes);
+            $groups[$key]['activity']=$activity; $groups[$key]['codes']=$codes; $groups[$key]['ptjs'][]=$ptj;
+        }
+        $query->where(function ($q) use ($groups,$activityColumn,$ptjColumn,$objectColumn) {
+            if ($groups===[]) { $q->whereRaw('1=0'); return; }
+            foreach ($groups as $group) $q->orWhere(function ($g) use ($group,$activityColumn,$ptjColumn,$objectColumn) {
+                $g->where($activityColumn,$group['activity'])->whereIn($ptjColumn,$group['ptjs']);
+                if ($objectColumn) $g->whereIn($objectColumn,$group['codes']);
+            });
+        });
+    }
+
+    private function history(array &$data,array $pairs,array $codes,array $years,?string $expanded): void
+    {
+        $query=$this->historical->disahkan()->whereIn('sumber.tahun',$years)->whereIn('detail.kod_objek',$codes);
+        $this->restrict($query,$pairs,'detail.aktiviti_kewangan_id','detail.ptj_id','detail.kod_objek');
+        foreach ((clone $query)->selectRaw('sumber.tahun,detail.kod_objek,detail.aktiviti_kewangan_id,detail.ptj_id,sum(detail.belanja_bersih) as amount')
+            ->groupBy('sumber.tahun','detail.kod_objek','detail.aktiviti_kewangan_id','detail.ptj_id')->cursor() as $row) {
+            $data['history'][$row->kod_objek][(int)$row->tahun][$row->aktiviti_kewangan_id.':'.$row->ptj_id]=BigDecimal::of($row->amount);
+        }
+        if ($expanded!==null) {
+            foreach ($query->where('detail.kod_objek',$expanded)->selectRaw('sumber.tahun,detail.kod_aktiviti_asal,detail.butiran_asal,sum(detail.belanja_bersih) as amount')
+                ->groupBy('sumber.tahun','detail.kod_aktiviti_asal','detail.butiran_asal')->orderBy('sumber.tahun')->orderBy('detail.kod_aktiviti_asal')->orderBy('detail.butiran_asal')->cursor() as $row) {
+                $this->detail($data,$expanded,(string)$row->tahun,$row->kod_aktiviti_asal.' - '.$row->butiran_asal,$row->amount);
+            }
+        }
+    }
+
+    private function snapshot(array &$data,Bidaan $bid,array $pair,object $submission,string $kind,array $codes,?string $expanded,bool $project): void
+    {
+        try {
+            $snapshot=$this->workflow->snapshot($submission);
+            if ($project) $snapshot=$this->projector->project($bid,$submission,$snapshot);
+        } catch (DecryptException|JsonException $e) {
+            $data['unavailable'][$kind]++;
+            Log::warning('Analisis snapshot unavailable.', ['bidaan_id'=>$bid->id,'versi'=>$submission->versi]);
+            return;
+        }
+        foreach ($snapshot['anggaran'] as $estimate) {
+            $code=(string)$estimate['kod_os'];
+            if (!in_array($code,$codes,true) || (!$pair['review'] && !in_array((int)$estimate['rujukan_os_id'],$pair['refs'],true))) continue;
+            $amount=$this->workflow->estimateAmount($estimate);
+            $this->add($data,$kind,$code,$bid,$amount);
+            if ($expanded!==$code) continue;
+            $label=$estimate['tajuk_os'];
+            if ($estimate['amaun_gaji']!==null) $this->detail($data,$code,$kind,$label,$estimate['amaun_gaji']);
+            foreach ($estimate['hasil_jik_pakaian'] ?? [] as $row) $this->detail($data,$code,$kind,$label.' - '.($row['kategori1']??'JIK'),$row['amaun']);
+            foreach ($estimate['butiran'] as $source) {
+                foreach ($source['hasil'] as $result) $this->detail($data,$code,$kind,$this->label($label,(array)$source['data_sumber'],(array)$result['data_output']),$result['amaun']);
+            }
+        }
+    }
+
+    private function draft(array &$data,Bidaan $bid,array $pair,array $codes,?string $expanded): void
+    {
+        $estimates=$bid->anggaran()->where('diaktifkan',true)->whereIn('rujukan_os_id',$pair['refs'])->with('rujukanOs')->get();
+        $payroll=DB::table('draf_gaji_emolumen')->where('bidaan_id',$bid->id)->first();
+        $salary=DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id',$estimates->modelKeys())->where('semakan_draf',$payroll?->revision)->get()->keyBy('anggaran_id');
+        foreach ($estimates as $estimate) {
+            $os=$estimate->rujukanOs; $code=(string)$os->kod_objek; $label=$os->butiran_perbelanjaan;
+            if (!in_array($code,$codes,true)) continue;
+            if (!in_array($code,$pair['wholeCodes'],true)) $this->incomplete($data,$code);
+            if (in_array($code,PengaktifanKewangan::PAYROLL_OS,true)) {
+                $amount=$salary[$estimate->id]->amaun ?? null;
+                if ($amount===null) { $this->incomplete($data,$code); continue; }
+                $this->add($data,'semasa',$code,$bid,$amount);
+                if ($expanded===$code) $this->detail($data,$code,'semasa',$label,$amount);
+                continue;
+            }
+            if ($this->uniform->applies($bid,$os)) {
+                try { $uniform=$this->uniform->fromDraft($payroll,$this->uniform->ratesFor($bid)); }
+                catch (DecryptException|JsonException $e) { $this->incomplete($data,$code); continue; }
+                if ($uniform['issue']!==null || $uniform['total']===null) { $this->incomplete($data,$code); continue; }
+                $this->add($data,'semasa',$code,$bid,$uniform['total']);
+                if ($expanded===$code) foreach ($uniform['rows'] as $row) $this->detail($data,$code,'semasa',$label.' - '.$row['kategori1'],$row['amaun']);
+                continue;
+            }
+            $definition=$this->catalogue->untuk($os,$bid);
+            if (!$definition) { $this->incomplete($data,$code); continue; }
+            $references=$definition->references(); $sources=0;
+            foreach ($estimate->butiran()->lazyById() as $source) {
+                $sources++;
+                [$amount,$issue]=$this->completeness->semak($definition,$source->data_sumber,$references);
+                if ($issue!==null) { $this->incomplete($data,$code); continue; }
+                $results=$definition->hasilRasmi($source->data_sumber,$amount);
+                $total=$this->total(array_map(fn($r)=>BigDecimal::of($r['amaun']),$results));
+                if ($total===null || !$total->isEqualTo($amount)) { $this->incomplete($data,$code); continue; }
+                $this->add($data,'semasa',$code,$bid,$total);
+                if ($expanded===$code) foreach ($results as $result) $this->detail($data,$code,'semasa',$this->label($label,(array)$source->data_sumber,(array)$result['data_output']),$result['amaun']);
+            }
+            if ($sources===0) $this->incomplete($data,$code);
+        }
+    }
+
+    private function label(string $label,array $source,array $output): string
+    {
+        if (isset($output['komponen_id'])) foreach ($source['komponen'] ?? [] as $component) {
+            $component=(array)$component; if (($component['id']??null)===$output['komponen_id']) { $source=$component; break; }
+        }
+        // Only categorisation, never personal names, identifiers or free-text employee information.
+        $parts=[$label]; foreach (['kategori1','kategori2','kategori3'] as $field) if (is_string($source[$field]??null) && trim($source[$field])!=='') $parts[]=$source[$field];
+        return implode(' / ',array_unique($parts));
+    }
+
+    private function add(array &$data,string $kind,string $code,Bidaan $bid,mixed $amount): void
+    {
+        $key=$bid->aktiviti_kewangan_id.':'.$bid->ptj_id;
+        $data[$kind][$code][$key]=($data[$kind][$code][$key]??BigDecimal::zero())->plus($amount);
+    }
+    private function detail(array &$data,string $code,string $kind,string $label,mixed $amount): void
+    {
+        $data['detail'][$code][$kind][$label]=($data['detail'][$code][$kind][$label]??BigDecimal::zero())->plus($amount);
+    }
+    private function incomplete(array &$data,string $code): void { $data['incomplete'][$code]=($data['incomplete'][$code]??0)+1; }
+    private function total(array $values): ?BigDecimal
+    {
+        if ($values===[]) return null;
+        $total=BigDecimal::zero(); foreach ($values as $amount) $total=$total->plus($amount); return $total;
+    }
+    public static function money(?BigDecimal $amount): string
+    {
+        if ($amount===null) return '—';
+        [$whole,$sen]=explode('.',(string)$amount->toScale(2,RoundingMode::HalfUp));
+        return preg_replace('/\B(?=(\d{3})+(?!\d))/',',',$whole).'.'.$sen;
+    }
+}
