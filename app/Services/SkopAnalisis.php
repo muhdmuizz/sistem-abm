@@ -70,7 +70,7 @@ final class SkopAnalisis
                 $refs = $mapped->get($activity->id, collect())->pluck('rujukan_os_id')->unique()->values();
                 if ($restricted) $refs = $refs->filter(fn ($id) => in_array($byId[$id]->kod_objek, RujukanPusatKokurikulum::OBJECTS,true))->values();
                 $isIpg = $ptj->kategori === 'IPG';
-                if ($isIpg) $refs = $refs->filter(fn ($id) => in_array($byId[$id]->kod_objek,RujukanIpg::OBJECTS,true))->values();
+                if ($isIpg) $refs = $refs->intersect(RujukanIpg::filterCatalogue(RujukanOs::untukPelaksanaan(),$activity)->pluck('id'))->values();
                 $scopeCodes = ($restricted || $isIpg) ? $refs->map(fn ($id) => $byId[$id]->kod_objek)->unique()->values()->all() : $codes;
                 $allowedRefs = $admin ? (($restricted || $isIpg) ? $refs->all() : $objects->pluck('id')->all()) : ($work ? $refs->filter(fn ($id) => $allowed($ptj,$activity->id,$id))->all() : []);
                 // Historical records identify Kod Objek, not individual ABM OS variants. A

@@ -72,7 +72,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $this->post($this->url('kategori', 'ppd'), $input)->assertRedirect();
         $state = $this->state('kategori', 'ppd');
         $this->assertSame(0, $state['count']);
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->count());
         $audit = RekodAudit::sole();
         $this->assertSame($this->admin->id, $audit->pelaku_id);
@@ -176,7 +176,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
             $input = $base; $input['settings'][$id] = ['configured' => 1, 'allowed' => 1]; $variants[] = $input;
         }
         foreach ($variants as $input) { $this->post($this->url('kategori', 'ppd'), $input)->assertSessionHasErrors('settings'); }
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, RekodAudit::count());
     }
 
@@ -235,7 +235,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, RekodAudit::count());
     }
 
@@ -254,7 +254,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $resolver = app(AksesPeruntukan::class);
         $this->assertTrue($resolver->bolehAksesAktiviti($this->ppd->id, $this->activity->id));
         $this->assertNull($resolver->tetapanOs($this->ppd->id, $this->activity->id, $id));
-        $this->assertSame(15, TetapanAksesPtj::count());
+        $this->assertSame(23, TetapanAksesPtj::count());
         $this->assertSame(0, RekodAudit::count());
     }
 
