@@ -3136,6 +3136,10 @@ console.log('Ekstrak Excel radio sizing, searchable disclosure, selected counts,
         const validity=async locator=>locator.evaluate(el=>({valid:el.checkValidity(),message:el.validationMessage}));
         let result=await validity(category);
         if(result.valid||result.message!=='Sila pilih Kategori.')throw Error('Native required select not Malay');
+        await category.evaluate(el=>el.setCustomValidity('Ralat komponen lain.'));
+        await count.fill('2');
+        if((await validity(category)).message!=='Ralat komponen lain.')throw Error('Localise only owned native messages');
+        await category.evaluate(el=>el.setCustomValidity(''));
         await category.selectOption('AKP');
         if(!(await validity(category)).valid)throw Error('Corrected category stranded by custom validity');
         await count.fill('0');result=await validity(count);

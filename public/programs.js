@@ -151,7 +151,7 @@
     });
     // Keep native required/min/max/step validation, but localise its browser-supplied
     // message for this form. Never relax a constraint or supersede another component's custom error.
-    const nativeMessages = new Set();
+    const nativeMessages = new Map();
     const labels = {
         'program-place': 'Tempat Bertugas',
         'program-place-search': 'Tempat Bertugas',
@@ -171,7 +171,9 @@
         return labels[control.id] || 'medan ini';
     };
     function clearNativeMessages() {
-        for (const control of nativeMessages) control.setCustomValidity('');
+        for (const [control, message] of nativeMessages) {
+            if (control.validity.customError && control.validationMessage === message) control.setCustomValidity('');
+        }
         nativeMessages.clear();
     }
     form.addEventListener('invalid', event => {
@@ -188,7 +190,7 @@
         else if (v.stepMismatch && control.type === 'number') message = 'Masukkan nombor bulat bagi '+label+'.';
         else message = 'Semak nilai bagi '+label+'.';
         control.setCustomValidity(message);
-        nativeMessages.add(control);
+        nativeMessages.set(control,message);
     }, true);
     // A category change alters dependent constraints; clear our messages and let
     // the browser recompute native validity on the next submission/check.
