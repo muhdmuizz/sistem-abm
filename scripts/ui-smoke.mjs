@@ -3022,7 +3022,7 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
         if(await reason.isVisible())throw Error('Non-payroll OS should not require reason');
         if((await osChoices.locator('[data-export-count]').textContent()).trim()!=='1 dipilih')throw Error('OS selection count');
         const search=osChoices.locator('[data-export-search]');
-        await search.fill('no-match-xyz'); 
+        await search.fill('no-match-xyz');
         if(!await osChoices.locator('[data-export-no-results]').isVisible()||!await osInput.isChecked())throw Error('Search must retain hidden selected values');
         await search.press('Enter');
         await search.fill('23000');if(!await osInput.isVisible())throw Error('Search by OS code');
