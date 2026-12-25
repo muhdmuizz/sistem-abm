@@ -1,0 +1,7 @@
+# Batch 175 - Dependency security maintenance (D06)
+
+Owner approved the scoped dependency remediation after the 26 Dec 2026 MYT read-only review. Baseline merged dev 7901581. Only the Composer and npm lockfiles change. Thirteen PHP packages and Axios updated within existing major versions, including two necessary Guzzle supporting packages; the unused Axios transitive package is removed by npm resolution. Existing manifests, application code, schema/data, role and financial logic stay unchanged. Composer security blocking remained enabled throughout; no ignored advisories, no disabled protections.
+
+Official advisory recheck after resolution reports zero known advisories in both ecosystems at check time. Isolated Windows installation and platform requirements pass, npm build passes, and installed versions match lockfiles (114 PHP packages; 93 npm installed, 70 platform-optional absent, no required missing). Full PostgreSQL and rendered browser CI plus isolated security regressions and ordinary Windows signed-in acceptance remain required before release. Do not treat a clean vulnerability audit as overall security certification.
+
+Promotion only on separate owner approval: fresh restricted backup, maintenance window, verified exact merged tree, install exact lockfiles on Windows UAT, rebuild assets, platform and package reconciliation, no migration, pre/post business-data/report/env checks, signed-in security/reporting acceptance. Cloud and production untouched. Do not publish raw credentials or security review details.

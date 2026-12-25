@@ -1129,3 +1129,6 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 
 
 [Batch 174 - Security Events filter alignment](batch-174-security-filter.md) approved 26 Dec 2026; prior Batch 173 merged and Windows UAT verified. Scoped single-row filter and reset geometry regression; focused Windows tests 7/127 passed, CI and Windows visual acceptance pending.
+
+
+[Batch 175 - Dependency security maintenance](batch-175-dependency-security.md) approved 26 Dec 2026 MYT. Scoped lockfile updates, both official advisory rechecks clean, isolated install/platform/build passed; security regression and full CI/Windows acceptance pending.
