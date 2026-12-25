@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 168 — Public entry security regression](batch-168-public-entry-security-regression.md) follows the existing security baseline. Exact merged Batch 167 `a088d4e` synchronized to Windows UAT; [verification](https://github.com/muhdmuizz/sistem-abm/pull/326#issuecomment-8064475887) confirms 47 table fingerprints, approved MySTEP projections and configuration unchanged. Batch 168 test-only review: nine baseline security/reporting suites 110/1,854 and five synthetic probes 5/127 passed on isolated Windows; exact candidate CI/retest pending. No production changes. RLS feasibility and target-specific security acceptance remain open.
+
 [Batch 164 — Ekstrak Excel button identity](batch-164-excel-button.md) approved 24 December 2026; Batch 163 accepted after actual Windows review. Existing spreadsheet-file icon and Excel-green action, without unlicensed product logo. Workbook and access semantics unchanged; focused local verification passed, full CI and Windows sync pending.
 
 [Batch 163 - Analisis Bidaan stable columns](batch-163-analysis-stable-columns.md) approved 24 December 2026. Previous Batch 162 PR #319 merged/synced at 206f606 and signed-in UAT verified all 15 groups and legend. Correcting OS22000 overflow with full wrapping and stable column geometry; review tests, CI and Windows sync pending.
