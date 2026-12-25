@@ -1,8 +1,8 @@
 @extends('abm.layout')
 @section('title','Jana Laporan')
 @section('cycle-context',$cycle ? 'Kitaran ABM '.$cycle->tahun : 'Kitaran belum ditetapkan')
-@section('page-variant','index')
-@section('page-spacing','stack')
+@section('page-variant', 'index')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header><x-slot:heading><p class="eyebrow">Ruang Kerja</p><h1>Jana Laporan</h1></x-slot:heading></x-abm-page-header>
 @include('abm.report-tabs',['activeReport'=>'pdf'])
