@@ -58,7 +58,7 @@ class PublicEntrySecurityTest extends TestCase
     public function test_anonymous_scope_entry_points_fail_closed(): void
     {
         foreach ([
-            '/utama', '/analisis-bidaan', '/ekstrak-excel', '/bida-peruntukan',
+            '/utama', '/analisis-bidaan', '/ekstrak-excel', '/jana-laporan', '/bida-peruntukan',
             '/bida-peruntukan/1', '/semakan-bidaan', '/semakan-bidaan/1',
             '/uji-peranan', '/pentadbiran/rujukan/ptj', '/sesi/status',
         ] as $url) {
@@ -66,7 +66,7 @@ class PublicEntrySecurityTest extends TestCase
         }
 
         foreach ([
-            '/ekstrak-excel', '/uji-peranan', '/bida-peruntukan/1/hantar',
+            '/ekstrak-excel', '/jana-laporan/pdf', '/tahun-perbandingan', '/uji-peranan', '/bida-peruntukan/1/hantar',
             '/semakan-bidaan/1/keputusan', '/sesi/teruskan',
         ] as $url) {
             $response = $this->postJson($url, []);

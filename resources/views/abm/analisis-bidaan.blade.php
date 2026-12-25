@@ -57,7 +57,7 @@
                     @endif
                     <div class="analysis-comparison analysis-controls" role="group" aria-label="Paparan perbandingan">
                         <label for="analysis-perspective">Amaun ABM<select id="analysis-perspective" name="paparan"><option value="semasa" @selected($perspective==='semasa')>Anggaran Semasa</option><option value="muktamad" @selected($perspective==='muktamad')>Jumlah Muktamad</option></select></label>
-                        <label for="analysis-compare">Banding dengan<select id="analysis-compare" name="banding" @disabled(!$years)>@if(!$years)<option value="">Tiada tahun disahkan</option>@else @foreach($years as $year)<option value="{{ $year }}" @selected($compare===$year)>{{ $year }}</option>@endforeach @endif</select></label>
+                        <label for="analysis-compare">Banding dengan<select id="analysis-compare" name="banding" data-comparison-preference="{{ route('comparison.preference') }}" @disabled(!$years)>@if(!$years)<option value="">Tiada tahun disahkan</option>@else @foreach($years as $year)<option value="{{ $year }}" @selected($compare===$year)>{{ $year }}</option>@endforeach @endif</select></label>
                     </div>
                 </div>
                 @if(!$years)<p class="notice" role="status">Tiada tahun perbelanjaan terdahulu yang disahkan.</p>@endif

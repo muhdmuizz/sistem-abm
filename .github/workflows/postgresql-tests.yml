@@ -40,7 +40,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_pgsql, zip, xmlreader, dom, mbstring
+          extensions: pdo_pgsql, zip, xmlreader, dom, mbstring, gd
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: composer check-platform-reqs --lock --no-interaction
@@ -67,6 +67,7 @@ jobs:
           python3 -m http.server 4173 --directory storage/app/ui-qa > /tmp/abm-ui-server.log 2>&1 &
           node scripts/action-colors.mjs
           node scripts/ui-smoke.mjs
+          node scripts/jana-laporan-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

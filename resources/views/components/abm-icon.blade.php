@@ -23,6 +23,8 @@
 @case('review')<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4 2 2 4-4"/>@break
 @case('users')<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8M20 21v-2a4 4 0 0 0-3-3.87"/><circle cx="10" cy="7" r="4"/>@break
 @case('settings')<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>@break
+@case('report-file')<path d="M7 2h8l5 5v15H7zM15 2v6h5M10 12h7M10 16h7"/><path d="M4 6v12"/>@break
+@case('pdf-file')<path d="M6 2h8l5 5v15H6zM14 2v6h5" /><path d="M8 17c3-1 5-6 4-6-2 0 0 6 5 5 1-2-7-2-9 1Z" stroke="#a4332b"/>@break
 @case('file-plus')<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 12v6m-3-3h6"/>@break
 @case('building')<path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4"/>@break
 @case('analysis-table')<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11M15 9v11"/>@break

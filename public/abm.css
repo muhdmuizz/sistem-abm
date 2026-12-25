@@ -1453,3 +1453,25 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media(max-width:360px) {
     .export-context,.export-context:has([data-export-context-submit][hidden]) { grid-template-columns:minmax(0,1fr); }
 }
+
+/* ABM-PDF-01: independent reporting workspace, preserving Excel's existing form. */
+.report-tabs { display:flex; gap:8px; border-bottom:1px solid var(--line); padding-bottom:8px; flex-wrap:wrap; }
+.app-body .report-tabs .button[aria-current="page"] { border-color:var(--accent); background:#e4edf6; color:#244f9e; }
+.report-panel { display:grid; gap:16px; }
+.report-panel form { display:grid; gap:16px; min-width:0; }
+.report-panel .analysis-controls { min-width:0; }
+.report-grid { display:grid; gap:12px; }
+.report-grid-two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.report-grid-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.report-grid label,.report-grid select { min-width:0; width:100%; }
+.report-panel .report-download { border-top:1px solid var(--line); padding-top:16px; }
+.report-panel .report-download h2 { margin:0; }
+.report-panel [hidden] { display:none!important; }
+@media(max-width:767px){.report-grid-two,.report-grid-three{grid-template-columns:minmax(0,1fr)}}
+
+.report-panel fieldset { border:0; padding:0; margin:0; min-width:0; }
+.report-panel fieldset>legend:not(.sr-only) { font-weight:500; padding:0; margin-bottom:8px; }
+.report-panel .analysis-controls>label { width:100%; min-width:0; }
+.report-panel .analysis-controls>label>select { width:100%; }
+.report-tab-excel .icon { color:#217346; }
+@media(min-width:768px) and (max-width:1040px){.report-grid-three{grid-template-columns:repeat(2,minmax(0,1fr))}}

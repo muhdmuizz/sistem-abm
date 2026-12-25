@@ -1116,3 +1116,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 165](batch-165-global-reference.md): global Rujukan publication and cycle inheritance, owner-approved policy in #322; review and migration acceptance pending.
 
 [Batch 166](batch-166-release-technical.md): scoped release technical remediation, reporting integration and regression; review and separate approval pending.
+
+[Batch 169](batch-169-jana-laporan.md): dedicated Jana Laporan and shared account-specific comparison year; PDF family, authorization, rendering and promotion verification.

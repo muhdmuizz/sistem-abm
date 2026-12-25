@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /** Definition selection is context-aware; it never grants financial access. */
 class KatalogDefinisiAnggaran
 {
-    public function untuk(RujukanOs $os, Bidaan $bid, ?array $travelRates = null): ?DefinisiAnggaran
+    public function untuk(RujukanOs $os, Bidaan $bid, ?array $travelRates = null, bool $snapshotSummary=false): ?DefinisiAnggaran
     {
         if ($os->kod_objek === '21000' && $travelRates === null) {
             $locked = in_array($bid->status, [StatusBidaan::DalamSemakan, StatusBidaan::Muktamad], true);
@@ -46,6 +46,7 @@ class KatalogDefinisiAnggaran
             $code=match($bid->aktivitiKewangan->namaKanonik()){'Pengurusan Pentadbiran Negeri'=>'010801','Pendidikan Rendah'=>'030219','Pendidikan Menengah'=>'030301','Pengurusan Asrama'=>'030313',default=>null};
             if($code===null)return null;
             if(!PemetaanOs::where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$os->id)->whereHas('kodAktiviti',fn($q)=>$q->where('kod_aktiviti',$code)->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id))->exists())return null;
+            if ($snapshotSummary) return new DefinisiLebihMasa($bid->kitaran->tahun);
             $programmes=[];$actor=auth()->user();
             $programmeQuery=app(RuangBidaPeruntukan::class)->admin($actor)
                 ?\App\Models\ProgramAktiviti::where('bidaan_id',$bid->id)->where('ptj_id',$bid->ptj_id)

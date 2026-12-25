@@ -2897,15 +2897,15 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
             const table=analysisPage.locator('tr[data-analysis-os="23000"]');
             if(fixture==='analysis-expanded'){
                 await table.getByText('1,200.00',{exact:true}).waitFor();
-                await table.getByText('+50.0%',{exact:true}).waitFor();
+                await table.getByText('+100.0%',{exact:true}).waitFor();
                 await analysisPage.getByRole('heading',{name:'Butiran Perbelanjaan OS23000'}).waitFor();
                 if(await analysisPage.locator('.analysis-detail-panel:not([hidden])').count()!==1)throw Error('Direct detail expected');
                 const hist=analysisPage.locator('#analysis-detail-23000 [data-analysis-detail-kind="history"]').first();
                 const abm=analysisPage.locator('#analysis-detail-23000 [data-analysis-detail-kind="abm"]').first();
                 if((await hist.locator('td').allTextContents()).join('|')!=='500.00|800.00|600.00|—|—|—')throw Error('History values not aligned to all year columns');
                 if((await abm.locator('td').allTextContents()).join('|')!=='—|—|—|1,200.00|—|—')throw Error('ABM breakdown not aligned to selected perspective');
-                if(!(await analysisPage.locator('thead th.analysis-reference').innerText()).includes('Belanja 2025'))throw Error('Comparison year not visibly highlighted');
-                if((await table.locator('td.analysis-reference').innerText()).trim()!=='800.00')throw Error('Comparison amount not highlighted');
+                if(!(await analysisPage.locator('thead th.analysis-reference').innerText()).includes('Belanja 2026'))throw Error('Comparison year not visibly highlighted');
+                if((await table.locator('td.analysis-reference').innerText()).trim()!=='600.00')throw Error('Comparison amount not highlighted');
             }else if(fixture==='analysis-final'){
                 await table.getByText('800.00',{exact:true}).last().waitFor();
                 await table.getByText('+60.0%',{exact:true}).waitFor();
@@ -2948,7 +2948,10 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
     if(await analysisPage.locator('#analysis-ptj').inputValue()!==''||await analysisPage.locator('#analysis-os').inputValue()!==''||await analysisPage.locator('[data-analysis-filters]').getAttribute('data-submitted')!=='yes')throw Error('Analisis cascade did not reset dependent controls');
     await analysisPage.goto('http://127.0.0.1:4173/analysis-all.html');
     await analysisPage.locator('[data-analysis-filters]').evaluate(form=>form.addEventListener('submit',e=>{e.preventDefault();form.dataset.openScope=new FormData(form).get('butiran')??'';}));
+    await analysisPage.route('**/tahun-perbandingan',route=>route.fulfill({status:204}));
     await analysisPage.locator('#analysis-compare').selectOption('2025');
+    await analysisPage.waitForFunction(()=>document.querySelector('[data-analysis-filters]').dataset.openScope!==undefined);
+    await analysisPage.unroute('**/tahun-perbandingan');
     if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='11000,23000')throw Error('Comparison year must preserve expanded OS');
     await analysisPage.locator('#analysis-activity').selectOption({index:1});
     if(await analysisPage.locator('[data-analysis-filters]').getAttribute('data-open-scope')!=='')throw Error('Changed scope must clear open OS');
@@ -3127,7 +3130,7 @@ console.log('ABM-SPACING-01 rendered section gaps, heading proximity, fact spaci
     for(const width of [1920,1440,768,600,390,320]){
         await exportPage.setViewportSize({width,height:900});
         await exportPage.goto('http://127.0.0.1:4173/excel-export.html');
-        await exportPage.getByRole('heading',{name:'Ekstrak Excel',exact:true}).waitFor();
+        await exportPage.getByRole('heading',{name:'Jana Laporan',exact:true}).waitFor();
         if(await exportPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Excel export document overflow '+width);
         if(width>=768&&(await exportPage.locator('.cycle').textContent()).trim()!=='Kitaran ABM 2028')throw Error('Reporting context header mismatch');
         if(await exportPage.locator('[data-export-context-submit]').isVisible())throw Error('Export context fallback visible with JS');

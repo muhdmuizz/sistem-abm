@@ -143,6 +143,12 @@ final class EkstrakExcelTest extends TestCase
         }
         $final=$this->workbook(['paparan'=>'muktamad','skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
         $this->assertCount(2,$final[EkstrakWorkbook::EXPENSES]);$this->assertEquals(800,$final[EkstrakWorkbook::EXPENSES][1][26]);
+        $summary=app(\App\Services\RumusanPdf::class);
+        $candidate=$summary->candidates($this->admin,$this->cycle,'muktamad')[$bid->id];
+        $report=$summary->generate($this->admin,$candidate,'muktamad',[(string)$this->utility->id],'');
+        $this->assertSame('800',(string)$report['sections'][0]['summary']['total']);
+        $pdf=$this->post(route('reports.pdf'),['jenis'=>'rumusan','kitaran_id'=>$this->cycle->id,'paparan'=>'muktamad','bidaan_id'=>$bid->id,'os_ids'=>[$this->utility->id]])->assertOk();
+        $this->assertStringStartsWith('%PDF-',$pdf->getContent());
         $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
     }
 
@@ -210,6 +216,67 @@ final class EkstrakExcelTest extends TestCase
         $permitted=$this->workbook(['skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
         $this->assertEquals(1200,$permitted[EkstrakWorkbook::EXPENSES][1][26]);
         $this->assertCount(2,$permitted[EkstrakWorkbook::EXPENSES]);
+    }
+
+    public function test_rumusan_pdf_draft_scope_reconciliation_and_payroll_reason(): void
+    {
+        [$bid]=$this->graph();
+        $pdfService=app(\App\Services\RumusanPdf::class);
+        $candidate=$pdfService->candidates($this->admin,$this->cycle,'semasa')[$bid->id];
+        $result=$pdfService->generate($this->admin,$candidate,'semasa',[(string)$this->utility->id],'');
+        $this->assertSame('3600',(string)$result['sections'][0]['summary']['total']);
+        $this->assertSame('grouped',$result['sections'][0]['kind']);
+        $url=route('reports.index',['jenis'=>'rumusan','bidaan_id'=>$bid->id,'kitaran_id'=>$this->cycle->id]);
+        $page=$this->get($url)->assertOk()->assertSee('Rumusan OS')->assertSee('Perhubungan dan Utiliti');
+        if(getenv('ABM_UI_CAPTURE')==='1') {
+            $dir=storage_path('app/ui-qa');
+            if(!is_dir($dir))mkdir($dir,0775,true);
+            file_put_contents($dir.'/jana-rumusan.html',preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$page->getContent())));
+        }
+        $input=['jenis'=>'rumusan','kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','bidaan_id'=>$bid->id,'os_ids'=>[$this->utility->id]];
+        $response=$this->post(route('reports.pdf'),$input)->assertOk()->assertHeader('Content-Type','application/pdf');
+        $this->assertStringStartsWith('%PDF-',$response->getContent());
+        if(getenv('ABM_UI_CAPTURE')==='1')file_put_contents(storage_path('app/ui-qa/jana-rumusan.pdf'),$response->getContent());
+        Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
+        $this->postJson(route('reports.pdf'),array_replace($input,['os_ids'=>[$this->salary->id]]))->assertUnprocessable()->assertJsonValidationErrors('alasan');
+        $actor=$this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $candidate=$pdfService->candidates($actor,$this->cycle,'semasa')[$bid->id];
+        $result=$pdfService->generate($actor,$candidate,'semasa',[(string)$this->utility->id],'');
+        $this->assertSame('1200',(string)$result['sections'][0]['summary']['total']);
+        $this->postJson(route('reports.pdf'),array_replace($input,['os_ids'=>[999999]]))->assertForbidden();
+        $this->assertDatabaseCount('hasil_pengiraan',0);
+    }
+
+    public function test_review_roles_can_generate_final_overtime_without_reading_live_programmes(): void
+    {
+        [$bid]=$this->graph();
+        $os=RujukanOs::create(['kod_objek'=>'14000','butiran_perbelanjaan'=>'Bayaran Lebih Masa']);
+        $code=KodAktiviti::where('kod_aktiviti','010801')->where('aktiviti_kewangan_id',$this->activity->id)->firstOrFail();
+        PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$code->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>$os->butiran_perbelanjaan,'status_sumber'=>'Aktif']);
+        $estimate=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$os->id,'diaktifkan'=>true]);
+        $snapshot=['bidaan'=>['id'=>$bid->id,'kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id,
+            'aktiviti_kewangan_id'=>$bid->aktiviti_kewangan_id,'semakan'=>1],'gaji'=>null,'anggaran'=>[
+            ['id'=>$estimate->id,'rujukan_os_id'=>$os->id,'kod_os'=>'14000','tajuk_os'=>'Bayaran Lebih Masa','amaun_gaji'=>null,
+                'butiran'=>[['id'=>999,'tempat_bertugas_id'=>$this->place->id,'program_aktiviti_id'=>null,'semakan'=>0,
+                    'data_sumber'=>['definition'=>\App\Services\DefinisiLebihMasa::VERSION,'nama'=>'NAMA SINTETIK TIDAK UNTUK LAPORAN','jam'=>'2','bil_bulan'=>'3'],
+                    'hasil'=>[['turutan'=>1,'amaun'=>'445.25','data_output'=>['bil_hari_sebulan'=>'4']]]]]]
+        ]];
+        $cipher=Crypt::encryptString(json_encode($snapshot,JSON_THROW_ON_ERROR));
+        $sub=DB::table('penghantaran_bidaan')->insertGetId(['bidaan_id'=>$bid->id,'penghantar_id'=>$this->admin->id,'versi'=>1,'dihantar_pada'=>now(),'snapshot'=>$cipher]);
+        DB::table('keputusan_bidaan')->insert(['penghantaran_id'=>$sub,'pelaku_id'=>$this->admin->id,'tindakan'=>'muktamad','berlaku_pada'=>now()]);
+        foreach([Peranan::PenyeliaBidaan,Peranan::KetuaBidaan] as $role) {
+            $actor=$this->actor($role,['aktiviti_kewangan_id'=>$this->activity->id]);
+            $service=app(\App\Services\RumusanPdf::class);
+            $candidate=$service->candidates($actor,$this->cycle,'muktamad')[$bid->id];
+            $report=$service->generate($actor,$candidate,'muktamad',[(string)$os->id],'');
+            $this->assertSame('445.25',$report['sections'][0]['summary']['total']);
+            $this->assertSame('24',$report['sections'][0]['summary']['hours']);
+            $html=view('abm.pdf.rumusan',$report+['cycle'=>$this->cycle])->render();
+            $this->assertStringNotContainsString('NAMA SINTETIK TIDAK UNTUK LAPORAN',$html);
+            $this->post(route('reports.pdf'),['jenis'=>'rumusan','kitaran_id'=>$this->cycle->id,'paparan'=>'muktamad','bidaan_id'=>$bid->id,'os_ids'=>[$os->id]])->assertOk();
+        }
+        $this->assertSame($cipher,DB::table('penghantaran_bidaan')->where('id',$sub)->value('snapshot'));
     }
 
 }

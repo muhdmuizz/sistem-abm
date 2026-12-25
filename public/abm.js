@@ -1,3 +1,26 @@
+window.abmRememberComparison = async (select, cycle) => {
+    const endpoint=select.dataset.comparisonPreference;
+    if(!endpoint||!select.value||!cycle)return true;
+    const csrf=document.querySelector('meta[name="csrf-token"]')?.content;
+    const prior=[...select.options].find(option=>option.defaultSelected)?.value;
+    const existing=select.form?.querySelector('[data-comparison-error]');
+    if(existing)existing.remove();
+    select.disabled=true;
+    try {
+        if(!csrf)throw new Error('csrf');
+        const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',
+            headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':csrf},
+            body:JSON.stringify({kitaran_id:cycle,banding:select.value})});
+        if(!response.ok)throw new Error('preference');
+        return true;
+    } catch(_) {
+        if(prior!==undefined)select.value=prior;
+        const warning=document.createElement('p');warning.className='notice error';warning.dataset.comparisonError='';
+        warning.setAttribute('role','alert');warning.textContent='Pilihan tahun tidak dapat disimpan. Cuba semula.';
+        select.form?.prepend(warning);
+        return false;
+    } finally {select.disabled=false;}
+};
 (() => {
 
     function calendarDate(value) {
@@ -264,7 +287,7 @@
         }
         // Export owns its attachment lifecycle; the native fallback must also remain reusable.
         // Keep the shared persistent save guard out of this server-rate-limited form.
-        if (form.matches('[data-export-form]')) { dirtyForms.delete(form); return; }
+        if (form.matches('[data-export-form],[data-pdf-form]')) { dirtyForms.delete(form); return; }
         if (form.dataset.submitting === 'yes') { event.preventDefault(); return; }
         form.dataset.submitting = 'yes';
         dirtyForms.clear();
@@ -798,13 +821,14 @@
     })).filter(r=>r.toggle&&r.details);
     const expand=form.querySelector('[data-analysis-expand-all]'),collapse=form.querySelector('[data-analysis-collapse-all]');
     const reset={kitaran_id:['fasa_id','aktiviti_kewangan_id','ptj_id','os','banding'],fasa_id:['aktiviti_kewangan_id','ptj_id','os'],aktiviti_kewangan_id:['ptj_id','os'],ptj_id:['os']};
-    form.addEventListener('change',event=>{
+    form.addEventListener('change',async event=>{
         if(!(event.target instanceof HTMLSelectElement)) return;
         for(const name of reset[event.target.name]??[]) {
             const field=form.elements.namedItem(name);
             if(field instanceof HTMLSelectElement) { field.value=''; if(name==='banding') field.disabled=true; }
         }
         if(expansion) expansion.disabled=!['paparan','banding'].includes(event.target.name);
+        if(event.target.name==='banding'&&!(await window.abmRememberComparison(event.target,form.elements.namedItem('kitaran_id').value)))return;
         form.requestSubmit();
     });
     const state=()=>rows.filter(r=>!r.details.hidden).map(r=>r.code);
@@ -1072,5 +1096,68 @@
         }finally{
             clearTimeout(timer);setBusy(false);focusTarget?.();
         }
+    });
+})();
+
+// ABM-PDF-01: cascading filters use a fresh scoped GET; selection changes alone
+// save the account preference. The POST always re-authorises and rereads data.
+(() => {
+    const context=document.querySelector('[data-report-context]');
+    if(context) {
+        const submit=context.querySelector('[data-report-context-submit]');
+        if(submit)submit.hidden=true;
+        const resets={jenis:['fasa_id','aktiviti_kewangan_id','ptj_id','os','banding','bidaan_id'],kitaran_id:['fasa_id','aktiviti_kewangan_id','ptj_id','os','banding','bidaan_id'],fasa_id:['aktiviti_kewangan_id','ptj_id','os'],aktiviti_kewangan_id:['ptj_id','os'],ptj_id:['os'],paparan:['bidaan_id']};
+        context.addEventListener('change',async event=>{
+            const field=event.target;
+            if(!(field instanceof HTMLSelectElement)&&!(field instanceof HTMLInputElement&&field.type==='radio'))return;
+            document.querySelector('[data-pdf-submit]')?.setAttribute('disabled','');
+            for(const name of resets[field.name]??[]) { const item=context.elements.namedItem(name);if(item instanceof HTMLSelectElement){item.value='';item.disabled=true;} }
+            if(field.name==='banding'&&!(await window.abmRememberComparison(field,context.elements.namedItem('kitaran_id').value))){document.querySelector('[data-pdf-submit]')?.removeAttribute('disabled');return;}
+            context.requestSubmit();
+        });
+    }
+    const form=document.querySelector('[data-pdf-form]');
+    if(!form)return;
+    const button=form.querySelector('[data-pdf-submit]'),status=form.querySelector('[data-pdf-status]'),error=form.querySelector('[data-pdf-error]');
+    if(!button)return;
+    const picker=form.querySelector('[data-report-picker]');
+    const checks=[...form.querySelectorAll('input[name="os_ids[]"]')];
+    const reason=form.querySelector('[data-report-reason]');
+    const refresh=()=>{
+        const selected=checks.filter(c=>c.checked);
+        const count=form.querySelector('[data-report-count]');
+        if(count)count.textContent=selected.length+' dipilih';
+        const all=form.querySelector('[data-report-all]');if(all){all.checked=selected.length===checks.length;all.indeterminate=selected.length>0&&selected.length<checks.length;}
+        if(reason){const needed=selected.some(c=>c.hasAttribute('data-report-payroll'));reason.hidden=!needed;reason.querySelector('textarea').required=needed;}
+    };
+    if(picker) {
+        picker.addEventListener('change',event=>{if(event.target.matches('[data-report-all]'))for(const check of checks)check.checked=event.target.checked;refresh();});
+        picker.querySelector('[data-report-search]')?.addEventListener('input',event=>{
+            const q=event.target.value.toLocaleLowerCase('ms');
+            for(const check of checks)check.closest('label').hidden=!check.closest('label').textContent.toLocaleLowerCase('ms').includes(q);
+        });
+        picker.querySelector('[data-report-clear]')?.addEventListener('click',()=>{for(const check of checks)check.checked=false;refresh();});
+        refresh();
+    }
+    let busy=false;
+    form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(busy)return;
+        if(checks.length&&!checks.some(c=>c.checked)){error.textContent='Pilih sekurang-kurangnya satu OS.';error.hidden=false;picker.open=true;return;}
+        if(!form.reportValidity())return;
+        busy=true;button.disabled=true;error.hidden=true;status.textContent='Menjana PDF…';
+        try {
+            const response=await fetch(form.action,{method:'POST',credentials:'same-origin',body:new FormData(form),headers:{'Accept':'application/json, application/pdf','X-Requested-With':'XMLHttpRequest'}});
+            if(!response.ok||!(response.headers.get('content-type')??'').startsWith('application/pdf')) {
+                let message='PDF tidak dapat dijana. Cuba lagi.';
+                try {const body=await response.json();message=Object.values(body.errors??{}).flat()[0]??body.message??message;}catch(_){}
+                throw new Error(message);
+            }
+            const blob=await response.blob(),url=URL.createObjectURL(blob),anchor=document.createElement('a');
+            const filename=(response.headers.get('content-disposition')??'').match(/filename="?(ABM-[a-z0-9-]+\.pdf)"?/i)?.[1]??'ABM-Laporan.pdf';
+            anchor.href=url;anchor.download=filename;document.body.append(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+            status.textContent='PDF telah dijana.';
+        } catch(exception) {error.textContent=exception.message||'PDF tidak dapat dijana. Cuba lagi.';error.hidden=false;status.textContent='';}
+        finally{busy=false;button.disabled=false;}
     });
 })();

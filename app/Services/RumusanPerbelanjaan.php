@@ -32,11 +32,11 @@ class RumusanPerbelanjaan
         };
     }
 
-    public function aggregate(DefinisiAnggaran $definition, iterable $sources): array
+    public function aggregate(DefinisiAnggaran $definition, iterable $sources, ?callable $official = null): array
     {
         [$firstLabel, $firstKey, $secondLabel, $secondKey] = array_pad($this->specification($definition), 4, null);
         $componentTotals = $definition instanceof DefinisiUmumBerkumpulan || $definition instanceof DefinisiPakejBerkumpulan;
-        $references = $definition->references();
+        $references = $official ? [] : $definition->references();
         $groups = [];
         $total = BigDecimal::zero();
         $complete = 0;
@@ -44,19 +44,19 @@ class RumusanPerbelanjaan
 
         foreach ($sources as $row) {
             $source = $row->data_sumber;
-            [$amount, $issue] = $this->completeness->semak($definition, $source, $references);
+            [$amount, $issue] = $official ? HasilRumusanSnapshot::amount($official($row)) : $this->completeness->semak($definition, $source, $references);
             if ($issue !== null) {
                 $incomplete++;
                 continue;
             }
-            $parts = $componentTotals ? $this->components($definition, $source, $amount) : [[$source, $amount]];
+            $parts = $componentTotals ? $this->components($definition, $source, $amount, $official ? $official($row) : null) : [[$source, $amount]];
             if ($parts === []) {
                 $incomplete++;
                 continue;
             }
             foreach ($parts as [$part, $partAmount]) {
                 $first = $this->label($firstKey, $part, $row);
-                if ($definition instanceof DefinisiUmumBerkumpulan) {
+                if ($definition instanceof DefinisiUmumBerkumpulan && !$official) {
                     $first = $references[$part->kategori1 ?? ''][$part->kategori2 ?? '']['label'] ?? $first;
                 }
                 $second = $secondKey ? $this->label($secondKey, $part, $row) : null;
@@ -110,7 +110,7 @@ class RumusanPerbelanjaan
     }
 
     /** Use the same exact component amounts as the existing financial projection; never split a total by row count. */
-    private function components(DefinisiAnggaran $definition, \stdClass $source, string $amount): array
+    private function components(DefinisiAnggaran $definition, \stdClass $source, string $amount, ?array $officialResults=null): array
     {
         if (!isset($source->komponen)) {
             return [[$source, $amount]];
@@ -121,7 +121,7 @@ class RumusanPerbelanjaan
         }
         $parts = [];
         $check = BigDecimal::zero();
-        foreach ($definition->hasilRasmi($source, $amount) as $result) {
+        foreach (($officialResults ?? $definition->hasilRasmi($source, $amount)) as $result) {
             $id = $result['data_output']['komponen_id'] ?? null;
             $value = $result['amaun'] ?? null;
             if ($id === null || !isset($byId[$id]) || $value === null) {
