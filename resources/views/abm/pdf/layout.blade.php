@@ -18,6 +18,7 @@ thead th { background:#edf2f8; border-top:0.5pt solid #dde3ea; }
 tbody tr { page-break-inside:avoid; }
 .summary-keep { page-break-inside:avoid; }
 table.financial-grid, table.summary-grouped { table-layout:auto; }
+table.financial-grid.summary-only th, table.financial-grid.summary-only td { padding-top:4.5pt; padding-bottom:4.5pt; }
 td.numeric { white-space:nowrap; overflow-wrap:normal; word-wrap:normal; font-size:8.5pt; }
 thead .section-title { font-size:12pt; background:white; padding-top:10pt; border-top:0; color:#283647; }
 .numeric { text-align:right; padding-left:5pt; padding-right:5pt; }

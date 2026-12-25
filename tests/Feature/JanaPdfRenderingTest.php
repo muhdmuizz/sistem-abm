@@ -150,6 +150,23 @@ final class JanaPdfRenderingTest extends TestCase
         $this->verifyNumericLayout($html,'jana-analisis-wide-amounts.pdf');
     }
 
+    public function test_full_analysis_summary_keeps_total_and_legend_with_the_last_object_on_two_pages(): void
+    {
+        $cycle=(new Kitaran)->forceFill(['tahun'=>2028]);
+        $years=[2024,2025,2026];
+        $num=fn(string $n)=>\Brick\Math\BigDecimal::of($n);
+        $data=['history'=>[2024=>$num('1234567890.12'),2025=>$num('2345678901.23'),2026=>$num('3456789012.34')],
+            'selected'=>$num('123450.00'),'difference'=>$num('-3456665562.34'),'percent'=>$num('-100.0'),'partial'=>true];
+        $codes=['11000','12000','13000','14000','15000','21000','22000','23000','24000','25000','26000','27000','28000','29000','42000'];
+        $rows=array_map(fn($code)=>$data+['code'=>$code,'detailRows'=>[]],$codes);
+        $report=['current'=>$data['selected'],'final'=>null,'rows'=>$rows,'total'=>$data,'incomplete'=>true,'unavailable'=>[]];
+        $html=view('abm.pdf.analisis',compact('cycle','years','report')+[
+            'phase'=>null,'filters'=>[],'activities'=>collect(),'ptjs'=>collect(),'compare'=>2026,'perspective'=>'semasa','expanded'=>[],
+        ])->render();
+        $this->verifyNumericLayout($html,'jana-analisis-full-summary.pdf');
+        $pdf=app(PenjanaPdf::class)->render($html);
+        $this->assertSame(2,preg_match_all('~/Type\s*/Page\b~',$pdf));
+    }
     public function test_rendered_rumusan_all_numeric_families_fit_large_amounts(): void
     {
         $bid=new Bidaan;
