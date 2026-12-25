@@ -15,6 +15,19 @@ try {
                 await page.getByRole('heading',{name:'Peristiwa Keselamatan',exact:true}).waitFor();
                 if(await page.locator('.sidebar [aria-current="page"]').count()!==1) throw Error('Parent navigation state');
                 if(await page.getByRole('button',{name:'Tapis',exact:true}).isVisible()) throw Error('Live filter exposed redundant submit');
+                const geometry=await page.locator('.security-events-filter').evaluate(form=>{
+                    const select=form.querySelector('select'),reset=form.querySelector('a[title="Set Semula"]');
+                    const s=select.getBoundingClientRect(),r=reset.getBoundingClientRect();
+                    const label=reset.querySelector('.action-label'),range=document.createRange();
+                    range.selectNodeContents(label);
+                    return {top:Math.abs(s.top-r.top),height:Math.abs(s.height-r.height),gap:r.left-s.right,
+                        right:r.right-form.getBoundingClientRect().right,selectWidth:s.width,
+                        labelLines:Array.from(range.getClientRects()).filter(x=>x.width>0&&x.height>0).length};
+                });
+                if(geometry.top>1||geometry.height>1||Math.abs(geometry.gap-8)>1||geometry.right>1||geometry.selectWidth<100||
+                    (width>=768&&(geometry.labelLines!==1||geometry.selectWidth>225))) {
+                    throw Error('Security Events filter geometry '+fixture+' '+width+' '+JSON.stringify(geometry));
+                }
                 if(fixture==='security-events-empty') await page.getByText('Tiada peristiwa keselamatan.',{exact:true}).waitFor();
                 else {
                     await page.getByText('Peranan Superadmin diberikan',{exact:true}).waitFor();

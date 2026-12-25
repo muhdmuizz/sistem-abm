@@ -8,7 +8,7 @@
     </x-slot:heading>
     <a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
 </x-abm-page-header>
-<form class="search-form" method="get" action="{{ route('security-events.index') }}" data-live-filter="security-results">
+<form class="search-form security-events-filter" method="get" action="{{ route('security-events.index') }}" data-live-filter="security-results">
     <label for="security-events-filter">Paparan</label>
     <div class="inline-controls">
         <select id="security-events-filter" name="paparan">
