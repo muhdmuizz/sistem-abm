@@ -6,7 +6,7 @@ return [
         'cycles' => ['label' => 'Kitaran ABM', 'route' => 'cycles.index', 'icon' => 'calendar', 'active' => ['cycles.*', 'phases.*']],
         'permissions' => ['label' => 'Aktiviti Kewangan', 'route' => 'permissions.index', 'icon' => 'settings', 'active' => ['permissions.*']],
         'proposals' => ['label' => 'Item Baharu', 'route' => 'item-proposals.index', 'icon' => 'file-plus', 'active' => ['item-proposals.*']],
-        'users' => ['label' => 'Pengguna & Peranan', 'route' => 'users.index', 'icon' => 'users', 'active' => ['users.*']],
+        'users' => ['label' => 'Pengguna & Peranan', 'route' => 'users.index', 'icon' => 'users', 'active' => ['users.*', 'security-events.*']],
     ],
     'rujukan' => [
         'rpm' => ['label' => 'Objektif RPM', 'route' => 'rpm.index', 'icon' => 'target'],

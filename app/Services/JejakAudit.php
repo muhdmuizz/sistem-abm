@@ -89,7 +89,9 @@ class JejakAudit
                 'berlaku_pada' => CarbonImmutable::now('UTC')->format('Y-m-d H:i:s.uP'),
             ]);
 
-            return RekodAudit::findOrFail($id);
+            $record = RekodAudit::findOrFail($id);
+            app(PeristiwaKeselamatan::class)->daripadaAudit($record);
+            return $record;
         });
     }
 

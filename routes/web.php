@@ -123,6 +123,7 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('proposal')->middleware('throttle:30,1')->name('item-proposals.decide');
 
     Route::get('/pentadbiran/pengguna', [PenggunaController::class, 'index'])->name('users.index');
+    Route::get('/pentadbiran/peristiwa-keselamatan', [\App\Http\Controllers\PeristiwaKeselamatanController::class, 'index'])->name('security-events.index');
     Route::get('/pentadbiran/pengguna/tambah', [PenggunaController::class, 'form'])->name('users.create');
     Route::post('/pentadbiran/pengguna', [PenggunaController::class, 'save'])->middleware('throttle:30,1')->name('users.store');
     Route::get('/pentadbiran/pengguna/{user}/pinda', [PenggunaController::class, 'form'])->whereNumber('user')->name('users.edit');
