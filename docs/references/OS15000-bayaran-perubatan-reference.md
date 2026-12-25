@@ -52,3 +52,7 @@ Bayaran Perubatan source editor merged in [PR #99](https://github.com/muhdmuizz/
 ## Owner-approved grid refinement — 20 December 2026
 
 Bayaran Perubatan’s main grid does not ask for or show contract dates or duration. Saved kidney-treatment dates remain visible in the separate, read-only Butiran Kontrak (Rujukan) section and are preserved on same-category edits. Bilangan Bulan remains manual. Formula, categories, rates, source validation and existing category-change rules are unchanged. The separate Faedah-faedah Kewangan Yang Lain editor is unaffected.
+
+## Subsequent owner decision — 25 December 2026 (D01 / UAT-G003)
+
+The separate Butiran Kontrak (Rujukan) section also serves no annual budgeting calculation purpose and is removed from the budgeting interface. The earlier visible-reference requirement is superseded only for OS15000 Bayaran Perubatan. Retain the four-factor formula with manually planned Bilangan Bulan, exact calculations, all approved categories and rates, and previously saved valid dates on same-category edits, including legacy source and sealed snapshots. No migration or historical data rewrite. Existing date-dependent calculations for other OS and the separate Faedah-faedah Kewangan Yang Lain editor are unchanged.

@@ -59,24 +59,6 @@
 <table class="anggaran-grid" style="min-width:{{ 160+array_sum(array_column($visibleColumns,'width')) }}px"><caption class="sr-only">Butiran Anggaran dengan identiti baris tersimpan</caption><colgroup><col style="width:60px"><col style="width:100px">@foreach($visibleColumns as $column)<col style="width:{{ $column['width'] }}px">@endforeach</colgroup><thead><tr><th scope="col"><input type="checkbox" data-select-all="[data-row-select]" aria-label="Pilih semua rekod pada jadual ini" disabled></th><th>Rujukan</th>@foreach($visibleColumns as $column)<th @class(['grid-numeric'=>($column['numeric'] ?? false) || $column['type']==='decimal'])>{{ $column['label'] }}</th>@endforeach</tr></thead><tbody data-grid-body></tbody></table>
 </div>
 <p class="empty-state" data-grid-empty>Tiada Butiran Anggaran. Tambah baris untuk mula menyediakan draf.</p>
-@if($os->kod_objek === '15000' && $os->butiran_perbelanjaan === 'Bayaran Perubatan')
-    @php($contractRecords = collect($records)->filter(fn ($row) => ($row['kategori1'] ?? null) === \App\Services\DefinisiPerubatan::KIDNEY && (!empty($row['tarikh_mula']) || !empty($row['tarikh_tamat']))))
-    @if($contractRecords->isNotEmpty())
-        <details class="notice grid-contract-reference" data-medical-contract-reference>
-            <summary>Butiran Kontrak (Rujukan)</summary>
-            <p class="small">Tarikh tersimpan tidak menentukan Bilangan Bulan atau jumlah anggaran.</p>
-            <ul>
-                @foreach($contractRecords as $row)
-                    <li>
-                        <strong>Butiran #{{ $row['butiran_id'] }}</strong>:
-                        Tarikh Mula {{ $row['tarikh_mula'] ? implode('/', array_reverse(explode('-', $row['tarikh_mula']))) : '—' }};
-                        Tarikh Tamat {{ $row['tarikh_tamat'] ? implode('/', array_reverse(explode('-', $row['tarikh_tamat']))) : '—' }}
-                    </li>
-                @endforeach
-            </ul>
-        </details>
-    @endif
-@endif
 <noscript><p class="notice error">Aktifkan JavaScript untuk menggunakan jadual Butiran Anggaran.</p></noscript>
 @if($editable)
 @if($needsReason)<x-abm-override-reason id="editor-reason" />@endif
