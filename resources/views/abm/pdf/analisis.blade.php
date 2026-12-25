@@ -1,11 +1,9 @@
 @extends('abm.pdf.layout')
 @section('report-title','Analisis Bidaan')
 @section('report-context')
-Kitaran ABM {{ $cycle->tahun }} | {{ $phase?->label() ?? 'Semua Fasa' }} |
-{{ isset($filters['aktiviti_kewangan_id']) ? $activities->firstWhere('id',(int)$filters['aktiviti_kewangan_id'])?->nama : 'Semua Aktiviti Kewangan' }} |
-{{ isset($filters['ptj_id']) ? $ptjs->firstWhere('id',(int)$filters['ptj_id'])?->nama : 'Semua PTJ' }} |
-{{ isset($filters['os']) ? 'OS'.$filters['os'] : 'Semua OS' }}<br>
-Paparan Amaun: {{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' }} · Tahun Perbandingan: {{ $compare??'—' }}
+<div>Kitaran ABM {{ $cycle->tahun }} | {{ $phase?->label() ?? 'Semua Fasa' }} | {{ isset($filters['os']) ? 'OS'.$filters['os'] : 'Semua OS' }}</div>
+<table class="report-scope"><tr><td class="report-scope-field"><strong>Aktiviti Kewangan:</strong> {{ isset($filters['aktiviti_kewangan_id']) ? $activities->firstWhere('id',(int)$filters['aktiviti_kewangan_id'])?->nama : 'Semua Aktiviti Kewangan' }}</td><td class="report-scope-field"><strong>PTJ:</strong> {{ isset($filters['ptj_id']) ? $ptjs->firstWhere('id',(int)$filters['ptj_id'])?->nama : 'Semua PTJ' }}</td></tr></table>
+<div>Paparan Amaun: {{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' }} · Tahun Perbandingan: {{ $compare??'—' }}</div>
 @endsection
 @section('report-body')
 @php

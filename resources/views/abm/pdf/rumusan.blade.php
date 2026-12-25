@@ -1,8 +1,9 @@
 @extends('abm.pdf.layout')
 @section('report-title','Rumusan OS')
 @section('report-context')
-Kitaran ABM {{ $cycle->tahun }} | {{ $bid->ptj->nama }} | {{ $bid->aktivitiKewangan->nama }} | {{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' }}
-@if($place)<br>Tempat Bertugas: {{ $place }}@endif
+<div>Kitaran ABM {{ $cycle->tahun }} | Paparan Amaun: {{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' }}</div>
+<table class="report-scope"><tr><td class="report-scope-field"><strong>Aktiviti Kewangan:</strong> {{ $bid->aktivitiKewangan->nama }}</td><td class="report-scope-field"><strong>PTJ:</strong> {{ $bid->ptj->nama }}</td></tr></table>
+@if($place)<div class="report-scope-field"><strong>Tempat Bertugas:</strong> {{ $place }}</div>@endif
 @endsection
 @section('report-body')
 @php

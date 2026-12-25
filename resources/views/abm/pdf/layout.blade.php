@@ -7,6 +7,8 @@ body { font-family:"DejaVu Sans",sans-serif; font-size:9pt; color:#283647; paddi
 .brand { color:#315f8d; font-weight:bold; font-size:9pt; margin:0; }
 h1 { font-size:21pt; margin:7pt 0; }
 .context { font-size:9pt; margin:3pt 0; }
+.report-scope-field { margin:2pt 0; overflow-wrap:break-word; word-wrap:break-word; }
+table.report-scope td { width:50%; padding:2pt 7pt 2pt 0; border:0; vertical-align:top; }
 h2 { font-size:12pt; margin:14pt 0 6pt; page-break-after:avoid; }
 table { border-collapse:collapse; width:100%; table-layout:fixed; }
 th,td { border-bottom:0.5pt solid #dde3ea; padding:6pt 7pt; vertical-align:middle; overflow-wrap:break-word; word-wrap:break-word; }
