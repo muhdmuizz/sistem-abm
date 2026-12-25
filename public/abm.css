@@ -1477,3 +1477,15 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media(min-width:768px) and (max-width:1040px){.report-grid-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* SEC-24: attention is a warning, not a destructive control. */
 .status-pill.security-attention{color:#78251f;background:#fbeded;}
+
+/* Batch 174: one compact JDS filter row, including the native fallback. */
+.security-events-filter .inline-controls { flex-wrap: nowrap; }
+.security-events-filter .inline-controls > select {
+    flex: 0 1 var(--filter-field-width); width: min(var(--filter-field-width), 100%); min-width: 0; height: var(--control-height);
+}
+.security-events-filter .inline-controls > .button {
+    flex-shrink: 0; height: var(--control-height); white-space: nowrap;
+}
+@media (max-width: 767px) {
+    .security-events-filter .inline-controls > select { flex: 1 1 0; width: auto; }
+}

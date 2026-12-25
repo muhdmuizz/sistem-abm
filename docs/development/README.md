@@ -1126,3 +1126,6 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 172](batch-172-pdf-scope-header.md): explicit Aktiviti Kewangan and PTJ PDF report header fields; owner authorized through merge and Windows UAT.
 
 [Batch 173](batch-173-security-events.md): security-event register, bounded correlation and durable alert attention markers; delivery activation remains separately gated.
+
+
+[Batch 174 - Security Events filter alignment](batch-174-security-filter.md) approved 26 Dec 2026; prior Batch 173 merged and Windows UAT verified. Scoped single-row filter and reset geometry regression; focused Windows tests 7/127 passed, CI and Windows visual acceptance pending.
