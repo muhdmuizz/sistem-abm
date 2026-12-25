@@ -2096,6 +2096,7 @@ for(const fixture of ['medical-empty','medical-populated','medical-partial','med
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');await page.locator('[data-anggaran-grid]').waitFor();
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Medical grid overflow '+fixture);
+  if(await page.locator('[data-medical-contract-reference]').count())throw Error('Medical contract reference visible '+fixture);
   for(const side of ['left','right']){await page.locator('.anggaran-grid-scroll').evaluate((el,side)=>el.scrollLeft=side==='left'?0:el.scrollWidth,side);await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-'+width+'-'+side+'.png',fullPage:true});}
  }
 }
@@ -2105,10 +2106,7 @@ await page.setViewportSize({width:1440,height:900});await page.goto('http://127.
  if(await row().locator('[data-output=preview]').textContent()!=='4,320.00'||await field('kategori1').locator('option').count()!==10)throw Error('Medical category/formula baseline');
  for(const k of ['tujuan','kategori2','kategori3','unit','tarikh_mula','tarikh_tamat','tarikh_mula_kontrak','tarikh_tamat_kontrak'])if(await row().locator('[data-field='+k+']').count())throw Error('Medical inactive field '+k);
  if(await row().locator('[data-output=tempoh]').count())throw Error('Medical duration remains in main grid');
- const contractReference=page.locator('[data-medical-contract-reference]');
- await contractReference.locator('summary').click();
- if(!await contractReference.locator('li').first().isVisible()||!await contractReference.locator('li').first().textContent().then(text=>text.includes('01/02/2028')&&text.includes('30/04/2028')))
-  throw Error('Saved medical dates missing from read-only contract reference');
+ if(await page.locator('[data-medical-contract-reference]').count()||await page.getByText('Butiran Kontrak (Rujukan)',{exact:true}).count())throw Error('Unnecessary medical contract reference remains');
  await field('bil_bulan').fill('');if(await row().locator('[data-output=preview]').textContent()!=='—')throw Error('Medical missing factor assumed');
  await field('bil_bulan').fill('6');if(await row().locator('[data-output=preview]').textContent()!=='2,160.00')throw Error('Medical chargeable months are no longer independent');
  await field('bil_bulan').fill('12');

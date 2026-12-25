@@ -17,7 +17,7 @@ class DefinisiPerubatan extends DefinisiAnggaran
     private const FIELDS=['kategori1','nama','jawatan','gred','tarikh_mula','tarikh_tamat','bil_unit','kadar','kekerapan','bil_bulan'];
     public function __construct(private int $year) {}
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='15000'&&!$os->dikecualikan&&$os->butiran_perbelanjaan==='Bayaran Perubatan';}
-    public function inputHelp(): string {return 'Kadar diisi sendiri. Anggaran Setahun = Bil. Unit × Kadar × Kekerapan × Bilangan Bulan. Bilangan Bulan diisi sendiri. Tarikh kontrak yang telah disimpan hanya untuk rujukan dan tidak mempengaruhi pengiraan.';}
+    public function inputHelp(): string {return 'Kadar diisi sendiri. Anggaran Setahun = Bil. Unit × Kadar × Kekerapan × Bilangan Bulan. Bilangan Bulan diisi sendiri.';}
     public function columns(): array
     {
         $jobs=app(RujukanJawatan::class)->grades();$kidney=['field'=>'kategori1','value'=>self::KIDNEY];
