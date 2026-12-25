@@ -1118,3 +1118,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 166](batch-166-release-technical.md): scoped release technical remediation, reporting integration and regression; review and separate approval pending.
 
 [Batch 169](batch-169-jana-laporan.md): dedicated Jana Laporan and shared account-specific comparison year; PDF family, authorization, rendering and promotion verification.
+
+[Batch 170](batch-170-pdf-transport.md): targeted private PDF process transport correction following Windows UAT failure (#330); CI and signed-in retest required.

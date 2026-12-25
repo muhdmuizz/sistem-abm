@@ -53,6 +53,10 @@ jobs:
       - run: php artisan test
         env:
           ABM_UI_CAPTURE: '1'
+      - name: Private PDF process transport regression
+        run: php -d sys_temp_dir=/nonexistent-abm-render-probe scripts/pdf-transport-check.php
+        env:
+          CACHE_STORE: array
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
