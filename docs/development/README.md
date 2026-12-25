@@ -1120,3 +1120,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 169](batch-169-jana-laporan.md): dedicated Jana Laporan and shared account-specific comparison year; PDF family, authorization, rendering and promotion verification.
 
 [Batch 170](batch-170-pdf-transport.md): targeted private PDF process transport correction following Windows UAT failure (#330); CI and signed-in retest required.
+
+[Batch 171](batch-171-pdf-numeric-layout.md): responsive financial column widths and rendered numeric alignment in A4 PDF reports; CI and signed-in acceptance pending.

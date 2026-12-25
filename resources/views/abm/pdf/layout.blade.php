@@ -15,10 +15,10 @@ thead { display:table-header-group; }
 thead th { background:#edf2f8; border-top:0.5pt solid #dde3ea; }
 tbody tr { page-break-inside:avoid; }
 .summary-keep { page-break-inside:avoid; }
-table.summary-grouped { table-layout:auto; }
-table.summary-grouped .numeric { white-space:nowrap; }
+table.financial-grid, table.summary-grouped { table-layout:auto; }
+td.numeric { white-space:nowrap; overflow-wrap:normal; word-wrap:normal; font-size:8.5pt; }
 thead .section-title { font-size:12pt; background:white; padding-top:10pt; border-top:0; color:#283647; }
-.numeric { text-align:right; }
+.numeric { text-align:right; padding-left:5pt; padding-right:5pt; }
 .reference { color:#244f9e; background:#f1f5fc; }
 thead .reference,.total .reference{ background:#dce7fa; }
 .negative { color:#a4332b; }

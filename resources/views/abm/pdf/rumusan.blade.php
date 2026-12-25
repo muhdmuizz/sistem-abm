@@ -23,7 +23,7 @@ Kitaran ABM {{ $cycle->tahun }} | {{ $bid->ptj->nama }} | {{ $bid->aktivitiKewan
             $codes=$section['codes'];
             $sums=array_fill_keys($codes,null);$counts=[null,null,null];$grand=null;
         @endphp
-        <table><thead>@if(!$keep)<tr><th class="section-title" colspan="{{ count($codes)+5 }}">{{ $section['title'] }}</th></tr>@endif <tr><th style="width:27%">Tempat Bertugas</th><th class="numeric">Bil. Perjawatan</th><th class="numeric">Bil. Pengisian</th><th class="numeric">Bil. Kekosongan</th>@foreach($codes as $code)<th class="numeric">OS{{ $code }} (RM)</th>@endforeach<th class="numeric">Jumlah (RM)</th></tr></thead>
+        <table class="financial-grid"><thead>@if(!$keep)<tr><th class="section-title" colspan="{{ count($codes)+5 }}">{{ $section['title'] }}</th></tr>@endif <tr><th style="width:24%">Tempat Bertugas</th><th class="numeric">Bil. Perjawatan</th><th class="numeric">Bil. Pengisian</th><th class="numeric">Bil. Kekosongan</th>@foreach($codes as $code)<th class="numeric">OS{{ $code }} (RM)</th>@endforeach<th class="numeric">Jumlah (RM)</th></tr></thead>
         <tbody>@forelse($s as $row)
             @php $sub=null; $rowComplete=$codes!==[]; @endphp
             <tr><th>{{ $row['place'] }}</th>
@@ -45,16 +45,16 @@ Kitaran ABM {{ $cycle->tahun }} | {{ $bid->ptj->nama }} | {{ $bid->aktivitiKewan
         @endif</tbody></table>
     @elseif($section['kind']==='overtime')
         @if($s['officers']===0)<p>Tiada butiran lengkap untuk dirumuskan.</p>
-        @else<table><thead><tr><th>Objek Sebagai</th><th class="numeric">Bil. Pegawai</th><th class="numeric">Bil. Jam</th><th class="numeric">Jumlah Anggaran (RM)</th></tr></thead>
+        @else<table class="financial-grid"><thead><tr><th>Objek Sebagai</th><th class="numeric">Bil. Pegawai</th><th class="numeric">Bil. Jam</th><th class="numeric">Jumlah Anggaran (RM)</th></tr></thead>
         <tbody><tr class="total"><th>Bayaran Lebih Masa</th><td class="numeric">{{ $s['officers']===null?'—':number_format($s['officers']) }}</td><td class="numeric">{{ $s['hours']??'—' }}</td><td class="numeric{{ $negative($s['total']) }}">{{ $money($s['total']) }}</td></tr></tbody></table>@endif
     @elseif($section['kind']==='mystep')
         @if(!$s['rows'])<p>Tiada butiran lengkap untuk dirumuskan.</p>
-        @else<table><thead>@if(!$keep)<tr><th class="section-title" colspan="4">{{ $section['title'] }}</th></tr>@endif <tr><th style="width:32%">Kategori MySTEP</th><th>Taraf Akademik</th><th class="numeric">Orang-Bulan</th><th class="numeric">Subtotal (RM)</th></tr></thead>
+        @else<table class="financial-grid"><thead>@if(!$keep)<tr><th class="section-title" colspan="4">{{ $section['title'] }}</th></tr>@endif <tr><th style="width:32%">Kategori MySTEP</th><th>Taraf Akademik</th><th class="numeric">Orang-Bulan</th><th class="numeric">Subtotal (RM)</th></tr></thead>
         <tbody>@foreach($s['rows'] as $row)<tr><td>{{ $row['category'] }}</td><th>{{ $row['qualification'] }}</th><td class="numeric">{{ $row['person_months'] }}</td><td class="numeric{{ $negative($row['amount']) }}">{{ $money($row['amount']) }}</td></tr>@endforeach
         <tr class="total"><th colspan="2">Jumlah Anggaran (RM)</th><td class="numeric">{{ $s['person_months'] }}</td><td class="numeric{{ $negative($s['total']) }}">{{ $money($s['total']) }}</td></tr></tbody></table>@endif
     @elseif($section['kind']==='uniform')
         @if(!$s['rows'])<p>{{ $s['issue']??'Tiada hasil sah.' }}</p>
-        @else<table><thead>@if(!$keep)<tr><th class="section-title" colspan="6">{{ $section['title'] }}</th></tr>@endif <tr><th>Jawatan</th><th>Jenis Bekalan</th><th class="numeric">Bil. Perjawatan</th><th class="numeric">Bil. Pasang</th><th class="numeric">Kadar</th><th class="numeric">Anggaran Setahun</th></tr></thead>
+        @else<table class="financial-grid"><thead>@if(!$keep)<tr><th class="section-title" colspan="6">{{ $section['title'] }}</th></tr>@endif <tr><th>Jawatan</th><th>Jenis Bekalan</th><th class="numeric">Bil. Perjawatan</th><th class="numeric">Bil. Pasang</th><th class="numeric">Kadar</th><th class="numeric">Anggaran Setahun</th></tr></thead>
         <tbody>@foreach($s['rows'] as $row)<tr><th>{{ mb_convert_case($row['jawatan'],MB_CASE_TITLE,'UTF-8') }}</th><td>{{ $row['kategori1'] }}</td><td class="numeric">{{ $row['bil_unit'] }}</td><td class="numeric">{{ $row['kekerapan'] }}</td><td class="numeric">{{ $money($row['kadar']) }}</td><td class="numeric{{ $negative($row['amaun']) }}">{{ $money($row['amaun']) }}</td></tr>@endforeach<tr class="total"><th colspan="5">Jumlah</th><td class="numeric{{ $negative($s['total']) }}">{{ $money($s['total']) }}</td></tr></tbody></table>@endif
     @else
         @php $components=($s['count_label']??null)==='Bil. Komponen'; @endphp

@@ -19,8 +19,8 @@ Paparan Amaun: {{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' 
 <h2>Perbandingan Mengikut Objek Sebagai</h2>
 @if($report['incomplete']||array_sum($report['unavailable']))<p class="notice">@if($report['incomplete'])Sebahagian Anggaran belum lengkap. @endif @if(array_sum($report['unavailable']))Sebahagian snapshot tidak dapat disahkan.@endif</p>@endif
 @if($report['rows'])
-<table>
-    <thead><tr><th style="width:29%">Objek Sebagai</th>
+<table class="financial-grid">
+    <thead><tr><th style="width:23%">Objek Sebagai</th>
         @foreach($years as $year)<th class="numeric {{ $year===$compare?'reference':'' }}">{{ 'Belanja '.$year }}@if($year===$compare)<br>Perbandingan @endif</th>@endforeach
         <th class="numeric">{{ $perspective==='muktamad'?'Jumlah Muktamad':'Anggaran Semasa' }}</th><th class="numeric">Beza (RM)</th><th class="numeric">Beza (%)</th>
     </tr></thead>
