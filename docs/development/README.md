@@ -1124,3 +1124,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 171](batch-171-pdf-numeric-layout.md): responsive financial column widths and rendered numeric alignment in A4 PDF reports; CI and signed-in acceptance pending.
 
 [Batch 172](batch-172-pdf-scope-header.md): explicit Aktiviti Kewangan and PTJ PDF report header fields; owner authorized through merge and Windows UAT.
+
+[Batch 173](batch-173-security-events.md): security-event register, bounded correlation and durable alert attention markers; delivery activation remains separately gated.

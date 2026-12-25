@@ -72,6 +72,7 @@ jobs:
           node scripts/action-colors.mjs
           node scripts/ui-smoke.mjs
           node scripts/jana-laporan-smoke.mjs
+          node scripts/security-events-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

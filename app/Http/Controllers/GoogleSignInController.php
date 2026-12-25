@@ -39,6 +39,7 @@ class GoogleSignInController extends Controller
             now()->timestamp - $flow['issued_at'] > 600 || ! is_string($request->query('code')) ||
             $request->query('code') === '' || strlen($request->query('code')) > 4096) {
             Log::notice('abm.google.state_rejected');
+            app(\App\Services\PeristiwaKeselamatan::class)->percubaan($request, 'sign_in_rejected');
             return redirect()->route('login')->withErrors(['login' => 'Sesi log masuk tidak sah atau telah tamat. Sila cuba semula.']);
         }
         try {
@@ -75,6 +76,7 @@ class GoogleSignInController extends Controller
         } catch (Throwable $exception) {
             // Provider errors can contain tokens. Do not log/flash the raw exception.
             Log::notice('abm.google.sign_in_failed', ['exception_type' => get_class($exception)]);
+            app(\App\Services\PeristiwaKeselamatan::class)->percubaan($request, 'sign_in_rejected');
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -84,6 +86,7 @@ class GoogleSignInController extends Controller
 
     public function logout(Request $request)
     {
+        app(\App\Services\PeristiwaKeselamatan::class)->percubaan($request, 'signed_out');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

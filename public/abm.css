@@ -1475,3 +1475,5 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .report-panel .analysis-controls>label>select { width:100%; }
 .report-tab-excel .icon { color:#217346; }
 @media(min-width:768px) and (max-width:1040px){.report-grid-three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* SEC-24: attention is a warning, not a destructive control. */
+.status-pill.security-attention{color:#78251f;background:#fbeded;}
