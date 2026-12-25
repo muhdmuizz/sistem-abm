@@ -20,6 +20,9 @@ Route::get('/auth/google/callback', [GoogleSignInController::class, 'callback'])
 Route::post('/logout', [GoogleSignInController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::get('/analisis-bidaan', [\App\Http\Controllers\AnalisisBidaanController::class, 'index'])->name('analysis.index');
+    Route::post('/tahun-perbandingan', [\App\Http\Controllers\TahunPerbandinganController::class, 'store'])->middleware('throttle:30,1')->name('comparison.preference');
+    Route::get('/jana-laporan', [\App\Http\Controllers\JanaLaporanController::class, 'index'])->name('reports.index');
+    Route::post('/jana-laporan/pdf', [\App\Http\Controllers\JanaLaporanController::class, 'download'])->middleware('throttle:5,1,abm-pdf:')->name('reports.pdf');
     Route::get('/ekstrak-excel', [\App\Http\Controllers\EkstrakExcelController::class, 'index'])->name('exports.index');
     Route::post('/ekstrak-excel', [\App\Http\Controllers\EkstrakExcelController::class, 'download'])->middleware('throttle:5,1')->name('exports.download');
     Route::get('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'index'])->name('role-test.index');

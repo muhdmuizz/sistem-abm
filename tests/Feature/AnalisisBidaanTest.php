@@ -120,15 +120,15 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2026,'draf',[[$this->hq,'23000','600.00'],[$this->hq,'11000','100.00'],[$this->foreign,'23000','123456.00']]);
         $this->history(2026,'draf',[[$this->hq,'23000','888888.00']],1);
         $this->history(2028,'disahkan',[[$this->hq,'23000','999999.00']]);
-        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertSee('Perbandingan Mengikut Objek Sebagai')->assertSee('Belanja 2025')->assertSee('+50.0%')->assertSee('Perhubungan dan Utiliti')->assertDontSee('Sumber perbelanjaan terdahulu dan Butiran Anggaran dipaparkan secara berasingan')->assertDontSee('Fasa menentukan skop PTJ')->assertSee('Belanja 2026')->assertSee('Jumlah Keseluruhan')->assertDontSee('Sementara')->assertDontSee('999,999.00')->assertDontSee('888,888.00')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
+        $response=$this->get($this->url(['fasa_id'=>$this->phase->id,'butiran'=>'23000']))->assertOk()->assertSee('Anggaran Semasa')->assertSee('Jumlah Muktamad')->assertSee('Butiran Perbelanjaan OS23000')->assertSee('Perbandingan Mengikut Objek Sebagai')->assertSee('Belanja 2025')->assertSee('+100.0%')->assertSee('Perhubungan dan Utiliti')->assertDontSee('Sumber perbelanjaan terdahulu dan Butiran Anggaran dipaparkan secara berasingan')->assertDontSee('Fasa menentukan skop PTJ')->assertSee('Belanja 2026')->assertSee('Jumlah Keseluruhan')->assertDontSee('Sementara')->assertDontSee('999,999.00')->assertDontSee('888,888.00')->assertDontSee('data-export-form',false)->assertDontSee('data-export-context',false)->assertDontSee('123,456.00');
         $this->capture('analysis-expanded',$response);
         $report=$this->responseData($response);
         $this->assertSame([2024,2025,2026],$response->viewData('years'));
-        $this->assertSame(2025,$response->viewData('compare'));
+        $this->assertSame(2026,$response->viewData('compare'));
         $this->assertSame('1200',(string)$report['rows']['23000']['semasa']);
         $this->assertSame('800.00',(string)$report['rows']['23000']['muktamad']);
-        $this->assertSame('50.00',(string)$report['rows']['23000']['percent']);
-        $this->assertSame('400.00',(string)$report['rows']['23000']['difference']);
+        $this->assertSame('100.00',(string)$report['rows']['23000']['percent']);
+        $this->assertSame('600.00',(string)$report['rows']['23000']['difference']);
         $this->assertSame('0.00',(string)$report['rows']['11000']['history'][2025]);
         $this->assertNull($report['rows']['11000']['percent']);
         $this->assertSame('1200',(string)$report['current']);
@@ -140,8 +140,8 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertSame('60.00',(string)$this->responseData($final)['rows']['23000']['percent']);
         $this->assertSame('700.00',(string)$report['total']['history'][2026]);
         $this->assertSame('1200',(string)$report['total']['selected']);
-        $this->assertSame('400.00',(string)$report['total']['difference']);
-        $this->assertSame('50.00',(string)$report['total']['percent']); // displayed amounts, even with differing coverage
+        $this->assertSame('500.00',(string)$report['total']['difference']);
+        $this->assertSame('71.43',(string)$report['total']['percent']); // displayed amounts, even with differing coverage
         $comparison=$this->get($this->url(['fasa_id'=>$this->phase->id,'os'=>'23000','banding'=>2026,'butiran'=>'23000']))
             ->assertOk()->assertSee('Belanja 2026 (Tahun Perbandingan)',false)->assertSee('+100.0%');
         $this->assertSame('600.00',(string)$this->responseData($comparison)['total']['history'][2026]);
@@ -429,6 +429,61 @@ final class AnalisisBidaanTest extends TestCase
         $this->assertArrayNotHasKey('semasa',$final['details']);
         $this->assertSame('800.00',(string)$final['selected']);
         $this->get($this->url(['butiran'=>'42000']))->assertForbidden();
+    }
+
+    public function test_report_comparison_preference_is_account_scoped_shared_and_only_explicitly_saved(): void
+    {
+        $this->graph();
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','600.00']]);
+        $reportUrl=route('reports.index',['kitaran_id'=>$this->cycle->id]);
+        $this->get($this->url())->assertOk()->assertViewHas('compare',2026);
+        $page=$this->get($reportUrl)->assertOk()->assertViewHas('compare',2026)->assertSee('Jana Laporan')->assertSee('Rumusan OS');
+        $this->capture('jana-analisis',$page);
+        $this->get($this->url(['banding'=>2025]))->assertOk()->assertViewHas('compare',2025);
+        $this->assertNull($this->admin->fresh()->tahun_perbandingan);
+        $this->app->instance('env','local');
+        try {
+            $this->withSession(['_token'=>'preference-csrf'])->post('/tahun-perbandingan',['kitaran_id'=>$this->cycle->id,'banding'=>2025],['Sec-Fetch-Site'=>'cross-site'])->assertStatus(419);
+            $this->withSession(['_token'=>'preference-csrf'])->post('/jana-laporan/pdf',['jenis'=>'analisis','kitaran_id'=>$this->cycle->id],['Sec-Fetch-Site'=>'cross-site'])->assertStatus(419);
+        } finally { $this->app->instance('env','testing'); }
+        $this->assertNull($this->admin->fresh()->tahun_perbandingan);
+        $this->postJson(route('comparison.preference'),['kitaran_id'=>$this->cycle->id,'banding'=>2025])->assertNoContent();
+        $this->actingAs($this->admin->fresh());
+        $this->get($this->url())->assertOk()->assertViewHas('compare',2025);
+        $this->get($reportUrl)->assertOk()->assertViewHas('compare',2025);
+        $this->postJson(route('comparison.preference'),['kitaran_id'=>$this->cycle->id,'banding'=>2028])->assertUnprocessable();
+        $this->assertSame(2025,$this->admin->fresh()->tahun_perbandingan);
+        $other=$this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->get($reportUrl)->assertOk()->assertViewHas('compare',2026);
+        $this->assertNull($other->fresh()->tahun_perbandingan);
+        DB::table('users')->where('id',$other->id)->update(['tahun_perbandingan'=>2024]);
+        $this->actingAs($other->fresh());
+        $this->get($this->url())->assertOk()->assertViewHas('compare',2026);
+        $this->assertSame(2025,$this->admin->fresh()->tahun_perbandingan);
+    }
+
+    public function test_pdf_analysis_download_reuses_scoped_projection_and_escapes_text(): void
+    {
+        $this->graph();
+        $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','999999.00']]);
+        $this->history(2026,'draf',[[$this->hq,'23000','600.00']]);
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $response=$this->get($this->url(['os'=>'23000','butiran'=>'semua']))->assertOk();
+        $html=view('abm.pdf.analisis',$response->original->getData())->render();
+        $this->assertStringContainsString('Tahun Perbandingan: 2026',$html);
+        $this->assertStringContainsString('+100.0%',$html);
+        $this->assertStringContainsString('Butiran Perbelanjaan OS23000',$html);
+        $this->assertStringNotContainsString('999,999.00',$html);
+        $input=['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'os'=>'23000','butiran'=>'semua'];
+        $pdf=$this->post(route('reports.pdf'),$input)->assertOk()->assertHeader('Content-Type','application/pdf');
+        $this->assertStringStartsWith('%PDF-',$pdf->getContent());
+        $this->assertStringContainsString('no-store',$pdf->headers->get('Cache-Control'));
+        $this->assertDatabaseHas('rekod_audit',['tindakan'=>'export.pdf_generated']);
+        if(getenv('ABM_UI_CAPTURE')==='1')file_put_contents(storage_path('app/ui-qa/jana-analisis.pdf'),$pdf->getContent());
+        $this->postJson(route('reports.pdf'),$input+['ptj_id'=>$this->foreign->id])->assertForbidden();
+        $this->get(route('reports.index',['jenis'=>'analisis','ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $this->assertDatabaseCount('hasil_pengiraan',0);
     }
 
 }

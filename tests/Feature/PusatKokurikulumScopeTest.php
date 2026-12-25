@@ -254,10 +254,12 @@ final class PusatKokurikulumScopeTest extends TestCase
             $this->actor($this->otherPlace,[['peranan'=>Peranan::PemantauBidaan]]);
             $this->get($url)->assertOk()->assertDontSee('654,321.98')->assertDontSee('Pusat Kokurikulum');
             $this->get($restricted)->assertForbidden();
+            $this->postJson(route('reports.pdf'),['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'aktiviti_kewangan_id'=>$this->scope->id,'ptj_id'=>$this->ptj->id,'os'=>'21000','banding'=>2026])->assertForbidden();
             $ppdPlace=TempatBertugas::where('ptj_id',$this->ppd->id)->firstOrFail();
             $this->actor($ppdPlace,[['peranan'=>Peranan::PemantauBidaan,'ptj_id'=>$this->ppd->id]]);
             $this->get($url)->assertOk()->assertDontSee('654,321.98');
             $this->get($restricted)->assertForbidden();
+            $this->postJson(route('reports.pdf'),['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'aktiviti_kewangan_id'=>$this->scope->id,'ptj_id'=>$this->ptj->id,'os'=>'21000','banding'=>2026])->assertForbidden();
             $this->assertDatabaseHas(ImportPerbelanjaanSejarah::IMPORT,['id'=>$id,'status'=>'draf']);
         } finally { @unlink($path); }
     }

@@ -14,17 +14,17 @@ class RumusanSewaan
         return $definition instanceof DefinisiSewaanUmum || $definition instanceof DefinisiBacaanMeter;
     }
 
-    public function aggregate(DefinisiAnggaran $definition, iterable $sources): array
+    public function aggregate(DefinisiAnggaran $definition, iterable $sources, ?callable $official = null): array
     {
         $general = $definition instanceof DefinisiSewaanUmum;
-        $references = $definition->references();
+        $references = $official ? [] : $definition->references();
         $groups = [];
         $total = BigDecimal::zero();
         $complete = 0;
         $incomplete = 0;
         foreach ($sources as $row) {
             $source = $row->data_sumber;
-            [$amount, $issue] = $this->completeness->semak($definition, $source, $references);
+            [$amount, $issue] = $official ? HasilRumusanSnapshot::amount($official($row)) : $this->completeness->semak($definition, $source, $references);
             if ($issue !== null) {
                 $incomplete++;
                 continue;

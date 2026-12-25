@@ -8,7 +8,7 @@ class RumusanMystep
 {
     public function __construct(private KelengkapanAnggaran $completeness) {}
 
-    public function aggregate(DefinisiMystep $definition, iterable $sources): array
+    public function aggregate(DefinisiMystep $definition, iterable $sources, ?callable $official = null): array
     {
         $groups = [];
         $total = BigDecimal::zero();
@@ -17,7 +17,7 @@ class RumusanMystep
 
         foreach ($sources as $record) {
             $source = $record->data_sumber;
-            [$amount, $issue] = $this->completeness->semak($definition, $source, []);
+            [$amount, $issue] = $official ? HasilRumusanSnapshot::amount($official($record)) : $this->completeness->semak($definition, $source, []);
             if ($issue !== null) {
                 $incomplete++;
                 continue;
