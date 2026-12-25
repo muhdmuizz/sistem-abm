@@ -145,6 +145,8 @@ final class JanaPdfRenderingTest extends TestCase
         $html=view('abm.pdf.analisis',compact('cycle','years','report')+[
             'phase'=>null,'filters'=>[],'activities'=>collect(),'ptjs'=>collect(),'compare'=>2026,'perspective'=>'semasa','expanded'=>['22000'],
         ])->render();
+        $this->assertStringContainsString('<strong>Aktiviti Kewangan:</strong> Semua Aktiviti Kewangan',$html);
+        $this->assertStringContainsString('<strong>PTJ:</strong> Semua PTJ',$html);
         $this->verifyNumericLayout($html,'jana-analisis-wide-amounts.pdf');
     }
 
@@ -166,6 +168,8 @@ final class JanaPdfRenderingTest extends TestCase
                 'total'=>$negative,'complete'=>12345,'incomplete'=>0]],
         ];
         $html=view('abm.pdf.rumusan',compact('bid','cycle','sections')+['perspective'=>'semasa','place'=>null])->render();
+        $this->assertStringContainsString('<strong>Aktiviti Kewangan:</strong> PPN Sintetik',$html);
+        $this->assertStringContainsString('<strong>PTJ:</strong> JPNT Sintetik',$html);
         $this->verifyNumericLayout($html,'jana-rumusan-wide-amounts.pdf');
     }
 

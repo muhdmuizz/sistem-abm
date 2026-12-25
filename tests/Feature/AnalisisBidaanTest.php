@@ -469,8 +469,11 @@ final class AnalisisBidaanTest extends TestCase
         $this->history(2025,'disahkan',[[$this->hq,'23000','800.00'],[$this->foreign,'23000','999999.00']]);
         $this->history(2026,'draf',[[$this->hq,'23000','600.00']]);
         $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
-        $response=$this->get($this->url(['os'=>'23000','butiran'=>'semua']))->assertOk();
+        $response=$this->get($this->url(['os'=>'23000','butiran'=>'semua','aktiviti_kewangan_id'=>$this->activity->id,'ptj_id'=>$this->hq->id]))->assertOk();
         $html=view('abm.pdf.analisis',$response->original->getData())->render();
+        $this->assertStringContainsString('<strong>Aktiviti Kewangan:</strong> Pengurusan Pentadbiran Negeri',$html);
+        $this->assertStringContainsString('<strong>PTJ:</strong> JPNT Ujian',$html);
+        $this->assertStringNotContainsString('PPD Luar Skop',$html);
         $this->assertStringContainsString('Tahun Perbandingan: 2026',$html);
         $this->assertStringContainsString('+100.0%',$html);
         $this->assertStringContainsString('Butiran Perbelanjaan OS23000',$html);
