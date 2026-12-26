@@ -23,7 +23,7 @@
     @endforeach
     <div class="form-actions">
         <button class="button primary" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle" href="{{ route('item-proposals.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('item-proposals.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="proposal-results" data-live-filter-results>

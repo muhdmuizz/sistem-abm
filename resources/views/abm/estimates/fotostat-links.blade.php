@@ -7,7 +7,11 @@
     <x-slot:heading>
         <p class="eyebrow">OS24000/ OS29000</p><h1>Pautan Bacaan Meter</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
     </x-slot:heading>
-    <div class="form-actions"><a class="button subtle return-action" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}" title="Kembali ke Sewaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Sewaan</x-abm-action-label></a><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$meter->id]) }}" title="Buka Bacaan Meter"><x-abm-action-label icon="folder-open" :compact="true">Buka Bacaan Meter</x-abm-action-label></a></div>
+    <x-slot:navigation class="form-actions abm-paired-navigation">
+        <a class="button subtle return-action" href="{{ route('estimates.editor',[$bid->id,$rental->id]) }}" title="Kembali ke Sewaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Sewaan</x-abm-action-label></a>
+
+        <a class="button primary" href="{{ route('estimates.editor',[$bid->id,$meter->id]) }}" title="Buka Bacaan Meter"><x-abm-action-label icon="folder-open" :compact="true">Buka Bacaan Meter</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif

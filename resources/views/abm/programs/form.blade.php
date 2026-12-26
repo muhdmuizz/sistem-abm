@@ -18,7 +18,9 @@ $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>{{ $program ? 'Program/ Aktiviti' : 'Tambah Program/ Aktiviti' }}</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ $origin ? route('estimates.editor',[$bid->id,$origin['asal_anggaran']]) : route('programs.index',$bid->id) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Senarai' }}</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert" tabindex="-1" data-program-errors data-messages="{{ json_encode($errors->getMessages()) }}"><h2>Draf belum disimpan</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul><a href="{{ $program ? route('programs.edit',[$bid->id,$program->id] + $origin) : route('programs.create',[$bid->id] + $createContext) }}">Muat semula halaman</a><p>Salin perubahan anda sebelum memuat semula.</p></div>@endif

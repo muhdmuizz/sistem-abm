@@ -24,7 +24,7 @@
             </label>
         @endunless
         <button type="submit" class="button" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle" href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id'], 'versi' => $version]) }}#butiran-anggaran" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('reviews.show', ['bid' => $bid->id, 'anggaran' => $detail['id'], 'versi' => $version]) }}#butiran-anggaran" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </form>
 
     <div id="review-financial-feedback" class="notice error" role="alert" hidden><p>Carian tidak dapat dikemas kini. Rekod terdahulu masih dipaparkan.</p><button type="button" class="button" data-review-retry><x-abm-action-label icon="refresh">Cuba Semula</x-abm-action-label></button></div>

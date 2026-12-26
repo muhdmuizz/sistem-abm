@@ -6,7 +6,9 @@
     <x-slot:heading>
         <p class="eyebrow">Rujukan</p><h1>{{ $row ? 'Pinda' : 'Tambah' }} Jawatan dan Gred</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <p class="notice">{{ $row ? 'Nama paparan Jawatan dikongsi bagi semua grednya. Kod asal dan kadar rujukan tidak berubah melalui borang ini.' : 'Masukkan maklumat daripada rujukan rasmi. Tambahan gred yang mengubah asas kekosongan atau pemetaan rasmi memerlukan semakan dasar.' }}</p>
 <form class="form-section reference-edit-form" data-track-unsaved method="post" action="{{ $row ? route('personnel.update', $row->id) : route('personnel.store') }}">

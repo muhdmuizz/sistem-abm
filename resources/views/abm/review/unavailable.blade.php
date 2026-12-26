@@ -9,7 +9,9 @@
         <p class="eyebrow">Semakan</p>
         <h1>Semakan Bidaan</h1>
     </x-slot:heading>
-    <a class="button return-action" href="{{ route('reviews.index') }}" title="Kembali ke Senarai Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Bidaan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button return-action" href="{{ route('reviews.index') }}" title="Kembali ke Senarai Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai Bidaan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <section class="bid-readiness review-unavailable-panel" aria-labelledby="review-unavailable-heading">
     <h2 id="review-unavailable-heading">Rekod penghantaran tidak dapat disahkan</h2>

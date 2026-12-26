@@ -7,7 +7,9 @@
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>{{ $bid->aktivitiKewangan->nama }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('bids.index',['kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id]) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @include('abm.bids.feedback')
 @if($isReviewPreparer && in_array($bid->status->value, ['dalam_semakan', 'dikembalikan', 'muktamad'], true))

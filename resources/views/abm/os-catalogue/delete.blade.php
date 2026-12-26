@@ -7,7 +7,9 @@
         <p class="eyebrow">Rujukan</p>
         <h1>Padam OS</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <section class="form-section">
     <h2>{{ $os->kod_objek }} · {{ $os->butiran_perbelanjaan }}</h2>

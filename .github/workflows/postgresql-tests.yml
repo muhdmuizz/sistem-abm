@@ -84,6 +84,7 @@ jobs:
           node scripts/jana-laporan-smoke.mjs
           node scripts/security-events-smoke.mjs
           node scripts/utama-reference-smoke.mjs
+          node scripts/mobile-priority-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

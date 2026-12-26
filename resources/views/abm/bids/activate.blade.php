@@ -8,7 +8,9 @@
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>{{ $actionLabel }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ $backUrl }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ $backUrl }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(! ($deactivating ?? false) && $os && app(\App\Services\PautanFotostat::class)->rental($os))<p class="notice">OS24000 Sewaan Mesin Fotostat dan Riso dan OS29000 Bacaan Meter akan diaktifkan bersama. Draf sedia ada dikekalkan.</p>@endif
 @include('abm.bids.feedback')

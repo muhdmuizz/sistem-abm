@@ -7,7 +7,9 @@
         <p class="eyebrow">Rujukan</p><h1>OS{{ $os->kod_objek }} · {{ $os->label() }}</h1>
         <p class="intro">Semak sumber asal bagi objek perbelanjaan.</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $context) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $context) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <p class="notice">Paparan baca sahaja bagi sumber asal.
     @if(\App\Services\RujukanKadarUmum::supports($os) || \App\Services\RujukanKadarBerkongsi::family($os) !== null)
@@ -31,7 +33,7 @@
     @endif
     <button class="button" type="submit" title="Papar"><x-abm-action-label icon="eye" :compact="true">Papar</x-abm-action-label></button>
     @if($search !== '')
-        <a class="button subtle" href="{{ route('os-catalogue.source', [$os, 'sumber' => $selected, 'senarai' => $context]) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('os-catalogue.source', [$os, 'sumber' => $selected, 'senarai' => $context]) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     @endif
 </form>
 <h2>{{ $sourceTitle }}</h2>
@@ -52,6 +54,6 @@
     </div>
     <x-abm-compact-pager :paginator="$rows"/>
 @else
-    <section class="data-table reference-source-article" aria-label="{{ $sourceTitle }}">{!! $article !!}</section>
+    <section class="data-table reference-source-article" aria-label="{{ $sourceTitle }}">{!! str_replace(['<table>', '</table>'], ['<div class="reference-source-table-scroll" role="region" aria-label="Jadual sumber rujukan" tabindex="0"><table>', '</table></div>'], $article) !!}</section>
 @endif
 @endsection

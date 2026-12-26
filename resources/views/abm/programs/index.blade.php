@@ -8,7 +8,9 @@
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @include('abm.bids.feedback')
 <form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-live-filter="programme-results">
@@ -37,7 +39,7 @@
     </label>
     <div class="programme-filter-actions">
         <button class="button primary" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle" href="{{ route('programs.index', $bid->id) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('programs.index', $bid->id) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="programme-results" data-live-filter-results>

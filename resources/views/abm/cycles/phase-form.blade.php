@@ -15,7 +15,9 @@
     <x-slot:heading>
         <p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $phase ? 'Pinda '.$phase->label() : 'Tambah Fasa' }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('cycles.index', ['tahun'=>$cycle->tahun]) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('cycles.index', ['tahun'=>$cycle->tahun]) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if($errors->any())<div class="notice error" role="alert"><strong>Fasa belum disimpan.</strong><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
 <form method="post" action="{{ $phase ? route('phases.update', [$cycle->id,$phase->id]) : route('phases.store',$cycle->id) }}" class="form-section" data-track-unsaved data-confirm="Simpan maklumat Fasa bagi Kitaran {{ $cycle->tahun }}?">

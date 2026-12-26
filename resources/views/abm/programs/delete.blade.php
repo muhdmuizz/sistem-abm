@@ -8,7 +8,9 @@
         <p class="eyebrow">Penyediaan</p>
         <h1>Padam Program/ Aktiviti</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('programs.index', $bid->id) }}" title="Kembali ke Senarai"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('programs.index', $bid->id) }}" title="Kembali ke Senarai"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @include('abm.bids.feedback')
 <section class="form-section">

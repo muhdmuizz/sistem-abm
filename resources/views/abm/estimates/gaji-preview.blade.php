@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$year)
 @section('page-variant', 'workspace')
 @section('content')
-<link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
+<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=181' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('gaji-calculation.js') }}" defer></script>
 <script src="{{ asset('gaji-preview.js') }}" defer></script>
@@ -14,7 +14,9 @@
         <h1>Gaji &amp; Emolumen</h1>
         <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if($permanent ?? false)
     @if(($permanentPlaces ?? []) !== [])
@@ -209,7 +211,7 @@
                     <option value="vacant">Kosong sahaja</option>
                 </select>
             </label>
-            <button type="button" class="button subtle" data-payroll-filter-clear title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></button>
+            <button type="button" class="button subtle filter-reset" data-payroll-filter-clear title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></button>
             <div class="gaji-detail-review" data-incomplete-rows hidden>
                 <label>Semak baris
                     <select data-incomplete-picker></select>

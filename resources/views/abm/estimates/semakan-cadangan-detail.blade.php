@@ -8,7 +8,9 @@
         <h1>Butiran Semakan Cadangan Item</h1>
         <p class="intro">Semak maklumat dan keputusan cadangan item.</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('item-proposals.index', $filters) }}" title="Kembali ke Senarai"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('item-proposals.index', $filters) }}" title="Kembali ke Senarai"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Senarai</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <div class="proposal-decision-layout">

@@ -7,7 +7,9 @@
     <x-slot:heading>
         <p class="eyebrow">Pengurusan Aktiviti Kewangan</p><h1>{{ $target['label'] }}</h1><p class="intro">{{ $target['kind'] === 'ptj' ? 'Kategori '.$target['kategori'].' · Tetapan khusus mengatasi lalai kategori bagi setiap pilihan.' : 'Lalai ini digunakan oleh PTJ yang tidak mempunyai tetapan khusus bagi pilihan berkenaan.' }}</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('permissions.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('permissions.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><strong>Tetapan belum disimpan.</strong><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif

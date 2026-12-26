@@ -7,7 +7,9 @@
         <p class="eyebrow">Rujukan</p>
         <h1>{{ $os ? 'Pinda OS' : 'Tambah OS' }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <form class="form-section" method="post" data-track-unsaved
     action="{{ $os ? route('os-catalogue.update', [$os] + $filters) : route('os-catalogue.store', $filters) }}">
