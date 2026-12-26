@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Utama') · Sistem ABM</title>
-    <link rel="stylesheet" href="{{ asset('abm.css').'?v=183' }}">
+    <link rel="stylesheet" href="{{ asset('abm.css').'?v=184' }}">
     <script src="{{ asset('abm.js').'?v=169' }}" defer></script>
 </head>
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}" data-session-status-url="{{ route('session.status') }}" data-session-login-url="{{ route('login') }}">
@@ -63,7 +63,7 @@
     <h2 id="action-confirmation-title">Pengesahan tindakan</h2>
     <p id="action-confirmation-message"></p>
     <div class="confirmation-actions">
-        <button class="button return-action" type="button" data-confirm-cancel autofocus><x-abm-action-label icon="x">Batal</x-abm-action-label></button>
+        <button class="button return-action cancel-action" type="button" data-confirm-cancel autofocus><x-abm-action-label icon="x">Batal</x-abm-action-label></button>
         <button class="button primary" type="button" data-confirm-accept><x-abm-icon name="arrow-right" data-confirm-icon="continue"/><x-abm-icon name="trash" data-confirm-icon="delete" hidden/><span class="action-label">Teruskan</span></button>
     </div>
 </dialog>

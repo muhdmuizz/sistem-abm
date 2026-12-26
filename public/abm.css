@@ -679,6 +679,17 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     --button-ink:var(--action-return-ink); --button-surface:var(--action-return-surface);
     --button-border:var(--action-return-border); --button-hover:var(--action-return-hover);
 }
+/* ABM-BTN-02: a lower-priority Batal next to an enabled red-family
+   consequential action is a quiet text action. Standalone/different-colour
+   Batal retains the established outlined return treatment. */
+.app-body :is(.form-actions,.confirmation-actions):has(> .button:is(.danger,.caution):not(.cancel-action,:disabled,[aria-disabled="true"],[aria-busy="true"])) > .button.cancel-action {
+    --button-surface:transparent;
+    --button-border:transparent;
+}
+.app-body .button.cancel-action:focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+}
 /* Solid deep red is reserved for the already-confirmed irreversible command. */
 .app-body .button.danger[data-destructive-confirm],
 .app-body .button.danger[data-confirm-accept] {

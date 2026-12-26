@@ -48,7 +48,7 @@
         @csrf
         <input type="hidden" name="confirmation" value="{{ $confirmation }}">
         <button class="button positive-action" type="submit"><x-abm-action-label icon="upload">Sahkan dan Terbitkan Rujukan</x-abm-action-label></button>
-        <a class="button return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+        <a class="button return-action cancel-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </form>
 </section>
 @endsection

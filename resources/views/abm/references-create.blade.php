@@ -40,7 +40,7 @@
     </div>
     <div class="form-actions">
         <button class="button primary" type="submit" title="Simpan Rujukan"><x-abm-action-label icon="save" :compact="true">Simpan Rujukan</x-abm-action-label></button>
-        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+        <a class="button return-action cancel-action" href="{{ route('references', ['section' => $section] + $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </div>
 </form>
 @endsection
