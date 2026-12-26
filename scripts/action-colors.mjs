@@ -127,6 +127,7 @@ try {
         assert.equal((await appearance(cancel))[2], 'rgba(0, 0, 0, 0)', 'red warning cancel is borderless');
         await accept.click();
         await dialog.getByText('Uji tindakan.').waitFor();
+        await page.mouse.move(0, 0);
         assert.equal(await accept.textContent(), 'Sahkan Padam');
         assert.equal((await appearance(accept))[0], themes['destructive-final'][0], 'final destruction alone inherits deep red');
         assert.equal((await appearance(cancel))[0], 'rgba(0, 0, 0, 0)', 'final red cancel is visually quiet');
@@ -137,6 +138,7 @@ try {
         await dialog.waitFor();
         await accept.click();
         await dialog.getByText('Uji tindakan.').waitFor();
+        await page.mouse.move(0, 0);
         assert.equal(await accept.textContent(), 'Teruskan', 'later confirmation must not retain the delete label');
         assert.equal((await appearance(accept))[0], themes.primary[0], 'standard confirmation returns to blue');
         assert.equal((await appearance(cancel))[0], themes.secondary[0], 'blue confirmation retains outlined Batal');
