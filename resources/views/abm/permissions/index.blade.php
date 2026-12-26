@@ -13,7 +13,7 @@
 @foreach($categories as $key => $label)<a class="button" href="{{ route('permissions.edit', ['kategori', $key]) }}">{{ $label }}<x-abm-icon name="chevron"/></a>@endforeach
 </div></section>
 <section class="section"><h2>Tetapan Individu PTJ</h2>
-<form class="search-form" method="get" data-live-filter="permission-results"><label for="permission-search">Cari nama atau kod PTJ</label><div class="inline-controls"><input id="permission-search" type="search" name="q" value="{{ $search }}" maxlength="255"><button class="button" type="submit" data-live-filter-submit title="Cari"><x-abm-action-label icon="search" :compact="true">Cari</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('permissions.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div></form>
+<form class="search-form" method="get" data-live-filter="permission-results"><label for="permission-search">Cari nama atau kod PTJ</label><div class="inline-controls"><x-abm-reference-search id="permission-search" :value="$search" placeholder="Nama atau kod PTJ"/><button class="button" type="submit" data-live-filter-submit title="Cari"><x-abm-action-label icon="search" :compact="true">Cari</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('permissions.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div></form>
 <div id="permission-results" data-live-filter-results>
 <p class="small" data-live-filter-count>{{ $ptjs->total() }} PTJ</p>
 <div class="data-table"><table><thead><tr><th>PTJ</th><th>Kategori</th><th>Tetapan</th><th class="abm-action-heading">Tindakan</th></tr></thead><tbody>

@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'workspace')
 @section('content')
-<link rel="stylesheet" href="{{ asset('programs.css').'?v=157' }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=185' }}">
 <script src="{{ asset('programs.js').'?v=156' }}" defer></script>
 @php
 $scalar = fn($value) => is_scalar($value) ? (string)$value : '';
@@ -72,7 +72,7 @@ $services = old('os_checklist') ? old('perkhidmatan_terpilih',[]) : ($program?->
 $services = is_array($services) ? $services : [];
 $checkedOs = array_filter(old('os_checklist') ? (array) old('os_terpilih', []) : $defaultOs, 'is_scalar');
 @endphp
-<div class="data-table program-os-list"><table><thead @class(['program-os-selectable' => $editable])><tr><th scope="col"><label class="program-os-master"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled><span>Pilih semua OS</span></label></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th>Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
+<div class="data-table program-os-list"><table><thead @class(['program-os-selectable' => $editable])><tr><th scope="col"><label class="program-os-master"><input type="checkbox" data-select-all="[data-program-os-select]:not([data-travel-kind])" aria-label="Pilih semua rekod pada jadual ini" disabled><span>Pilih semua OS</span></label></th><th>OS</th><th>Butiran Perbelanjaan</th><th>Status</th><th scope="col" class="grid-numeric">Anggaran (RM)</th><th>Tindakan</th></tr></thead><tbody>
 @foreach($osChoices as $choice)
 @php
 $estimate = $estimates->get($choice->id);

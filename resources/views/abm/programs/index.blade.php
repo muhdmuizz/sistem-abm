@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'index')
 @section('content')
-<link rel="stylesheet" href="{{ asset('programs.css').'?v=146' }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=185' }}">
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p>

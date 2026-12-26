@@ -224,3 +224,13 @@
     }
     .program-service-group [data-service-headcount] { grid-column: 2; }
 }
+
+/* JDS-A02: right-align budget values with their column headings and totals. */
+.program-list :is(th,td).grid-numeric,
+.program-os-list :is(th,td).grid-numeric {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+@media(max-width:767px) {
+    .program-list td.grid-numeric::before { text-align: start; }
+}
