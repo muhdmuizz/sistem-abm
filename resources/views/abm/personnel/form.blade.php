@@ -32,6 +32,6 @@
 @endif
 <div class="reference-edit-reason"><label for="reason">Alasan {{ $row ? 'pindaan' : 'penambahan' }}</label><textarea id="reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>@error('alasan')<p class="field-error">{{ $message }}</p>@enderror</div>
 </div>
-<div class="form-actions"><button class="button primary" type="submit"><x-abm-action-label icon="save" :compact="true">{{ $row ? 'Simpan Pindaan' : 'Simpan Rujukan' }}</x-abm-action-label></button><a class="button return-action" href="{{ route('personnel.index') }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div>
+<div class="form-actions"><button class="button primary" type="submit"><x-abm-action-label icon="save" :compact="true">{{ $row ? 'Simpan Pindaan' : 'Simpan Rujukan' }}</x-abm-action-label></button><a class="button return-action cancel-action" href="{{ route('personnel.index') }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div>
 </form>
 @endsection

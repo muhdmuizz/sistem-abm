@@ -142,7 +142,7 @@
         @if($needsReason)<x-abm-override-reason id="perjalanan-reason" :restore="old('tindakan') !== 'padam'" />@endif
         <div class="program-save">
             <button class="button primary" type="submit" title="Simpan Draf"><x-abm-action-label icon="save" :compact="true">Simpan Draf</x-abm-action-label></button>
-            @if($record)<a class="button return-action" href="{{ route('estimates.editor', $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>@endif
+            @if($record)<a class="button return-action cancel-action" href="{{ route('estimates.editor', $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>@endif
         </div>
     </form>
     @endif

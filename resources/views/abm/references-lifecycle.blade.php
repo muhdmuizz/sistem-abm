@@ -23,7 +23,7 @@
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
         <button @class(['button', 'danger' => $action === 'padam', 'caution' => $action === 'nyahaktifkan', 'positive-action' => $action === 'aktifkan-semula']) @if($action === 'padam') data-destructive-confirm @endif type="submit"><x-abm-icon :name="$icon"/>{{ $label }}</button>
-        <a class="button return-action" href="{{ route('references', ['section' => $section] + $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+        <a class="button return-action cancel-action" href="{{ route('references', ['section' => $section] + $context) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </div>
 </form>
 @endsection

@@ -49,7 +49,7 @@
 </section>
 <section class="form-section"><label for="reason">Alasan perubahan <span class="required">*</span></label><textarea id="reason" name="reason" required maxlength="1000" rows="3">{{ $accountOldInput ? old('reason') : '' }}</textarea>
 <p class="small">Perubahan direkod dalam jejak audit. Menyimpan perubahan menamatkan sesi ABM terdahulu pengguna ini.</p>
-<div class="form-actions"><button class="button primary" type="submit" title="Simpan"><x-abm-action-label icon="save" :compact="true">Simpan</x-abm-action-label></button><a class="button return-action" href="{{ route('users.index') }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div></section>
+<div class="form-actions"><button class="button primary" type="submit" title="Simpan"><x-abm-action-label icon="save" :compact="true">Simpan</x-abm-action-label></button><a class="button return-action cancel-action" href="{{ route('users.index') }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div></section>
 </form>
 @if($account->exists)
 <section class="form-section revoke-section"><h2>Sesi Pengguna</h2><p class="small">Tamatkan semua sesi ABM tanpa menyahaktifkan akaun atau melog keluar akaun Google.</p>

@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 184 - Contextual cancellation hierarchy](batch-184-contextual-cancel.md) owner approved 27 December MYT; review from verified Batch 183 dev 2f686264. Same-red-family action groups only; no blanket outline removal. Implementation/CI/Windows acceptance pending.
+
 [Batch 183 — Mobile account monogram](batch-183-mobile-account-avatar.md) requested 26 December MYT; mobile-only initials circle, full identity preserved in desktop and drawer; verification underway.
 
 [Batch 182 — Mobile header and Utama parity](batch-182-mobile-header.md) [PR #344](https://github.com/muhdmuizz/sistem-abm/pull/344) merged dev `282f8965475b55fcf8202b0a2a847de9d9806a4d`; [CI 51931135342](https://github.com/muhdmuizz/sistem-abm/actions/runs/51931135342) passed PG16/18 784/13,414 and 496 rendered checks each. 1,074 same-input static desktop geometry comparisons passed. [Cloud verification](https://github.com/muhdmuizz/sistem-abm/pull/344#issuecomment-8091124517): 24/798 and 242 rendered states passed, 51-table data, schema, configuration and access unchanged. Owner phone acceptance and Windows UAT pending. MOB-06–08 deferred.

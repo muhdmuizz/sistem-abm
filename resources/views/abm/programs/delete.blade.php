@@ -36,7 +36,7 @@
             @if($needsReason)<x-abm-override-reason id="program-delete-reason" />@endif
             <div class="form-actions">
                 <button class="button danger" data-destructive-confirm type="submit"><x-abm-icon name="trash"/>Padam Program/ Aktiviti</button>
-                <a class="button return-action" href="{{ route('programs.index', $bid->id) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+                <a class="button return-action cancel-action" href="{{ route('programs.index', $bid->id) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
             </div>
         </form>
     @endif

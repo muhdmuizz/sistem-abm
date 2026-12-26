@@ -26,5 +26,5 @@
 <div><label for="ptj">PTJ</label><select id="ptj" name="ptj_id" required>@foreach($ptjs as $ptj)<option value="{{ $ptj->id }}" @selected((int)old('ptj_id',$record->ptj_id)===$ptj->id)>{{ $ptj->nama }}</option>@endforeach</select></div>
 @endif
 <div class="reference-edit-reason"><label for="reason">Alasan pindaan dan rujukan kelulusan</label><textarea id="reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>@error('alasan')<p class="field-error">{{ $message }}</p>@enderror</div></div>
-<div class="form-actions"><button class="button primary" type="submit" title="Semak Impak"><x-abm-action-label icon="impact" :compact="true">Semak Impak</x-abm-action-label></button><a class="button return-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div></form>
+<div class="form-actions"><button class="button primary" type="submit" title="Semak Impak"><x-abm-action-label icon="impact" :compact="true">Semak Impak</x-abm-action-label></button><a class="button return-action cancel-action" href="{{ $kind==='pemetaan'?route('structure.index'):route('references',$kind) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a></div></form>
 @endsection

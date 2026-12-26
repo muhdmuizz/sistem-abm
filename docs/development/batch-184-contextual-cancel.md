@@ -1,0 +1,8 @@
+# Batch 184 — contextual cancellation hierarchy (ABM-BTN-02)
+
+**Owner decision:** 27 December 2026 MYT. Contextual same-colour action hierarchy, explicitly not every Batal; applies sitewide, including Windows UAT and training. Base dev 2f68626481a485fcaafc5e17e4651819e7d68d38 (Batch 183); canonical design authority pinned JDS v1.3.0 and AD-013 ABM-BTN-01/02. Preserve desktop/mobile sizes, icons, names, focus, permissions and existing action behaviour.
+
+- Inventory 22 exact Batal controls across form and confirmation templates; tag as semantic cancellation, leaving Batal Padam (undo) and Kembali unchanged.
+- Only an enabled stronger red-family sibling (caution/danger) makes Batal borderless and transparent, with same red text and hover affordance. Blue/green/slate or standalone Batal retains existing outlined palette. Dynamic confirmation dialog inherits correct treatment when its main action changes class; disabled/busy actions do not suppress cancellation prominence.
+- No financial, authentication, role, data, schema or navigation behaviour change. No training-only reset code is published to canonical dev. Training inherits the common rule separately and marks the local confirmation's literal Batal with the same semantic class.
+- Browser regression: contextual red/blue/green/neutral, standalone, disabled and dynamic confirmation groups at desktop and mobile widths, dimensions and keyboard focus. Actual local acceptance and CI pending; no public deployment or Cloud sync in scope.

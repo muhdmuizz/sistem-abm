@@ -19,7 +19,7 @@
         @method('DELETE')
         <input type="hidden" name="semakan" value="{{ $os->semakanIdentiti() }}">
         <button class="button danger" data-destructive-confirm type="submit" name="disahkan" value="1"><x-abm-icon name="trash"/>Sahkan Padam</button>
-        <a class="button return-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+        <a class="button return-action cancel-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
     </form>
 </section>
 @endsection
