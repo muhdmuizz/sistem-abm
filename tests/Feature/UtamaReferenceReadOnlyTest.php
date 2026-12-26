@@ -107,12 +107,17 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         $ppn=AktivitiKewangan::where('singkatan','PPN')->sole();
         $this->actor($ptj,[['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$ppn->id]]);
         $utility=RujukanOs::where('kod_objek','23000')->where('butiran_perbelanjaan','Perhubungan dan Utiliti')->sole();
+        $rate=RujukanOs::where('kod_objek','21000')->where('dikecualikan',false)
+            ->whereHas('pemetaan',fn($q)=>$q->where('aktiviti_kewangan_id',$ppn->id))->firstOrFail();
+        foreach ([$utility,$rate] as $os) {
+            \App\Models\TetapanAksesPtj::create(['ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$ppn->id,
+                'rujukan_os_id'=>$os->id,'dibenarkan'=>true]);
+        }
         $this->get(route('os-options.index',[$utility,'kumpulan'=>'utility-pukal']))->assertOk()
             ->assertSee('Elektrik')->assertDontSee('Tambah Rujukan')->assertDontSee('reference-action-heading',false);
         $this->get(route('os-catalogue.source',$utility))->assertOk();
         $this->get(route('os-options.create',[$utility,'utility-pukal']))->assertForbidden();
         $this->post(route('os-options.store',[$utility,'utility-pukal']))->assertForbidden();
-        $rate=RujukanOs::where('kod_objek','21000')->where('dikecualikan',false)->firstOrFail();
         $this->get(route('os-rates.index',['os'=>$rate->id]))->assertOk()
             ->assertDontSee('reference-action-heading',false)->assertDontSee('id="rates-cycle"',false);
         $this->get(route('os-rates.index'))->assertForbidden();
