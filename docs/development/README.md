@@ -1134,3 +1134,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 175 - Dependency security maintenance](batch-175-dependency-security.md) approved 26 Dec 2026 MYT. Scoped lockfile updates, both official advisory rechecks clean, isolated install/platform/build passed; security regression and full CI/Windows acceptance pending.
 
 [Batch 176 - D05 security alert delivery foundation](batch-176-security-alert-delivery.md) approved 26 Dec 2026 MYT. Batch 175 #337 merged on dev and Windows signed-in UAT verified; D05 scoped durable recipient delivery, bounded pre-handoff retry and default-off dedicated transport. Isolated focused 22 tests / 310 assertions passed; full CI pending, no live email, Cloud or production changes. Deferred Utama review includes active global Kitaran 2028 header context discrepancy.
+
+[Batch 177 - PostgreSQL 16/18 compatibility checks](batch-177-postgresql-compatibility.md): approved 26 Dec 2026 MYT; scoped integrity-test portability and two-major CI matrix. No application or database schema changes.

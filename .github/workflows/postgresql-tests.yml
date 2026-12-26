@@ -11,10 +11,15 @@ permissions:
 
 jobs:
   tests:
+    name: PostgreSQL ${{ matrix.postgresql }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgresql: ['16', '18']
     services:
       postgres:
-        image: postgres:18
+        image: postgres:${{ matrix.postgresql }}
         env:
           POSTGRES_DB: sistem_abm_testing
           POSTGRES_USER: sistem_abm_app
@@ -28,6 +33,7 @@ jobs:
           --health-retries 5
     env:
       APP_ENV: testing
+      EXPECTED_POSTGRES_MAJOR: ${{ matrix.postgresql }}
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
@@ -35,6 +41,8 @@ jobs:
       DB_USERNAME: sistem_abm_app
       DB_PASSWORD: ci_test_only
       DB_URL: ''
+      ABM_SECURITY_ALERTS_ENABLED: 'false'
+      MAIL_MAILER: array
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -49,7 +57,7 @@ jobs:
       - name: Verify isolated testing database
         run: |
           php artisan config:clear
-          php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); if (config("database.default") !== "pgsql" || config("database.connections.pgsql.database") !== "sistem_abm_testing") { throw new RuntimeException("Unexpected test database."); }'
+          php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); if (config("database.default") !== "pgsql" || config("database.connections.pgsql.database") !== "sistem_abm_testing") { throw new RuntimeException("Unexpected test database."); } $identity = Illuminate\Support\Facades\DB::selectOne("select current_database() as name"); if ($identity->name !== "sistem_abm_testing" || ! $app->environment("testing") || config("security-alerts.enabled") !== false) { throw new RuntimeException("Unsafe test environment."); } $server = Illuminate\Support\Facades\DB::selectOne("show server_version_num"); if (intdiv((int) $server->server_version_num, 10000) !== (int) getenv("EXPECTED_POSTGRES_MAJOR")) { throw new RuntimeException("Unexpected PostgreSQL major version."); } echo "Verified PostgreSQL ".intdiv((int) $server->server_version_num, 10000)."\n";'
       - run: php artisan test
         env:
           ABM_UI_CAPTURE: '1'
@@ -76,6 +84,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: first-interface-screenshots
+          name: first-interface-screenshots-pg${{ matrix.postgresql }}
           path: storage/app/ui-qa/
           if-no-files-found: warn
