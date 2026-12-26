@@ -16,7 +16,8 @@ const headerCases={
     'header-history-bids.html':['Kitaran ABM 2028','Kitaran ABM 2027'],
     'header-inactive-utama.html':['Tiada Kitaran Aktif','Tiada Kitaran Aktif'],
 };
-const sample=[...Object.keys(headerCases),'cycles-empty.html','phase-form.html','bid-list.html','ptj.html','program-list.html','cadangan-review-list.html',
+const avatarCases={'header-avatar-0.html':'MM','header-avatar-1.html':'AB','header-avatar-2.html':'R','header-avatar-3.html':'É李'};
+const sample=[...Object.keys(headerCases),...Object.keys(avatarCases),'cycles-empty.html','phase-form.html','bid-list.html','ptj.html','program-list.html','cadangan-review-list.html',
     'submitted-overtime-review.html','analysis-all-collapsed.html','payroll-permanent.html','security-events-populated.html',
     'fotostat-link-review.html',reference,...roles.map(role=>'utama-'+role+'-home.html')];
 const browser=await chromium.launch(process.env.ABM_CHROMIUM_PATH?{executablePath:process.env.ABM_CHROMIUM_PATH,args:['--no-sandbox']}:{});
@@ -62,6 +63,15 @@ try {
                         const mid=e=>(r(e).top+r(e).bottom)/2;
                         if(identity&&menu&&account&&(Math.abs(mid(identity)-mid(menu))>1||Math.abs(mid(identity)-mid(account))>1))errors.push('mobile header actions not centred');
                         if(cycle&&cycle.scrollWidth>cycle.clientWidth+1)errors.push('mobile cycle clipped');
+                        const avatar=account?.querySelector('.account-avatar'), fullName=account?.querySelector('.account-name'), logout=account?.querySelector('button');
+                        if(!visible(avatar)||visible(fullName))errors.push('mobile account identity visibility');
+                        if(avatar&&fullName&&logout) {
+                            const av=r(avatar),out=r(logout);
+                            if(Math.abs(av.width-36)>1||Math.abs(av.height-36)>1||getComputedStyle(avatar).borderRadius!=='50%')errors.push('avatar not circular');
+                            if(avatar.getAttribute('aria-label')!==fullName.textContent||avatar.title!==fullName.title)errors.push('avatar accessible name mismatch');
+                            if(av.right>out.left-4||Math.abs(mid(avatar)-mid(logout))>1||r(identity).right>av.left+1)errors.push('avatar header alignment');
+                        }
+
                     }
                     for(const b of main.querySelectorAll('.gaji-drag-handle,.gaji-remove-workplace'))if(visible(b)&&(r(b).width<43||r(b).height<43))errors.push('undersized payroll control');
                     for(const region of main.querySelectorAll('.reference-source-table-scroll')){
@@ -70,6 +80,10 @@ try {
                         if(region.scrollWidth<=region.clientWidth&&w<=430)errors.push('missing contained source overflow');
                         if(region.tabIndex<0||!region.getAttribute('aria-label'))errors.push('unnamed source scroll region');
                     }
+                }
+                if(w>=768){
+                    const account=document.querySelector('.app-header .account');
+                    if(account&&(!visible(account.querySelector('.account-name'))||visible(account.querySelector('.account-avatar'))))errors.push('desktop account identity changed');
                 }
                 return errors;
             },width);
@@ -83,6 +97,7 @@ try {
                 if(fixture==='header-history-bids.html'&&await page.locator('#bid-cycle option:checked').textContent()!=='2027')
                     throw Error('Historical selection lost');
             }
+            if(avatarCases[fixture]&&(await page.locator('.account-avatar').textContent()).trim()!==avatarCases[fixture])throw Error('Incorrect initials '+fixture);
             checks++;
         }
         // Real mobile drawer interactions and automatic cycle label, all six roles.
@@ -93,7 +108,7 @@ try {
             await page.locator('#mobile-open').tap();
             const drawer=page.locator('#mobile-navigation');
             if(!await drawer.evaluate(el=>el.open&&[...el.querySelectorAll('.nav-link')].every(a=>a.getBoundingClientRect().height>=43)))throw Error(role+' mobile drawer targets');
-            if((await drawer.locator('.mobile-navigation-identity > span').innerText()).trim()!==(await page.locator('.account > span').innerText()).trim())throw Error(role+' full account name not available');
+            if((await drawer.locator('.mobile-navigation-identity > span').innerText()).trim()!==(await page.locator('.account-name').textContent()).trim())throw Error(role+' full account name not available');
             await page.locator('#mobile-close').tap();
         }
         await context.close();
@@ -113,5 +128,5 @@ try {
         if(!result)throw Error('Native fallback filter placement '+fixture);
     }
     await fallback.close();
-    console.log('Batch 182 mobile header and priority checks: '+checks+' rendered geometry states, six-role drawer and touch targets, desktop guard.');
+    console.log('Batch 183 mobile avatar, header and priority checks: '+checks+' rendered geometry states, six-role drawer and touch targets, desktop guard.');
 } finally { await browser.close(); }

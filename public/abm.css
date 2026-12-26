@@ -1524,7 +1524,14 @@ input[type=number],output{font-variant-numeric:tabular-nums}
         min-width:0; overflow-wrap:anywhere;
     }
     .app-body .app-header > .account { grid-column:3; grid-row:1; min-width:0; }
-    .app-body .app-header > .account > span { max-width:clamp(40px,22vw,110px); }
+    .app-body .app-header > .account { gap:var(--space-2); }
+    .app-body .app-header > .account > .account-name { display:none; }
+    .app-body .app-header > .account > .account-avatar {
+        display:inline-flex; align-items:center; justify-content:center;
+        width:36px; height:36px; flex:0 0 36px; max-width:none;
+        border-radius:50%; background:var(--navigation-ink); color:#fff;
+        font-size:13px; font-weight:600; line-height:1; text-overflow:clip;
+    }
     .app-body .app-header > .cycle { display:none; }
     .mobile-record-cycle { display:inline; }
     #mobile-navigation .mobile-navigation-identity { display:grid; min-width:0; gap:var(--space-1); }
@@ -1597,4 +1604,4 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 }
 
 /* Mobile-specific information is never visible in the unchanged desktop shell. */
-@media(min-width:768px) { .mobile-header-identity,.mobile-record-cycle { display:none; } }
+@media(min-width:768px) { .mobile-header-identity,.mobile-record-cycle,.app-header > .account > .account-avatar { display:none; } }
