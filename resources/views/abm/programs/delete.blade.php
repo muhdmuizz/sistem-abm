@@ -15,7 +15,7 @@
 @include('abm.bids.feedback')
 <section class="form-section">
     <h2>{{ $program->nama ?? 'Draf tanpa nama' }}</h2>
-    <p class="small">{{ $program->tempatBertugas->nama }} · {{ $program->tarikh_mula?->format('d/m/Y') ?? 'Tarikh belum ditetapkan' }}@if($program->tarikh_tamat) – {{ $program->tarikh_tamat->format('d/m/Y') }}@endif</p>
+    <p class="small"><span class="mobile-record-cycle">Kitaran ABM {{ $bid->kitaran->tahun }} · </span>{{ $program->tempatBertugas->nama }} · {{ $program->tarikh_mula?->format('d/m/Y') ?? 'Tarikh belum ditetapkan' }}@if($program->tarikh_tamat) – {{ $program->tarikh_tamat->format('d/m/Y') }}@endif</p>
     @if($outsideScope)
         <p class="notice error" role="alert">Program/ Aktiviti ini mempunyai Butiran Anggaran di luar skop akses anda.</p>
     @else

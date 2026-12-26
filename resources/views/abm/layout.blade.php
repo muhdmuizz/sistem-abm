@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Utama') · Sistem ABM</title>
-    <link rel="stylesheet" href="{{ asset('abm.css').'?v=181' }}">
+    <link rel="stylesheet" href="{{ asset('abm.css').'?v=182' }}">
     <script src="{{ asset('abm.js').'?v=169' }}" defer></script>
 </head>
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}" data-session-status-url="{{ route('session.status') }}" data-session-login-url="{{ route('login') }}">
@@ -16,9 +16,14 @@
 </aside>
 @php($roleTestProfile = request()->attributes->get(\App\Services\UjiPeranan::PROFILE))
 <div class="workspace">
+    @php($activeCycleLabel = app(\App\Services\PembukaanFasa::class)->labelKitaranAktif())
     <header class="app-header">
         <button class="button mobile-menu" id="mobile-open" type="button" title="Menu"><x-abm-action-label icon="menu" :compact="true">Menu</x-abm-action-label></button>
-        <span class="system-name">Sistem ABM</span><span class="cycle">@hasSection('cycle-context')@yield('cycle-context')@else{{ app(\App\Services\PembukaanFasa::class)->labelKitaranAktif() }}@endif</span>
+        <span class="mobile-header-identity">
+            <span class="system-name">Sistem ABM</span>
+            <span class="mobile-cycle">{{ $activeCycleLabel }}</span>
+        </span>
+        <span class="cycle">@hasSection('cycle-context')@yield('cycle-context')@else{{ $activeCycleLabel }}@endif</span>
         <div class="account">
             <span title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span>
             <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit" title="Log keluar"><x-abm-action-label icon="logout" :compact="true">Log keluar</x-abm-action-label></button></form>

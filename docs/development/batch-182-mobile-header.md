@@ -1,0 +1,17 @@
+# Batch 182 — ABM-HEADER-01 mobile header and Utama parity
+
+Owner clarified 26 December 2026 MYT: satisfied with desktop appearance; concerned only about mobile; current Kitaran on Utama must be synchronized across both platforms. [Audit](https://github.com/muhdmuizz/sistem-abm/issues/297#issuecomment-8089943930) proposed broader semantic reconciliation; later owner direction narrows implementation to mobile-only presentation with exact desktop header/text/context retained. Batch 181 baseline dev and original Cloud `7cba7e207e78687af3f7d34349874df5d9bcaf55`, tree `9c85a1b430e359ee6a5383f50111c6acc23a9ad4`, [PR #343](https://github.com/muhdmuizz/sistem-abm/pull/343). Existing Windows 8001 last verified Batch 179 `f9865eee0472d347daa22f5beeaca67fd2d4f9f7`, offline.
+
+## Scope and design
+- One codebase and one current-cycle calculation. Render existing desktop contextual label unchanged; show the canonical active-cycle label in the compact mobile identity group, directly below Sistem ABM (4 CSS px gap), no extra row or duplicated page title. Menu/logout stay centered relative to the identity group; full account name remains in drawer.
+- On Utama the canonical label is identical on both sizes, including no-active-cycle and safe inconsistent legacy state. No selector, lifecycle rule, role decision or eligibility change.
+- Selected/record year remains in page content and filters, independently of active cycle. Existing 27 page-specific desktop overrides remain intact; programmes' delete confirmation retains the previously displayed record year as a mobile-only inline context, not a new descriptive note.
+- No changes to any calculations, roles, access, records, schema, reference values, deadlines, reporting, production, Windows or preview before owner approval. MOB-06–08 deferred. JDS pinned `4d2535a7ef07cba6bcd7bb09767133b39f2ef3ff`, JES `d11d8c936ec0943aae1397900ab4a417552a70a5`; AD-013 §§02–03,12. Tests explicitly separate desktop exact geometry and semantics from intentional mobile presentation.
+
+## Verification
+One isolated review branch. Fresh fixture render, split cycle semantics, empty/active/historical states, six-role mobile UAT fixtures, existing Batch 181 guards, exact desktop comparisons, complete PG16/18 CI. Local check in progress; merge and synchronization require owner approval. Actual owner phone and Windows acceptance pending.
+
+## Owner authorization and isolated preflight
+Owner approved proceeding cautiously at 17:50 MYT, and explicitly granted full merge authorization at 17:50 MYT, subject to the agreed quality gates. Cloud preview synchronization is a separate action and is not included in this merge-only approval. Focused synthetic test passed 1 test / 25 assertions covering Utama active/inactive, bid and review default context, and historical selected Kitaran 2027 vs current 2028. Full local regression and measured desktop/mobile verification in progress; exact CI must pass before merge. No live system modification.
+
+Focused browser preflight: eight server-rendered scenario fixtures at eight widths (320, 390, 430, 600, 740, 768, 1024, 1440) — 64 geometry checks passed. At 320 and 390 CSS px, compact header measured 69 px tall, 4 px label gap, centred 44 px menu/logout, no overflow or duplicate page titles. Historic selected year stayed in the bid filter while mobile header displayed the actual active year; desktop contextual text stayed unchanged. Full local/CI and desktop baseline verification pending at publication.

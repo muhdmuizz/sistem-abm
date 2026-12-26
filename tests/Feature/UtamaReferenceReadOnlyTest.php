@@ -154,6 +154,40 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         $this->get('/utama')->assertOk()->assertSee('Tiada Kitaran Aktif');
     }
 
+    public function test_mobile_header_uses_utama_active_cycle_without_altering_desktop_page_context(): void
+    {
+        $jpnt=Ptj::where('kategori','JPNT')->sole();
+        $this->actor($jpnt,[['peranan'=>Peranan::Superadmin]]);
+        $cases=[];
+        $verify=function(string $name, string $url, string $mobile, string $desktop) use (&$cases): void {
+            $response=$this->get($url)->assertOk()
+                ->assertSee('<span class="mobile-cycle">'.e($mobile).'</span>', false)
+                ->assertSee('<span class="cycle">'.e($desktop).'</span>', false);
+            $cases[$name]=$response;
+        };
+        $verify('header-empty-utama','/utama','Tiada Kitaran Aktif','Tiada Kitaran Aktif');
+        $verify('header-empty-bids',route('bids.index'),'Tiada Kitaran Aktif','Bida Peruntukan');
+        $verify('header-empty-review',route('reviews.index'),'Tiada Kitaran Aktif','Semua Kitaran');
+        $historic=Kitaran::create(['tahun'=>2027]);
+        $this->phase($historic,'2026-01-01','2026-01-31');
+        $current=Kitaran::create(['tahun'=>2028]);
+        $phase=$this->phase($current);
+        $verify('header-active-utama','/utama','Kitaran ABM 2028','Kitaran ABM 2028');
+        $verify('header-active-bids',route('bids.index'),'Kitaran ABM 2028','Bida Peruntukan');
+        $verify('header-active-review',route('reviews.index'),'Kitaran ABM 2028','Semua Kitaran');
+        $verify('header-history-bids',route('bids.index',['kitaran_id'=>$historic->id,'ptj_id'=>$jpnt->id]),'Kitaran ABM 2028','Kitaran ABM 2027');
+        $cases['header-history-bids']->assertViewHas('cycle',fn($cycle)=>$cycle->tahun===2027);
+        $phase->forceFill(['dibuka'=>false])->save();
+        $verify('header-inactive-utama','/utama','Tiada Kitaran Aktif','Tiada Kitaran Aktif');
+        if (getenv('ABM_UI_CAPTURE')==='1') {
+            $directory=storage_path('app/ui-qa');
+            if (!is_dir($directory)) mkdir($directory,0775,true);
+            foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset), $directory.'/'.$asset);
+            foreach ($cases as $name=>$response) file_put_contents($directory.'/'.$name.'.html',
+                preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+        }
+    }
+
     public function test_ipg_and_restricted_activity_cannot_leak_via_catalogue_counts_search_or_direct_links(): void
     {
         $ipg=Ptj::where('kod_ptj',RujukanIpg::CODE)->sole();
