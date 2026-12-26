@@ -1616,3 +1616,9 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 
 /* Mobile-specific information is never visible in the unchanged desktop shell. */
 @media(min-width:768px) { .mobile-header-identity,.mobile-record-cycle,.app-header > .account > .account-avatar { display:none; } }
+
+/* JDS-A02: honor the source Markdown column's explicit numeric alignment. */
+.reference-source-article .reference-source-table-scroll :is(th,td)[align="right"] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}

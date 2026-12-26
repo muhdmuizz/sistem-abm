@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$year)
 @section('page-variant', 'workspace')
 @section('content')
-<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=181' }}">
+<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=185' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('gaji-calculation.js') }}" defer></script>
 <script src="{{ asset('gaji-preview.js') }}" defer></script>
@@ -84,7 +84,7 @@
                 <thead>
                     <tr>
                         @foreach (['#', 'Tempat Bertugas', 'Bil. Perjawatan', 'Bil. Pengisian', 'Bil. Kekosongan', 'OS11000 (RM)', 'OS12000 (RM)', 'OS13000 (RM)', 'Jumlah (RM)'] as $heading)
-                            <th scope="col">{{ $heading }}</th>
+                            <th scope="col" @class(['grid-numeric' => $loop->index >= 2])>{{ $heading }}</th>
                         @endforeach
                         @if($workplaces !== [])
                             <th scope="col" class="gaji-summary-action">Tindakan</th>

@@ -413,3 +413,9 @@
     .gaji-detail-toolbar > label:has(+ .filter-reset) { flex:1 1 7rem; min-width:0; }
     .gaji-detail-toolbar > .filter-reset { flex:0 0 auto; }
 }
+
+/* JDS-A02: matching numeric edges on the payroll summary, including totals. */
+[data-gaji-preview] .gaji-summary-grid :is(th,td).grid-numeric {
+    text-align: right;
+    padding-inline: var(--space-2);
+}

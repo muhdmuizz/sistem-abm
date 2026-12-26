@@ -3489,4 +3489,48 @@ for (const width of [1920,1440,768,390,320]) {
     await p.close();
 }
 console.log('Batch 166: shared control boundary contrast and signed global rate decreases passed.');
+/* Batch 185: verify the reported numeric columns and canonical search controls. */
+{
+    const p=await browser.newPage({viewport:{width:1440,height:900}});
+    const sourceFixture=layoutFs.readdirSync('storage/app/ui-qa').find(n=>/^os-inset-audit-source-12000-\d+-elaun\.html$/.test(n));
+    if(!sourceFixture) throw Error('Missing OS12000 source fixture');
+    const cases=[
+        ['program-list-budget.html','.program-list thead .grid-numeric','.program-list tbody td.grid-numeric',1],
+        ['program-edit.html','.program-os-list thead .grid-numeric','.program-os-list :is(tbody,tfoot) td.grid-numeric',1],
+        ['payroll-permanent.html','.gaji-summary-grid thead .grid-numeric','.gaji-summary-grid :is(tbody,tfoot) td.grid-numeric',7],
+        [sourceFixture,'.reference-source-article th[align="right"]','.reference-source-article td[align="right"]',1]
+    ];
+    for(const [fixture,heads,values,minimum] of cases){
+        await p.goto('http://127.0.0.1:4173/'+fixture,{waitUntil:'load'});
+        await p.evaluate(()=>document.fonts.ready);
+        const result=await p.evaluate(({heads,values})=>{
+            const read=sel=>[...document.querySelectorAll(sel)].map(el=>{
+                const style=getComputedStyle(el);
+                return {align:style.textAlign,padding:style.paddingRight};
+            });
+            return {head:read(heads),body:read(values)};
+        },{heads,values});
+        if(result.head.length<minimum||!result.body.length||
+           [...result.head,...result.body].some(x=>!['right','end'].includes(x.align))||
+           fixture==='payroll-permanent.html'&&[...result.head,...result.body].some(x=>x.padding!=='8px'))
+            throw Error('Numeric alignment: '+fixture+' '+JSON.stringify(result));
+    }
+    for(const width of [1440,768,390]){
+        await p.setViewportSize({width,height:900});
+        for(const [fixture,id] of [['users.html','user-search'],['permissions.html','permission-search']]){
+            await p.goto('http://127.0.0.1:4173/'+fixture,{waitUntil:'load'});
+            const input=p.locator('#'+id);
+            const icon=input.locator('..').locator('svg');
+            if(!await input.isVisible()||!await icon.isVisible()||
+                await input.getAttribute('name')!=='q'||await input.getAttribute('maxlength')!=='255'||
+                await input.evaluate(el=>parseFloat(getComputedStyle(el).paddingInlineStart)<32)||
+                await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))
+                throw Error('Canonical search failed '+fixture+' at '+width);
+            await input.focus();
+            if(!await input.evaluate(el=>document.activeElement===el))throw Error('Search not keyboard focusable');
+        }
+    }
+    await p.close();
+}
+console.log('Batch 185: JDS numeric alignment and canonical search checks passed.');
 await browser.close();
