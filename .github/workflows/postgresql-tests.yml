@@ -61,6 +61,8 @@ jobs:
       - run: php artisan test
         env:
           ABM_UI_CAPTURE: '1'
+      - name: Backup job isolation and retry regressions
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/operations -v
       - name: Private PDF process transport regression
         run: php -d sys_temp_dir=/nonexistent-abm-render-probe scripts/pdf-transport-check.php
         env:

@@ -1,0 +1,14 @@
+[Unit]
+Description=Sistem ABM last verified backup age (strict objective)
+
+[Service]
+Type=oneshot
+User=sistem-abm-backup
+Group=sistem-abm-backup
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/sistem-abm-backup/backup_job.py --config /etc/sistem-abm-backup/job.json status --max-age 3600
+TimeoutStartSec=30s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
