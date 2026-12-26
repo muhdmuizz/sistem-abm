@@ -6,7 +6,17 @@ const all=fs.readdirSync(dir).filter(name=>name.endsWith('.html'));
 const reference=all.find(name=>/^os-inset-audit-source-12000-\d+-elaun\.html$/.test(name));
 if(!reference) throw Error('Missing Markdown source fixture');
 const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
-const sample=['cycles-empty.html','phase-form.html','bid-list.html','ptj.html','program-list.html','cadangan-review-list.html',
+const headerCases={
+    'header-empty-utama.html':['Tiada Kitaran Aktif','Tiada Kitaran Aktif'],
+    'header-empty-bids.html':['Tiada Kitaran Aktif','Bida Peruntukan'],
+    'header-empty-review.html':['Tiada Kitaran Aktif','Semua Kitaran'],
+    'header-active-utama.html':['Kitaran ABM 2028','Kitaran ABM 2028'],
+    'header-active-bids.html':['Kitaran ABM 2028','Bida Peruntukan'],
+    'header-active-review.html':['Kitaran ABM 2028','Semua Kitaran'],
+    'header-history-bids.html':['Kitaran ABM 2028','Kitaran ABM 2027'],
+    'header-inactive-utama.html':['Tiada Kitaran Aktif','Tiada Kitaran Aktif'],
+};
+const sample=[...Object.keys(headerCases),'cycles-empty.html','phase-form.html','bid-list.html','ptj.html','program-list.html','cadangan-review-list.html',
     'submitted-overtime-review.html','analysis-all-collapsed.html','payroll-permanent.html','security-events-populated.html',
     'fotostat-link-review.html',reference,...roles.map(role=>'utama-'+role+'-home.html')];
 const browser=await chromium.launch(process.env.ABM_CHROMIUM_PATH?{executablePath:process.env.ABM_CHROMIUM_PATH,args:['--no-sandbox']}:{});
@@ -41,8 +51,18 @@ try {
                         if(field&&Math.abs(r(field).bottom-r(reset).bottom)>2)errors.push('Reset not attached to last field: '+field.name+' '+Math.round(r(field).bottom)+'/'+Math.round(r(reset).bottom));
                         if(r(reset).width<43||r(reset).height<43)errors.push('reset touch target');
                     }
-                    const cycle=document.querySelector('.app-header > .cycle');
-                    if(cycle&&!visible(cycle))errors.push('hidden cycle context');
+                    const headerShell=document.querySelector('.app-header');
+                    if(headerShell){
+                        const desktop=headerShell.querySelector(':scope > .cycle'), identity=headerShell.querySelector(':scope > .mobile-header-identity');
+                        const cycle=identity?.querySelector('.mobile-cycle'), name=identity?.querySelector('.system-name');
+                        const menu=headerShell.querySelector('.mobile-menu'),account=headerShell.querySelector('.account');
+                        if(!visible(cycle)||visible(desktop))errors.push('incorrect mobile header context visibility');
+                        if(cycle&&!/^(Kitaran ABM \d{4}|Tiada Kitaran Aktif|Semak Kitaran ABM)$/.test(cycle.textContent.trim()))errors.push('noncanonical mobile cycle label');
+                        if(cycle&&name&&(Math.abs(r(cycle).top-r(name).bottom-4)>1||Math.abs(r(cycle).left-r(name).left)>1))errors.push('mobile header not a compact identity group');
+                        const mid=e=>(r(e).top+r(e).bottom)/2;
+                        if(identity&&menu&&account&&(Math.abs(mid(identity)-mid(menu))>1||Math.abs(mid(identity)-mid(account))>1))errors.push('mobile header actions not centred');
+                        if(cycle&&cycle.scrollWidth>cycle.clientWidth+1)errors.push('mobile cycle clipped');
+                    }
                     for(const b of main.querySelectorAll('.gaji-drag-handle,.gaji-remove-workplace'))if(visible(b)&&(r(b).width<43||r(b).height<43))errors.push('undersized payroll control');
                     for(const region of main.querySelectorAll('.reference-source-table-scroll')){
                         const table=region.querySelector('table'),head=table?.querySelector('thead');
@@ -54,13 +74,22 @@ try {
                 return errors;
             },width);
             if(errors.length)throw Error(width+' '+fixture+': '+errors.join('; '));
+            if(headerCases[fixture]){
+                const [mobileText,desktopText]=headerCases[fixture];
+                const mobile=page.locator('.app-header .mobile-cycle'),desktop=page.locator('.app-header > .cycle');
+                if((await mobile.textContent()).trim()!==mobileText||(await desktop.textContent()).trim()!==desktopText
+                    ||await mobile.isVisible()!==(width<768)||await desktop.isVisible()!==(width>=768))
+                    throw Error(width+' '+fixture+': current-cycle or desktop historical context changed');
+                if(fixture==='header-history-bids.html'&&await page.locator('#bid-cycle option:checked').textContent()!=='2027')
+                    throw Error('Historical selection lost');
+            }
             checks++;
         }
         // Real mobile drawer interactions and automatic cycle label, all six roles.
         if(width<768)for(const role of roles) {
             await page.goto('http://127.0.0.1:4173/utama-'+role+'-home.html');
-            const cycle=page.locator('.app-header > .cycle');
-            if(!(await cycle.isVisible())||(await cycle.innerText()).trim()!=='Kitaran ABM 2028')throw Error(role+' mobile cycle context');
+            const cycle=page.locator('.app-header .mobile-cycle');
+            if(!(await cycle.isVisible())||(await cycle.innerText()).trim()!=='Kitaran ABM 2028'||(await page.locator('.app-header > .cycle').textContent()).trim()!=='Kitaran ABM 2028')throw Error(role+' mobile cycle context');
             await page.locator('#mobile-open').tap();
             const drawer=page.locator('#mobile-navigation');
             if(!await drawer.evaluate(el=>el.open&&[...el.querySelectorAll('.nav-link')].every(a=>a.getBoundingClientRect().height>=43)))throw Error(role+' mobile drawer targets');
@@ -84,5 +113,5 @@ try {
         if(!result)throw Error('Native fallback filter placement '+fixture);
     }
     await fallback.close();
-    console.log('Batch 181 mobile priority checks: '+checks+' rendered geometry states, six-role drawer and touch targets, desktop guard.');
+    console.log('Batch 182 mobile header and priority checks: '+checks+' rendered geometry states, six-role drawer and touch targets, desktop guard.');
 } finally { await browser.close(); }
