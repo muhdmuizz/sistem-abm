@@ -1,0 +1,20 @@
+# Installation/activation separately authorised; do not run against UAT or another application.
+[Unit]
+Description=Sistem ABM encrypted database recovery point
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=sistem-abm-backup
+Group=sistem-abm-backup
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/sistem-abm-backup/backup_job.py --config /etc/sistem-abm-backup/job.json run
+TimeoutStartSec=22min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/sistem-abm-backup
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+Nice=10

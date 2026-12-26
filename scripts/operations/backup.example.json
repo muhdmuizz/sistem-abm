@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "mode": "production",
+  "database": "sistem_abm_production",
+  "db_user": "sistem_abm_backup",
+  "db_port": 5432,
+  "pgpass_file": "/var/lib/sistem-abm-backup/credentials/pgpass",
+  "spool_dir": "/var/lib/sistem-abm-backup/spool",
+  "recipient": "REPLACE_WITH_APPROVED_AGE_PUBLIC_RECIPIENT",
+  "rclone_config": "/var/lib/sistem-abm-backup/credentials/rclone.conf",
+  "destination": "abm-backup:",
+  "drive_folder_id": "REPLACE_WITH_VERIFIED_FOLDER_ID",
+  "app_commit": "REPLACE_WITH_EXACT_DEPLOYED_COMMIT"
+}

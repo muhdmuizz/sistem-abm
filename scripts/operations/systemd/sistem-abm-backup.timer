@@ -1,0 +1,11 @@
+[Unit]
+Description=Sistem ABM recovery point schedule (conservative active-bidding interval)
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00
+AccuracySec=30s
+Persistent=true
+Unit=sistem-abm-backup.service
+
+[Install]
+WantedBy=timers.target
