@@ -22,9 +22,15 @@ final class RujukanStrukturController extends Controller
     }
     public function index(Request $request)
     {
-        $this->admin($request);
+        $scope = app(\App\Services\SkopRujukan::class);
+        abort_unless($scope->canView($request->user()), 403);
+        $canManage = $scope->canManage($request->user());
         $filters=$request->validate(['aktiviti'=>'nullable|integer|min:1','q'=>'nullable|string|max:255']);
         $query=PemetaanOs::with(['kodAktiviti','aktivitiKewangan','rujukanOs']);
+        if (!$canManage) {
+            $mappings = $scope->mappings($request->user());
+            $query->whereIn('id', $mappings->pluck('id'));
+        }
         if (!empty($filters['aktiviti'])) $query->where('aktiviti_kewangan_id',$filters['aktiviti']);
         if (!empty($filters['q'])) {
             $term='%'.trim($filters['q']).'%';
@@ -33,8 +39,8 @@ final class RujukanStrukturController extends Controller
                 ->orWhereExists(fn($v)=>$v->selectRaw('1')->from(RujukanStrukturBerkitaran::TABLE)->whereColumn('rujukan_id','pemetaan_os.id')->where('jenis','pemetaan')->whereNull('kitaran_id')->whereRaw("data->>'kod_aktiviti' ilike ?",[$term])));
         }
         $records=$query->orderBy('aktiviti_kewangan_id')->orderBy('id')->paginate(25)->withQueryString();
-        $activities=AktivitiKewangan::orderBy('nama')->get(['id','nama']);
-        return view('abm.structure.index',compact('records','activities','filters'));
+        $activities=AktivitiKewangan::orderBy('nama')->when(!$canManage, fn ($q) => $q->whereIn('id', $mappings->pluck('aktiviti_kewangan_id')->unique()))->get(['id','nama']);
+        return view('abm.structure.index',compact('records','activities','filters','canManage'));
     }
     private function record(string $kind,int $id)
     {

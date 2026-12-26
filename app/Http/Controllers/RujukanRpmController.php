@@ -13,7 +13,8 @@ final class RujukanRpmController extends Controller
     private function admin(Request $r): void { abort_unless($r->user()->penugasanPeranan()->where('peranan',Peranan::Superadmin)->exists(),403); }
     public function index(Request $r)
     {
-        $this->admin($r); $query=$r->validate(['jenis'=>'nullable|in:teras,strategi,prakarsa','q'=>'nullable|string|max:255','status'=>'nullable|in:aktif,nyahaktif']);
+        $scope = app(\App\Services\SkopRujukan::class); abort_unless($scope->canView($r->user()), 403);
+        $canManage = $scope->canManage($r->user()); $query=$r->validate(['jenis'=>'nullable|in:teras,strategi,prakarsa','q'=>'nullable|string|max:255','status'=>'nullable|in:aktif,nyahaktif']);
         $level=$query['jenis'] ?? 'teras'; [$table,$title,$fk,$parent]=$this->service->level($level);
         $q=DB::table($table);
         if (!empty($query['q'])) { $term='%'.trim($query['q']).'%';$q->where(fn($row)=>$row->where('tajuk','ilike',$term)->orWhere('nama_paparan','ilike',$term)); }
@@ -22,7 +23,7 @@ final class RujukanRpmController extends Controller
         if ($fk) $q->orderBy($fk);
         $records=$q->orderBy('nombor')->paginate(25)->withQueryString();
         $parents=$parent?DB::table($parent)->whereIn('id',$records->pluck($fk))->get()->keyBy('id'):collect();
-        return view('abm.rpm.index',compact('query','level','title','fk','parents','records'));
+        return view('abm.rpm.index',compact('query','level','title','fk','parents','records','canManage'));
     }
     public function create(Request $r,string $level)
     {

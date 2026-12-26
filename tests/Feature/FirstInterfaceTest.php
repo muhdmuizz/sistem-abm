@@ -390,19 +390,19 @@ class FirstInterfaceTest extends TestCase
             'jenis_entiti' => \App\Models\Ptj::class, 'id_entiti' => (string) $deletable->id]);
     }
 
-    public function test_non_admin_and_revoked_role_cannot_read_global_reference_data(): void
+    public function test_non_admin_can_read_reference_directory_but_not_manage_or_access_out_of_scope_data(): void
     {
         $user = $this->registered(Peranan::PemantauBidaan);
         $this->signedIn($user);
         $this->get('/utama')->assertOk()->assertSee('Buka Bida Peruntukan')->assertDontSee('Rujukan pentadbiran')->assertDontSee('Buka Semakan Bidaan');
-        $this->get('/pentadbiran/rujukan/ptj')->assertForbidden();
+        $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertDontSee('Tambah PTJ')->assertDontSee('reference-action-heading', false);
         $reference = ['section' => 'ptj', 'record' => $user->ptj_id];
         $this->get(route('organisational-references.edit', $reference))->assertForbidden();
         $this->put(route('organisational-references.update', $reference), ['nama' => 'Tanpa izin'])->assertForbidden();
         $action = $reference + ['action' => 'nyahaktifkan'];
         $this->get(route('organisational-references.lifecycle-confirm', $action))->assertForbidden();
         $this->post(route('organisational-references.lifecycle-apply', $action), ['disahkan' => 1])->assertForbidden();
-        $os = RujukanOs::firstOrFail();
+        $os = RujukanOs::where('dikecualikan', true)->firstOrFail();
         $this->get(route('os-catalogue.create'))->assertForbidden();
         $this->get(route('os-catalogue.source', $os))->assertForbidden();
         $this->post(route('os-catalogue.store'), ['kod_objek' => '99001', 'butiran_perbelanjaan' => 'Ujian'])->assertForbidden();

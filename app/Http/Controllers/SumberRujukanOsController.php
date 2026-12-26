@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Peranan;
 use App\Models\RujukanOs;
 use App\Services\PaparanSumberOs;
 use App\Services\SumberRujukanOs;
@@ -15,7 +14,7 @@ final class SumberRujukanOsController extends Controller
 {
     public function show(Request $request, RujukanOs $os, SumberRujukanOs $catalogue)
     {
-        abort_unless($request->user()->penugasanPeranan()->where('peranan', Peranan::Superadmin)->exists(), 403);
+        app(\App\Services\SkopRujukan::class)->authoriseOs($request->user(), $os);
         $sources = $catalogue->sourcesFor($os);
         abort_if($sources === [], 404);
         $selected = $request->query('sumber', array_key_first($sources));

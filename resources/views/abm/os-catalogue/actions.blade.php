@@ -10,6 +10,7 @@
                 :label="'Lihat Rujukan '.$os->label()"/>
         @endif
         @php($hasOptions=\App\Services\RujukanPilihanOs::groupsFor($os) !== [])
+        @if($canManage)
         <x-abm-reference-row-action class="os-edit-action" :href="route('os-catalogue.edit', [$os] + $context)" :label="'Pinda '.$os->label()"/>
         @if($os->sedangDigunakan() && $hasOptions)
             <x-abm-reference-row-action icon="list" :href="route('os-options.index', $os)" :label="'Urus Pilihan '.$os->label()" tip="Urus Pilihan" />
@@ -26,5 +27,8 @@
                     aria-label="Padam {{ $os->label() }}" autofocus><x-abm-action-label icon="trash" :compact="true">Padam</x-abm-action-label></a>
             </div>
         @endunless
+        @elseif($hasOptions)
+            <x-abm-reference-row-action icon="list" :href="route('os-options.index', $os)" :label="'Lihat Pilihan '.$os->label()" tip="Lihat Pilihan" />
+        @endif
     </div>
 </td>

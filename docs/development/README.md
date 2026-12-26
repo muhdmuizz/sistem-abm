@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 180 — Utama and read-only Rujukan](batch-180-utama-rujukan-read-only.md) approved 26 December MYT. Baseline Batch 179 PR #341, exact merged dev/Windows UAT `f9865eee`, PostgreSQL 16/18 CI 773 tests / 13,195 assertions each and 13 backup unit tests. Preserve Utama layout, single active-cycle header and role-scoped read-only reference access; historical import and all management remain Superadmin-only. Isolated implementation and CI underway; Windows UAT and release acceptance pending. No data, financial rule or production changes.
+
 [Batch 168 — Public entry security regression](batch-168-public-entry-security-regression.md) follows the existing security baseline. Exact merged Batch 167 `a088d4e` synchronized to Windows UAT; [verification](https://github.com/muhdmuizz/sistem-abm/pull/326#issuecomment-8064475887) confirms 47 table fingerprints, approved MySTEP projections and configuration unchanged. Batch 168 test-only review: nine baseline security/reporting suites 110/1,854 and five synthetic probes 5/127 passed on isolated Windows; exact candidate CI/retest pending. No production changes. RLS feasibility and target-specific security acceptance remain open.
 
 [Batch 164 — Ekstrak Excel button identity](batch-164-excel-button.md) approved 24 December 2026; Batch 163 accepted after actual Windows review. Existing spreadsheet-file icon and Excel-green action, without unlicensed product logo. Workbook and access semantics unchanged; focused local verification passed, full CI and Windows sync pending.

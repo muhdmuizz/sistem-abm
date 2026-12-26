@@ -13,6 +13,7 @@
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-rates.index') }}">
     <input type="hidden" name="os" value="{{ $selectedOs->id }}">
     @foreach($catalogueContext as $field => $value)<input type="hidden" name="senarai[{{ $field }}]" value="{{ $value }}">@endforeach
+    @if($canManage)
     <label for="rates-cycle">Kitaran ABM
         <select id="rates-cycle" name="kitaran">
             <option value="0" @selected($cycle?->id === 0)>Rujukan Semasa (Global)</option>
@@ -20,6 +21,7 @@
             @foreach($cycles as $entry)<option value="{{ $entry->id }}" @selected($cycle?->id === $entry->id)>{{ $entry->tahun }}</option>@endforeach
         </select>
     </label>
+    @endif
     @isset($records)
         <label for="shared-rate-search">Cari rujukan
             <x-abm-reference-search id="shared-rate-search" :value="$search" :placeholder="($family ?? null) === 'personnel' ? 'Jawatan atau gred' : 'Nama rujukan'"/>
@@ -29,14 +31,15 @@
     <a class="button subtle" href="{{ route('os-catalogue.source', $osContext) }}" title="Lihat Sumber Asal"><x-abm-action-label icon="file" :compact="true">Lihat Sumber Asal</x-abm-action-label></a>
 </form>
 @if(($family ?? null) === 'personnel')
-    <p><a class="button" href="{{ route('personnel.index') }}"><x-abm-action-label icon="users">Urus Jawatan dan Gred</x-abm-action-label></a></p>
+    <p><a class="button" href="{{ route('personnel.index') }}"><x-abm-action-label icon="users">{{ $canManage ? 'Urus Jawatan dan Gred' : 'Lihat Jawatan dan Gred' }}</x-abm-action-label></a></p>
     <p class="small">Rujukan bersama bagi Gaji &amp; Emolumen (OS11000), Bayaran Lebih Masa (OS14000) dan BIPs (OS15000). Jawatan dan gred asal kekal; KGT VU7 menggunakan parameter peratus dan KGM berasingan, bukan kadar RM tetap.</p>
 @elseif(($family ?? null) === 'allowance')
     <p class="small">Kadar bulanan REF-08. Kadar yang belum mempunyai padanan boleh diurus tanpa mewujudkan kelayakan atau padanan baharu. Elaun Lain kekal diisi dalam bidaan.</p>
 @elseif(!empty($personnelOs))
     <p class="small">KGT bagi BIPs menggunakan <a href="{{ route('os-rates.index', ['os' => $personnelOs->id] + ($cycle ? ['kitaran' => $cycle->id] : [])) }}">Rujukan Jawatan, Gred, Gaji dan KGT</a> yang dikongsi bersama OS11000.</p>
 @endif
-@if(!$canEdit)
+@if(!$canManage)
+@elseif(!$canEdit)
     <p class="notice">{{ $cycle ? 'Kitaran ini tidak mempunyai fasa aktif. Rujukan baca sahaja.' : 'Rujukan asal kekal baca sahaja.' }}</p>
 @else
     <p class="small">Pindaan terpakai kepada Rujukan Global dan semua Kitaran yang terlibat.</p>

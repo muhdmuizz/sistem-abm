@@ -1,0 +1,184 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Peranan;
+use App\Models\AktivitiKewangan;
+use App\Models\Fasa;
+use App\Models\Kitaran;
+use App\Models\Ptj;
+use App\Models\RujukanOs;
+use App\Models\TempatBertugas;
+use App\Models\User;
+use App\Services\RujukanIpg;
+use App\Services\RujukanPusatKokurikulum;
+use Database\Seeders\AktivitiPermissionDefaultSeeder;
+use Database\Seeders\OrganisationalReferenceSeeder;
+use Database\Seeders\OsReferenceSeeder;
+use Database\Seeders\RpmReferenceSeeder;
+use Database\Seeders\TempatBertugasReferenceSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+final class UtamaReferenceReadOnlyTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(now('Asia/Kuala_Lumpur')->setDate(2026,12,26));
+        $this->seed([OrganisationalReferenceSeeder::class,TempatBertugasReferenceSeeder::class,OsReferenceSeeder::class,
+            AktivitiPermissionDefaultSeeder::class,RpmReferenceSeeder::class]);
+    }
+
+    private function actor(Ptj $ptj, array $assignments, ?TempatBertugas $place = null): User
+    {
+        $user = User::factory()->create(['is_active'=>true,'ptj_id'=>$ptj->id,
+            'tempat_bertugas_id'=>$place?->id,'google_subject'=>'utama-'.uniqid()]);
+        foreach ($assignments as $assignment) $user->penugasanPeranan()->create($assignment);
+        $this->actingAs($user->fresh())->withSession(['abm_authenticated_at'=>now()->timestamp,
+            'abm_last_activity'=>now()->timestamp,'abm_access_revision'=>$user->fresh()->access_revision]);
+        return $user;
+    }
+
+    private function phase(Kitaran $cycle, string $start='2026-12-01', string $end='2027-01-15', bool $open=true): Fasa
+    {
+        $phase=Fasa::forceCreate(['kitaran_id'=>$cycle->id,'tahun_kitaran'=>$cycle->tahun,'jenis'=>'bidaan_awal',
+            'tarikh_mula'=>$start,'tarikh_tamat'=>$end,'jenis_skop'=>'global','dibuka'=>$open,'pernah_dibuka'=>$open]);
+        $phase->skop()->create(['jenis_skop'=>'global']);
+        return $phase;
+    }
+
+    public static function roles(): array
+    {
+        return array_map(fn ($role)=>[$role], Peranan::cases());
+    }
+
+    #[DataProvider('roles')]
+    public function test_current_layout_and_reference_actions_are_role_appropriate(Peranan $role): void
+    {
+        $jpnt=Ptj::where('kategori','JPNT')->sole();
+        $ppn=AktivitiKewangan::where('singkatan','PPN')->sole();
+        $assignment = match ($role) {
+            Peranan::Superadmin => [],
+            Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PemantauBidaan => ['aktiviti_kewangan_id'=>$ppn->id],
+            default => ['ptj_id'=>$jpnt->id,'aktiviti_kewangan_id'=>$ppn->id],
+        };
+        $this->actor($jpnt,[['peranan'=>$role] + $assignment]);
+        $admin=$role===Peranan::Superadmin;
+        $this->phase(Kitaran::create(['tahun'=>2028]));
+        $home=$this->get(route('home'))->assertOk()->assertSee('Kitaran ABM 2028')
+            ->assertSee('id="home-references-heading"',false);
+        $admin ? $home->assertSee('id="home-admin-heading"',false) : $home->assertDontSee('id="home-admin-heading"',false);
+        if (!$admin) $home->assertDontSee(route('historical.index'));
+        $ptj=$this->get(route('references','ptj'))->assertOk();
+        $rpm=$this->get(route('rpm.index'))->assertOk();
+        $admin ? $ptj->assertSee('Tambah PTJ') : $ptj->assertDontSee('Tambah PTJ')->assertDontSee('reference-action-heading',false);
+        $admin ? $rpm->assertSee('Tambah Rujukan') : $rpm->assertDontSee('Tambah Rujukan')->assertDontSee('reference-action-heading',false);
+        if (!$admin) {
+            $this->get(route('references','aktiviti'))->assertOk()->assertDontSee('PPN - Pusat Kokurikulum');
+            $this->get(route('references','os'))->assertOk()->assertDontSee('Tambah OS');
+            $this->get(route('structure.index'))->assertOk()->assertDontSee('010802');
+            $this->get(route('historical.index'))->assertForbidden();
+            $this->get(route('organisational-references.create','ptj'))->assertForbidden();
+            $this->post(route('organisational-references.store','ptj'))->assertForbidden();
+            $this->get(route('rpm.create','teras'))->assertForbidden();
+            $this->post(route('rpm.store','teras'))->assertForbidden();
+            $this->get(route('os-catalogue.create'))->assertForbidden();
+            $this->get(route('structure.form',['ptj',$jpnt->id]))->assertForbidden();
+            $this->get(route('personnel.create'))->assertForbidden();
+            $this->get(route('os-rates.edit',0))->assertForbidden();
+        }
+        if (getenv('ABM_UI_CAPTURE')==='1') {
+            $directory=storage_path('app/ui-qa');
+            if (!is_dir($directory)) mkdir($directory,0775,true);
+            foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset), $directory.'/'.$asset);
+            foreach (['home'=>$home,'directory'=>$ptj,'rpm'=>$rpm] as $name=>$response)
+                file_put_contents($directory.'/utama-'.$role->value.'-'.$name.'.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+        }
+    }
+
+    public function test_permitted_os_source_options_and_current_rates_are_read_only(): void
+    {
+        $ptj=Ptj::where('kategori','JPNT')->sole();
+        $ppn=AktivitiKewangan::where('singkatan','PPN')->sole();
+        $this->actor($ptj,[['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$ppn->id]]);
+        $utility=RujukanOs::where('kod_objek','23000')->where('butiran_perbelanjaan','Perhubungan dan Utiliti')->sole();
+        $rate=RujukanOs::where('kod_objek','21000')->where('dikecualikan',false)
+            ->whereHas('pemetaan',fn($q)=>$q->where('aktiviti_kewangan_id',$ppn->id))->firstOrFail();
+        foreach ([$utility,$rate] as $os) {
+            \App\Models\TetapanAksesPtj::create(['ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$ppn->id,
+                'rujukan_os_id'=>$os->id,'dibenarkan'=>true]);
+        }
+        $this->get(route('os-options.index',[$utility,'kumpulan'=>'utility-pukal']))->assertOk()
+            ->assertSee('Elektrik')->assertDontSee('Tambah Rujukan')->assertDontSee('reference-action-heading',false);
+        $this->get(route('os-catalogue.source',$utility))->assertOk();
+        $this->get(route('os-options.create',[$utility,'utility-pukal']))->assertForbidden();
+        $this->post(route('os-options.store',[$utility,'utility-pukal']))->assertForbidden();
+        $this->get(route('os-rates.index',['os'=>$rate->id]))->assertOk()
+            ->assertDontSee('reference-action-heading',false)->assertDontSee('id="rates-cycle"',false);
+        $this->get(route('os-rates.index'))->assertForbidden();
+        $this->get(route('os-rates.edit',[0,'os'=>$rate->id]))->assertForbidden();
+        $this->post(route('os-rates.preview',[0,'os'=>$rate->id]))->assertForbidden();
+        $this->post(route('os-rates.publish',[0,'os'=>$rate->id]))->assertForbidden();
+    }
+
+    public function test_ppd_and_smk_cannot_search_restricted_mapping_and_multi_role_union_is_bounded(): void
+    {
+        $ppn=AktivitiKewangan::where('singkatan','PPN')->sole();
+        $pk=AktivitiKewangan::whereNotNull('aktiviti_induk_id')->sole();
+        foreach (['PPD','SMK PTJ'] as $category) {
+            $ptj=Ptj::where('kategori',$category)->firstOrFail();
+            $this->actor($ptj,[['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$ppn->id],
+                ['peranan'=>Peranan::PemantauBidaan,'ptj_id'=>$ptj->id]]);
+            $this->get(route('structure.index',['aktiviti'=>$pk->id,'q'=>'010802']))->assertOk()
+                ->assertViewHas('records',fn($records)=>$records->total()===0)->assertDontSee('PPN - Pusat Kokurikulum');
+            $this->get(route('references','aktiviti'))->assertOk()->assertDontSee('PPN - Pusat Kokurikulum');
+        }
+    }
+
+    public function test_single_active_annual_cycle_fallback_without_a_selector(): void
+    {
+        $this->actor(Ptj::where('kategori','JPNT')->sole(),[['peranan'=>Peranan::Superadmin]]);
+        $this->get('/utama')->assertOk()->assertSee('Tiada Kitaran Aktif');
+        $this->phase(Kitaran::create(['tahun'=>2027]),'2026-01-01','2026-01-31');
+        $this->phase(Kitaran::create(['tahun'=>2029]),'2027-01-01','2027-01-31',false);
+        $cycle=Kitaran::create(['tahun'=>2028]);
+        $phase=$this->phase($cycle);
+        $this->get('/utama')->assertOk()->assertSee('Kitaran ABM 2028')->assertDontSee('name="kitaran_id"',false);
+        $this->get(route('references','ptj'))->assertOk()->assertSee('Kitaran ABM 2028');
+        $phase->forceFill(['dibuka'=>false])->save();
+        $this->get('/utama')->assertOk()->assertSee('Tiada Kitaran Aktif');
+    }
+
+    public function test_ipg_and_restricted_activity_cannot_leak_via_catalogue_counts_search_or_direct_links(): void
+    {
+        $ipg=Ptj::where('kod_ptj',RujukanIpg::CODE)->sole();
+        $early=AktivitiKewangan::where('nama_kanonik','Pendidikan Awal')->sole();
+        $place=$ipg->tempatBertugas()->sole();
+        $this->actor($ipg,[['peranan'=>Peranan::PenyediaAnggaran,'ptj_id'=>$ipg->id,
+            'aktiviti_kewangan_id'=>$early->id,'tempat_bertugas_id'=>$place->id]],$place);
+        $response=$this->get(route('references','os'))->assertOk();
+        $this->assertSame(RujukanIpg::OBJECTS,$response->viewData('records')->pluck('kod_objek')->all());
+        $this->get(route('structure.index',['q'=>'010802']))->assertOk()->assertViewHas('records',fn($r)=>$r->total()===0);
+        $this->get(route('references','aktiviti'))->assertOk()->assertDontSee('PPN - Pusat Kokurikulum');
+        $forbidden=RujukanOs::where('kod_objek','25000')->firstOrFail();
+        $this->get(route('os-rates.index',['os'=>$forbidden->id]))->assertForbidden();
+        $this->get(route('os-catalogue.source',$forbidden))->assertForbidden();
+        $this->get(route('os-options.index',$forbidden))->assertForbidden();
+        $permitted=RujukanOs::where('kod_objek','11000')->firstOrFail();
+        $this->get(route('os-rates.index',['os'=>$permitted->id]))->assertOk()->assertDontSee('Pinda rujukan');
+        $this->get(route('personnel.index'))->assertOk()->assertDontSee('Tambah Jawatan dan Gred');
+        $this->get(route('os-rates.index',['os'=>$permitted->id,'kitaran'=>'asal']))->assertForbidden();
+        $pk=AktivitiKewangan::whereNotNull('aktiviti_induk_id')->sole();
+        $jpnt=Ptj::findOrFail($pk->ptj_terhad_id);
+        $pkPlace=TempatBertugas::findOrFail($pk->tempat_bertugas_terhad_id);
+        $this->actor($jpnt,[['peranan'=>Peranan::PenyediaAnggaran,'ptj_id'=>$jpnt->id,'aktiviti_kewangan_id'=>$pk->id,
+            'tempat_bertugas_id'=>$pkPlace->id]],$pkPlace);
+        $this->get(route('structure.index',['q'=>'010802']))->assertOk()->assertViewHas('records',fn($r)=>$r->total()===8);
+        $this->assertSame(RujukanPusatKokurikulum::OBJECTS,$this->get(route('references','os'))->assertOk()->viewData('records')->pluck('kod_objek')->all());
+    }
+}
