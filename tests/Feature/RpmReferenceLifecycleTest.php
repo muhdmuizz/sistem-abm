@@ -23,7 +23,8 @@ final class RpmReferenceLifecycleTest extends TestCase
         $act=AktivitiKewangan::create(['nama'=>'Pengurusan Pentadbiran Negeri','singkatan'=>'PPN']);
         $user->penugasanPeranan()->create(['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$act->id]);
         $this->actingAs($user)->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
-        $this->get(route('rpm.index'))->assertForbidden();
+        $this->get(route('rpm.index'))->assertOk()->assertDontSee('Tambah Rujukan')->assertDontSee('reference-action-heading',false);
+        $this->get(route('rpm.create','teras'))->assertForbidden();
         $user->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
         $this->actingAs($user->fresh())->withSession(['abm_access_revision'=>$user->fresh()->access_revision,'abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp]);
         $r=app(UrusRujukanRpm::class);

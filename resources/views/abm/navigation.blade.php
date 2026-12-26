@@ -23,18 +23,21 @@
         <a aria-label="{{ $item['label'] }}" href="{{ route($item['route']) }}" @class(['nav-link', 'permission-navigation' => $key === 'permissions', 'selected' => $activeAdmin]) @if($activeAdmin) aria-current="page" @endif><x-abm-icon :name="$item['icon']"/><span class="nav-label">{{ $item['label'] }}</span></a>
     @endforeach
     </div>
+    @endif
+    @php($referenceLinks = app(\App\Services\SkopRujukan::class)->links(auth()->user()))
+    @if($referenceLinks !== [])
     <div class="nav-section" role="group" aria-label="Rujukan">
     <p class="nav-group" aria-hidden="true">Rujukan</p>
-    @foreach (config('abm-navigation.rujukan') as $key => $item)
+    @foreach ($referenceLinks as $key => $item)
         @php($activeReference = $key === 'rpm' ? request()->routeIs('rpm.*') : ((request()->route('section') === $key || ($key === 'perbelanjaan-sejarah' && request()->routeIs('historical.*'))) || ($key==='aktiviti' && request()->routeIs('structure.index')) || ($key===request()->route('kind') && request()->routeIs('structure.*')) || ($key==='aktiviti' && request()->route('kind')==='pemetaan' && request()->routeIs('structure.*')) || ($key === 'os' && request()->routeIs('os-rates.*', 'os-catalogue.*', 'personnel.*', 'os-options.*'))))
         <a aria-label="{{ $item['label'] }}" href="{{ route($item['route'], $item['parameters'] ?? []) }}" @class(['nav-link', 'selected' => $activeReference]) @if($activeReference) aria-current="page" @endif><x-abm-icon :name="$item['icon']"/><span class="nav-label">{{ $item['label'] }}</span></a>
     @endforeach
     </div>
-    @if(app(\App\Services\UjiPeranan::class)->available(auth()->user()))
+    @endif
+    @if(app(\App\Services\RuangBidaPeruntukan::class)->admin(auth()->user()) && app(\App\Services\UjiPeranan::class)->available(auth()->user()))
         <div class="nav-section" role="group" aria-label="Alat Ujian">
         <p class="nav-group" aria-hidden="true">Alat Ujian</p>
         <a aria-label="Uji sebagai Peranan" href="{{ route('role-test.index') }}" @class(['nav-link', 'selected' => request()->routeIs('role-test.*')]) @if(request()->routeIs('role-test.*')) aria-current="page" @endif><x-abm-icon name="user-check"/><span class="nav-label">Uji sebagai Peranan</span></a>
         </div>
-    @endif
     @endif
 </nav>

@@ -12,6 +12,19 @@ use Illuminate\Database\Eloquent\Collection;
 /** Opening-window eligibility only: callers still enforce role/central/financial-state rules. */
 class PembukaanFasa
 {
+    /** One annual cycle for the shared header, not a new selector or edit permission.
+     * Ambiguous legacy opening state is not silently resolved to an arbitrary year.
+     */
+    public function labelKitaranAktif(): string
+    {
+        $today = CarbonImmutable::now('Asia/Kuala_Lumpur')->toDateString();
+        $years = Fasa::where('dibuka', true)
+            ->where('tarikh_mula', '<=', $today)->where('tarikh_tamat', '>=', $today)
+            ->whereHas('skop')->distinct()->limit(2)->pluck('tahun_kitaran');
+        return $years->count() === 1 ? 'Kitaran ABM '.$years->first()
+            : ($years->isEmpty() ? 'Tiada Kitaran Aktif' : 'Semak Kitaran ABM');
+    }
+
     public function kitaranAktif(int $cycleId): bool
     {
         $today = CarbonImmutable::now('Asia/Kuala_Lumpur')->toDateString();

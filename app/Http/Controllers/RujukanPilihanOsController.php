@@ -12,10 +12,12 @@ final class RujukanPilihanOsController extends Controller
 {
     public function __construct(private RujukanPilihanOs $service) {}
 
-    private function context(Request $request, int $os, ?string $group = null): array
+    private function context(Request $request, int $os, ?string $group = null, bool $readOnly = false): array
     {
-        abort_unless($request->user()->penugasanPeranan()->where('peranan', Peranan::Superadmin)->exists(),403);
+        $scope = app(\App\Services\SkopRujukan::class);
+        abort_unless($readOnly ? $scope->canView($request->user()) : $scope->canManage($request->user()),403);
         $os = RujukanOs::findOrFail($os);
+        if ($readOnly) $scope->authoriseOs($request->user(), $os);
         $groups = RujukanPilihanOs::groupsFor($os);
         abort_unless($groups !== [],404);
         $group ??= $groups[0];
@@ -26,7 +28,8 @@ final class RujukanPilihanOsController extends Controller
     public function index(Request $request,int $os)
     {
         $query = $request->validate(['kumpulan'=>'nullable|string|max:60','q'=>'nullable|string|max:255','status'=>'nullable|in:aktif,nyahaktif','page'=>'nullable|integer|min:1']);
-        [$os,$group,$groups] = $this->context($request,$os,$query['kumpulan'] ?? null);
+        [$os,$group,$groups] = $this->context($request,$os,$query['kumpulan'] ?? null, true);
+        $canManage = app(\App\Services\SkopRujukan::class)->canManage($request->user());
         $rows = collect(array_values($this->service->rows($group)))->filter(function ($r) use ($query) {
             if (($query['status'] ?? null) === 'aktif' && $r->nyahaktif_pada !== null) return false;
             if (($query['status'] ?? null) === 'nyahaktif' && $r->nyahaktif_pada === null) return false;
@@ -35,7 +38,7 @@ final class RujukanPilihanOsController extends Controller
         })->values();
         $page = min((int)($query['page'] ?? 1),max(1,(int)ceil($rows->count()/25)));
         $records = new LengthAwarePaginator($rows->forPage($page,25)->values(),$rows->count(),25,$page,['path'=>$request->url(),'query'=>$query]);
-        return view('abm.os-options.index',compact('os','group','groups','records','query'));
+        return view('abm.os-options.index',compact('os','group','groups','records','query','canManage'));
     }
 
     public function create(Request $request,int $os,string $group)

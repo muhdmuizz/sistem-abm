@@ -18,7 +18,9 @@ final class RujukanPersonelController extends Controller
 
     public function index(Request $request)
     {
-        $this->admin($request);
+        $scope = app(\App\Services\SkopRujukan::class);
+        abort_unless($scope->canViewPersonnel($request->user()), 403);
+        $canManage = $scope->canManage($request->user());
         $query = $request->validate(['q' => 'nullable|string|max:200', 'status' => 'nullable|in:aktif,nyahaktif']);
         $rows = DB::table(UrusRujukanPersonel::TABLE);
         if (!empty($query['q'])) {
@@ -28,7 +30,7 @@ final class RujukanPersonelController extends Controller
         if (($query['status'] ?? null) === 'aktif') { $rows->whereNull('nyahaktif_pada'); }
         if (($query['status'] ?? null) === 'nyahaktif') { $rows->whereNotNull('nyahaktif_pada'); }
         $records = $rows->orderBy('jawatan')->orderBy('id')->paginate(25)->withQueryString();
-        return view('abm.personnel.index', compact('records', 'query'));
+        return view('abm.personnel.index', compact('records', 'query', 'canManage'));
     }
 
     public function create(Request $request)

@@ -60,20 +60,26 @@ final class KadarOsController extends Controller
 
     public function index(Request $request)
     {
-        $this->authorise($request);
+        $access = app(\App\Services\SkopRujukan::class);
+        abort_unless($access->canView($request->user()), 403);
+        $canManage = $access->canManage($request->user());
         $selectedOs = $this->selectedOs($request);
+        if (!$canManage) {
+            abort_unless($selectedOs !== null && $request->query('kitaran', '0') === '0', 403);
+            $access->authoriseOs($request->user(), $selectedOs);
+        }
         $catalogueContext = $this->catalogueContext($request);
         $osContext = ($selectedOs ? ['os' => $selectedOs->id] : []) + ($catalogueContext ? ['senarai' => $catalogueContext] : []);
-        $cycles = Kitaran::orderByDesc('tahun')->get(['id', 'tahun']);
+        $cycles = $canManage ? Kitaran::orderByDesc('tahun')->get(['id', 'tahun']) : collect();
         $scope = $request->query('kitaran', '0');
         $cycle = $scope === '0' ? RujukanKadarGlobal::context()
             : $cycles->first(fn (Kitaran $entry) => (string) $entry->id === $scope);
         if ($selectedOs && RujukanKadarUmum::supports($selectedOs)) {
             $umum = app(RujukanKadarUmum::class);
             $rows = $umum->rows($cycle?->id);
-            $canEdit = $cycle !== null && ($cycle->id === 0 || $umum->active($cycle->id));
+            $canEdit = $canManage && $cycle !== null && ($cycle->id === 0 || $umum->active($cycle->id));
 
-            return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'selectedOs', 'osContext', 'catalogueContext'));
+            return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'canManage', 'selectedOs', 'osContext', 'catalogueContext'));
         }
         $family = $selectedOs ? RujukanKadarBerkongsi::family($selectedOs) : null;
         if ($family !== null) {
@@ -98,14 +104,14 @@ final class KadarOsController extends Controller
             ]);
             $rows = $records->items();
             $osContext += ($search !== '' ? ['q' => $search] : []) + ($page > 1 ? ['page' => $page] : []);
-            $canEdit = $cycle !== null && ($cycle->id === 0 || app(PembukaanFasa::class)->kitaranAktif($cycle->id));
+            $canEdit = $canManage && $cycle !== null && ($cycle->id === 0 || app(PembukaanFasa::class)->kitaranAktif($cycle->id));
 
-            return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'selectedOs',
+            return view('abm.os-rates.umum-index', compact('cycles', 'cycle', 'rows', 'canEdit', 'canManage', 'selectedOs',
                 'osContext', 'catalogueContext', 'familyTitle', 'rateOnly', 'records', 'search', 'family') + [
-                    'personnelOs' => $family === 'benefit' ? RujukanOs::query()->where('kod_objek', '11000')->where('butiran_perbelanjaan', 'Gaji dan Upahan')->where('dikecualikan', false)->first() : null,
+                    'personnelOs' => $canManage && $family === 'benefit' ? RujukanOs::query()->where('kod_objek', '11000')->where('butiran_perbelanjaan', 'Gaji dan Upahan')->where('dikecualikan', false)->first() : null,
                 ]);
         }
-        $canEdit = $cycle !== null && ($cycle->id === 0 || $this->reference->active($cycle->id));
+        $canEdit = $canManage && $cycle !== null && ($cycle->id === 0 || $this->reference->active($cycle->id));
         $rows = collect($this->reference->rows($cycle?->id));
         $options = [
             'kategori' => $rows->pluck(1)->unique()->values(),
@@ -132,7 +138,7 @@ final class KadarOsController extends Controller
             'path' => $request->url(), 'query' => $query,
         ]);
 
-        return view('abm.os-rates.index', compact('cycles', 'cycle', 'canEdit', 'options', 'filters', 'records', 'selectedOs', 'osContext', 'catalogueContext'));
+        return view('abm.os-rates.index', compact('cycles', 'cycle', 'canEdit', 'canManage', 'options', 'filters', 'records', 'selectedOs', 'osContext', 'catalogueContext'));
     }
 
     private function amendmentContext(int $id): Kitaran

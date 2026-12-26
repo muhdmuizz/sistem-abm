@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Peranan;
 use App\Models\AktivitiKewangan;
 use App\Models\Ptj;
 use App\Models\RujukanOs;
@@ -13,9 +12,11 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class ReferenceController extends Controller
 {
-    public function index(Request $request, string $section, KitarHayatRujukanOrganisasi $lifecycle)
+    public function index(Request $request, string $section, KitarHayatRujukanOrganisasi $lifecycle, \App\Services\SkopRujukan $scope)
     {
-        abort_unless($request->user()->penugasanPeranan()->where('peranan', Peranan::Superadmin->value)->exists(), 403);
+        $actor = $request->user();
+        abort_unless($scope->canView($actor), 403);
+        $canManage = $scope->canManage($actor);
         $definitions = [
             'ptj' => ['PTJ', Ptj::query()->susunHierarki(), ['Kod PTJ', 'Nama PTJ', 'Kategori', 'Daerah']],
             'aktiviti' => ['Aktiviti Kewangan', AktivitiKewangan::query()->withCount('kodAktiviti')->orderBy('nama'), ['Aktiviti Kewangan', 'Singkatan', 'Bil. Kod Aktiviti']],
@@ -24,6 +25,21 @@ class ReferenceController extends Controller
         ];
         abort_unless(isset($definitions[$section]), 404);
         [$title, $query, $headers] = $definitions[$section];
+        if (!$canManage) {
+            if ($section === 'aktiviti' || $section === 'os') {
+                $mappings = $scope->mappings($actor);
+                if ($section === 'aktiviti') {
+                    $query = AktivitiKewangan::query()->whereIn('id', $mappings->pluck('aktiviti_kewangan_id')->unique())
+                        ->withCount(['kodAktiviti' => fn ($q) => $q->whereIn('id', $mappings->pluck('kod_aktiviti_id')->filter()->unique())])
+                        ->whereNull('nyahaktif_pada')->orderBy('nama');
+                } else {
+                    $query = RujukanOs::untukPelaksanaan()->whereIn('id', $mappings->pluck('rujukan_os_id')->unique())
+                        ->withCount(['pemetaan' => fn ($q) => $q->whereIn('id', $mappings->pluck('id'))]);
+                }
+            } else {
+                $query->whereNull('nyahaktif_pada');
+            }
+        }
         $search = $request->query('q');
         $search = is_string($search) ? mb_substr(trim($search), 0, 255) : '';
         if ($search !== '') {
@@ -96,9 +112,9 @@ class ReferenceController extends Controller
             'os' => [$record->kod_objek, $record->label(), $record->pemetaan_count,
                 $record->dikecualikan ? 'Dikecualikan' : 'Rujukan tersedia'],
         });
-        $lifecycleActions = $section === 'os' ? [] : $lifecycle->tindakanUntukSenarai($records->getCollection());
+        $lifecycleActions = !$canManage || $section === 'os' ? [] : $lifecycle->tindakanUntukSenarai($records->getCollection());
 
-        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search', 'filters', 'filterOptions', 'lifecycleActions'));
+        return view('abm.references', compact('title', 'section', 'headers', 'records', 'rows', 'search', 'filters', 'filterOptions', 'lifecycleActions', 'canManage'));
     }
 
     private function ptjLabels(string $column): array

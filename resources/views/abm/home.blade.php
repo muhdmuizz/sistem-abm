@@ -53,8 +53,10 @@
         <p class="notice">Tiada modul kerja dalam skop anda. Hubungi pentadbir untuk menyemak penugasan peranan.</p>
     @endif
 
-    @if($admin)
+    @php($referenceLinks = app(\App\Services\SkopRujukan::class)->links(auth()->user()))
+    @if($admin || $referenceLinks !== [])
         <div class="home-admin">
+            @if($admin)
             <section class="home-panel" aria-labelledby="home-admin-heading">
                 <h2 id="home-admin-heading">Pentadbiran</h2>
                 <ul class="home-links">
@@ -63,14 +65,17 @@
                     @endforeach
                 </ul>
             </section>
+            @endif
+            @if($referenceLinks !== [])
             <section class="home-panel" aria-labelledby="home-references-heading">
                 <h2 id="home-references-heading">Rujukan</h2>
                 <ul class="home-links">
-                    @foreach(config('abm-navigation.rujukan') as $item)
+                    @foreach($referenceLinks as $item)
                         <li><a href="{{ route($item['route'], $item['parameters'] ?? []) }}">{{ $item['label'] }}<x-abm-icon name="chevron"/></a></li>
                     @endforeach
                 </ul>
             </section>
+            @endif
         </div>
     @endif
 
