@@ -4,7 +4,9 @@
         <h1>{{ $title }}</h1>
         <p class="intro">Urus cadangan rujukan bagi anggaran ini.</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}" title="Kembali ke Jadual"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jadual</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}" title="Kembali ke Jadual"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jadual</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if($canCreate)
     <nav class="proposal-nav" aria-label="Ruang cadangan item">

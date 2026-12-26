@@ -9,7 +9,9 @@
     <x-slot:heading>
         <p class="eyebrow">Pengguna & Peranan</p><h1>{{ $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna' }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><strong>Perubahan belum disimpan.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif

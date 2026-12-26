@@ -31,7 +31,7 @@
             </select>
         </label>
         <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle" href="{{ route('references', 'os') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('references', 'os') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </form>
 @else
     <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('references', $section) }}" data-live-filter="reference-results">
@@ -49,7 +49,7 @@
             </label>
         @endforeach
         <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle" href="{{ route('references', $section) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('references', $section) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </form>
 @endif
 <div id="reference-results" data-live-filter-results>

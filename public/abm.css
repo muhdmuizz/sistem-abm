@@ -1489,3 +1489,102 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 @media (max-width: 767px) {
     .security-events-filter .inline-controls > select { flex: 1 1 0; width: auto; }
 }
+
+/* ABM-MOB-AUDIT-01: Batch 181 priority corrections. Keep the established desktop
+   anchors; mobile navigation, filter groups and data regions retain their purpose. */
+.abm-page-navigation { display:flex; align-items:center; flex:0 0 auto; max-width:100%; }
+@media(min-width:768px) {
+    .abm-page-heading > .abm-page-navigation { order:1; }
+    .abm-page-heading > .abm-page-navigation:not(.abm-paired-navigation) { margin-block-start:4px; }
+    .abm-page-heading > .abm-page-navigation.abm-paired-navigation { gap:var(--space-3); }
+}
+@media(min-width:768px) { .reference-source-table-scroll { display:contents; } }
+@media(min-width:768px) and (max-width:1000px) { .abm-page-heading:has(> .abm-page-navigation) > .page-heading-copy { flex:1 1 24rem; } }
+.reference-source-table-scroll:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+
+@media(max-width:767px) {
+    .abm-page-heading > .abm-page-navigation { margin:0; }
+    .abm-page-heading > .abm-paired-navigation { display:contents; }
+    .abm-paired-navigation > .return-action { order:-1; }
+    .abm-paired-navigation > :not(.return-action) { order:1; }
+    /* The same server-rendered Kitaran context is visible, without a selector. */
+    .app-body .app-header {
+        display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+        column-gap:var(--space-2); row-gap:var(--space-2); align-items:center;
+    }
+    .app-body .app-header > .mobile-menu { grid-column:1; grid-row:1; }
+    .app-body .app-header > .system-name { grid-column:2; grid-row:1; min-width:0; }
+    .app-body .app-header > .account { grid-column:3; grid-row:1; min-width:0; }
+    .app-body .app-header > .account > span { max-width:clamp(40px,22vw,110px); }
+    .app-body .app-header > .cycle {
+        display:block; grid-column:2/-1; grid-row:2; min-width:0;
+        font-size:12px; overflow-wrap:anywhere;
+    }
+    #mobile-navigation .mobile-navigation-identity { display:grid; min-width:0; gap:var(--space-1); }
+    #mobile-navigation .mobile-navigation-identity > span { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+    #mobile-navigation .nav-link { min-height:44px; }
+    #mobile-navigation .dialog-heading > .button { flex-shrink:0; }
+
+    /* Single-field search: the field takes the remaining width, not the whole row. */
+    .search-form .inline-controls:has(> .filter-reset) { flex-wrap:nowrap; }
+    .search-form:not(.review-filter-toolbar,.proposal-review-filters) .inline-controls:has(> .filter-reset) > :is(input,.reference-search-control) {
+        flex:1 1 0; width:auto; min-width:0;
+    }
+    .search-form .inline-controls > .filter-reset { flex-shrink:0; }
+    /* Multi-field flex toolbars: all earlier fields keep their full readable width;
+       the last field shares its row with the reset and any existing fallback. */
+    .review-filter-toolbar:not(.programme-filters) > :is(label,.review-filter-field):has(~ .filter-reset):not(:has(~ :is(label,.review-filter-field))) {
+        flex:1 1 0; width:auto; min-width:0;
+    }
+    .review-filter-toolbar > .filter-reset { flex-shrink:0; }
+    /* Grid contexts use a final trailing action cell, rather than an orphan row. */
+    .workspace-context:has(.context-actions > .filter-reset),
+    .proposal-review-filters:has(.form-actions > .filter-reset),
+    .programme-filters.review-filter-toolbar:has(.programme-filter-actions > .filter-reset) {
+        grid-template-columns:minmax(0,1fr) auto; align-items:end;
+    }
+    .workspace-context:has(.context-actions > .filter-reset) > div:not(.context-actions):not(:has(+ .context-actions)),
+    .proposal-review-filters:has(.form-actions > .filter-reset) > div:not(.form-actions):not(:has(+ .form-actions)),
+    .programme-filters.review-filter-toolbar:has(.programme-filter-actions > .filter-reset) > label:not(:has(+ .programme-filter-actions)) {
+        grid-column:1/-1; min-width:0;
+    }
+    .workspace-context > div:has(+ .context-actions),
+    .proposal-review-filters > div:has(+ .form-actions),
+    .programme-filters.review-filter-toolbar > label:has(+ .programme-filter-actions) {
+        grid-column:1; min-width:0;
+    }
+    .workspace-context .context-actions:has(> .filter-reset),
+    .proposal-review-filters .form-actions:has(> .filter-reset),
+    .programme-filters.review-filter-toolbar .programme-filter-actions:has(> .filter-reset) {
+        grid-column:2; align-self:end; flex-wrap:nowrap; margin:0;
+    }
+    .analysis-cascade { grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
+    .analysis-cascade > .filter-reset { grid-column:3; align-self:end; justify-self:end; }
+    /* Markdown carries real table headers, not the data-label attributes required
+       by card rows. Keep it a table with independently contained scrolling. */
+    .reference-source-table-scroll { max-width:100%; min-width:0; overflow-x:auto; }
+    .reference-source-article .reference-source-table-scroll table {
+        display:table; width:100%; min-width:34rem; border-collapse:collapse;
+    }
+    .reference-source-article .reference-source-table-scroll thead {
+        display:table-header-group; position:static; width:auto; height:auto; overflow:visible; clip:auto;
+    }
+    .reference-source-article .reference-source-table-scroll tbody { display:table-row-group; }
+    .reference-source-article .reference-source-table-scroll tr {
+        display:table-row; border:0; border-radius:0; padding:0; margin:0;
+    }
+    .reference-source-article .reference-source-table-scroll :is(th,td) {
+        display:table-cell; padding:var(--space-3); border-bottom:1px solid var(--line); vertical-align:top;
+    }
+    .reference-source-article .reference-source-table-scroll th { white-space:normal; background:var(--table-header); }
+    .reference-source-article .reference-source-table-scroll td::before { content:none; }
+    .reference-source-article .reference-source-table-scroll :is(th,td)[align="right"] {
+        text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums;
+    }
+}
+@media(max-width:360px) {
+    /* Preserve room for long selected PTJ names on the smallest phones. */
+    .analysis-cascade { grid-template-columns:minmax(0,1fr) auto; }
+    .analysis-cascade > label:nth-child(2) { grid-column:1/-1; }
+    .analysis-cascade > .filter-reset { grid-column:2; }
+}

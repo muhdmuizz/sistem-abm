@@ -6,7 +6,9 @@
     <x-slot:heading>
         <p class="eyebrow">RUJUKAN GLOBAL</p><h1>Pinda Rujukan {{ $familyTitle ?? 'OS29000 Umum' }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <section class="form-section">
     <h2>{{ $rate['label'] }}</h2>

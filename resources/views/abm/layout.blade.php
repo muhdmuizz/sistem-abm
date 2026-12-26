@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Utama') · Sistem ABM</title>
-    <link rel="stylesheet" href="{{ asset('abm.css').'?v=174' }}">
+    <link rel="stylesheet" href="{{ asset('abm.css').'?v=181' }}">
     <script src="{{ asset('abm.js').'?v=169' }}" defer></script>
 </head>
 <body class="app-body" data-deadline="{{ min(session('abm_last_activity') + 1800, session('abm_authenticated_at') + 28800) }}" data-session-status-url="{{ route('session.status') }}" data-session-login-url="{{ route('login') }}">
@@ -20,7 +20,7 @@
         <button class="button mobile-menu" id="mobile-open" type="button" title="Menu"><x-abm-action-label icon="menu" :compact="true">Menu</x-abm-action-label></button>
         <span class="system-name">Sistem ABM</span><span class="cycle">@hasSection('cycle-context')@yield('cycle-context')@else{{ app(\App\Services\PembukaanFasa::class)->labelKitaranAktif() }}@endif</span>
         <div class="account">
-            <span>{{ auth()->user()->name }}</span>
+            <span title="{{ auth()->user()->name }}">{{ auth()->user()->name }}</span>
             <form method="post" action="{{ route('logout') }}">@csrf<button class="button subtle" type="submit" title="Log keluar"><x-abm-action-label icon="logout" :compact="true">Log keluar</x-abm-action-label></button></form>
         </div>
     </header>
@@ -47,7 +47,7 @@
     </main>
     <footer class="workspace-footer"><x-abm-footer /></footer>
 </div>
-<dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><strong>Sistem ABM</strong><button class="button" id="mobile-close" type="button" title="Tutup"><x-abm-action-label icon="x" :compact="true">Tutup</x-abm-action-label></button></div>@include('abm.navigation')</dialog>
+<dialog id="mobile-navigation" aria-label="Navigasi"><div class="dialog-heading"><div class="mobile-navigation-identity"><strong>Sistem ABM</strong><span>{{ auth()->user()->name }}</span></div><button class="button" id="mobile-close" type="button" title="Tutup"><x-abm-action-label icon="x" :compact="true">Tutup</x-abm-action-label></button></div>@include('abm.navigation')</dialog>
 <dialog id="action-confirmation" aria-labelledby="action-confirmation-title" aria-describedby="action-confirmation-message">
     <h2 id="action-confirmation-title">Pengesahan tindakan</h2>
     <p id="action-confirmation-message"></p>

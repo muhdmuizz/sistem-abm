@@ -7,7 +7,9 @@
         <p class="eyebrow">RUJUKAN GLOBAL</p>
         <h1>Pinda Kadar OS21000</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('os-rates.index', ['kitaran' => $kitaran->id] + $osContext) }}" title="Kembali ke Kadar Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Kadar Rujukan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <section class="form-section">
     @if($rate[0]==='C')<p class="notice">Gred sumber C belum dipadankan. Pindaan kadar tidak mewujudkan padanan atau kelayakan baharu.</p>@endif

@@ -6,7 +6,9 @@
     <x-slot:heading>
         <p class="eyebrow">Rujukan</p><h1>{{ $label }} Jawatan dan Gred</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('personnel.index') }}" title="Kembali ke Jawatan dan Gred"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Jawatan dan Gred</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <p class="notice">{{ $message }}</p>
 <form class="form-section" method="post" action="{{ route('personnel.apply', [$row->id, $action]) }}">

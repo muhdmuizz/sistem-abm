@@ -9,7 +9,9 @@
         <h1>Perbelanjaan Terdahulu {{ $record->tahun }}</h1>
         <p class="intro">{{ $record->nama_fail }} | {{ $record->helaian }}</p>
     </x-slot:heading>
-    <a class="button return-action" href="{{ route('historical.index') }}"><x-abm-action-label icon="arrow-left">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button return-action" href="{{ route('historical.index') }}"><x-abm-action-label icon="arrow-left">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p role="status" class="notice success">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif

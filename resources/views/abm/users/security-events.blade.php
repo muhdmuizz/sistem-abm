@@ -6,7 +6,9 @@
     <x-slot:heading>
         <p class="eyebrow">Pentadbiran</p><h1>Peristiwa Keselamatan</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('users.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <form class="search-form security-events-filter" method="get" action="{{ route('security-events.index') }}" data-live-filter="security-results">
     <label for="security-events-filter">Paparan</label>
@@ -16,7 +18,7 @@
             <option value="perhatian" @selected($filter==='perhatian')>Perlu Perhatian</option>
         </select>
         <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle" href="{{ route('security-events.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('security-events.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="security-results" data-live-filter-results><p class="small" data-live-filter-count>{{ $events->total() }} peristiwa</p>

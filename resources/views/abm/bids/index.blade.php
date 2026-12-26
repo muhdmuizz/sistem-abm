@@ -18,7 +18,7 @@
 <form method="get" action="{{ route('bids.index') }}" class="workspace-context" aria-label="Pilihan Bidaan" data-live-filter>
 <div><label for="bid-cycle">Kitaran ABM <span class="required">*</span></label><select id="bid-cycle" name="kitaran_id" required><option value="">Pilih Kitaran</option>@foreach($cycles as $option)<option value="{{ $option->id }}" @selected($cycle?->id === $option->id)>{{ $option->tahun }}</option>@endforeach</select></div>
 <div><label for="bid-ptj">PTJ <span class="required">*</span></label><div data-ptj-combobox><select id="bid-ptj" name="ptj_id" required><option value="">Pilih PTJ</option>@foreach($ptjs as $option)<option value="{{ $option->id }}" @selected($ptj?->id === $option->id)>{{ $option->nama }}</option>@endforeach</select></div></div>
-<div class="context-actions"><button class="button primary" type="submit" data-live-filter-submit title="Papar Bidaan"><x-abm-action-label icon="search" :compact="true">Papar Bidaan</x-abm-action-label></button><a class="button subtle" href="{{ route('bids.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div>
+<div class="context-actions"><button class="button primary" type="submit" data-live-filter-submit title="Papar Bidaan"><x-abm-action-label icon="search" :compact="true">Papar Bidaan</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('bids.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div>
 </form>
 @if(! $cycle || ! $ptj)
 <section class="empty-state"><h2>Pilih Kitaran ABM dan PTJ.</h2><p>Aktiviti Kewangan yang dibenarkan akan dipaparkan di sini.</p></section>

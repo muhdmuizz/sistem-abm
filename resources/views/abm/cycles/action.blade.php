@@ -10,7 +10,9 @@
     <x-slot:heading>
         <p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $labels[$action] }} {{ $phase->label() }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('cycles.index',['tahun'=>$cycle->tahun]) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('cycles.index',['tahun'=>$cycle->tahun]) }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
 <section class="form-section"><h2>Maklumat Fasa</h2><div class="phase-facts"><div><span class="small">Status Semasa</span><p>{{ $phase->dibuka ? 'Dibuka' : 'Ditutup' }}</p></div><div><span class="small">Tempoh</span><p>{{ $phase->tarikh_mula->format('d/m/Y') }} — {{ $phase->tarikh_tamat->format('d/m/Y') }}</p></div><div><span class="small">Skop Pembukaan</span>@include('abm.cycles.scope-summary')</div></div><p class="notice">Tindakan terpakai pada skop Fasa ini. Status Bidaan tidak berubah secara automatik.</p>

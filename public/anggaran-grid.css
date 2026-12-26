@@ -404,3 +404,12 @@
 @media (max-width: 767px) {
     .gaji-save-area { flex-basis: 100%; }
 }
+
+/* Batch 181: touch sizing and the payroll filter's explicit reset grouping. */
+@media(max-width:767px) {
+    .gaji-drag-handle,.gaji-remove-workplace {
+        width:44px; height:44px; min-width:44px; min-height:44px;
+    }
+    .gaji-detail-toolbar > label:has(+ .filter-reset) { flex:1 1 7rem; min-width:0; }
+    .gaji-detail-toolbar > .filter-reset { flex:0 0 auto; }
+}

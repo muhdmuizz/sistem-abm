@@ -9,7 +9,9 @@
         <h1>Buka Gaji &amp; Emolumen</h1>
         <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $bid->kitaran->tahun }}</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <section class="section compact-form" aria-labelledby="payroll-override-heading">
     <h2 id="payroll-override-heading">Pintasan Superadmin</h2>

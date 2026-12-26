@@ -7,14 +7,16 @@
         <p class="eyebrow">Rujukan</p><h1 id="os-option-heading">Pilihan Rujukan OS{{ $os->kod_objek }}</h1>
         <p class="intro">{{ $os->label() }}</p>
     </x-slot:heading>
-    <a class="button return-action" href="{{ route('references',['section'=>'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button return-action" href="{{ route('references',['section'=>'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if($canManage)<p class="notice">Nama paparan dan pilihan untuk penggunaan baharu boleh diurus. Rekod asal, kadar dan pengiraan tidak dipinda melalui halaman ini.</p>@endif
 <form class="search-form review-filter-toolbar os-rate-filters" method="get" action="{{ route('os-options.index',$os) }}" data-live-filter="os-option-list-results">
 <label for="group">Jenis Rujukan<select name="kumpulan" id="group" data-live-filter-context data-live-filter-context-query>@foreach($groups as $type)<option value="{{ $type }}" @selected($group===$type)>{{ app(\App\Services\RujukanPilihanOs::class)->groupInfo($type)[0] }}</option>@endforeach</select></label>
 <label for="option-q">Carian<x-abm-reference-search id="option-q" :value="$query['q'] ?? ''" placeholder="Cari nama rujukan"/></label>
 <label for="option-status">Status<select id="option-status" name="status"><option value="">Semua</option><option value="aktif" @selected(($query['status'] ?? '')==='aktif')>Aktif</option><option value="nyahaktif" @selected(($query['status'] ?? '')==='nyahaktif')>Tidak Aktif</option></select></label>
-<button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button><a class="button subtle" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+<button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('os-options.index',[$os,'kumpulan'=>$group]) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
 </form>
 <div id="os-option-list-results" data-live-filter-results>
 <div class="bid-section-heading os-list-heading"><p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>@if($canManage && app(\App\Services\RujukanPilihanOs::class)->groupInfo($group)[4])<a class="button primary" href="{{ route('os-options.create',[$os,$group]) }}" title="Tambah Rujukan"><x-abm-action-label icon="plus" :compact="true">Tambah Rujukan</x-abm-action-label></a>@endif</div>

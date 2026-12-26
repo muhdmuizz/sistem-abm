@@ -8,7 +8,9 @@
         <p class="eyebrow">Semakan</p>
         <h1>{{ $confirm ? 'Keputusan Pemuktamadan' : 'Sahkan Pemuktamadan Bidaan' }}</h1>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('reviews.index') }}" title="Kembali ke Semakan Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Semakan Bidaan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('reviews.index') }}" title="Kembali ke Semakan Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Semakan Bidaan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @php
     $eligible = collect($results)->whereNull('issue');

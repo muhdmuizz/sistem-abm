@@ -10,7 +10,9 @@
         <h1>Uji sebagai Peranan</h1>
         <p class="intro">Uji akses dan paparan sistem mengikut peranan.</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('home') }}" title="Kembali ke Utama"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Utama</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('home') }}" title="Kembali ke Utama"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Utama</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 
     <form class="workspace-context role-test-setup" method="post" action="{{ route('role-test.profiles') }}">

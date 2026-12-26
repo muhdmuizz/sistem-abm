@@ -6,14 +6,16 @@
     <x-slot:heading>
         <p class="eyebrow">Rujukan</p><h1 id="personnel-heading">Jawatan dan Gred</h1><p class="intro">Rujukan bersama bagi semua OS berkaitan.</p>
     </x-slot:heading>
-    <a class="button subtle return-action" href="{{ route('references', ['section' => 'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button subtle return-action" href="{{ route('references', ['section' => 'os']) }}" title="Kembali ke OS"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke OS</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($canManage)<p class="notice">Kod asal dikekalkan untuk pengiraan dan rekod sedia ada. Nyahaktifkan menghalang penggunaan baharu tanpa memadam rekod terdahulu.</p>@endif
 <form class="search-form review-filter-toolbar os-reference-filters" method="get" action="{{ route('personnel.index') }}" data-live-filter="personnel-results">
     <label for="personnel-search">Cari rujukan <x-abm-reference-search id="personnel-search" :value="$query['q'] ?? ''" placeholder="Jawatan atau gred"/></label>
     <label for="personnel-status">Status <select id="personnel-status" name="status"><option value="">Semua</option><option value="aktif" @selected(($query['status'] ?? '') === 'aktif')>Aktif</option><option value="nyahaktif" @selected(($query['status'] ?? '') === 'nyahaktif')>Tidak Aktif</option></select></label>
-    <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button><a class="button subtle" href="{{ route('personnel.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+    <button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('personnel.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
 </form>
 <div id="personnel-results" data-live-filter-results>
 <div class="bid-section-heading os-list-heading"><p class="small" data-live-filter-count>{{ number_format($records->total()) }} rekod rujukan</p>@if($canManage)<a class="button primary" href="{{ route('personnel.create') }}" title="Tambah Jawatan dan Gred"><x-abm-action-label icon="plus" :compact="true">Tambah Jawatan dan Gred</x-abm-action-label></a>@endif</div>

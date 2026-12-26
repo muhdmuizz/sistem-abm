@@ -6,7 +6,9 @@
     <x-slot:heading>
         <p class="eyebrow">Rujukan</p><h1>{{ $label }} Rujukan</h1>
     </x-slot:heading>
-    <a class="button return-action" href="{{ route('rpm.index',['jenis'=>$level]) }}" title="Kembali ke Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Rujukan</x-abm-action-label></a>
+    <x-slot:navigation>
+        <a class="button return-action" href="{{ route('rpm.index',['jenis'=>$level]) }}" title="Kembali ke Rujukan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Rujukan</x-abm-action-label></a>
+    </x-slot:navigation>
 </x-abm-page-header>
 <p class="notice">{{ $message }}</p>
 <form class="form-section" method="post" action="{{ route('rpm.apply',[$level,$row->id,$action]) }}">@csrf

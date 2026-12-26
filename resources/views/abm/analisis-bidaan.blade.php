@@ -31,7 +31,7 @@
             <label for="analysis-ptj">PTJ<select id="analysis-ptj" name="ptj_id"><option value="">Semua PTJ</option>@foreach($ptjs as $option)<option value="{{ $option->id }}" @selected((int)($filters['ptj_id']??0)===$option->id)>{{ $option->nama }}</option>@endforeach</select></label>
             <label for="analysis-os">OS<select id="analysis-os" name="os"><option value="">Semua OS</option>@foreach($codes as $code)<option value="{{ $code }}" @selected(($filters['os']??null)===$code)>OS{{ $code }}</option>@endforeach</select></label>
             <button class="button" type="submit" data-analysis-submit><x-abm-action-label icon="filter">Tapis</x-abm-action-label></button>
-            <a class="button subtle" href="{{ route('analysis.index',['kitaran_id'=>$cycle->id]) }}" title="Set semula semua pilihan Analisis; Kitaran ABM dikekalkan" aria-label="Set semula semua pilihan Analisis; Kitaran ABM dikekalkan"><x-abm-action-label icon="reset">Set Semula</x-abm-action-label></a>
+            <a class="button subtle filter-reset" href="{{ route('analysis.index',['kitaran_id'=>$cycle->id]) }}" title="Set semula semua pilihan Analisis; Kitaran ABM dikekalkan" aria-label="Set semula semua pilihan Analisis; Kitaran ABM dikekalkan"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
         </div>
         @if(!$pairs)
             <p class="notice" role="status">Tiada skop PTJ lengkap untuk pilihan ini.</p>
