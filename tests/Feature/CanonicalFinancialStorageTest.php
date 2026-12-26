@@ -191,7 +191,9 @@ class CanonicalFinancialStorageTest extends TestCase
         $base = ['butiran_anggaran_id' => $source->id, 'semakan_sumber' => 1, 'turutan' => 1, 'amaun' => '1'];
         $this->rejectDatabaseWrite(fn () => DB::table('hasil_pengiraan')->insert($base), '23503');
         $output = $this->financialOutputFixture($source, '1');
-        $this->rejectDatabaseWrite(fn () => DB::table('butiran_anggaran')->where('id', $source->id)->update(['semakan' => 1]), '23001');
+        // PostgreSQL 16 reports foreign_key_violation; PostgreSQL 18 reports restrict_violation.
+        // Both must reject the change, and both original revisions must remain intact.
+        $this->rejectDatabaseWrite(fn () => DB::table('butiran_anggaran')->where('id', $source->id)->update(['semakan' => 1]), ['23503', '23001']);
         $this->assertSame(0, $source->fresh()->semakan);
         $this->assertSame(0, $output->fresh()->semakan_sumber);
         // Future audited recalculation replaces only affected editable outputs in a transaction.
@@ -241,7 +243,9 @@ class CanonicalFinancialStorageTest extends TestCase
             ['bidaan', $g['bid']->id], ['anggaran', $g['estimate']->id],
             ['butiran_anggaran', $source->id], ['tempat_bertugas', $g['workplace']->id],
         ] as [$table, $id]) {
-            $this->rejectDatabaseWrite(fn () => DB::table($table)->where('id', $id)->delete(), '23001');
+            // The server-version SQLSTATE differs, but the protected parent must survive.
+            $this->rejectDatabaseWrite(fn () => DB::table($table)->where('id', $id)->delete(), ['23503', '23001']);
+            $this->assertDatabaseHas($table, ['id' => $id]);
         }
         $this->assertDatabaseCount('bidaan', 1);
         $this->assertDatabaseCount('anggaran', 1);
