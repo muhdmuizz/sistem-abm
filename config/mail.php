@@ -37,6 +37,16 @@ return [
 
     'mailers' => [
 
+        'security-alerts' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtps',
+            'host' => env('ABM_SECURITY_ALERTS_SMTP_HOST'),
+            'port' => env('ABM_SECURITY_ALERTS_SMTP_PORT', 465),
+            'username' => env('ABM_SECURITY_ALERTS_SMTP_USERNAME'),
+            'password' => env('ABM_SECURITY_ALERTS_SMTP_PASSWORD'),
+            'timeout' => 10,
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

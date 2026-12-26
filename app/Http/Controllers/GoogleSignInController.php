@@ -66,7 +66,7 @@ class GoogleSignInController extends Controller
                 }
                 $authenticatedRevision = $current->access_revision;
                 $linked = $current->google_subject !== null;
-                $current->forceFill(['google_subject' => $identity['sub']])->save();
+                $current->forceFill(['google_subject' => $identity['sub'], 'security_email_fingerprint' => \App\Services\SecurityAlertDelivery::fingerprint($identity['email'])])->save();
                 return new PeristiwaAudit('auth.google.signed_in', User::class, (string) $user->id,
                     ['google_identity_linked' => $linked], ['google_identity_linked' => true]);
             });

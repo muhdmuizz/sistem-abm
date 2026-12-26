@@ -189,6 +189,7 @@ class PeristiwaKeselamatanTest extends TestCase
         $this->withSession(['google_flow'=>['state'=>'synthetic-valid-state','verifier'=>str_repeat('a',64),'issued_at'=>now()->timestamp]])
             ->get('/auth/google/callback?code=synthetic-server-code&state=synthetic-valid-state')->assertRedirect('/utama');
         $this->assertAuthenticatedAs($user);
+        $this->assertSame(\App\Services\SecurityAlertDelivery::fingerprint($user->email), $user->fresh()->security_email_fingerprint);
         $this->assertDatabaseHas('peristiwa_keselamatan',['event_type'=>'signed_in','actor_id'=>$user->id,'alert_required_at'=>null]);
         $this->assertSame(1,$this->table()->whereNotNull('alert_required_at')->count());
         Mail::assertNothingSent(); Notification::assertNothingSent();
