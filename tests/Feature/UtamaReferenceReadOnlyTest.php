@@ -188,6 +188,32 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         }
     }
 
+    public function test_mobile_account_avatar_uses_first_two_name_words_and_preserves_full_identity(): void
+    {
+        $jpnt=Ptj::where('kategori','JPNT')->sole();
+        $user=$this->actor($jpnt,[['peranan'=>Peranan::Superadmin]]);
+        foreach ([
+            ['Maya Maryam binti Ahmad','MM'],
+            ['  ali   bin   abu  ','AB'],
+            ['Rina','R'],
+            ['Élodie 李','É李'],
+        ] as $index=>[$name,$initials]) {
+            $user->forceFill(['name'=>$name])->save();
+            $this->actingAs($user->fresh());
+            $response=$this->get(route('home'))->assertOk()
+                ->assertSee('<span class="account-name" title="'.e($name).'">'.e($name).'</span>',false)
+                ->assertSee('<span class="account-avatar" role="img" aria-label="'.e($name).'" title="'.e($name).'">'.e($initials).'</span>',false)
+                ->assertSee('<div class="mobile-navigation-identity"><strong>Sistem ABM</strong><span>'.e($name).'</span>',false);
+            if (getenv('ABM_UI_CAPTURE')==='1') {
+                $directory=storage_path('app/ui-qa');
+                if (!is_dir($directory)) mkdir($directory,0775,true);
+                foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
+                file_put_contents($directory.'/header-avatar-'.$index.'.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+            }
+        }
+    }
+
     public function test_ipg_and_restricted_activity_cannot_leak_via_catalogue_counts_search_or_direct_links(): void
     {
         $ipg=Ptj::where('kod_ptj',RujukanIpg::CODE)->sole();

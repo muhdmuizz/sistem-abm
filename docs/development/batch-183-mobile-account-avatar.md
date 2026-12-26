@@ -1,0 +1,7 @@
+# Batch 183 — Mobile account monogram
+
+Owner requested on 26 December 2026 MYT that the truncated mobile account name become a circular Google-style monogram with the first character of each of the first two words (e.g. a two-word name starting M/M displays MM). Desktop remains exactly as approved. Baseline Batch 182 [PR #344](https://github.com/muhdmuizz/sistem-abm/pull/344), merged dev and existing Cloud preview `282f8965475b55fcf8202b0a2a847de9d9806a4d`, tree `ddd27256d960f6208bce60bb7978f5dd568fdb82`; [Cloud verification](https://github.com/muhdmuizz/sistem-abm/pull/344#issuecomment-8091124517). Windows last verified Batch 179 pending.
+
+- Display a fixed 36px circular identity badge in the mobile shell only, white initials on JDS navigation ink; not a button and no new profile/login behavior. Retain the full account name as the accessible identity and inside the navigation drawer. One word uses one initial; normalize spacing and use Unicode-aware uppercase.
+- Desktop full name, surrounding header, logout, menu, current Kitaran semantics, page content and workflow remain unchanged. No database/migration/calculation/role/access or integration changes. No unauthorized Cloud or production changes.
+- Verify synthetic name cases, active/inactive/historical cycle labels, all six role drawers, mobile geometry and desktop visibility; full exact-head PG16/18 continuous integration plus scoped before/after desktop rendering. JDS v1.3.0 / AD-013 layout and accessibility. Owner physical phone and Windows acceptance remain separate.
