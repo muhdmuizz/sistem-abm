@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email'])]
-#[Hidden(['password', 'remember_token', 'google_subject'])]
+#[Hidden(['password', 'remember_token', 'google_subject', 'security_email_fingerprint'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
