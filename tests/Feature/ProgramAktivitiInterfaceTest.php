@@ -752,4 +752,29 @@ SQL);
             ->assertSee('Kembali ke Bidaan')->assertDontSee('Kembali ke Anggaran');
         $this->assertDatabaseCount('rekod_audit', $count);
     }
+    public function test_scoped_programme_drafts_rebase_other_programmes_and_guard_the_same_programme(): void
+    {
+        $service=app(DrafProgramAktiviti::class);
+        $safe=app(\App\Services\DrafSimpanSelamat::class);
+        $a=$this->programInput($this->programMetadata(['nama'=>'Program A']),null,
+            ['draft_context'=>$safe->issue($this->bid->fresh()),'operation_id'=>(string)\Illuminate\Support\Str::uuid()]);
+        $b=$this->programInput($this->programMetadata(['nama'=>'Program B']),null,
+            ['draft_context'=>$safe->issue($this->bid->fresh()),'operation_id'=>(string)\Illuminate\Support\Str::uuid()]);
+        $first=$service->simpan($this->bid->id,null,$a);
+        $second=$service->simpan($this->bid->id,null,$b);
+        $this->assertNotSame($first->id,$second->id);
+        $this->assertSame($second->id,$service->simpan($this->bid->id,null,$b)->id);
+        $this->assertDatabaseCount('program_aktiviti',2);
+        $editA=$this->programInput($this->programMetadata(['nama'=>'Program A dipinda']),$first,
+            ['draft_context'=>$safe->issue($this->bid->fresh(),[],[],$first->fresh()),'operation_id'=>(string)\Illuminate\Support\Str::uuid()]);
+        $editB=$this->programInput($this->programMetadata(['nama'=>'Program B dipinda']),$second,
+            ['draft_context'=>$safe->issue($this->bid->fresh(),[],[],$second->fresh()),'operation_id'=>(string)\Illuminate\Support\Str::uuid()]);
+        $service->simpan($this->bid->id,$first->id,$editA);
+        $service->simpan($this->bid->id,$second->id,$editB);
+        $this->assertSame('Program B dipinda',$second->fresh()->nama);
+        $editA['operation_id']=(string)\Illuminate\Support\Str::uuid();
+        $editA['maklumat']['nama']='Nama lapuk';
+        $this->programDenied(fn()=>$service->simpan($this->bid->id,$first->id,$editA),409);
+        $this->assertSame('Program A dipinda',$first->fresh()->nama);
+    }
 }

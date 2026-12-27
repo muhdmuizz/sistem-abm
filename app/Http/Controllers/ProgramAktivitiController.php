@@ -177,6 +177,7 @@ class ProgramAktivitiController extends Controller
         $editable = $access['editable'] && $access['places']->isNotEmpty()
             && (! $entry || $access['places']->contains('id', $entry->tempat_bertugas_id));
         abort_if(! $entry && ! $editable, 403);
+        $draftContext=$editable ? app(\App\Services\DrafSimpanSelamat::class)->issue($record, [], [], $entry) : null;
         $osChoices = app(\App\Services\PilihanOsProgram::class)->choices($request->user(), $record);
         $restrictedOs = [];
         if ($editable && $access['isSuperadmin'] && ! $access['needsReason']) {
@@ -187,7 +188,7 @@ class ProgramAktivitiController extends Controller
         }
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $summary = app(\App\Services\KelengkapanProgram::class)->ringkasan($request->user(),$record,$entry,$osChoices,$estimates);
-        return view('abm.programs.form', ['bid' => $record, 'program' => $entry,
+        return view('abm.programs.form', ['bid' => $record, 'program' => $entry, 'draftContext'=>$draftContext,
             'origin' => app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record),
             'objectives' => TerasStrategik::where(fn($q)=>$q->whereNull('nyahaktif_pada')->orWhere('id',$entry?->teras_strategik_id))->orderBy('nombor')->with([
                 'strategi'=>fn($q)=>$q->where(fn($x)=>$x->whereNull('nyahaktif_pada')->orWhere('id',$entry?->strategi_id))->orderBy('nombor'),
@@ -262,9 +263,9 @@ class ProgramAktivitiController extends Controller
         } catch (HttpException $exception) {
             if ($exception->getStatusCode() !== 409) { throw $exception; }
             // Expose only the known, actionable domain conflict; keep stale/unknown conflicts generic.
-            $message = $exception->getMessage() === DrafProgramAktiviti::LINKED_OS_REMOVAL_BLOCKED
+            $message = $exception instanceof \App\Services\DrafKonflik ? $exception->getMessage() : ($exception->getMessage() === DrafProgramAktiviti::LINKED_OS_REMOVAL_BLOCKED
                 ? DrafProgramAktiviti::LINKED_OS_REMOVAL_BLOCKED
-                : 'Bidaan atau Program/ Aktiviti telah berubah. Salin perubahan anda sebelum memuat semula halaman.';
+                : 'Bidaan atau Program/ Aktiviti telah berubah. Salin perubahan anda sebelum memuat semula halaman.');
             return back()->withInput()->withErrors(['save' => $message]);
         }
         $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record);

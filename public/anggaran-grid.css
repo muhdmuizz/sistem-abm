@@ -419,3 +419,17 @@
     text-align: right;
     padding-inline: var(--space-2);
 }
+
+/* A conflict comparison is contextual and contained, never a page-wide scroll. */
+.draft-conflict-entry{border-top:1px solid var(--line);padding-block:var(--space-4)}
+.draft-conflict-entry h3{margin:0 0 var(--space-3);font-size:14px}
+.draft-conflict-scroll{max-width:100%;overflow-x:auto}
+.draft-conflict-table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:400px}
+.draft-conflict-table :is(th,td){padding:8px 12px;text-align:start;vertical-align:top;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.draft-conflict-table thead th{background:var(--table-header);font-weight:500}
+.draft-conflict-table tbody th{font-weight:500}
+
+@media(max-width:600px){
+    .draft-conflict-table{min-width:0}
+    .draft-conflict-table :is(th,td){padding:8px;font-size:12px}
+}

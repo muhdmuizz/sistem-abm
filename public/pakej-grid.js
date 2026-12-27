@@ -178,19 +178,23 @@
  form.querySelector('[data-undo-activity]')?.addEventListener('click',()=>{groups.forEach(g=>g.deleted=false);render();dirty();});
  function resetSubmit(){delete form.dataset.submitting;form.querySelectorAll('button[type=submit]').forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});}
  function hasInput(g){return shared.some(k=>k!=='tempat_bertugas_id'&&plain(g[k])!=='')||g.komponen.some(c=>fields.some(k=>plain(c[k])!==''));}
+ const rowPayload=g=>({...g.program_choice?{program_choice:g.program_choice}:{},...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,(!active(c,inputColumns.find(col=>col.key===k))&&!preserveName(c,inputColumns.find(col=>col.key===k)))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))});
+ const draft=globalThis.AbmDraft.create(form,groups,rowPayload,allColumns,()=>{render();dirty();});
  form.addEventListener('submit',async event=>{
-  event.preventDefault();if(submitting)return;error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('pakej-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});
-  const retained=groups.filter(g=>g.editable&&!g.deleted&&(g.butiran_id||g.program_choice||hasInput(g))),deleted=groups.filter(g=>g.deleted&&g.butiran_id);
+  event.preventDefault();if(submitting)return;
+  if(draft.unresolved()){resetSubmit();dirty();return;}
+  error.hidden=true;error.textContent='';form.querySelectorAll('.grid-cell-error').forEach(el=>el.remove());form.querySelectorAll('[aria-invalid]').forEach(el=>{el.removeAttribute('aria-invalid');const ids=(el.getAttribute('aria-describedby')||'').split(' ').filter(id=>id&&!id.startsWith('pakej-error-'));if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));else el.removeAttribute('aria-describedby');});
+  const retained=groups.filter(g=>g.editable&&!g.deleted&&draft.include(g)&&(g.butiran_id||g.program_choice||hasInput(g))),deleted=groups.filter(g=>g.deleted&&g.butiran_id&&g.editable);
   if(!retained.length&&!deleted.length){if(status)status.textContent='Tiada perubahan untuk disimpan.';resetSubmit();return;}
   if(deleted.length&&!window.confirm('Padam '+deleted.length+' aktiviti tersimpan bersama komponennya dan simpan perubahan lain?')){resetSubmit();dirty();return;}
   const payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
-   rekod:retained.map(g=>({...g.program_choice?{program_choice:g.program_choice}:{},...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,(!active(c,inputColumns.find(col=>col.key===k))&&!preserveName(c,inputColumns.find(col=>col.key===k)))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))})),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
+   rekod:retained.map(rowPayload),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
   submitting=true;form.dataset.submitting='yes';const controls=Array.from(form.querySelectorAll('button,input,select,textarea'),el=>[el,el.matches('button[type=submit]')?false:el.disabled]);controls.forEach(([el])=>el.disabled=true);if(status)status.textContent='Menyimpan draf…';
   let firstInvalid;
   try{
-   const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));
+   const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:JSON.stringify(draft.envelope(payload))});const data=await response.json().catch(()=>({}));
    if(response.ok&&data.url){window.location.assign(data.url);return;}
-   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk semula.':response.status===409?'Bidaan, OS atau aktiviti telah berubah. Salin perubahan anda sebelum memuat semula.':response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan dikekalkan.':Object.values(data.errors||{}).flat().join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Cuba lagi.';
+   error.hidden=false;error.textContent=response.redirected?'Sesi mungkin tamat. Salin perubahan anda sebelum log masuk semula.':response.status===409?(data.message||'Bidaan, OS atau aktiviti telah berubah. Perubahan anda dikekalkan.'):response.status===403?'Penyediaan tidak dibenarkan untuk akses semasa. Perubahan dikekalkan.':Object.values(data.errors||{}).flat().join(' ')||(response.status<500 ? data.message : null)||'Draf tidak disimpan. Cuba lagi.';
    for(const [key,messages] of Object.entries(data.errors||{})){
     const match=key.match(/(?:^|\.)rekod\.(\d+)\.(?:(?:komponen)\.(\d+)\.)?(\w+)$/);
     let target;
@@ -204,11 +208,11 @@
     const p=document.createElement('p');p.id='pakej-error-'+key.replaceAll('.','-');p.className='grid-cell-error';p.textContent=messages.join(' ');target.setAttribute('aria-invalid','true');target.setAttribute('aria-describedby',[(target.getAttribute('aria-describedby')||''),p.id].filter(Boolean).join(' '));target.parentElement.append(p);
     firstInvalid??=target;
    }
-   if(!firstInvalid)error.focus();
+   if(!firstInvalid)error.focus();draft.conflicts(data.conflicts);
   }catch{error.hidden=false;error.textContent='Sambungan gagal. Perubahan anda dikekalkan; cuba lagi.';error.focus();}
   submitting=false;delete form.dataset.submitting;controls.forEach(([el,disabled])=>el.disabled=disabled);resetSubmit();dirty();if(status)status.textContent='Gagal disimpan. Perubahan dikekalkan.';
   if(firstInvalid?.name==='reason')firstInvalid.closest('details').open=true;
   if(firstInvalid&&!firstInvalid.disabled)firstInvalid.focus();else if(firstInvalid)error.focus();
  });
- render();
+ render();draft.snapshot();
 })();

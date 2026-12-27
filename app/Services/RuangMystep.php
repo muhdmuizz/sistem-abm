@@ -74,6 +74,8 @@ class RuangMystep
         $data = Validator::make($input, [
             'semakan_bidaan' => 'required|integer|min:0',
             'semakan_anggaran' => 'required|integer|min:0',
+            'draft_context' => 'required_with:operation_id|string|max:65536',
+            'operation_id' => 'required_with:draft_context|uuid',
             'reason' => 'nullable|string|max:1000',
             'rekod' => 'present|array|list',
             'rekod.*' => 'array:butiran_id,semakan_butiran,tempat_bertugas_id,kategori1,tujuan,kategori2,tarikh_mula,tarikh_tamat,bil_unit',
@@ -96,18 +98,48 @@ class RuangMystep
             $actor = $this->guard->actor();
             $this->guard->prepareLocks($context->kitaran_id);
             $bid = Bidaan::whereKey($context->id)->lockForUpdate()->firstOrFail();
-            $this->guard->current($bid, (int) $data['semakan_bidaan'],
-                [\App\Enums\StatusBidaan::DalamPenyediaan, \App\Enums\StatusBidaan::Dikembalikan]);
-            abort_unless($bid->diaktifkan, 409);
             $active = $this->active($this->options($actor, $bid));
-            abort_if($active->isEmpty() || $active->first()->semakan !== (int) $data['semakan_anggaran'], 409);
+            abort_if($active->isEmpty(), 409);
+            $safe = app(DrafSimpanSelamat::class);
+            $scope = 'mystep:'.$bid->id;
+            // Replays contain no draft data; require a current preparation scope.
+            if ($active->contains(fn ($estimate) => $this->editor->access($actor, $bid, $estimate)['editable'])
+                && $safe->replay($scope, $data)) return;
+            $ticket = $safe->ticket($bid, $data, $active);
+            if ($ticket === null) {
+                $this->guard->current($bid, (int) $data['semakan_bidaan'],
+                    [\App\Enums\StatusBidaan::DalamPenyediaan, \App\Enums\StatusBidaan::Dikembalikan]);
+                abort_if($active->first()->semakan !== (int) $data['semakan_anggaran'], 409);
+            }
+            abort_unless($bid->diaktifkan, 409);
 
             $ids = array_column($data['rekod'], 'butiran_id');
             $deleted = array_column($data['padam'], 'butiran_id');
             abort_if(array_intersect($ids, $deleted), 422);
             $existing = $this->sources($actor, $bid, $active)->whereIn('id', array_merge($ids, $deleted))
-                ->get(['id', 'anggaran_id', 'data_sumber'])->keyBy('id');
+                ->get(['id', 'anggaran_id', 'semakan', 'tempat_bertugas_id', 'data_sumber'])->keyBy('id');
             $byEstimate = $active->keyBy('id');
+            if ($ticket !== null) {
+                $conflicts = [];
+                foreach (array_merge($data['rekod'], $data['padam']) as $row) {
+                    if (!isset($row['butiran_id'])) continue;
+                    $original = $existing->get($row['butiran_id']);
+                    if (!$original) $safe->unavailable($ticket, $row['butiran_id']);
+                    $target = $byEstimate->get($original->anggaran_id);
+                    $this->guard->authorise($actor, \App\Enums\Peranan::PenyediaAnggaran,
+                        $bid->kitaran_id, $bid->ptj_id, $bid->aktiviti_kewangan_id, $target->rujukan_os_id,
+                        $data['reason'] ?? null, $original->tempat_bertugas_id);
+                    if ($original->semakan !== (int) ($row['semakan_butiran'] ?? -1)) {
+                        $definition = $this->catalogue->untuk($target->rujukanOs, $bid);
+                        if (! $definition->readable($original->data_sumber)) throw new DrafKonflik(DrafSimpanSelamat::CONTEXT_CHANGED);
+                        $fields = array_column(array_filter($definition->displayColumns(), fn ($c) => $c['type'] !== 'output'), 'key');
+                        $conflicts[] = ['butiran_id' => $original->id, 'semakan_butiran' => $original->semakan,
+                            'tempat_bertugas_id' => $original->tempat_bertugas_id, 'tempat_bertugas' => $original->tempatBertugas->nama,
+                            'saved' => array_intersect_key($definition->project($original->data_sumber), array_flip($fields))];
+                    }
+                }
+                if ($conflicts) throw new DrafKonflik('Butiran yang sama telah berubah. Perubahan anda belum disimpan.', $conflicts);
+            }
             $batches = [];
             foreach ($data['rekod'] as $i => $row) {
                 $category = $row['kategori1'] ?? null;
@@ -158,6 +190,7 @@ class RuangMystep
                     throw ValidationException::withMessages($errors);
                 }
             }
+            $safe->complete($scope, $data);
         });
     }
 }

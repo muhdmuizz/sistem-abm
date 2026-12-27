@@ -116,10 +116,12 @@ A single wizard session may create or edit **multiple Butiran Anggaran**; one so
 - Totals derive from applicable saved valid granular records; incomplete/blank drafts must not inflate totals.
 
 ### 5.3 Saving and safety
-- **Autosave** after a short pause, with visible **Menyimpan / Disimpan / Gagal Disimpan** states and manual **Simpan** fallback.
+- **Owner-approved launch safeguard (27 December 2026):** retain the existing Gaji & Emolumen autosave after a short pause. Non-payroll OS remain on manual **Simpan Draf** rather than introducing new autosave. All editors must distinguish unsaved, saving, failed and persisted data.
 - Do not navigate away while there are unresolved unsaved changes. OS switching must await a successful save or explicitly block and explain failure.
 - Saving and dependent recalculation should be transactional/atomic.
-- Protect against concurrent edits overwriting another user's changes without notice.
+- Protect against concurrent edits overwriting another user's changes without notice. Independent Butiran (including different records in one OS) may save concurrently. An ordinary Butiran is one stable row; a grouped Pakej/Umum Butiran is one atomic source with its component identities. Submit only explicit changed/new/deleted records; omission must never delete data.
+- For the same changed/deleted source, or changed Program/ Aktiviti dependencies, preserve the user's pending values and display authorised saved values when available. No automatic overwrite, silent merging or financial deduplication. A deliberate resolution is another version-checked mutation.
+- A successful retry of the same operation must not create another row or audit event; keep a minimal transactionally committed receipt. Different identical-looking intentional entries remain distinct. Preserve strict parent versions for activation, deactivation, submission and other lifecycle changes; validate scopes, current references, and lifecycle inside the transaction. Older editor versions retain strict revision checks.
 - Audit attribution includes user, timestamp, operation and relevant changes.
 
 ### 5.4 Deletion
@@ -136,7 +138,7 @@ Within the **same Bidaan**, users can navigate without repeatedly returning to t
 2. **Sebelumnya** and **Seterusnya** move sequentially through the applicable OS order.
 3. **Kembali ke Senarai Anggaran** returns to the main OS list.
 
-Each switch retains the correct Anggaran ID, Bidaan, Aktiviti Kewangan, PTJ and—where entry was programme-led—the **Program/ Aktiviti association**. For programme-led entry, the navigation scope is the OS associated with that programme, not unrelated OS. A failed autosave blocks switching until resolved; navigation must not silently discard unsaved inputs.
+Each switch retains the correct Anggaran ID, Bidaan, Aktiviti Kewangan, PTJ and—where entry was programme-led—the **Program/ Aktiviti association**. For programme-led entry, the navigation scope is the OS associated with that programme, not unrelated OS. A failed save blocks unacknowledged switching; navigation must not silently discard unsaved inputs.
 
 ## 7. Audit, history and compatibility
 

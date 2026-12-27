@@ -4,9 +4,10 @@
 @section('page-variant', 'workspace')
 @section('content')
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
-<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=156' }}">
+<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=195' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('anggaran-grid.js').'?v=194' }}" defer></script>
+<script src="{{ asset('abm-draft.js').'?v=195' }}" defer></script>
+<script src="{{ asset('anggaran-grid.js').'?v=195' }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
@@ -48,9 +49,10 @@
 <form data-anggaran-grid data-track-unsaved method="post" action="{{ ($mystepFamily ?? false) ? route('mystep.save',$bid->id) : route('estimates.editor-save',[$bid->id,$estimate->id] + ($program ? ['program'=>$program->id] + $origin : (($standaloneUmum ?? false) ? ['bebas'=>1] : []))) }}"
  data-mystep-family="{{ ($mystepFamily ?? false) ? 'yes' : 'no' }}" data-program-choices="{{ json_encode($programChoices ?? []) }}" data-program-id="{{ $program?->id }}" data-headcount-driven="{{ in_array($os->kod_objek,['14000','21000'],true) ? 'yes' : 'no' }}" data-records="{{ json_encode($records) }}" data-places="{{ json_encode($places) }}" data-references="{{ json_encode($references) }}"
  data-columns="{{ json_encode($columns) }}" data-reference-selector="{{ $referenceSelector }}" data-reference-child-selector="{{ $referenceChildSelector }}"
- data-editable="{{ $editable ? 'yes' : 'no' }}" data-bid-revision="{{ $bid->semakan }}" data-estimate-revision="{{ $estimate->semakan }}">
+ data-editable="{{ $editable ? 'yes' : 'no' }}" data-draft-context="{{ $draftContext ?? '' }}" data-bid-revision="{{ $bid->semakan }}" data-estimate-revision="{{ $estimate->semakan }}">
 @csrf
 <div class="notice error" role="alert" tabindex="-1" data-grid-error hidden></div>
+@include('abm.estimates.draft-conflict')
 <div class="notice error" role="alert" data-grid-paste-error hidden></div>
 @if($editable)
 @if($program && in_array($os->kod_objek,['14000','21000'],true))<p class="notice">Bilangan baris ditentukan oleh Seksyen D Program/ Aktiviti. Ubah bilangan di Program/ Aktiviti.</p>@else<div class="grid-toolbar">@unless($dependentMeter ?? false)<label>Tambah baris<input type="number" min="1" step="1" value="5" data-grid-add-count></label><button type="button" class="button info-action" data-grid-add title="Tambah Baris"><x-abm-action-label icon="plus" :compact="true">Tambah Baris</x-abm-action-label></button><button type="button" class="button info-action" data-grid-copy data-copy-action title="Salin Baris Dipilih" aria-label="Salin Baris Dipilih — Jadual Butiran Anggaran"><x-abm-action-label icon="copy-row" :compact="true">Salin Baris Dipilih</x-abm-action-label></button>@endunless<button type="button" class="button caution" data-grid-remove><x-abm-action-label icon="trash">Padam Baris Dipilih</x-abm-action-label></button><button type="button" class="button positive-action" data-grid-undo hidden><x-abm-action-label icon="x">Batal Padam</x-abm-action-label></button>

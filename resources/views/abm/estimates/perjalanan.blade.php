@@ -36,6 +36,14 @@
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
     <ul class="notice error" role="alert">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+    @if($errors->has('conflict') && is_array(old('claim')))
+        <details class="notice" open><summary>Perubahan anda (belum disimpan)</summary>
+            <dl>@foreach(array_intersect_key(old('claim'), array_flip(['group','claim','lokasi','eligible','quantity','jarak','kadar'])) as $key => $value)
+                @if(is_scalar($value))<div><dt>{{ ['group'=>'Kumpulan','claim'=>'Tuntutan','lokasi'=>'Lokasi','eligible'=>'Bil. Layak','quantity'=>'Kuantiti','jarak'=>'Jarak','kadar'=>'Kadar'][$key] }}</dt><dd>{{ $value }}</dd></div>@endif
+            @endforeach</dl>
+            <p>Semak tuntutan terkini di bawah sebelum meneruskan.</p>
+        </details>
+    @endif
 @endif
 <section class="program-section">
     @if($program)
@@ -74,11 +82,13 @@
         data-days="{{ $program->tarikh_mula && $program->tarikh_tamat ? (int) $program->tarikh_mula->diffInDays($program->tarikh_tamat) + 1 : '' }}">
         @csrf
         <input type="hidden" name="tindakan" value="simpan">
-        <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
-        <input type="hidden" name="semakan_anggaran" value="{{ $estimate->semakan }}">
+        <input type="hidden" name="draft_context" value="{{ old('draft_context', $draftTicket) }}">
+        <input type="hidden" name="operation_id" value="{{ old('operation_id', (string) \Illuminate\Support\Str::uuid()) }}">
+        <input type="hidden" name="semakan_bidaan" value="{{ old('semakan_bidaan', $bid->semakan) }}">
+        <input type="hidden" name="semakan_anggaran" value="{{ old('semakan_anggaran', $estimate->semakan) }}">
         @if($editing)
             <input type="hidden" name="butiran_id" value="{{ $record->id }}">
-            <input type="hidden" name="semakan_butiran" value="{{ $record->semakan }}">
+            <input type="hidden" name="semakan_butiran" value="{{ old('semakan_butiran', $record->semakan) }}">
         @endif
         <div class="program-grid">
             <label>Kumpulan Peserta
@@ -201,6 +211,8 @@
                         <input type="hidden" name="tindakan" value="padam">
                         <input type="hidden" name="butiran_id" value="{{ $row->id }}">
                         <input type="hidden" name="semakan_butiran" value="{{ $row->semakan }}">
+                        <input type="hidden" name="draft_context" value="{{ $draftTicket }}">
+                        <input type="hidden" name="operation_id" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                         <input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}">
                         <input type="hidden" name="semakan_anggaran" value="{{ $estimate->semakan }}">
                     <div class="program-save travel-claim-actions">

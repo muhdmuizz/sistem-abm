@@ -53,17 +53,30 @@ class EditorAnggaran
             abort_if($definition instanceof DefinisiPerjalanan, 422, 'Sediakan tuntutan melalui Program/ Aktiviti.');
             $list=function($attribute,$value,$fail){if(!is_array($value)||!array_is_list($value)){$fail('Gunakan senarai baris tersusun.');}};
             $data=Validator::make(['editor'=>$input],[
-                'editor'=>'required|array:semakan_bidaan,semakan_anggaran,reason,rekod,padam',
+                'editor'=>'required|array:semakan_bidaan,semakan_anggaran,reason,rekod,padam,draft_context,operation_id',
                 'editor.semakan_bidaan'=>'required|integer|min:0','editor.semakan_anggaran'=>'required|integer|min:0',
+                'editor.draft_context'=>'required_with:editor.operation_id|string|max:65536','editor.operation_id'=>'required_with:editor.draft_context|uuid',
                 'editor.reason'=>'nullable|string|max:1000','editor.rekod'=>['present','array',$list],
                 'editor.padam'=>['present','array',$list],'editor.padam.*'=>'required|array:butiran_id,semakan_butiran,sahkan_meter,semakan_meter',
                 'editor.padam.*.sahkan_meter'=>'sometimes|boolean','editor.padam.*.semakan_meter'=>'sometimes|integer|min:0',
                 'editor.padam.*.butiran_id'=>'required|integer|min:1|distinct','editor.padam.*.semakan_butiran'=>'required|integer|min:0',
             ])->validate()['editor'];
-            $this->guard->current($bid,(int)$data['semakan_bidaan'],[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan]);
-            abort_unless($estimate->semakan===(int)$data['semakan_anggaran'] && $bid->diaktifkan && $estimate->diaktifkan,409);
+            $receiptData = $data;
+            $safe = app(DrafSimpanSelamat::class);
+            $scope = 'grid:'.$bid->id.':'.$estimate->id.':'.($programId ?? 'all');
+            // A replay acknowledges an already committed operation, not a new write.
+            $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,
+                $bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null);
+            if ($safe->replay($scope, $data)) return;
+            $ticket = $safe->ticket($bid, $data, [$estimate]);
+            if ($ticket === null) {
+                $this->guard->current($bid,(int)$data['semakan_bidaan'],[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan]);
+                abort_unless($estimate->semakan===(int)$data['semakan_anggaran'],409);
+            }
+            abort_unless($bid->diaktifkan && $estimate->diaktifkan,409);
             $program = $programId === null ? null : $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
             if ($program) {
+                $safe->programme($ticket, $program);
                 abort_unless((PilihanOsProgram::supports($os) || ($existing && $os->kod_objek === '25000')) && in_array($estimate->rujukan_os_id,$program->os_terpilih ?? [],true),404);
                 $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$program->tempat_bertugas_id);
             }
@@ -74,7 +87,8 @@ class EditorAnggaran
                 if (!is_array($row)) continue;
                 $choice = $row['program_choice'] ?? null;
                 unset($row['program_choice']);
-                $existing = isset($row['butiran_id']) ? $estimate->butiran()->whereKey($row['butiran_id'])->firstOrFail() : null;
+                $existing = isset($row['butiran_id']) ? $estimate->butiran()->whereKey($row['butiran_id'])->first() : null;
+                if (isset($row['butiran_id']) && !$existing) $safe->unavailable($ticket, $row['butiran_id']);
                 $linkedId = $program?->id ?? $existing?->program_aktiviti_id ?? $choice;
                 // The medical grid omits contract dates. Do not erase stored details on a same-category edit.
                 if ($definition instanceof DefinisiPerubatan && $existing
@@ -96,6 +110,7 @@ class EditorAnggaran
                 if ($linkedId !== null && $linkedId !== '') {
                     abort_unless(is_scalar($linkedId) && ctype_digit((string)$linkedId),422);
                     $linked = $bid->programAktiviti()->whereKey($linkedId)->lockForUpdate()->firstOrFail();
+                    $safe->programme($ticket, $linked);
                     abort_unless(PilihanOsProgram::supports($os) && in_array($estimate->rujukan_os_id,$linked->os_terpilih ?? [],true),422);
                     abort_if($existing && $existing->program_aktiviti_id !== $linked->id,409);
                     $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$linked->tempat_bertugas_id);
@@ -134,14 +149,32 @@ class EditorAnggaran
             // Exact role/OS/Fasa checks also apply to an empty or no-op request.
             $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,
                 $bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null);
+            $conflicts = [];
             foreach (array_merge($rows,$data['padam']) as $row) {
                 if (!isset($row['butiran_id'])) { continue; }
-                $existing=$estimate->butiran()->whereKey($row['butiran_id'])->lockForUpdate()->firstOrFail();
+                $existing=$estimate->butiran()->whereKey($row['butiran_id'])->lockForUpdate()->first();
+                if (!$existing) $safe->unavailable($ticket, $row['butiran_id']);
                 abort_if($program && $existing->program_aktiviti_id !== $program->id,404);
                 $this->guard->authorise($actor,Peranan::PenyediaAnggaran,$bid->kitaran_id,$bid->ptj_id,
                     $bid->aktiviti_kewangan_id,$estimate->rujukan_os_id,$data['reason'] ?? null,$existing->tempat_bertugas_id);
                 abort_unless($definition->readable($existing->data_sumber),409,'Rekod asal memerlukan penyesuaian; tiada perubahan disimpan.');
+                if ($existing->program_aktiviti_id) {
+                    $linked = $bid->programAktiviti()->whereKey($existing->program_aktiviti_id)->lockForUpdate()->firstOrFail();
+                    $safe->programme($ticket, $linked);
+                }
+                if ($ticket !== null && $existing->semakan !== (int) ($row['semakan_butiran'] ?? -1)) {
+                    $current = $definition->project($existing->data_sumber);
+                    // Only the authorised source's visible inputs are returned. Do not expose
+                    // raw source envelopes, other rows, derived outputs or hidden metadata.
+                    $fields = array_column(array_filter($definition->displayColumns(), fn ($c) =>
+                        $c['type'] !== 'output' && ! ($c['hidden'] ?? false)), 'key');
+                    if (isset($current['komponen'])) $fields[] = 'komponen';
+                    $conflicts[] = ['butiran_id' => $existing->id, 'semakan_butiran' => $existing->semakan,
+                        'tempat_bertugas_id' => $existing->tempat_bertugas_id, 'tempat_bertugas' => $existing->tempatBertugas->nama,
+                        'saved' => array_intersect_key($current, array_flip($fields))];
+                }
             }
+            if ($conflicts) throw new DrafKonflik('Butiran yang sama telah berubah. Perubahan anda belum disimpan.', $conflicts);
             $save=[];
             foreach($rows as $i => $row) {
                 $source = match (true) {
@@ -170,6 +203,7 @@ class EditorAnggaran
                 $this->drafts->padam($estimateId,(int)$row['butiran_id'],['semakan_bidaan'=>$bid->fresh()->semakan,
                     'semakan_anggaran'=>$estimate->fresh()->semakan,'semakan_butiran'=>$row['semakan_butiran'],'reason'=>$data['reason'] ?? null,...array_intersect_key($row,array_flip(['sahkan_meter','semakan_meter']))]);
             }
+            $safe->complete($scope, $receiptData);
         });
     }
 }

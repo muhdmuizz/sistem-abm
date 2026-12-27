@@ -110,3 +110,7 @@ Routine read-only page access may be handled through access/security logs rather
 See [AD-014](AD-014-restricted-pusat-kokurikulum-bid.md). The PPN child scope for 010802 has a separate, restricted Bid identity and explicit role assignments. This does not enable general Sektor-level bidding or alter other PPN scopes.
 
 The independent IPG PTJ has its own self-workplace (type IPG), with scope restricted to the Pendidikan Awal payroll trio; see [AD-015](AD-015-ipg-payroll-ptj.md).
+
+
+### Gaji & Emolumen operational ownership (27 December 2026)
+The owner will designate one Penyedia Anggaran per PTJ to coordinate Gaji & Emolumen across applicable Bidaan. This is an operational instruction, not a new automatic permission or registration restriction. All other sector preparers retain their authorised non-payroll scope; existing payroll version, autosave, session and audit safeguards remain in force.

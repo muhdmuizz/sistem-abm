@@ -689,4 +689,26 @@ class TravelSpreadsheetTest extends TestCase
         $os=RujukanOs::create(['kod_objek'=>'21000','butiran_perbelanjaan'=>'Tuntutan Perbelanjaan Pertukaran']);$this->assertFalse((new \App\Services\DefinisiPerjalanan(2028))->supports($os));
         $this->os->pemetaan()->delete();$this->assertNull($c->untuk($this->os,$bid));
     }
+    public function test_distinct_programme_travel_drafts_save_from_old_bid_views_and_retry_safely(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();
+        $first=$this->programme($bid,$place);
+        $second=$first->replicate();$second->nama='Mesyuarat kedua';$second->save();
+        foreach($first->bilangan as $row){$copy=$row->replicate();$second->bilangan()->save($copy);}
+        $safe=app(\App\Services\DrafSimpanSelamat::class);
+        $a=$this->programmeClaim($bid,$estimate,['draft_context'=>$safe->issue($bid->fresh(),[$estimate->fresh()],[],$first),
+            'operation_id'=>(string)\Illuminate\Support\Str::uuid()]);
+        $b=$this->programmeClaim($bid,$estimate,['draft_context'=>$safe->issue($bid->fresh(),[$estimate->fresh()],[],$second),
+            'operation_id'=>(string)\Illuminate\Support\Str::uuid()]);
+        $urlA=route('estimates.program-category',[$bid->id,$estimate->id,'program'=>$first->id]);
+        $urlB=route('estimates.program-category',[$bid->id,$estimate->id,'program'=>$second->id]);
+        $this->post($urlA,$a)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($urlB,$b)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($urlB,$b)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('butiran_anggaran',2);
+        $this->assertSame(1,$estimate->butiran()->where('program_aktiviti_id',$second->id)->count());
+        $a['operation_id']=(string)\Illuminate\Support\Str::uuid();
+        $this->postJson($urlA,$a)->assertConflict();
+        $this->assertDatabaseCount('butiran_anggaran',2);
+    }
 }

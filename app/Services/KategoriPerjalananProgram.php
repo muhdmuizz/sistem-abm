@@ -29,13 +29,15 @@ class KategoriPerjalananProgram
     public function apply(Bidaan $context, int $estimateId, int $programId, array $input): void
     {
         $data = Validator::make(['form' => $input], [
-            'form' => 'required|array:semakan_bidaan,semakan_anggaran,semakan_butiran,butiran_id,tindakan,reason,claim',
+            'form' => 'required|array:semakan_bidaan,semakan_anggaran,semakan_butiran,butiran_id,tindakan,reason,claim,draft_context,operation_id',
             'form.semakan_bidaan' => 'required|integer|min:0',
             'form.semakan_anggaran' => 'required|integer|min:0',
             'form.butiran_id' => 'sometimes|required|integer|min:1',
             'form.semakan_butiran' => 'required_with:form.butiran_id|integer|min:0',
             'form.tindakan' => 'required|in:simpan,padam',
             'form.reason' => 'nullable|string|max:1000',
+            'form.draft_context' => 'required_with:form.operation_id|string|max:65536',
+            'form.operation_id' => 'required_with:form.draft_context|uuid',
             'form.claim' => 'required_if:form.tindakan,simpan|array:'.implode(',', [...self::INPUTS, 'group_rates']),
             'form.claim.group' => 'required_with:form.claim|string|max:100',
             'form.claim.claim' => 'required_with:form.claim|string|max:255',
@@ -49,18 +51,26 @@ class KategoriPerjalananProgram
         ])->validate()['form'];
 
         DB::transaction(function () use ($context, $estimateId, $programId, $data) {
+            $actor = $this->guard->actor();
             $this->guard->prepareLocks($context->kitaran_id);
             $bid = Bidaan::whereKey($context->id)->lockForUpdate()->firstOrFail();
             $estimate = $bid->anggaran()->whereKey($estimateId)->lockForUpdate()->firstOrFail();
             $program = $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
-            $this->guard->current($bid, (int) $data['semakan_bidaan'], [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
-            abort_unless($bid->diaktifkan && $estimate->diaktifkan && $estimate->semakan === (int) $data['semakan_anggaran'], 409);
             $os = $this->guard->catalogue($bid, $estimate->rujukan_os_id);
             $definition = app(KatalogDefinisiAnggaran::class)->untuk($os, $bid);
             abort_unless($definition instanceof DefinisiPerjalanan && in_array($os->id, $program->os_terpilih ?? [], true), 404);
             $reason = $data['reason'] ?? null;
-            $this->guard->authorise($this->guard->actor(), Peranan::PenyediaAnggaran, $bid->kitaran_id, $bid->ptj_id,
+            $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id, $bid->ptj_id,
                 $bid->aktiviti_kewangan_id, $os->id, $reason, $program->tempat_bertugas_id);
+            $safe = app(DrafSimpanSelamat::class);
+            $scope = 'travel:'.$bid->id.':'.$estimate->id.':'.$program->id;
+            if ($safe->replay($scope, $data)) return;
+            $ticket = $safe->ticket($bid, $data, [$estimate], $program);
+            if ($ticket === null) {
+                $this->guard->current($bid, (int) $data['semakan_bidaan'], [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
+                abort_unless($estimate->semakan === (int) $data['semakan_anggaran'], 409);
+            }
+            abort_unless($bid->diaktifkan && $estimate->diaktifkan, 409);
 
             $rows = $estimate->butiran()->where('program_aktiviti_id', $program->id);
             $existing = isset($data['butiran_id']) ? (clone $rows)->whereKey($data['butiran_id'])->firstOrFail() : null;
@@ -75,6 +85,7 @@ class KategoriPerjalananProgram
                     'semakan_butiran' => $existing->semakan, 'reason' => $reason,
                 ], true);
 
+                $safe->complete($scope, $data);
                 return;
             }
 
@@ -86,7 +97,7 @@ class KategoriPerjalananProgram
                     throw ValidationException::withMessages(['claim.group' => 'Semua Kumpulan hanya terpakai untuk tuntutan baharu.']);
                 }
                 $this->saveForAllGroups($bid, $estimate, $program, $definition, $data['claim'], $reason);
-
+                $safe->complete($scope, $data);
                 return;
             }
             if (isset($data['claim']['group_rates'])) {
@@ -94,6 +105,7 @@ class KategoriPerjalananProgram
             }
             $source = $this->claims->source($data['claim'], $program, $definition);
             $this->save($bid, $estimate, $program, $source, $existing, $reason);
+            $safe->complete($scope, $data);
         });
     }
 

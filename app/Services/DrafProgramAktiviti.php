@@ -60,7 +60,16 @@ class DrafProgramAktiviti
                 $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycle->id,
                     $bid->ptj_id, $bid->aktiviti_kewangan_id, null, $data['reason'] ?? null, $program->tempat_bertugas_id);
             }
-            $this->guard->current($bid, (int) $data['semakan_bidaan'],
+            $safe = app(DrafSimpanSelamat::class);
+            $scope = 'program:'.$bid->id.':'.($programId ?? 'new');
+            if ($receipt = $safe->replay($scope, $data)) {
+                $saved = $bid->programAktiviti()->whereKey($receipt->result_id)->firstOrFail();
+                $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycle->id,
+                    $bid->ptj_id, $bid->aktiviti_kewangan_id, null, $data['reason'] ?? null, $saved->tempat_bertugas_id);
+                return $saved;
+            }
+            $ticket = $safe->ticket($bid, $data, [], $program);
+            if ($ticket === null) $this->guard->current($bid, (int) $data['semakan_bidaan'],
                 [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan]);
             abort_unless($bid->diaktifkan, 409, 'Bidaan mesti aktif.');
             abort_if($program && $program->semakan !== (int) $data['semakan_program'], 409, 'Program/ Aktiviti telah berubah. Muat semula.');
@@ -121,6 +130,7 @@ class DrafProgramAktiviti
                     tempatBertugasId: $place, kitaranId: $cycle->id);
             });
             if ($selected) app(JanaButiranProgram::class)->sync($bid,$program->fresh(),$data['reason'] ?? null);
+            $safe->complete($scope, $data, $program->id);
             return $program->fresh();
         });
     }
@@ -184,7 +194,7 @@ class DrafProgramAktiviti
             }
         }
         $rules = [
-            'rekod' => 'required|array:tempat_bertugas_id,semakan_bidaan,semakan_program,maklumat,reason,os_terpilih,perkhidmatan_terpilih',
+            'rekod' => 'required|array:tempat_bertugas_id,semakan_bidaan,semakan_program,maklumat,reason,os_terpilih,perkhidmatan_terpilih,draft_context,operation_id',
             'rekod.tempat_bertugas_id' => ['bail','required','integer','min:1',$this->integerTypeRule()],
             'rekod.semakan_bidaan' => ['bail','required','integer','min:0',$this->integerTypeRule()],
             'rekod.semakan_program' => $editing ? ['bail','required','integer','min:0',$this->integerTypeRule()] : 'prohibited',
@@ -193,6 +203,8 @@ class DrafProgramAktiviti
             'rekod.perkhidmatan_terpilih' => ['sometimes','array','max:13',$this->listRule()],
             'rekod.perkhidmatan_terpilih.*' => ['required','string','distinct',Rule::in(array_merge(...array_values(PilihanOsProgram::services())))],
             'rekod.reason' => 'bail|nullable|string|max:1000',
+            'rekod.draft_context' => 'required_with:rekod.operation_id|string|max:65536',
+            'rekod.operation_id' => 'required_with:rekod.draft_context|uuid',
             'rekod.maklumat' => 'required|array:teras_strategik_id,strategi_id,prakarsa_id,nama,jenis,kategori,peringkat,kaedah,tarikh_mula,tarikh_tamat,komponen,jemputan,peserta',
             'rekod.maklumat.teras_strategik_id' => ['bail','required','integer','min:1',$this->integerTypeRule(),'exists:teras_strategik,id'],
             'rekod.maklumat.strategi_id' => ['bail','required','integer','min:1',$this->integerTypeRule(),'exists:strategi_rpm,id'],

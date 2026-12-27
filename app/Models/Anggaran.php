@@ -15,7 +15,7 @@ class Anggaran extends Model
 
     protected function casts(): array
     {
-        return ['diaktifkan' => 'boolean', 'semakan' => 'integer'];
+        return ['diaktifkan' => 'boolean', 'semakan' => 'integer', 'draft_epoch' => 'integer'];
     }
 
     public function bidaan(): BelongsTo
