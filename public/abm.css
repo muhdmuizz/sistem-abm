@@ -990,6 +990,10 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .reference-list-table .reference-number, .reference-source-table .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 .reference-source-table td.numeric { white-space: nowrap; }
 .reference-source-article { padding: var(--panel-inset); overflow-x: auto; overflow-wrap: anywhere; }
+.reference-source-article :is(h3,h4,h5,h6) { margin: 16px 0 8px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+.reference-source-article h3 { font-size: 16px; }
+.reference-source-article h4 { font-size: 15px; }
+.reference-source-article :is(h5,h6) { font-size: 14px; }
 .reference-source-article > :first-child { margin-top: 0; }
 .reference-source-article > :last-child { margin-bottom: 0; }
 @media (max-width: 767px) {

@@ -592,7 +592,7 @@ class FirstInterfaceTest extends TestCase
         $eligible = RujukanOs::query()->untukPelaksanaan()->get();
         $capture = getenv('ABM_UI_CAPTURE') === '1';
         $this->assertCount(28, $eligible);
-        $ratePages = $sourcePages = 0;
+        $ratePages = $sourcePages = $articlePages = 0;
         foreach ($eligible as $os) {
             $label = $os->butiran_perbelanjaan;
             $managed = $os->adaKadarTerurus()
@@ -608,10 +608,24 @@ class FirstInterfaceTest extends TestCase
                     $this->capture('os-inset-audit-rate-'.$os->kod_objek.'-'.$os->id, $page->getContent());
                 }
             }
-            foreach (array_keys($sources) as $source) {
+            foreach ($sources as $source => [$sourceTitle, $filename]) {
                 $page = $this->get(route('os-catalogue.source', ['os' => $os->id, 'sumber' => $source]))
                     ->assertOk()->assertSee('Paparan baca sahaja bagi sumber asal');
                 $sourcePages++;
+                if (str_ends_with($filename, '.md')) {
+                    $articlePages++;
+                    $original = \Illuminate\Support\Str::markdown(file_get_contents(base_path('docs/references/'.$filename)),
+                        ['html_input' => 'strip', 'allow_unsafe_links' => false]);
+                    $expected = strtr($original, [
+                        '<h1>' => '<h3>', '</h1>' => '</h3>', '<h2>' => '<h4>', '</h2>' => '</h4>',
+                        '<h3>' => '<h5>', '</h3>' => '</h5>', '<h4>' => '<h6>', '</h4>' => '</h6>',
+                        '<h5>' => '<h6>', '</h5>' => '</h6>',
+                    ]);
+                    $page->assertViewHas('article', $expected);
+                    $this->assertSame(1, preg_match_all('/<h1(?:\s|>)/i', $page->getContent()), $sourceTitle);
+                    $this->assertStringContainsString('<h3>', $expected, $sourceTitle);
+                    $this->assertDoesNotMatchRegularExpression('/<h[12](?:\s|>)/i', $expected, $sourceTitle);
+                }
                 if ($capture) {
                     $this->capture('os-inset-audit-source-'.$os->kod_objek.'-'.$os->id.'-'.$source, $page->getContent());
                 }
@@ -619,6 +633,7 @@ class FirstInterfaceTest extends TestCase
         }
         $this->assertSame(19, $ratePages);
         $this->assertSame(35, $sourcePages);
+        $this->assertSame(6, $articlePages);
         $excluded = RujukanOs::query()->where('dikecualikan', true)->get();
         $this->assertCount(2, $excluded);
         foreach ($excluded as $os) {
