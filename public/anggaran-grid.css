@@ -428,3 +428,8 @@
 .draft-conflict-table :is(th,td){padding:8px 12px;text-align:start;vertical-align:top;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 .draft-conflict-table thead th{background:var(--table-header);font-weight:500}
 .draft-conflict-table tbody th{font-weight:500}
+
+@media(max-width:600px){
+    .draft-conflict-table{min-width:0}
+    .draft-conflict-table :is(th,td){padding:8px;font-size:12px}
+}

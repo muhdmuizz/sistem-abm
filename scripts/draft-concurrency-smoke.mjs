@@ -11,7 +11,8 @@ try{
         await rows.first().waitFor();
         if(await rows.count()!==2)throw Error('Expected two persisted synthetic rows');
         const oldId=await rows.first().getAttribute('data-key');
-        await rows.first().locator('[data-field=kadar]').fill('180');
+        const rate=rows.first().locator('[data-field=kadar]');
+        await rate.focus();await rate.fill('180');
         let first, retry, attempt=0;
         await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{
             const posted=route.request().postDataJSON();
@@ -34,6 +35,8 @@ try{
         if(first.rekod.length!==1||first.rekod[0].kadar!=='180'||first.padam.length||!first.draft_context||!first.operation_id)throw Error('Ordinary editor resends unrelated rows');
         if(!await panel.getByText('150',{exact:true}).isVisible()||!await panel.getByText('180',{exact:true}).isVisible())throw Error('Conflict comparison missing stored or unsaved value');
         if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Conflict panel overflows at '+width);
+        if(await panel.locator('.draft-conflict-scroll').evaluate(el=>el.scrollWidth>el.clientWidth+1))throw Error('Conflict comparison hides a column at '+width);
+        if(await page.locator('.notice.success[role=status]').isVisible())throw Error('Previous save success incorrectly remains visible after conflict');
         if(await rows.first().getAttribute('data-key')!==oldId)throw Error('Conflict lost the pending draft');
         if(width===1440||width===390)await page.screenshot({path:'storage/app/ui-qa/concurrent-draft-conflict-'+width+'.png',fullPage:true});
         await panel.getByRole('button',{name:'Kekalkan pindaan saya'}).click();

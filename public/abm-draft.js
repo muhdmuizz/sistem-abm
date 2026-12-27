@@ -24,7 +24,11 @@
         };
         const include = r => !forgotten.has(r) && (!enabled || !r.butiran_id ||
             originals.get(String(r.butiran_id)) !== JSON.stringify(payloadRow(r)));
-        const envelope = payload => enabled ? {...payload, draft_context:context, operation_id:operation} : payload;
+        const envelope = payload => {
+            // A previous successful-save flash must not look like confirmation of this attempt.
+            document.querySelector('.notice.success[role=status]')?.setAttribute('hidden','');
+            return enabled ? {...payload, draft_context:context, operation_id:operation} : payload;
+        };
         const clear = () => { if (panel) {panel.hidden=true;panel.replaceChildren();} };
         const node = (tag, text, cls) => {
             const el = document.createElement(tag);
@@ -33,7 +37,7 @@
             return el;
         };
         const button = (label, icon) => {
-            const b = node('button', undefined, 'button subtle');
+            const b = node('button', undefined, 'button '+(icon==='cancel'?'caution':'info-action'));
             b.type = 'button';
             const svg = document.querySelector('#draft-conflict-icons')?.content.querySelector('[data-draft-icon="'+icon+'"]');
             if (svg) b.append(svg.cloneNode(true));
