@@ -6,6 +6,7 @@ use App\Models\Bidaan;
 use App\Services\DefinisiMystep;
 use App\Services\EditorAnggaran;
 use App\Services\KelengkapanAnggaran;
+use App\Services\NavigasiAnggaran;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\RuangMystep;
 use App\Services\RumusanMystep;
@@ -35,7 +36,11 @@ class MystepController extends Controller
         $history = $this->family->history($request->user(), $record, $active)
             ->orderByDesc('berlaku_pada')->orderByDesc('id')->paginate(25, pageName: 'audit_page')->withQueryString();
 
+        $navigation = app(NavigasiAnggaran::class);
+        $pageNavigation = $navigation->forPage($navigation->forBid($request->user(), $record), route('mystep.show', $record->id));
+
         return response()->view('abm.estimates.mystep-family', [
+            ...$pageNavigation,
             'bid' => $record, 'summary' => $summary, 'history' => $history, 'canOpen' => $active->isNotEmpty(),
         ])->header('Cache-Control', 'private, no-store');
     }

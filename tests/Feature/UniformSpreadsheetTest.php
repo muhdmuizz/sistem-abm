@@ -136,6 +136,9 @@ class UniformSpreadsheetTest extends TestCase
         $grid = $this->gridUrl($bid, $estimate);
         $this->get($grid)->assertRedirect($page);
         $empty = $this->get($page)->assertOk()->assertSee('Lengkapkan JIK dahulu.')->assertDontSee('RM0.00');
+        $empty->assertSeeInOrder(['Kitaran ABM', 'PTJ', 'Aktiviti Kewangan', 'Status Bidaan', 'Anggaran (OS)', 'Pakaian Seragam dan Kasut'])
+            ->assertSee('aria-label="Navigasi OS"', false);
+        $this->assertSame($this->os->id, $empty->viewData('currentNavigationOsId'));
         $this->workspaceCapture('uniform-jik-empty', $empty);
         $this->postJson($grid, $this->payload($bid, $estimate, [$this->row($place)]))->assertUnprocessable();
         $this->assertDatabaseCount('butiran_anggaran', 0);
