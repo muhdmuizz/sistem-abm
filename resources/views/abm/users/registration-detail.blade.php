@@ -1,6 +1,6 @@
 @extends('abm.layout')
-@section('title','Maklumat Permohonan')
-@section('page-variant','workspace')
+@section('title', 'Maklumat Permohonan')
+@section('page-variant', 'workspace')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading><p class="eyebrow">Permohonan Pendaftaran</p><h1>Maklumat Permohonan</h1></x-slot:heading>

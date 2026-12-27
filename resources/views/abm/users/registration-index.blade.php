@@ -1,7 +1,7 @@
 @extends('abm.layout')
 @section('title', $admin ? 'Pengguna & Peranan' : 'Permohonan Pendaftaran')
 @section('page-variant', 'index')
-@section('page-spacing','stack')
+@section('page-spacing', 'stack')
 @section('content')
 <x-abm-page-header>
     <x-slot:heading><p class="eyebrow">{{ $admin ? 'Pentadbiran' : 'Ruang Kerja' }}</p>
