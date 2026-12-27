@@ -28,7 +28,7 @@ class MystepController extends Controller
 
     public function show(Request $request, int $bid)
     {
-        [$record, $options, $active, $definition] = $this->context($request, $bid);
+        [$record, , $active, $definition] = $this->context($request, $bid);
         $request->validate(['audit_page' => 'nullable|integer|min:1']);
         $summary = app(RumusanMystep::class)->aggregate($definition,
             $this->family->sources($request->user(), $record, $active)->select(['id', 'data_sumber'])->lazyById());
@@ -37,13 +37,6 @@ class MystepController extends Controller
 
         return response()->view('abm.estimates.mystep-family', [
             'bid' => $record, 'summary' => $summary, 'history' => $history, 'canOpen' => $active->isNotEmpty(),
-            'canManage' => $record->diaktifkan && $record->status === \App\Enums\StatusBidaan::DalamPenyediaan
-                && app(\App\Services\SkopPeranan::class)->meliputi($request->user()->id,
-                    \App\Enums\Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id),
-            'options' => $options->map(function ($option) use ($request, $record) {
-                return $option + ['activation' => $this->workspace->activation($request->user(), $record->kitaran_id,
-                    $record->ptj_id, $record->aktiviti_kewangan_id, $record, $option['os'], $option['estimate'])];
-            }),
         ])->header('Cache-Control', 'private, no-store');
     }
 
