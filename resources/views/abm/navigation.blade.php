@@ -14,6 +14,9 @@
     @if(app(\App\Services\AksesModulLaporan::class)->canUse(auth()->user(), 'laporan'))
         <a aria-label="Jana Laporan" href="{{ route('reports.index') }}" @class(['nav-link', 'selected' => request()->routeIs('exports.*','reports.*')]) @if(request()->routeIs('exports.*','reports.*')) aria-current="page" @endif><x-abm-icon name="report-file"/><span class="nav-label">Jana Laporan</span></a>
     @endif
+    @if(app(\App\Services\UrusPermohonanPendaftaran::class)->activities(auth()->user())->isNotEmpty())
+        <a aria-label="Permohonan Pendaftaran" href="{{ route('registration.index') }}" @class(['nav-link','selected'=>request()->routeIs('registration.*')]) @if(request()->routeIs('registration.*')) aria-current="page" @endif><x-abm-icon name="file-plus"/><span class="nav-label">Permohonan Pendaftaran</span></a>
+    @endif
     </div>
     @if (auth()->user()->penugasanPeranan()->where('peranan', 'superadmin')->exists())
     <div class="nav-section" role="group" aria-label="Pentadbiran">
