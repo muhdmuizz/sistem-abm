@@ -10,6 +10,7 @@ use App\Http\Controllers\KitaranController;
 use App\Http\Controllers\BidaPeruntukanController;
 use App\Http\Controllers\AnggaranController;
 use App\Http\Middleware\EnsureAbmSession;
+use App\Http\Middleware\EnsureReportingAccess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -19,12 +20,12 @@ Route::get('/auth/google', [GoogleSignInController::class, 'redirect'])->middlew
 Route::get('/auth/google/callback', [GoogleSignInController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
 Route::post('/logout', [GoogleSignInController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
-    Route::get('/analisis-bidaan', [\App\Http\Controllers\AnalisisBidaanController::class, 'index'])->name('analysis.index');
-    Route::post('/tahun-perbandingan', [\App\Http\Controllers\TahunPerbandinganController::class, 'store'])->middleware('throttle:30,1')->name('comparison.preference');
-    Route::get('/jana-laporan', [\App\Http\Controllers\JanaLaporanController::class, 'index'])->name('reports.index');
-    Route::post('/jana-laporan/pdf', [\App\Http\Controllers\JanaLaporanController::class, 'download'])->middleware('throttle:5,1,abm-pdf:')->name('reports.pdf');
-    Route::get('/ekstrak-excel', [\App\Http\Controllers\EkstrakExcelController::class, 'index'])->name('exports.index');
-    Route::post('/ekstrak-excel', [\App\Http\Controllers\EkstrakExcelController::class, 'download'])->middleware('throttle:5,1')->name('exports.download');
+    Route::get('/analisis-bidaan', [\App\Http\Controllers\AnalisisBidaanController::class, 'index'])->middleware(EnsureReportingAccess::class.':analisis')->name('analysis.index');
+    Route::post('/tahun-perbandingan', [\App\Http\Controllers\TahunPerbandinganController::class, 'store'])->middleware('throttle:30,1')->middleware(EnsureReportingAccess::class.':analisis')->name('comparison.preference');
+    Route::get('/jana-laporan', [\App\Http\Controllers\JanaLaporanController::class, 'index'])->middleware(EnsureReportingAccess::class.':laporan')->name('reports.index');
+    Route::post('/jana-laporan/pdf', [\App\Http\Controllers\JanaLaporanController::class, 'download'])->middleware('throttle:5,1,abm-pdf:')->middleware(EnsureReportingAccess::class.':laporan')->name('reports.pdf');
+    Route::get('/ekstrak-excel', [\App\Http\Controllers\EkstrakExcelController::class, 'index'])->middleware(EnsureReportingAccess::class.':laporan')->name('exports.index');
+    Route::post('/ekstrak-excel', [\App\Http\Controllers\EkstrakExcelController::class, 'download'])->middleware('throttle:5,1')->middleware(EnsureReportingAccess::class.':laporan')->name('exports.download');
     Route::get('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'index'])->name('role-test.index');
     Route::post('/uji-peranan/profil', [\App\Http\Controllers\UjiPerananController::class, 'createProfiles'])->name('role-test.profiles');
     Route::post('/uji-peranan', [\App\Http\Controllers\UjiPerananController::class, 'start'])->name('role-test.start');

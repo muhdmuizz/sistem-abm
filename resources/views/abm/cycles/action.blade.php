@@ -15,7 +15,7 @@
     </x-slot:navigation>
 </x-abm-page-header>
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $message)<p>{{ $message }}</p>@endforeach</div>@endif
-<section class="form-section"><h2>Maklumat Fasa</h2><div class="phase-facts"><div><span class="small">Status Semasa</span><p>{{ $phase->dibuka ? 'Dibuka' : 'Ditutup' }}</p></div><div><span class="small">Tempoh</span><p>{{ $phase->tarikh_mula->format('d/m/Y') }} — {{ $phase->tarikh_tamat->format('d/m/Y') }}</p></div><div><span class="small">Skop Pembukaan</span>@include('abm.cycles.scope-summary')</div></div><p class="notice">Tindakan terpakai pada skop Fasa ini. Status Bidaan tidak berubah secara automatik.</p>
+<section class="form-section"><h2>Maklumat Fasa</h2><div class="phase-facts phase-action-facts"><div><span class="small">Status Semasa</span><p>{{ $phase->dibuka ? 'Dibuka' : 'Ditutup' }}</p></div><div><span class="small">Tempoh</span><p class="phase-date-range">{{ $phase->tarikh_mula->format('d/m/Y') }} — {{ $phase->tarikh_tamat->format('d/m/Y') }}</p></div><div><span class="small">Skop Pembukaan</span>@include('abm.cycles.scope-summary')</div></div><p class="notice">Tindakan terpakai pada skop Fasa ini. Status Bidaan tidak berubah secara automatik.</p>
 @if(!empty($catchUp['steps']))
 <section class="form-section" aria-labelledby="catchup-heading"><h2 id="catchup-heading">Semak Impak Penyelarasan Rujukan Global</h2>
 <div class="data-table proposal-list" role="region" aria-label="Ringkasan penyelarasan kadar" tabindex="0"><table>

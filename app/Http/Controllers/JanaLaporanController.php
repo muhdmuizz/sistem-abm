@@ -25,7 +25,7 @@ final class JanaLaporanController extends Controller
         abort_unless($scope->canUse($request->user()),403);
         $jenis=$request->validate(['jenis'=>'nullable|in:analisis,rumusan'])['jenis']??'analisis';
         if($jenis==='analisis') {
-            $view=$context->resolve($request,$scope,$analysis,false);
+            $view=$context->resolve($request,$scope,$analysis,false,true,'laporan');
         } else {
             $view=$this->summaryContext($request,$summary);
         }
@@ -57,9 +57,9 @@ final class JanaLaporanController extends Controller
         $reason=trim($data['alasan']??'');
         try {
             if($data['jenis']==='analisis') {
-                $view=$context->resolve($request,$scope,$analysis,true,false);
+                $view=$context->resolve($request,$scope,$analysis,true,false,'laporan');
                 abort_unless($view['cycle']&&$view['pairs'],403);
-                $role=$request->user()->penugasanPeranan()->firstOrFail()->peranan;
+                $role=$request->user()->penugasanPeranan()->whereIn('peranan',array_map(fn($role)=>$role->value,app(\App\Services\AksesModulLaporan::class)->roles('laporan')))->firstOrFail()->peranan;
                 $html=view('abm.pdf.analisis',$view)->render();
                 $cycle=$view['cycle'];$perspective=$view['perspective'];
                 $metadata=['jenis'=>'analisis','paparan'=>$perspective,'tahun_perbandingan'=>$view['compare'],

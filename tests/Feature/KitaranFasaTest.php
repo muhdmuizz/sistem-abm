@@ -356,14 +356,14 @@ class KitaranFasaTest extends TestCase
         $closed=$this->get('/pentadbiran/kitaran?tahun=2028')->assertOk()->assertSee('Ditutup')->assertSee('Buka</a>',false)->assertDontSee('Tutup</a>',false);
         $form=$this->get('/pentadbiran/kitaran/'.$this->cycle->id.'/fasa/tambah')->assertOk()->assertSee('Skop Pembukaan')->assertSee('Fasa baharu bermula Ditutup');
         $this->get($this->phasePath($phase,'/pinda'))->assertOk()->assertSee('Alasan perubahan');
-        $this->get($this->phasePath($phase,'/tindakan/buka'))->assertOk()->assertSee('Alasan tindakan');
+        $action=$this->get($this->phasePath($phase,'/tindakan/buka'))->assertOk()->assertSee('Alasan tindakan')->assertSee('class="phase-date-range"',false);
         $phase=$this->actionPhase($phase,'buka');
         $this->get('/pentadbiran/kitaran?tahun=2028')->assertOk()->assertSee('Tutup</a>',false)->assertDontSee('Buka</a>',false);
         $this->actionPhase($phase,'tutup');
         $this->get('/pentadbiran/kitaran?tahun=2028')->assertSee('Buka Semula</a>',false);
         if(getenv('ABM_UI_CAPTURE')==='1') {
             $directory=storage_path('app/ui-qa'); if(!is_dir($directory)) mkdir($directory,0775,true);
-            foreach(['cycles'=>$closed,'phase-form'=>$form] as $name=>$response) file_put_contents($directory.'/'.$name.'.html',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent()));
+            foreach(['cycles'=>$closed,'phase-form'=>$form,'phase-action'=>$action] as $name=>$response) file_put_contents($directory.'/'.$name.'.html',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent()));
             foreach(['abm.css','abm.js','fasa.js'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
         }
     }

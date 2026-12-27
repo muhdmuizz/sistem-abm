@@ -11,7 +11,7 @@ const headerCases={
     'header-empty-bids.html':['Tiada Kitaran Aktif','Bida Peruntukan'],
     'header-empty-review.html':['Tiada Kitaran Aktif','Semua Kitaran'],
     'header-active-utama.html':['Kitaran ABM 2028','Kitaran ABM 2028'],
-    'header-active-bids.html':['Kitaran ABM 2028','Bida Peruntukan'],
+    'header-active-bids.html':['Kitaran ABM 2028','Kitaran ABM 2027'],
     'header-active-review.html':['Kitaran ABM 2028','Semua Kitaran'],
     'header-history-bids.html':['Kitaran ABM 2028','Kitaran ABM 2027'],
     'header-inactive-utama.html':['Tiada Kitaran Aktif','Tiada Kitaran Aktif'],

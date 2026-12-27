@@ -15,9 +15,13 @@
 @elseif($ptjs->isEmpty())
 <section class="empty-state"><h2>Tiada PTJ dalam skop anda.</h2><p>Hubungi pentadbir untuk menyemak penugasan peranan.</p></section>
 @else
-<form method="get" action="{{ route('bids.index') }}" class="workspace-context" aria-label="Pilihan Bidaan" data-live-filter>
+<form method="get" action="{{ route('bids.index') }}" @class(['workspace-context','workspace-context--fixed-ptj'=>!$selectPtj]) aria-label="Pilihan Bidaan" data-live-filter>
 <div><label for="bid-cycle">Kitaran ABM <span class="required">*</span></label><select id="bid-cycle" name="kitaran_id" required><option value="">Pilih Kitaran</option>@foreach($cycles as $option)<option value="{{ $option->id }}" @selected($cycle?->id === $option->id)>{{ $option->tahun }}</option>@endforeach</select></div>
+@if($selectPtj)
 <div><label for="bid-ptj">PTJ <span class="required">*</span></label><div data-ptj-combobox><select id="bid-ptj" name="ptj_id" required><option value="">Pilih PTJ</option>@foreach($ptjs as $option)<option value="{{ $option->id }}" @selected($ptj?->id === $option->id)>{{ $option->nama }}</option>@endforeach</select></div></div>
+@else
+<dl class="bid-fixed-ptj"><dt>PTJ</dt><dd>{{ $ptj->nama }}</dd></dl>
+@endif
 <div class="context-actions"><button class="button primary" type="submit" data-live-filter-submit title="Papar Bidaan"><x-abm-action-label icon="search" :compact="true">Papar Bidaan</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('bids.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div>
 </form>
 @if(! $cycle || ! $ptj)
@@ -37,15 +41,15 @@
     <a class="button primary" href="{{ route('bids.show',$bid->id) }}" title="Buka Bidaan"><x-abm-action-label icon="folder-open" :compact="true">Buka Bidaan</x-abm-action-label></a>
     @if($card['deactivation']['allowed'])
         @if($card['deactivation']['blocked'])
-            <button class="button caution" type="button" disabled aria-describedby="bid-blocked-{{ $bid->id }}" title="Nyahaktifkan Bidaan"><x-abm-action-label icon="power-off" :compact="true">Nyahaktifkan Bidaan</x-abm-action-label></button>
+            <div class="bid-deactivation-context">
+                <button class="button caution" type="button" disabled aria-describedby="bid-blocked-{{ $bid->id }}" title="Nyahaktifkan Bidaan"><x-abm-action-label icon="power-off" :compact="true">Nyahaktifkan Bidaan</x-abm-action-label></button>
+                <p class="small bid-deactivation-hint" id="bid-blocked-{{ $bid->id }}"><x-abm-icon name="info"/><span>Nyahaktifkan semua Anggaran (OS) terlebih dahulu.</span></p>
+            </div>
         @else
             <a class="button caution" href="{{ route('bids.deactivate-form', $bid->id) }}" title="Nyahaktifkan Bidaan"><x-abm-action-label icon="power-off" :compact="true">Nyahaktifkan Bidaan</x-abm-action-label></a>
         @endif
     @endif
 </div>
-@if($card['deactivation']['allowed'] && $card['deactivation']['blocked'])
-    <p class="small" id="bid-blocked-{{ $bid->id }}">Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.</p>
-@endif
 @elseif($card['activation']['allowed'])
 <p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>
 <div class="bid-card-actions"><a class="button positive-action" href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}" title="Aktifkan Bidaan"><x-abm-action-label icon="power" :compact="true">Aktifkan Bidaan</x-abm-action-label></a></div>

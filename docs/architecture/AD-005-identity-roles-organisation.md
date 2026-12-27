@@ -34,7 +34,7 @@ This decision changes **login access and authentication presentation**, not the 
 | **Penyelia Bidaan** | Reviews and comments on submitted Bidaan within assigned Aktiviti Kewangan in the **shared parallel review** under AD-009; may **Kembalikan untuk Pembetulan** with a reason, but may not finalise or bulk-finalise. |
 | **Penyedia Bidaan** | Activates and submits Bidaan within explicitly assigned PTJ + Aktiviti Kewangan; does not automatically acquire OS-editing authority. |
 | **Penyedia Anggaran** | Activates/deactivates OS and prepares, edits and completes Anggaran and Butiran Anggaran within explicitly assigned PTJ + Aktiviti Kewangan; does not automatically acquire Bidaan activation/submission authority. |
-| **Pemantau Bidaan** | Read-only monitoring, financial data and reporting within explicitly assigned viewing scope; cannot create, edit, activate, submit, forward, approve or reject. |
+| **Pemantau Bidaan** | Read-only monitoring and Analisis Bidaan within explicitly assigned viewing scope (no Jana Laporan; see AD-010, 27 December 2026); cannot create, edit, activate, submit, forward, approve or reject. |
 
 These functional roles replace earlier proposed names such as Pengurusan, Pengurusan Tertinggi and separate Ketua Aktiviti (Pemohon) categories. Organisational job titles are not themselves additional system roles.
 

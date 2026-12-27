@@ -26,9 +26,18 @@ class BidaPeruntukanController extends Controller
         abort_unless($workspace->canUse($request->user()), 403);
         $data = $request->validate(['kitaran_id' => 'nullable|integer|min:1', 'ptj_id' => 'nullable|integer|min:1']);
         $cycles = Kitaran::orderByDesc('tahun')->get();
-        $ptjs = $workspace->ptjs($request->user());
-        $cycle = isset($data['kitaran_id']) ? $cycles->firstWhere('id', (int) $data['kitaran_id']) : null;
-        $ptj = isset($data['ptj_id']) ? $ptjs->firstWhere('id', (int) $data['ptj_id']) : null;
+        $actor = $request->user();
+        $selectPtj = $workspace->admin($actor);
+        $ptjs = $workspace->ptjs($actor);
+        if (! $selectPtj) {
+            $ptjs = $ptjs->where('id', $actor->ptj_id)->values();
+        }
+        // Descending source order prefers the later year if equally close.
+        $currentYear = now()->year;
+        $cycle = isset($data['kitaran_id']) ? $cycles->firstWhere('id', (int) $data['kitaran_id'])
+            : $cycles->sortBy(fn ($option) => abs($option->tahun - $currentYear))->first();
+        $ptj = isset($data['ptj_id']) ? $ptjs->firstWhere('id', (int) $data['ptj_id'])
+            : ($selectPtj ? null : $ptjs->first());
         abort_if(isset($data['kitaran_id']) && ! $cycle, 404);
         abort_if(isset($data['ptj_id']) && ! $ptj, 403);
         $cards = collect();
@@ -41,7 +50,7 @@ class BidaPeruntukanController extends Controller
                 'deactivation' => $bids->get($activity->id)?->diaktifkan
                     ? $workspace->bidDeactivation($request->user(), $bids->get($activity->id)) : null]);
         }
-        return view('abm.bids.index', compact('cycles', 'ptjs', 'cycle', 'ptj', 'cards'));
+        return view('abm.bids.index', compact('cycles', 'ptjs', 'cycle', 'ptj', 'cards', 'selectPtj'));
     }
 
     private function bidContext(Request $request, int $bid, RuangBidaPeruntukan $workspace): Bidaan

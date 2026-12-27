@@ -167,8 +167,9 @@ final class AnalisisBidaanTest extends TestCase
         $this->get($this->url(['aktiviti_kewangan_id'=>$this->otherActivity->id]))->assertForbidden();
         $this->get($this->url(['os'=>'42000']))->assertForbidden();
         $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
-        $limited=$this->get($this->url())->assertOk()->assertSee('Tiada skop PTJ lengkap');
-        $this->assertNull($this->responseData($limited)['current']);
+        $this->get($this->url())->assertForbidden();
+        // Existing scoped computations remain isolated even when module entry is denied.
+        $this->assertSame([], app(\App\Services\SkopAnalisis::class)->pairs(auth()->user(), null));
         $this->get($this->url(['ptj_id'=>$this->hq->id]))->assertForbidden();
         $this->actor(Peranan::PenyeliaBidaan,['aktiviti_kewangan_id'=>$this->activity->id]);
         $review=$this->get($this->url(['ptj_id'=>$this->hq->id]))->assertOk();
@@ -178,6 +179,20 @@ final class AnalisisBidaanTest extends TestCase
         $this->actor(Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id]);
         $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertForbidden();
         $this->get($this->url())->assertOk()->assertDontSee('123,456.00');
+    }
+
+    public function test_mixed_role_report_scope_cannot_inherit_monitoring_or_preparation_only_grants(): void
+    {
+        $this->graph();
+        $actor=$this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $actor->penugasanPeranan()->create(['peranan'=>Peranan::PemantauBidaan,'ptj_id'=>$this->foreign->id]);
+        foreach([null,$this->utility->id] as $osId) TetapanAksesPtj::updateOrCreate(['ptj_id'=>$this->foreign->id,'aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$osId],['dibenarkan'=>true]);
+        $this->withSession(['abm_access_revision'=>$actor->fresh()->access_revision]);
+        $this->get($this->url(['ptj_id'=>$this->foreign->id]))->assertOk();
+        $this->get(route('reports.index',['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $this->postJson(route('reports.pdf'),['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->foreign->id])->assertForbidden();
+        $this->get(route('reports.index',['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->hq->id]))->assertOk();
+        $this->assertArrayNotHasKey($this->activity->id.':'.$this->foreign->id,app(\App\Services\SkopAnalisis::class)->pairs($actor,null,'laporan'));
     }
 
     public function test_signed_display_selected_history_details_and_negative_amounts(): void

@@ -174,6 +174,8 @@ final class EkstrakExcelTest extends TestCase
         $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id,'paparan'=>'muktamad']))
             ->assertOk()->assertViewHas('adminCurrent',false)->assertViewHas('reasonBidIds',[]);
         $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $this->get($url)->assertForbidden();
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
         $this->get($url)->assertOk()->assertViewHas('adminCurrent',false)->assertViewHas('reasonOsIds',[])
             ->assertDontSee('data-export-reason-required',false);
     }
@@ -182,6 +184,10 @@ final class EkstrakExcelTest extends TestCase
     {
         [$bid]=$this->graph();$foreign=$this->bid($this->foreign);
         $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertForbidden();
+        $this->postJson(route('exports.download'),['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'os','os_ids'=>[$this->utility->id]])->assertForbidden();
+        $this->assertFalse(app(\App\Services\SkopEkstrak::class)->canUse(auth()->user()));
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
         $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()
             ->assertViewHas('canExportAll',false)->assertDontSee('PPD Luar Skop')->assertDontSee('Keseluruhan Data')
             ->assertSee('Bidaan Lengkap')->assertSee('OS Terpilih');
@@ -191,8 +197,8 @@ final class EkstrakExcelTest extends TestCase
         }
         $this->post(route('exports.download'),['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'bidaan','bidaan_ids'=>[$foreign->id]])->assertForbidden();
         $file=$this->workbook(['skop'=>'os','os_ids'=>[$this->utility->id]]);
-        $rows=$file[EkstrakWorkbook::EXPENSES];$this->assertCount(2,$rows);
-        $this->assertSame('Sektor Ujian',$rows[1][2]);$this->assertEquals(1200,$rows[1][26]);
+        $rows=$file[EkstrakWorkbook::EXPENSES];$this->assertCount(3,$rows);
+        $this->assertEquals(3600,array_sum(array_column(array_slice($rows,1),26)));
     }
 
     public function test_complete_export_is_denied_to_every_non_superadmin_role_before_export(): void
@@ -207,15 +213,18 @@ final class EkstrakExcelTest extends TestCase
             [Peranan::PemantauBidaan,['ptj_id'=>$this->hq->id]],
         ] as [$role,$scope]) {
             $this->actor($role,$scope);
-            $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()
-                ->assertViewHas('canExportAll',false)->assertDontSee('Keseluruhan Data');
+            $page=$this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]));
+            if(in_array($role,[Peranan::PenyediaAnggaran,Peranan::PemantauBidaan],true)) $page->assertForbidden();
+            else $page->assertOk()->assertViewHas('canExportAll',false)->assertDontSee('Keseluruhan Data');
             foreach(['semasa','muktamad'] as $perspective) $this->postJson(route('exports.download'),$common+['paparan'=>$perspective])->assertForbidden();
         }
         $this->assertSame(0,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());
         $this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $this->postJson(route('exports.download'),['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'bidaan','bidaan_ids'=>[$bid->id]])->assertForbidden();
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
         $permitted=$this->workbook(['skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
-        $this->assertEquals(1200,$permitted[EkstrakWorkbook::EXPENSES][1][26]);
-        $this->assertCount(2,$permitted[EkstrakWorkbook::EXPENSES]);
+        $this->assertEquals(3600,array_sum(array_column(array_slice($permitted[EkstrakWorkbook::EXPENSES],1),26)));
+        $this->assertCount(3,$permitted[EkstrakWorkbook::EXPENSES]);
     }
 
     public function test_rumusan_pdf_draft_scope_reconciliation_and_payroll_reason(): void
@@ -240,9 +249,8 @@ final class EkstrakExcelTest extends TestCase
         Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
         $this->postJson(route('reports.pdf'),array_replace($input,['os_ids'=>[$this->salary->id]]))->assertUnprocessable()->assertJsonValidationErrors('alasan');
         $actor=$this->actor(Peranan::PenyediaAnggaran,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
-        $candidate=$pdfService->candidates($actor,$this->cycle,'semasa')[$bid->id];
-        $result=$pdfService->generate($actor,$candidate,'semasa',[(string)$this->utility->id],'');
-        $this->assertSame('1200',(string)$result['sections'][0]['summary']['total']);
+        $this->get($url)->assertForbidden();
+        $this->postJson(route('reports.pdf'),$input)->assertForbidden();
         $this->postJson(route('reports.pdf'),array_replace($input,['os_ids'=>[999999]]))->assertForbidden();
         $this->assertDatabaseCount('hasil_pengiraan',0);
     }

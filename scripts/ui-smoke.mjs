@@ -564,6 +564,7 @@ for (const name of ['bid-context','bid-list','bid-os','bid-empty','bid-no-result
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error(name + ' desktop overflow');
     await page.screenshot({ path: 'storage/app/ui-qa/' + name + '-desktop.png', fullPage: true });
     if (name === 'bid-context') {
+        await page.locator('#bid-cycle').selectOption('');
         await page.getByRole('combobox',{name:'PTJ',exact:false}).fill('JPNT');
         await page.getByRole('option',{name:'JPNT',exact:true}).click();
         if (!(await page.locator('#bid-ptj option').evaluateAll(nodes => nodes.some(n => n.textContent === 'JPNT' && !n.hidden)))) throw Error('Scoped PTJ search failed');
@@ -611,7 +612,7 @@ for (const width of [1440, 390, 320]) {
     const measured = await Promise.all([open,off].map(node=>node.evaluate(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {background:s.backgroundColor,width:b.width,y:b.y,right:b.right,left:b.left};})));
     if (measured[0].background !== 'rgb(228, 237, 246)' || measured[1].background !== 'rgb(241, 213, 210)' || (width===1440 && (Math.abs(measured[0].y-measured[1].y)>1 || measured[1].left<measured[0].right))) throw Error('Enabled bid action row not aligned/semantic');
     await page.goto('http://127.0.0.1:4173/btn-01-bid-blocked.html');
-    if (!await page.getByRole('button',{name:'Nyahaktifkan Bidaan'}).isDisabled() || !await page.getByText('Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.').isVisible()) throw Error('Blocked bid action not explained');
+    if (!await page.getByRole('button',{name:'Nyahaktifkan Bidaan'}).isDisabled() || !await page.getByText('Nyahaktifkan semua Anggaran (OS) terlebih dahulu.').isVisible()) throw Error('Blocked bid action not explained');
     if (await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) throw Error('ABM-BTN-01 mobile overflow');
     if(width===1440){const sidebar=page.locator('#sidebar-toggle');if(await sidebar.evaluate(el=>getComputedStyle(el).borderTopWidth)!=='0px')throw Error('Sidebar collapse must remain borderless');}
     await page.goto('http://127.0.0.1:4173/program-list-delete.html');

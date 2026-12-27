@@ -20,10 +20,17 @@ final class SkopAnalisis
     }
 
     /** Build the authorised intersection once, before any financial query. */
-    public function pairs(User $actor, ?Fasa $phase): array
+    public function pairs(User $actor, ?Fasa $phase, ?string $module = null): array
     {
         abort_unless($this->canUse($actor), 403);
         $assignments = $actor->penugasanPeranan()->get();
+        // Reference browsing uses the original scope model. Reporting only uses
+        // grants whose role actually permits that module, including mixed-role accounts.
+        if ($module !== null) {
+            $access = app(AksesModulLaporan::class);
+            abort_unless($access->canUse($actor, $module), 403);
+            $assignments = $assignments->whereIn('peranan', $access->roles($module));
+        }
         $admin = $assignments->contains('peranan', Peranan::Superadmin);
         $isJpnt = $actor->ptj?->kategori === 'JPNT';
         $activities = AktivitiKewangan::orderBy('nama')->get();
