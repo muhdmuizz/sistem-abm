@@ -3533,4 +3533,33 @@ console.log('Batch 166: shared control boundary contrast and signed global rate 
     await p.close();
 }
 console.log('Batch 185: JDS numeric alignment and canonical search checks passed.');
+/* Batch 188: all embedded Markdown sources retain one page title and a nested outline. */
+{
+    const fixtures=layoutFs.readdirSync('storage/app/ui-qa').filter(n=>/^os-inset-audit-source-(12000-\d+-elaun|13000-\d+-caruman|22000-\d+-panduan|27000-\d+-panduan|29000-\d+-panduan|42000-\d+-panduan)\.html$/.test(n));
+    if(fixtures.length!==6)throw Error('Missing article fixtures: '+fixtures.join(', '));
+    const p=await browser.newPage();
+    for(const width of [1440,768,390,320]){
+        await p.setViewportSize({width,height:900});
+        for(const fixture of fixtures){
+            await p.goto('http://127.0.0.1:4173/'+fixture,{waitUntil:'load'});
+            const result=await p.evaluate(()=>{
+                const main=document.querySelector('main#content');
+                const article=main.querySelector('.reference-source-article');
+                const pageHeading=main.querySelector('h1');
+                const sourceHeading=main.querySelector('h2');
+                const headings=article?[...article.querySelectorAll('h1,h2,h3,h4,h5,h6')]:[];
+                const size=el=>parseFloat(getComputedStyle(el).fontSize);
+                return !!article&&main.querySelectorAll('h1').length===1&&
+                    headings.length>0&&headings[0].tagName==='H3'&&
+                    headings.every(h=>/^H[3-6]$/.test(h.tagName)&&size(h)<size(pageHeading)&&
+                        size(h)<=size(sourceHeading)&&h.scrollWidth<=h.clientWidth+1)&&
+                    headings.every((h,i)=>i===0||Number(h.tagName[1])<=Number(headings[i-1].tagName[1])+1);
+            });
+            if(!result)throw Error('Reference heading hierarchy: '+fixture+' at '+width);
+        }
+    }
+    await p.close();
+}
+console.log('Batch 188: all six reference articles have consistent nested headings at four viewport widths.');
+
 await browser.close();

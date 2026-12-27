@@ -33,6 +33,10 @@ final class SumberRujukanOsController extends Controller
         $article = null;
         if (str_ends_with($filename, '.md')) {
             $article = Str::markdown(file_get_contents($path), ['html_input' => 'strip', 'allow_unsafe_links' => false]);
+            // The page owns H1 and the selected source owns H2. Nest the
+            // rendered document beneath them without modifying the source.
+            $article = preg_replace_callback('/<(\/?)h([1-6])>/', static fn (array $heading): string =>
+                '<'.$heading[1].'h'.min(6, (int) $heading[2] + 2).'>', $article);
         } else {
             $handle = fopen($path, 'rb');
             abort_if($handle === false, 503, 'Sumber rujukan tidak dapat dibaca.');
