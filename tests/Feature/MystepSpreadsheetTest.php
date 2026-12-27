@@ -216,6 +216,32 @@ class MystepSpreadsheetTest extends TestCase
         $view->assertSee(route('mystep.show', $bid->id));
     }
 
+    public function test_mystep_summary_keeps_management_only_on_the_bid_card(): void
+    {
+        [$bid, $estimate] = $this->gridContext();
+        $summaryUrl = route('mystep.show', $bid->id);
+        $listUrl = route('bids.show', $bid->id);
+        $editorUrl = route('mystep.editor', $bid->id);
+        $activate = route('bids.os-form', [$bid->id, $this->os->id]);
+        $deactivate = route('bids.os-deactivate-form', [$bid->id, $this->os->id]);
+
+        $this->get($listUrl)->assertOk()->assertSee($deactivate);
+        $active = $this->get($summaryUrl)->assertOk()
+            ->assertSee('Rumusan Anggaran')->assertSee('Log Tindakan')
+            ->assertSee($listUrl)->assertSee($editorUrl)
+            ->assertDontSee('Status Kategori MySTEP')->assertDontSee($activate)->assertDontSee($deactivate);
+        $this->workspaceCapture('mystep-family-summary-active', $active);
+
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get($listUrl)->assertOk()->assertSee($activate)->assertDontSee($deactivate);
+        $inactive = $this->get($summaryUrl)->assertOk()
+            ->assertSee('Tiada butiran lengkap untuk dirumuskan.')->assertSee($listUrl)
+            ->assertDontSee($editorUrl)->assertDontSee('Status Kategori MySTEP')
+            ->assertDontSee($activate)->assertDontSee($deactivate);
+        $this->workspaceCapture('mystep-family-summary-inactive', $inactive);
+        $this->get($editorUrl)->assertConflict();
+    }
+
     public function test_mystep_card_management_uses_standard_permissions_and_bypass(): void
     {
         [$bid, $estimate] = $this->gridContext();
@@ -260,11 +286,15 @@ class MystepSpreadsheetTest extends TestCase
         $ppm = $bid->anggaran()->where('rujukan_os_id', $ppmOs->id)->sole();
         $this->assertTrue($ppm->diaktifkan);
         $this->get(route('mystep.show', [$bid->id, 'audit_page' => 1]))
-            ->assertOk()->assertSee('OS diaktifkan');
+            ->assertOk()->assertSee('OS diaktifkan')->assertDontSee('Status Kategori MySTEP')
+            ->assertDontSee(route('bids.os-deactivate-form', [$bid->id, $this->os->id]))
+            ->assertDontSee(route('bids.os-deactivate-form', [$bid->id, $ppmOs->id]));
 
         $list = $this->get(route('bids.show', $bid->id))->assertOk();
         $this->assertSame(1, substr_count($list->getContent(), 'id="os-mystep"'));
-        $list->assertSee(route('mystep.show', $bid->id))->assertDontSee('<h3>MySTEP - Pembantu Pengurusan Murid (PPM) Ganti</h3>', false);
+        $list->assertSee(route('mystep.show', $bid->id))->assertDontSee('<h3>MySTEP - Pembantu Pengurusan Murid (PPM) Ganti</h3>', false)
+            ->assertSee(route('bids.os-deactivate-form', [$bid->id, $this->os->id]))
+            ->assertSee(route('bids.os-deactivate-form', [$bid->id, $ppmOs->id]));
 
         $editor = $this->get(route('mystep.editor', $bid->id))->assertOk();
         $this->gridCapture('mystep-unified-editor', $editor);
