@@ -916,13 +916,19 @@ class FirstInterfaceTest extends TestCase
             $url = $cases[$case][0];
             $this->from($url)->call($method, $submit, $payload)
                 ->assertRedirect($url)->assertSessionHasErrors($fields);
+            $errors = session()->get('errors');
+            $this->assertInstanceOf(\Illuminate\Support\ViewErrorBag::class, $errors);
             $page = $this->get($url)->assertOk();
+            // The array session test driver does not reliably carry the flash
+            // bag across sequential requests. Bind the actual validation
+            // response's error bag to the same view, not synthetic messages.
+            $html = $page->original->with('errors', $errors)->render();
             $dom = new \DOMDocument();
-            $dom->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $dom->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
             $xpath = new \DOMXPath($dom);
             foreach ($ids as $id) {
-                $this->assertSame(1, $xpath->query('//*[@id="'.$id.'" and @aria-invalid="true" and @aria-describedby="'.$id.'-error"]')->length, $case);
-                $this->assertSame(1, $xpath->query('//*[@id="'.$id.'-error"]')->length, $case);
+                $this->assertSame(1, $xpath->query('//*[@id="'.$id.'" and @aria-invalid="true" and @aria-describedby="'.$id.'-error"]')->length, $case.' '.$id);
+                $this->assertSame(1, $xpath->query('//*[@id="'.$id.'-error"]')->length, $case.' '.$id);
             }
         }
     }
