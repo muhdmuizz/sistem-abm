@@ -852,6 +852,78 @@ class FirstInterfaceTest extends TestCase
         }
     }
 
+    public function test_reference_required_markers_match_editable_fields_and_link_errors(): void
+    {
+        $this->signedIn($this->registered());
+        $ptj = Ptj::where('kod_ptj', '41620101')->sole();
+        $activity = \App\Models\AktivitiKewangan::where('nama', 'Pendidikan Awal')->sole();
+        $workplace = $ptj->tempatBertugas()->where('jenis', 'sektor')->firstOrFail();
+        $mapping = \App\Models\PemetaanOs::query()->firstOrFail();
+        $usedOs = RujukanOs::where('kod_objek', '21000')->where('butiran_perbelanjaan', 'Perjalanan Sara Hidup (Sukan)')->sole();
+        $unusedOs = RujukanOs::create(['kod_objek' => '98000', 'butiran_perbelanjaan' => 'Rujukan OS ujian']);
+        $unusedPtj = Ptj::create(['kod_ptj' => 'UAT189P1', 'nama' => 'PTJ Ujian A06', 'kategori' => 'PPD', 'daerah' => 'Besut']);
+        $unusedWorkplace = \App\Models\TempatBertugas::create(['nama' => 'Sektor Ujian A06', 'jenis' => 'sektor', 'ptj_id' => $ptj->id]);
+
+        $cases = [
+            'create-os' => [route('os-catalogue.create'), ['os-code', 'os-name']],
+            'edit-unused-os' => [route('os-catalogue.edit', $unusedOs), ['os-code', 'os-name']],
+            'edit-linked-os' => [route('os-catalogue.edit', $usedOs), ['os-display-name', 'os-display-reason']],
+            'create-ptj' => [route('organisational-references.create', 'ptj'), ['org-kod_ptj', 'org-nama', 'org-kategori', 'org-daerah', 'org-reason']],
+            'create-aktiviti' => [route('organisational-references.create', 'aktiviti'), ['org-nama', 'org-reason']],
+            'create-tempat-bertugas' => [route('organisational-references.create', 'tempat-bertugas'), ['org-nama', 'org-jenis', 'org-ptj_id', 'org-reason']],
+            'edit-ptj' => [route('organisational-references.edit', ['ptj', $ptj->id]), ['org-nama', 'org-reason']],
+            'edit-aktiviti' => [route('organisational-references.edit', ['aktiviti', $activity->id]), ['org-nama', 'org-reason']],
+            'edit-tempat-bertugas' => [route('organisational-references.edit', ['tempat-bertugas', $workplace->id]), ['org-nama', 'org-reason']],
+            'edit-unused-ptj' => [route('organisational-references.edit', ['ptj', $unusedPtj->id]), ['org-kod_ptj', 'org-nama', 'org-kategori', 'org-daerah', 'org-reason']],
+            'edit-unused-tempat-bertugas' => [route('organisational-references.edit', ['tempat-bertugas', $unusedWorkplace->id]), ['org-nama', 'org-jenis', 'org-ptj_id', 'org-reason']],
+            'structure-ptj' => [route('structure.form', ['ptj', $ptj->id]), ['kod_ptj', 'kategori', 'daerah', 'reason']],
+            'structure-tempat-bertugas' => [route('structure.form', ['tempat-bertugas', $workplace->id]), ['jenis', 'ptj', 'reason']],
+            'structure-pemetaan' => [route('structure.form', ['pemetaan', $mapping->id]), ['kod_aktiviti', 'reason']],
+        ];
+        foreach ($cases as $name => [$url, $required]) {
+            $page = $this->get($url)->assertOk();
+            $dom = new \DOMDocument();
+            $dom->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new \DOMXPath($dom);
+            $inputs = $xpath->query('//main//form//*[self::input or self::select or self::textarea][@required and not(@disabled) and not(@readonly)]');
+            $actual = [];
+            foreach ($inputs as $control) {
+                $actual[] = $control->getAttribute('id');
+                $this->assertSame(1, $xpath->query('//label[@for="'.$control->getAttribute('id').'"]//span[@class="required" and @aria-hidden="true" and normalize-space(.)="*"]')->length, $name);
+            }
+            $this->assertEqualsCanonicalizing($required, $actual, $name);
+            $this->assertSame(count($required), $xpath->query('//main//form//label//span[@class="required"]')->length, $name);
+            if (str_ends_with($name, 'aktiviti')) {
+                $this->assertSame(1, $xpath->query('//input[@id="org-singkatan" and not(@required)]')->length, $name);
+                $this->assertStringContainsString('(pilihan)', $xpath->query('//label[@for="org-singkatan"]')->item(0)->textContent, $name);
+            }
+            if (getenv('ABM_UI_CAPTURE') === '1') {
+                $this->capture('required-markers-'.$name, $page->getContent());
+            }
+        }
+
+        $errors = new \Illuminate\Support\ViewErrorBag();
+        $errors->put('default', new \Illuminate\Support\MessageBag([
+            'nama_paparan' => ['Nama paparan diperlukan.'], 'alasan' => ['Alasan diperlukan.'],
+            'kategori' => ['Kategori diperlukan.'], 'jenis' => ['Jenis diperlukan.'], 'ptj_id' => ['PTJ diperlukan.'],
+        ]));
+        foreach ([
+            ['edit-linked-os', ['os-display-name', 'os-display-reason']],
+            ['structure-ptj', ['kategori', 'reason']],
+            ['structure-tempat-bertugas', ['jenis', 'ptj', 'reason']],
+        ] as [$case, $ids]) {
+            $page = $this->withSession(['errors' => $errors])->get($cases[$case][0])->assertOk();
+            $dom = new \DOMDocument();
+            $dom->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new \DOMXPath($dom);
+            foreach ($ids as $id) {
+                $this->assertSame(1, $xpath->query('//*[@id="'.$id.'" and @aria-invalid="true" and @aria-describedby="'.$id.'-error"]')->length, $case);
+                $this->assertSame(1, $xpath->query('//*[@id="'.$id.'-error"]')->length, $case);
+            }
+        }
+    }
+
+
     private function capture(string $name, string $html): void
     {
         $directory = storage_path('app/ui-qa');

@@ -16,7 +16,7 @@
     <div class="form-grid reference-edit-grid">
         @foreach($labels as $field => $label)
             <div>
-                <label for="org-{{ $field }}">{{ $label }}{{ $field === 'singkatan' ? ' (pilihan)' : '' }}</label>
+                <label for="org-{{ $field }}">{{ $label }}@if($field === 'singkatan') (pilihan)@else <span class="required" aria-hidden="true">*</span>@endif</label>
                 @if(isset($options[$field]))
                     <select id="org-{{ $field }}" name="{{ $field }}" required @error($field) aria-invalid="true" aria-describedby="org-{{ $field }}-error" @enderror>
                         <option value="">Pilih {{ $label }}</option>
@@ -33,7 +33,7 @@
             </div>
         @endforeach
         <div class="reference-edit-reason">
-            <label for="org-reason">Alasan penambahan</label>
+            <label for="org-reason">Alasan penambahan <span class="required" aria-hidden="true">*</span></label>
             <textarea id="org-reason" name="alasan" rows="3" maxlength="1000" required @error('alasan') aria-invalid="true" aria-describedby="org-reason-error" @enderror>{{ old('alasan') }}</textarea>
             @error('alasan')<p class="field-error" id="org-reason-error">{{ $message }}</p>@enderror
         </div>

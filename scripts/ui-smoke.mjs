@@ -3562,4 +3562,30 @@ console.log('Batch 185: JDS numeric alignment and canonical search checks passed
 }
 console.log('Batch 188: all six reference articles have consistent nested headings at four viewport widths.');
 
+/* Batch 189: all affected reference form variants have visible required markers. */
+{
+    const fixtures=layoutFs.readdirSync('storage/app/ui-qa').filter(n=>/^required-markers-.*\.html$/.test(n));
+    if(fixtures.length!==14)throw Error('Missing reference form fixtures: '+fixtures.join(', '));
+    const p=await browser.newPage();
+    for(const width of [1440,768,390,320]){
+        await p.setViewportSize({width,height:900});
+        for(const fixture of fixtures){
+            await p.goto('http://127.0.0.1:4173/'+fixture,{waitUntil:'load'});
+            const result=await p.evaluate(()=>{
+                const main=document.querySelector('main#content');
+                const inputs=[...main.querySelectorAll('form :is(input,select,textarea)[required]:not([disabled]):not([readonly])')];
+                const marks=[...main.querySelectorAll('form label .required')];
+                return inputs.length>0&&inputs.length===marks.length&&inputs.every(input=>{
+                    const mark=input.labels?.[0]?.querySelector('.required');
+                    return mark?.textContent.trim()==='*'&&mark.getAttribute('aria-hidden')==='true'&&mark.getBoundingClientRect().width>0&&
+                        getComputedStyle(mark).color==='rgb(165, 56, 50)';
+                })&&document.documentElement.scrollWidth<=innerWidth+1;
+            });
+            if(!result)throw Error('Mandatory marker mismatch: '+fixture+' at '+width);
+        }
+    }
+    await p.close();
+}
+console.log('Batch 189: 14 reference form variants × four viewport widths, optional and locked fields unmarked.');
+
 await browser.close();
