@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 final class KonteksAnalisis
 {
-    public function resolve(Request $request, SkopAnalisis $scope, AnalisisBidaan $analysis, bool $calculate=true, bool $allDetails=true): array
+    public function resolve(Request $request, SkopAnalisis $scope, AnalisisBidaan $analysis, bool $calculate=true, bool $allDetails=true, string $module='analisis'): array
     {
         abort_unless($scope->canUse($request->user()),403);
         $filters=$request->validate([
@@ -19,7 +19,7 @@ final class KonteksAnalisis
             'os'=>'nullable|regex:/^[0-9]{5}$/D','paparan'=>'nullable|in:semasa,muktamad',
             'banding'=>'nullable|integer|min:1900|max:2200','butiran'=>['nullable','string','max:359','regex:/^(semua|[0-9]{5}(,[0-9]{5})*)$/D'],
         ]);
-        return DB::transaction(function () use ($request,$scope,$analysis,$filters,$calculate,$allDetails) {
+        return DB::transaction(function () use ($request,$scope,$analysis,$filters,$calculate,$allDetails,$module) {
             // A stable read snapshot prevents mixing concurrently changed versions or imports.
             if (DB::transactionLevel()===1 && DB::connection()->getDriverName()==='pgsql') DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
             $cycles=Kitaran::orderByDesc('tahun')->get();
@@ -28,7 +28,7 @@ final class KonteksAnalisis
             $phases=$cycle ? $cycle->fasa()->orderBy('tarikh_mula')->orderBy('id')->get() : collect();
             $phase=isset($filters['fasa_id']) ? $phases->firstWhere('id',(int)$filters['fasa_id']) : null;
             abort_if(isset($filters['fasa_id']) && !$phase,404);
-            $pairs=$cycle ? $scope->pairs($request->user(),$phase) : [];
+            $pairs=$cycle ? $scope->pairs($request->user(),$phase,$module) : [];
             $activities=collect($pairs)->pluck('activity')->unique('id')->sortBy('nama')->values();
             if (isset($filters['aktiviti_kewangan_id'])) {
                 abort_unless($activities->contains('id',(int)$filters['aktiviti_kewangan_id']),403);

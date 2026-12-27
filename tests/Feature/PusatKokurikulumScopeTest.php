@@ -169,7 +169,9 @@ final class PusatKokurikulumScopeTest extends TestCase
         $this->assertTrue($pairs[$this->scope->id.':'.$this->ptj->id]['work']);
         $this->assertFalse($pairs[$this->scope->id.':'.$this->ppd->id]['work']);
         $this->assertArrayNotHasKey($this->scope->aktiviti_induk_id.':'.$this->ptj->id,$pairs);
-        $this->assertArrayHasKey($bid->id,app(SkopEkstrak::class)->candidates($monitor,$this->cycle,'semasa'));
+        $this->assertFalse(app(SkopEkstrak::class)->canUse($monitor));
+        $this->get(route('reports.index'))->assertForbidden();
+        $this->get(route('exports.index'))->assertForbidden();
     }
 
     public function test_even_explicit_010802_assignment_is_denied_to_other_jpnt_ppd_and_smk_users(): void

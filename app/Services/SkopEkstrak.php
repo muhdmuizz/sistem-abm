@@ -19,7 +19,7 @@ final class SkopEkstrak
     public function __construct(private SkopAnalisis $analysis,private RuangBidaPeruntukan $workspace,
         private SkopPeranan $roles,private AliranSemakanBidaan $review) {}
 
-    public function canUse(User $actor): bool { return $this->analysis->canUse($actor); }
+    public function canUse(User $actor): bool { return app(AksesModulLaporan::class)->canUse($actor, 'laporan'); }
 
     public function canExportAll(User $actor): bool
     {
@@ -29,19 +29,8 @@ final class SkopEkstrak
     public function candidates(User $actor,Kitaran $cycle,string $perspective): array
     {
         abort_unless($this->canUse($actor),403);
-        $pairs=$this->analysis->pairs($actor,null);
+        $pairs=$this->analysis->pairs($actor,null,'laporan');
         $assignments=$actor->penugasanPeranan()->get();
-        foreach($assignments as $assignment) {
-            if($assignment->peranan!==Peranan::PenyediaAnggaran||$assignment->tempat_bertugas_id===null
-                ||$assignment->tempat_bertugas_id!==$actor->tempat_bertugas_id) continue;
-            $key=$assignment->aktiviti_kewangan_id.':'.$assignment->ptj_id;
-            if(($pairs[$key]['work']??false)||!$this->workspace->canView($actor,$assignment->ptj_id,$assignment->aktiviti_kewangan_id)
-                ||!TempatBertugas::whereKey($assignment->tempat_bertugas_id)->where('ptj_id',$assignment->ptj_id)->exists())continue;
-            $ptj=Ptj::find($assignment->ptj_id);$activity=AktivitiKewangan::find($assignment->aktiviti_kewangan_id);
-            if(!$ptj||!$activity)continue;
-            $pairs[$key]=['ptj'=>$ptj,'activity'=>$activity,'work'=>true,'review'=>$pairs[$key]['review']??false,
-                'refs'=>[],'workplace'=>$assignment->tempat_bertugas_id];
-        }
         if($pairs===[])return [];
         $query=Bidaan::where('kitaran_id',$cycle->id)->with(['ptj','aktivitiKewangan','kitaran']);
         $query->where(function($where) use($pairs) {
@@ -73,9 +62,7 @@ final class SkopEkstrak
             $payrollDetail=$admin||(!$draft&&$pair['review'])||$this->roles->meliputi($actor->id,Peranan::PenyediaAnggaran,
                 $bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false);
             $role=$admin?Peranan::Superadmin:(!$draft&&$pair['review']?$this->review->reviewer($actor,$bid):null);
-            if(!$role) foreach([Peranan::PenyediaAnggaran,Peranan::PenyediaBidaan,Peranan::PemantauBidaan] as $candidate) {
-                if($this->roles->meliputi($actor->id,$candidate,$bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false)){$role=$candidate;break;}
-            }
+            if(!$role && $this->roles->meliputi($actor->id,Peranan::PenyediaBidaan,$bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false)) $role=Peranan::PenyediaBidaan;
             if(!$role) continue;
             $result[$bid->id]=compact('bid','refs','draft','submission','payrollDetail','place','role');
         }

@@ -73,6 +73,19 @@ final class UtamaReferenceReadOnlyTest extends TestCase
             ->assertSee('id="home-references-heading"',false);
         $admin ? $home->assertSee('id="home-admin-heading"',false) : $home->assertDontSee('id="home-admin-heading"',false);
         if (!$admin) $home->assertDontSee(route('historical.index'));
+        $analisis = $role !== Peranan::PenyediaAnggaran;
+        $laporan = $analisis && $role !== Peranan::PemantauBidaan;
+        foreach (['Analisis Bidaan' => $analisis, 'Jana Laporan' => $laporan] as $label => $allowed) {
+            $allowed ? $home->assertSee('aria-label="'.$label.'"', false) : $home->assertDontSee('aria-label="'.$label.'"', false);
+        }
+        $this->get(route('analysis.index'))->assertStatus($analisis ? 200 : 403);
+        $this->postJson(route('comparison.preference'), [])->assertStatus($analisis ? 422 : 403);
+        foreach (['reports.index', 'exports.index'] as $route) {
+            $this->get(route($route))->assertStatus($laporan ? 200 : 403);
+        }
+        foreach (['reports.pdf', 'exports.download'] as $route) {
+            $this->postJson(route($route), [])->assertStatus($laporan ? 422 : 403);
+        }
         $ptj=$this->get(route('references','ptj'))->assertOk();
         $rpm=$this->get(route('rpm.index'))->assertOk();
         $admin ? $ptj->assertSee('Tambah PTJ') : $ptj->assertDontSee('Tambah PTJ')->assertDontSee('reference-action-heading',false);
@@ -173,7 +186,7 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         $current=Kitaran::create(['tahun'=>2028]);
         $phase=$this->phase($current);
         $verify('header-active-utama','/utama','Kitaran ABM 2028','Kitaran ABM 2028');
-        $verify('header-active-bids',route('bids.index'),'Kitaran ABM 2028','Bida Peruntukan');
+        $verify('header-active-bids',route('bids.index'),'Kitaran ABM 2028','Kitaran ABM 2027');
         $verify('header-active-review',route('reviews.index'),'Kitaran ABM 2028','Semua Kitaran');
         $verify('header-history-bids',route('bids.index',['kitaran_id'=>$historic->id,'ptj_id'=>$jpnt->id]),'Kitaran ABM 2028','Kitaran ABM 2027');
         $cases['header-history-bids']->assertViewHas('cycle',fn($cycle)=>$cycle->tahun===2027);

@@ -106,15 +106,23 @@ class BidaPeruntukanWorkspaceTest extends TestCase
 
     public function test_initial_context_and_available_cards_never_create_financial_records_on_get(): void
     {
-        $initial = $this->get('/bida-peruntukan')->assertOk()->assertSee('Pilih Kitaran ABM dan PTJ.')
-            ->assertSee('Bida Peruntukan')->assertDontSee('PPD Kuala Nerus');
+        $initial = $this->get('/bida-peruntukan')->assertOk()->assertSee('Bida Peruntukan')->assertDontSee('PPD Kuala Nerus')
+            ->assertViewHas('cycle', fn ($cycle) => $cycle->id === $this->cycle->id)
+            ->assertViewHas('ptj', fn ($ptj) => $ptj->id === $this->owner->id)
+            ->assertSee('class="bid-fixed-ptj"', false)->assertDontSee('name="ptj_id"', false)
+            ->assertSee('Aktifkan Bidaan');
         $cards = $this->get($this->workspaceIndex())->assertOk()->assertSee('Belum Aktif')->assertSee('Aktifkan Bidaan')
             ->assertSee('Pengurusan Pentadbiran Negeri');
         $this->get($this->workspaceActivateUrl())->assertOk()->assertSee('name="semakan" value="0"', false);
         $this->assertDatabaseCount('bidaan', 0);
         $this->assertDatabaseCount('anggaran', 0);
         $this->assertDatabaseCount('rekod_audit', 0);
-        $this->workspaceCapture('bid-context', $initial);
+        $this->workspaceCapture('bid-fixed-context', $initial);
+        $this->workspaceRole(Peranan::Superadmin);
+        $admin = $this->get('/bida-peruntukan')->assertOk()->assertSee('Pilih Kitaran ABM dan PTJ.')
+            ->assertViewHas('cycle', fn ($cycle) => $cycle->id === $this->cycle->id)
+            ->assertSee('name="ptj_id"', false)->assertSee('PPD Kuala Nerus');
+        $this->workspaceCapture('bid-context', $admin);
         $this->workspaceCapture('bid-list', $cards);
     }
 
@@ -124,7 +132,8 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $estimate = $this->workspaceEstimate($bid);
         $url = route('bids.deactivate', $bid->id);
         $blocked = $this->get($this->workspaceIndex())->assertOk()
-            ->assertSee('Nyahaktifkan Bidaan')->assertSee('Nyahaktifkan semua Anggaran (OS) aktif terlebih dahulu.');
+            ->assertSee('Nyahaktifkan Bidaan')->assertSee('Nyahaktifkan semua Anggaran (OS) terlebih dahulu.')
+            ->assertSee('class="bid-deactivation-context"', false)->assertSee('aria-describedby="bid-blocked-'.$bid->id.'"', false);
         $this->workspaceCapture('btn-01-bid-blocked', $blocked);
         $this->get($url)->assertConflict();
         $this->postJson($url, ['semakan' => 1])->assertConflict();
@@ -133,7 +142,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
 
         $this->postJson(route('bids.os-deactivate', [$bid->id, $this->os->id]), ['semakan' => 1])->assertNoContent();
         $this->assertFalse($estimate->fresh()->diaktifkan);
-        $active = $this->get($this->workspaceIndex())->assertOk()->assertSee($url);
+        $active = $this->get($this->workspaceIndex())->assertOk()->assertSee($url)->assertDontSee('bid-deactivation-hint', false);
         $this->workspaceCapture('btn-01-bid-active', $active);
         $this->get($url)->assertOk()->assertSee('Nyahaktifkan Bidaan');
         $this->postJson($url, ['semakan' => 1])->assertConflict();
@@ -870,10 +879,37 @@ SQL);
         $this->assertDatabaseCount('rekod_audit', 4);
     }
 
+    public function test_nearest_cycle_defaults_for_both_contexts_and_explicit_selection_is_respected(): void
+    {
+        $older = Kitaran::create(['tahun' => 2026]);
+        $later = Kitaran::create(['tahun' => 2030]);
+        $this->get(route('bids.index'))->assertOk()->assertViewHas('cycle', fn ($cycle) => $cycle->id === $this->cycle->id);
+        $this->get(route('bids.index', ['kitaran_id' => $older->id]))->assertOk()->assertViewHas('cycle', fn ($cycle) => $cycle->id === $older->id);
+        $this->travelTo(CarbonImmutable::parse('2029-05-15 12:00:00', 'Asia/Kuala_Lumpur'));
+        $this->withSession(['abm_authenticated_at' => now()->timestamp, 'abm_last_activity' => now()->timestamp]);
+        $this->get(route('bids.index'))->assertOk()->assertViewHas('cycle', fn ($cycle) => $cycle->id === $later->id);
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->get(route('bids.index'))->assertOk()->assertViewHas('cycle', fn ($cycle) => $cycle->id === $later->id)
+            ->assertViewHas('ptj', null);
+        $this->get(route('bids.index', ['kitaran_id' => $older->id, 'ptj_id' => $this->other->id]))->assertOk()
+            ->assertViewHas('cycle', fn ($cycle) => $cycle->id === $older->id)
+            ->assertViewHas('ptj', fn ($ptj) => $ptj->id === $this->other->id);
+        $this->assertDatabaseCount('bidaan', 0);
+    }
+
+    public function test_broad_monitor_cannot_select_another_ptj_in_bidaan_workspace(): void
+    {
+        $this->operator->penugasanPeranan()->delete();
+        $this->operator->penugasanPeranan()->create(['peranan' => Peranan::PemantauBidaan]);
+        $this->get(route('bids.index'))->assertOk()->assertViewHas('ptj', fn ($ptj) => $ptj->id === $this->owner->id)
+            ->assertDontSee('name="ptj_id"', false)->assertDontSee('PPD Kuala Nerus');
+        $this->get(route('bids.index', ['ptj_id' => $this->other->id]))->assertForbidden();
+    }
+
     public function test_ptj_selector_has_scoped_native_fallback_for_one_searchable_control(): void
     {
-        $this->get('/bida-peruntukan')->assertOk()->assertSee('data-ptj-combobox',false)->assertDontSee('data-search-select="bid-ptj"',false)
-            ->assertSee('name="ptj_id"',false)->assertDontSee('PPD Kuala Nerus');
+        $this->get('/bida-peruntukan')->assertOk()->assertDontSee('data-ptj-combobox',false)
+            ->assertDontSee('name="ptj_id"',false)->assertSee('class="bid-fixed-ptj"',false)->assertDontSee('PPD Kuala Nerus');
         $this->workspaceRole(Peranan::Superadmin);
         foreach(['PPD Besut','PPD Dungun','PPD Hulu Terengganu','PPD Kemaman','PPD Marang','PPD Setiu'] as $i=>$name)Ptj::create(['kod_ptj'=>'COMBO-'.$i,'nama'=>$name,'kategori'=>'PPD']);
         $response=$this->get($this->workspaceIndex())->assertOk()->assertSee('PPD Kuala Nerus');$this->workspaceCapture('combobox-context',$response);

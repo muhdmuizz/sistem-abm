@@ -44,6 +44,7 @@
 @case('copy-component')<rect x="3" y="3" width="8" height="8" rx="1"/><path d="M14 5h5v5M5 14v5h5"/><rect x="13" y="13" width="8" height="8" rx="1"/>@break
 @case('copy-row')<rect x="3" y="4" width="15" height="6" rx="1"/><path d="M8 4v6"/><rect x="6" y="14" width="15" height="6" rx="1"/><path d="M11 14v6"/>@break
 @case('copy')<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>@break
+@case('info')<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/>@break
 @case('warning')<path d="M10.3 4.6 3 18a1.5 1.5 0 0 0 1.3 2.2h15.4A1.5 1.5 0 0 0 21 18L13.7 4.6a2 2 0 0 0-3.4 0ZM12 9v4m0 3h.01"/>@break
 @case('check')<path d="m5 12 4 4L19 6"/>@break
 @case('upload')<path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/>@break

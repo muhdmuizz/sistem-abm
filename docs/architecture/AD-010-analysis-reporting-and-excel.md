@@ -137,3 +137,18 @@ Owner asked to restore only the bottom legend explaining the dash (unavailable/n
 ## Owner refinement — Batch 163 (24 December 2026)
 
 Long OS names and detailed descriptions must remain complete and wrap within the Objek Sebagai column. All financial columns have stable geometry when individual or bulk groups expand/collapse. Maintain left/right semantic alignment, contained horizontal scrolling, mobile sticky identity and all existing amount/permission semantics. No abbreviation, clipping or overlap.
+
+## Owner-approved reporting access refinement (27 December 2026, Batch 190)
+
+Apply the following module-entry permissions independently of each user's existing authorised PTJ/activity/OS and financial version scope:
+
+| Role | Analisis Bidaan | Jana Laporan (Jana PDF and Ekstrak Excel) |
+| --- | --- | --- |
+| Superadmin | Yes | Yes |
+| Ketua Bidaan | Yes | Yes |
+| Penyelia Bidaan | Yes | Yes |
+| Penyedia Bidaan | Yes | Yes |
+| Penyedia Anggaran | No | No |
+| Pemantau Bidaan | Yes | No |
+
+For accounts holding multiple roles, an eligible assignment grants module entry; only assignments eligible for that module can grant reporting scope; PTJ, activity and OS constraints remain independently enforced, with no cross-combination of grants. Apply the same gate to desktop/mobile navigation and all report page, preference and download requests. The role-entry restriction is not a change to financial computation, export structure, reference viewing, or submission permissions.

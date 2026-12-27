@@ -485,3 +485,11 @@ Owner approved the scope in [#301](https://github.com/muhdmuizz/sistem-abm/issue
 - At narrow available container width the navigational OS review summary uses compact semantic rows with visible full-size icon actions, not hidden-offscreen controls. Granular financial tables keep contained horizontal scroll, sticky RM and accessible controls. Preserve 44px mobile action size and desktop 40px.
 - Conversation rail and authored-note relationships remain intentional: 12px note separation, 16px message indentation, 16px related actions, balanced overlay inset. Avoid added blank space at narrow topic/conversation transition. Focused bulk confirmation cap 800px; selected-source and comparison subpanels use the existing hierarchy and gap.
 - Verify actual CSS-pixel edges and relationships across desktop/mobile/contained layouts (320,390,600,768,1440,1920), not outer edges alone. Recheck relevant state changes, keyboard focus and screen overflow. Record exceptions; no change to calculations, snapshots, access, data or release criteria.
+
+## Batch 190 - Training and UAT review (27 December 2026)
+
+- Phase action confirmation: render the entire Tempoh range in one line; stack facts at narrow widths instead of wrapping the date.
+- Bidaan catalogue: group disabled Nyahaktifkan Bidaan and its visible explanatory text, aligned at the button's left edge with an 8px internal gap; retain aria-describedby and remove the explanatory message when the action is available.
+- On Bida Peruntukan, only Superadmin selects PTJ. Other users receive their registered, authorised PTJ as fixed label/value information, without a fake or disabled selection control; reject a different explicit PTJ on the server.
+- Default Kitaran to the configured year numerically nearest the current calendar year, choosing the later year on a tie; retain the user's explicit valid selection and a genuine empty state when no Kitaran exists.
+- Report-module navigation and direct access follow the Batch 190 role matrix in AD-010. Apply shared UI and authorisation on both normal UAT and local training, across desktop and mobile.
