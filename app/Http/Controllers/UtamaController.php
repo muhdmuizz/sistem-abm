@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Peranan;
 use App\Enums\StatusBidaan;
 use App\Services\AksesPeruntukan;
+use App\Services\AksesModulLaporan;
 use App\Services\AliranSemakanBidaan;
 use App\Services\RuangBidaPeruntukan;
 use Illuminate\Http\Request;
@@ -12,13 +13,15 @@ use Illuminate\Support\Facades\DB;
 
 class UtamaController extends Controller
 {
-    public function __invoke(Request $request, AksesPeruntukan $access, RuangBidaPeruntukan $workspace, AliranSemakanBidaan $review)
+    public function __invoke(Request $request, AksesPeruntukan $access, RuangBidaPeruntukan $workspace, AliranSemakanBidaan $review, AksesModulLaporan $reportAccess)
     {
         $actor = $request->user();
         $admin = $workspace->admin($actor);
         $canUseBids = $workspace->canUse($actor);
         $reviewActivities = $admin ? [] : $review->queueActivities($actor);
         $canReview = $admin || $reviewActivities !== [];
+        $canUseAnalysis = $reportAccess->canUse($actor, 'analisis');
+        $canUseReports = $reportAccess->canUse($actor, 'laporan');
         $openDiscussions = $canReview
             ? DB::table('thread_semakan as thread')
                 ->join('penghantaran_bidaan as submission', 'submission.id', '=', 'thread.penghantaran_id')
@@ -58,6 +61,6 @@ class UtamaController extends Controller
                 ->filter(fn ($row) => $access->bolehAksesAktiviti($row->ptj_id, $row->aktiviti_kewangan_id));
         }
 
-        return response()->view('abm.home', compact('returns', 'admin', 'canUseBids', 'canReview', 'openDiscussions'))->header('Cache-Control', 'private, no-store');
+        return response()->view('abm.home', compact('returns', 'admin', 'canUseBids', 'canReview', 'openDiscussions', 'canUseAnalysis', 'canUseReports'))->header('Cache-Control', 'private, no-store');
     }
 }

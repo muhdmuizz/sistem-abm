@@ -10,6 +10,13 @@ try {
             const admin=role==='superadmin';
             await page.goto('http://127.0.0.1:4173/utama-'+role+'-home.html');
             await page.locator('#home-references-heading').waitFor();
+            if (role === 'penolong_penyedia_bidaan') {
+                const work = page.locator('.home-work');
+                if (await work.locator('a[title="Buka Analisis Bidaan"]').count() !== 1 ||
+                    await work.locator('a[title="Buka Jana Laporan"]').count() !== 1 ||
+                    await work.locator('article').count() !== 2)
+                    throw Error('Penolong reporting-only shortcuts missing at '+width);
+            }
             const geometry=await page.evaluate(()=>{
                 const box=el=>el.getBoundingClientRect();
                 const ref=document.querySelector('[aria-labelledby="home-references-heading"]');

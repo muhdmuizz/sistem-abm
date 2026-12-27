@@ -78,6 +78,13 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         foreach (['Analisis Bidaan' => $analisis, 'Jana Laporan' => $laporan] as $label => $allowed) {
             $allowed ? $home->assertSee('aria-label="'.$label.'"', false) : $home->assertDontSee('aria-label="'.$label.'"', false);
         }
+        if ($role === Peranan::PenolongPenyediaBidaan) {
+            $home->assertSee('title="Buka Analisis Bidaan"', false)
+                ->assertSee('title="Buka Jana Laporan"', false)
+                ->assertDontSee('Tiada modul kerja')
+                ->assertDontSee('title="Buka Bida Peruntukan"', false)
+                ->assertDontSee('title="Buka Semakan Bidaan"', false);
+        }
         $this->get(route('analysis.index'))->assertStatus($analisis ? 200 : 403);
         $this->postJson(route('comparison.preference'), [])->assertStatus($analisis ? 422 : 403);
         foreach (['reports.index', 'exports.index'] as $route) {

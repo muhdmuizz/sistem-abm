@@ -49,6 +49,23 @@
                 </article>
             @endif
         </section>
+    @elseif($canUseAnalysis || $canUseReports)
+        <section class="home-work" aria-label="Ruang Kerja">
+            @if($canUseAnalysis)
+                <article class="home-panel">
+                    <h2>Analisis Bidaan</h2>
+                    <p>Bandingkan anggaran dengan perbelanjaan terdahulu mengikut skop anda.</p>
+                    <a class="button info-action" href="{{ route('analysis.index') }}" title="Buka Analisis Bidaan"><x-abm-action-label icon="analysis-table" :compact="true">Buka Analisis Bidaan</x-abm-action-label></a>
+                </article>
+            @endif
+            @if($canUseReports)
+                <article class="home-panel">
+                    <h2>Jana Laporan</h2>
+                    <p>Jana PDF atau ekstrak Excel mengikut skop anda.</p>
+                    <a class="button info-action" href="{{ route('reports.index') }}" title="Buka Jana Laporan"><x-abm-action-label icon="report-file" :compact="true">Buka Jana Laporan</x-abm-action-label></a>
+                </article>
+            @endif
+        </section>
     @else
         <p class="notice">Tiada modul kerja dalam skop anda. Hubungi pentadbir untuk menyemak penugasan peranan.</p>
     @endif
