@@ -6,8 +6,6 @@ use App\Models\Bidaan;
 use Brick\Math\BigDecimal;
 use DomainException;
 use OpenSpout\Common\Entity\Cell;
-use OpenSpout\Common\Entity\Comment\Comment;
-use OpenSpout\Common\Entity\Comment\TextRun;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
@@ -26,7 +24,7 @@ final class EkstrakWorkbook
     private array $sheets=[]; private array $counts=[];
     private Writer $writer;
 
-    public function write(string $path,iterable $bundles,bool $payroll=true,bool $expenses=true): array
+    public function write(string $path,iterable $bundles,bool $payroll=true,bool $expenses=true,bool $programmesOnly=false): array
     {
         $this->counts=[];$this->sheets=[];
         $this->writer=new Writer(new Options(SHOULD_CREATE_NEW_SHEETS_AUTOMATICALLY:false,tempFolder:storage_path('app/private')));
@@ -34,19 +32,19 @@ final class EkstrakWorkbook
         try {
             if($payroll) {
                 $this->sheet(self::SUMMARY,[...self::CONTEXT,'Tempat Bertugas','Bil. Perjawatan','Bil. Pengisian','Bil. Kekosongan',
-                    'OS11000 (RM)','OS12000 (RM)','OS13000 (RM)','Jumlah (RM)','Catatan']);
+                    'OS11000 (RM)','OS12000 (RM)','OS13000 (RM)','Jumlah (RM)']);
                 $this->sheet(self::PAYROLL,[...self::CONTEXT,'Tempat Bertugas','Jawatan','Nama','Gred','Status','TPG',
                     'Gaji Asal (RM)','Bil. Bulan (Gaji Asal)','Jumlah Kecil Gaji Asal (RM)','KGT (RM)','Gaji Baharu (RM)',
                     'Bil. Bulan (Gaji Baharu)','Jumlah Kecil Gaji Baharu (RM)','Jumlah OS11000 (RM)',
                     'ITJU/Bulan','ITJU/Tahun','ITK/ITKA/Bulan','ITK/ITKA/Tahun','ITP/BIPW','ITP/BIPW/Bulan','ITP/BIPW/Tahun',
                     'BISH/BIW','BISH/BIW/Bulan','BISH/BIW/Tahun','Elaun Lain/Bulan','Elaun Lain/Tahun','Jumlah OS12000 (RM)',
-                    'OS13000/Bulan','OS13000/Tahun','Jumlah Setahun (RM)','Catatan']);
+                    'OS13000/Bulan','OS13000/Tahun','Jumlah Setahun (RM)']);
             }
-            if($expenses) {
+            if($expenses||$programmesOnly) {
                 $this->sheet(self::PROGRAMMES,[...self::CONTEXT,'ID Program','Tempat Bertugas','Nama Program/ Aktiviti',
                     'Teras Strategik','Strategi','Prakarsa','Jenis','Kategori','Peringkat','Kaedah',
-                    'Tarikh Mula','Tarikh Tamat','Bil. Jemputan/ Urus Setia','Bil. Peserta','Jumlah Anggaran Sah (RM)','Catatan']);
-                $this->sheet(self::EXPENSES,PerbelanjaanColumns::HEADERS);
+                    'Tarikh Mula','Tarikh Tamat','Bil. Jemputan/ Urus Setia','Bil. Peserta','Jumlah Anggaran Sah (RM)']);
+                if($expenses)$this->sheet(self::EXPENSES,PerbelanjaanColumns::HEADERS);
             }
             foreach($bundles as $bundle) {
                 $this->writeBundle($bundle['bid'],$bundle['data'],$bundle['refs'],$bundle['wholeBid']);
@@ -70,10 +68,7 @@ final class EkstrakWorkbook
         $this->sheets[$name]=$sheet;$this->counts[$name]=0;
         $style=new Style(fontBold:true,fontSize:11,fontColor:'283647',backgroundColor:'E4EDF6',shouldWrapText:true);
         $cells=[];
-        foreach($headers as $i=>$header) {
-            $note=$name===self::EXPENSES&&$i===0?'Maklumat konteks Kitaran, Aktiviti Kewangan, versi dan identiti sumber pada catatan sel OS. Amaun kosong bukan sifar. Medan snapshot lama yang tiada tidak direka.':null;
-            $cells[]=Cell::fromValue($header,$style,$note?$this->comment($note):null,detectFormulas:false);
-        }
+        foreach($headers as $header) $cells[]=Cell::fromValue($header,$style,detectFormulas:false);
         $this->writer->addRow(new Row($cells,height:38));
     }
 
@@ -83,11 +78,10 @@ final class EkstrakWorkbook
         $selected=array_map('strval',$data['selectedPayroll']??[]);
         $pay=$data['payroll']??[];
         if(isset($this->sheets[self::SUMMARY])&&$selected!==[]) {
-            $note=implode(' ',array_filter([$pay['note']??null,(empty($data['notes'])?null:'Semak '.count($data['notes']).' catatan hasil/sumber dalam skop ini.')]));
             foreach($pay['summary']??[] as $row) {
                 $amounts=$this->selectedAmounts($row['amounts']??[],$selected);
                 if(($row['aggregate']??false)&&array_filter($amounts,fn($x)=>$x!==null)===[])continue;
-                $this->append(self::SUMMARY,[...$context,$row['place'],...$row['counts'],...$amounts,$this->sumSelected($amounts,$selected),$note?:null],range(7,13));
+                $this->append(self::SUMMARY,[...$context,$row['place'],...$row['counts'],...$amounts,$this->sumSelected($amounts,$selected)],range(7,13));
             }
             foreach($pay['detail']??[] as $row) {
                 $gaji=in_array('11000',$selected,true)?($row['gaji']??[]):[];
@@ -101,27 +95,29 @@ final class EkstrakWorkbook
                     ...$pair('executive'),...$pair('service'),in_array('12000',$selected,true)?$row['housing']:null,...$pair('housing'),
                     in_array('12000',$selected,true)?$row['living']:null,...$pair('living'),...$pair('other'),$amounts[1],
                     in_array('13000',$selected,true)?$row['sumbangan_bulan']:null,$amounts[2],
-                    $this->sumSelected($amounts,$selected),$note?:null],
+                    $this->sumSelected($amounts,$selected)],
                     [12,13,14,15,16,17,18,19,20,21,22,23,25,26,28,29,30,31,32,33,34,35]);
             }
         }
 
-        if(!isset($this->sheets[self::EXPENSES]))return;
-        $programmeTotals=[];$programmeRefs=[];$programmePartial=[];
+        if(!isset($this->sheets[self::PROGRAMMES]))return;
+        $programmeTotals=[];$programmeRefs=[];
+        $programmeTypes=collect($data['programmes']??[])->keyBy('id');
         foreach($data['rows'] as $estimate=>$rows) {
             foreach($rows as $row) {
                 if(!in_array((int)$row['ref_id'],$refs,true)) continue;
                 $programId=$row['program_id'];
                 if($programId!==null) {
                     $programmeRefs[$programId][(int)$row['ref_id']]=true;
-                    if($row['cells'][26]===null)$programmePartial[$programId]=true;
-                    else $programmeTotals[$programId]=($programmeTotals[$programId]??BigDecimal::zero())->plus($row['cells'][26]);
+                    if($row['cells'][26]!==null)$programmeTotals[$programId]=($programmeTotals[$programId]??BigDecimal::zero())->plus($row['cells'][26]);
                 }
-                $comment='Kitaran '.$context[0].' | '.$context[1].' | PTJ '.$context[2].' | Bidaan #'.$context[4].' | '.$context[5]
-                    .' | Anggaran #'.$estimate.' | '.$row['variant'].' | Butiran '.($row['source_id']??'JIK');
-                if($programId!==null)$comment.=' | Program #'.$programId;
-                if(!empty($row['note']))$comment.=' | '.$row['note'];
-                $this->append(self::EXPENSES,$row['cells'],PerbelanjaanColumns::NUMERIC,$comment);
+                if(isset($this->sheets[self::EXPENSES])) {
+                    $cells=$row['cells'];
+                    $cells[27]=$data['activity'];
+                    $kind=$programId===null?null:($programmeTypes->get($programId)['jenis']??null);
+                    $cells[28]=in_array($kind,DrafProgramAktiviti::JENIS,true)?$kind:null;
+                    $this->append(self::EXPENSES,$cells,PerbelanjaanColumns::NUMERIC);
+                }
             }
         }
         foreach($data['programmes']??[] as $p) {
@@ -129,10 +125,9 @@ final class EkstrakWorkbook
             if(!$wholeBid&&array_intersect($linked,$refs)===[])continue;
             if($linked!==[]&&array_intersect($linked,$refs)===[])continue;
             $total=$programmeTotals[$p['id']]??null;
-            $note=trim(($p['note']??'').' '.(isset($programmePartial[$p['id']])?'Sebahagian butiran belum lengkap.':''));
             $this->append(self::PROGRAMMES,[...$context,(string)$p['id'],$p['place']??null,$p['nama']??null,
                 $p['teras']??null,$p['strategi']??null,$p['prakarsa']??null,$p['jenis']??null,$p['kategori']??null,$p['peringkat']??null,$p['kaedah']??null,
-                $p['mula']??null,$p['tamat']??null,$p['jemputan']??null,$p['peserta']??null,$total===null?null:(string)$total,$note?:null],[18,19,20]);
+                $p['mula']??null,$p['tamat']??null,$p['jemputan']??null,$p['peserta']??null,$total===null?null:(string)$total],[18,19,20]);
         }
     }
 
@@ -152,7 +147,7 @@ final class EkstrakWorkbook
         return $any?(string)$total:null;
     }
 
-    private function append(string $name,array $fields,array $numeric,?string $note=null): void
+    private function append(string $name,array $fields,array $numeric): void
     {
         if(++$this->counts[$name]>self::LIMIT)throw new DomainException('Had 50,000 baris setiap helaian. Pilih Bidaan atau OS yang lebih kecil.');
         $this->writer->setCurrentSheet($this->sheets[$name]);$cells=[];
@@ -161,7 +156,7 @@ final class EkstrakWorkbook
             if(in_array($index,$numeric,true)&&$value!==null&&$value!=='') $value=$this->decimal((string)$value);
             elseif($value!==null)$value=(string)$value;
             $style=in_array($index,$numeric,true)&&is_float($value)?new Style(format:'#,##0.00############'):null;
-            $cells[]=Cell::fromValue($value,$style,$index===0&&$note!==null?$this->comment($note):null,detectFormulas:false);
+            $cells[]=Cell::fromValue($value,$style,detectFormulas:false);
         }
         $this->writer->addRow(new Row($cells));
     }
@@ -176,10 +171,5 @@ final class EkstrakWorkbook
             if(is_finite($number)&&BigDecimal::of((string)$number)->isEqualTo($decimal))return $number;
         }
         return (string)$decimal;
-    }
-
-    private function comment(string $note): Comment
-    {
-        return new Comment(height:'90pt',width:'320pt',textRuns:[new TextRun(mb_substr($note,0,2000))]);
     }
 }

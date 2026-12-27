@@ -40,7 +40,7 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
 
     public function inputHelp(): string
     {
-        return 'Bil. Salinan ialah anggaran salinan sebulan. Kadar ialah RM sesalinan. Bilangan Bulan diisi sendiri; kedua-dua tempoh kontrak tidak menetapkannya. Kontrak Keseluruhan boleh merentasi tahun.';
+        return 'Bil. Salinan ialah anggaran salinan sebulan. Kadar ialah RM sesalinan. Bilangan Bulan dikira daripada bulan penuh Tempoh Kontrak Semasa. Kontrak Keseluruhan boleh merentasi tahun.';
     }
 
     public function columns(): array
@@ -59,7 +59,7 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
             ['key'=>'bil_unit','label'=>'Bil. Salinan (Sebulan)','type'=>'decimal','width'=>160],
             ['key'=>'lokasi','label'=>'Lokasi Mesin Fotostat','type'=>'text','maxLength'=>1000,'width'=>250],
             ['key'=>'kadar','label'=>'Kadar (RM/ Salinan)','type'=>'decimal','money'=>true,'width'=>160],
-            ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'decimal','width'=>140],
+            ['key'=>'bil_bulan','label'=>'Bilangan Bulan','type'=>'output','numeric'=>true,'formula'=>['operation'=>'meterWholeMonths','inputs'=>['tarikh_mula','tarikh_tamat']],'width'=>140],
             ['key'=>'preview','label'=>'Anggaran Setahun (RM) — Pratonton','type'=>'output','money'=>true,'numeric'=>true,
                 'formula'=>['operation'=>'multiply','inputs'=>['bil_unit','kadar','bil_bulan'],'requiresReference'=>true],'width'=>210],
         ];
@@ -67,7 +67,18 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
 
     public function validate(array $rows): array
     {
-        return $this->validateRows($rows);
+        $rows = $this->validateRows($rows, inputMonths: false);
+        $errors = [];
+        foreach ($rows as $index => $row) {
+            $duration = TempohKalendar::parts($row['tarikh_mula'] ?? null, $row['tarikh_tamat'] ?? null);
+            if (($duration['days'] ?? 0) > 0) {
+                $errors['rekod.'.$index.'.tarikh_tamat'] = DefinisiSewaanFotostat::WHOLE_MONTH_MESSAGE;
+            }
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+        return $rows;
     }
 
     protected function validateRows(array $rows, bool $inputMonths = true): array
@@ -109,7 +120,25 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
     {
         $data=['definition'=>self::VERSION];
         foreach(self::FIELDS as $key)$data[$key]=$row[$key] ?? null;
-        return (object)$data;
+        return $this->deriveMonths((object)$data);
+    }
+
+    /** Compute only on a new/edited draft or linked source update; legacy stored factors remain readable. */
+    public function deriveMonths(stdClass $source): stdClass
+    {
+        $source->bil_bulan = $this->wholeMonths(TempohKalendar::parts($source->tarikh_mula ?? null, $source->tarikh_tamat ?? null));
+        return $source;
+    }
+
+    public function hasDerivedMonths(stdClass $source): bool
+    {
+        $duration = TempohKalendar::parts($source->tarikh_mula ?? null, $source->tarikh_tamat ?? null);
+        return ($duration['days'] ?? 0) === 0 && ($source->bil_bulan ?? null) === $this->wholeMonths($duration);
+    }
+
+    protected function wholeMonths(?array $duration): ?string
+    {
+        return $duration && $duration['days'] === 0 ? (string) ($duration['years'] * 12 + $duration['months']) : null;
     }
 
     public function readable(mixed $source): bool
@@ -130,7 +159,7 @@ class DefinisiBacaanMeter extends DefinisiAnggaran
 
     public function project(stdClass $source): array
     {
-        return parent::project($source)+['tempoh'=>$this->duration($source->tarikh_mula,$source->tarikh_tamat),'tempoh_kontrak'=>$this->duration($source->tarikh_mula_kontrak,$source->tarikh_tamat_kontrak)];
+        return parent::project($source)+['tempoh'=>$this->duration($source->tarikh_mula,$source->tarikh_tamat),'tempoh_kontrak'=>$this->duration($source->tarikh_mula_kontrak,$source->tarikh_tamat_kontrak),'stored_meter_months'=>$source->bil_bulan];
     }
 
     public function preview(stdClass $source): ?string

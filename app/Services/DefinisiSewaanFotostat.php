@@ -39,7 +39,7 @@ class DefinisiSewaanFotostat extends DefinisiBacaanMeter
 
     public function inputHelp(): string
     {
-        return 'Catat “Kontrak Baharu” jika belum ada syarikat pembekal. Sewaan dikira daripada Bil. Unit × Kadar × bulan penuh Kontrak Semasa. Bilangan bulan Bacaan Meter diisi berasingan.';
+        return 'Catat “Kontrak Baharu” jika belum ada syarikat pembekal. Sewaan dikira daripada Bil. Unit × Kadar × bulan penuh Kontrak Semasa. Bilangan bulan Bacaan Meter mengikut Tempoh Kontrak Semasa yang sama.';
     }
 
     public function validate(array $rows): array
@@ -88,7 +88,7 @@ class DefinisiSewaanFotostat extends DefinisiBacaanMeter
         return ($duration['days'] ?? 0) === 0 && ($source->bil_bulan ?? null) === $this->wholeMonths($duration);
     }
 
-    private function wholeMonths(?array $duration): ?string
+    protected function wholeMonths(?array $duration): ?string
     {
         return $duration && $duration['days'] === 0 ? (string) ($duration['years'] * 12 + $duration['months']) : null;
     }

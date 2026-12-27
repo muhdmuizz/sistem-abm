@@ -125,6 +125,92 @@ final class EkstrakExcelTest extends TestCase
         $this->assertSame(3,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());
     }
 
+    public function test_programme_only_exports_one_authorised_sheet_without_payroll_access_and_inherits_categories(): void
+    {
+        [$bid]=$this->graph();$foreign=$this->bid($this->foreign);
+        $os=RujukanOs::create(['kod_objek'=>'24000','butiran_perbelanjaan'=>'Sewaan']);
+        $code=KodAktiviti::where('kod_aktiviti','010801')->where('aktiviti_kewangan_id',$this->activity->id)->firstOrFail();
+        PemetaanOs::create(['aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'kod_aktiviti_id'=>$code->id,
+            'singkatan_sumber'=>'PPN','butiran_asal'=>'Sewaan','status_sumber'=>'Aktif']);
+        TetapanAksesPtj::create(['kategori_ptj'=>'JPNT','aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$os->id,'dibenarkan'=>true]);
+        $estimate=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$os->id,'diaktifkan'=>true]);
+        $salary=Anggaran::forceCreate(['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'rujukan_os_id'=>$this->salary->id,'diaktifkan'=>true]);
+        // A programme-only extract must not even attempt to decrypt a payroll payload.
+        DB::table('draf_gaji_emolumen')->insert(['bidaan_id'=>$bid->id,'revision'=>1,'payload'=>'not-a-payroll-cipher','created_at'=>now(),'updated_at'=>now()]);
+        DB::table('hasil_gaji_anggaran')->insert(['anggaran_id'=>$salary->id,'semakan_draf'=>1,'amaun'=>'1000.00']);
+        $this->seed(\Database\Seeders\RpmReferenceSeeder::class);
+        $initiative=\App\Models\PrakarsaRpm::firstOrFail();$strategy=\App\Models\StrategiRpm::findOrFail($initiative->strategi_id);
+        $programmeBase=['bidaan_id'=>$bid->id,'ptj_id'=>$bid->ptj_id,'kitaran_id'=>$bid->kitaran_id,'tahun_kitaran'=>2028,
+            'tempat_bertugas_id'=>$this->place->id,'teras_strategik_id'=>$strategy->teras_strategik_id,'strategi_id'=>$strategy->id,
+            'prakarsa_id'=>$initiative->id,'created_by'=>$this->admin->id,'kategori'=>'Mesyuarat','peringkat'=>'Negeri','kaedah'=>'Bukan Pakej',
+            'tarikh_mula'=>'2028-03-04','tarikh_tamat'=>'2028-03-05'];
+        foreach(['Umum','Sukan','Kokurikulum'] as $kind) {
+            $programme=\App\Models\ProgramAktiviti::forceCreate($programmeBase+['nama'=>'Program '.$kind,'jenis'=>$kind,'os_terpilih'=>[$os->id]]);
+            ButiranAnggaran::forceCreate(['anggaran_id'=>$estimate->id,'ptj_id'=>$bid->ptj_id,'tempat_bertugas_id'=>$this->place->id,
+                'program_aktiviti_id'=>$programme->id,'data_sumber'=>(new \App\Services\DefinisiSewaanUmum(2028))->source([
+                    'tujuan'=>$programme->nama,'kategori1'=>'Tidak Berkontrak','kategori2'=>'Pelbagai','kategori3'=>'Dewan (Venue)',
+                    'tarikh_mula'=>'2028-03-04','tarikh_tamat'=>'2028-03-05','bil_unit'=>'2','kadar'=>'100'])]);
+        }
+        \App\Models\ProgramAktiviti::forceCreate($programmeBase+['nama'=>'Program tanpa OS','jenis'=>'Umum','os_terpilih'=>[]]);
+        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertSee('Program/Aktiviti sahaja');
+        $common=['skop'=>'program','kitaran_id'=>$this->cycle->id,'paparan'=>'semasa'];
+        $this->postJson(route('exports.download'),$common)->assertUnprocessable()->assertJsonValidationErrors('bidaan_ids');
+        $file=$this->workbook($common+['bidaan_ids'=>[$bid->id],'alasan'=>'']);
+        $this->assertSame([EkstrakWorkbook::PROGRAMMES],array_keys($file));
+        $this->assertCount(5,$file[EkstrakWorkbook::PROGRAMMES]);
+        $this->assertSame('Program tanpa OS',$file[EkstrakWorkbook::PROGRAMMES][4][8]);
+        foreach(['Umum','Sukan','Kokurikulum'] as $index=>$kind) {
+            $row=$file[EkstrakWorkbook::PROGRAMMES][$index+1];
+            $this->assertSame('Program '.$kind,$row[8]);
+            $this->assertEquals(200,$row[20]);
+        }
+        $this->assertSame('',(string)($file[EkstrakWorkbook::PROGRAMMES][4][20]??''));
+        $this->actor(Peranan::PenolongPenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->postJson(route('exports.download'),$common+['bidaan_ids'=>[$foreign->id]])->assertForbidden();
+        $this->assertCount(5,$this->workbook($common+['bidaan_ids'=>[$bid->id]])[EkstrakWorkbook::PROGRAMMES]);
+        $expense=$this->workbook(['skop'=>'os','os_ids'=>[$os->id]])[EkstrakWorkbook::EXPENSES];
+        $this->assertSame(['Umum','Sukan','Kokurikulum'],array_column(array_slice($expense,1),28));
+        $this->assertSame(array_fill(0,3,$this->activity->nama),array_column(array_slice($expense,1),27));
+        $utility=$this->workbook(['skop'=>'os','os_ids'=>[$this->utility->id]])[EkstrakWorkbook::EXPENSES];
+        $this->assertSame($this->activity->nama,$utility[1][27]);
+        $this->assertSame('',(string)($utility[1][28]??''));
+
+        // Preserve the category actually sealed with a final programme, not a later edited reference.
+        $snapshot=['bidaan'=>['id'=>$bid->id,'kitaran_id'=>$bid->kitaran_id,'ptj_id'=>$bid->ptj_id,
+            'aktiviti_kewangan_id'=>$bid->aktiviti_kewangan_id,'semakan'=>5],'gaji'=>null,'anggaran'=>[[
+                'id'=>$estimate->id,'rujukan_os_id'=>$os->id,'kod_os'=>'24000','tajuk_os'=>'Sewaan','amaun_gaji'=>null,
+                'butiran'=>$estimate->butiran()->orderBy('id')->get()->map(fn($source)=>[
+                    'id'=>$source->id,'tempat_bertugas_id'=>$source->tempat_bertugas_id,'program_aktiviti_id'=>$source->program_aktiviti_id,
+                    'semakan'=>$source->semakan,'data_sumber'=>(array)$source->data_sumber,
+                    'hasil'=>[['turutan'=>1,'amaun'=>'200','data_output'=>[]]]])->all(),
+            ]]];
+        $snapshot['ekstrak']=app(KonteksEkstrakBidaan::class)->freeze($bid,$snapshot);
+        $cipher=Crypt::encryptString(json_encode($snapshot,JSON_THROW_ON_ERROR));
+        $submission=DB::table('penghantaran_bidaan')->insertGetId(['bidaan_id'=>$bid->id,'penghantar_id'=>$this->admin->id,
+            'versi'=>1,'dihantar_pada'=>now(),'snapshot'=>$cipher]);
+        DB::table('keputusan_bidaan')->insert(['penghantaran_id'=>$submission,'pelaku_id'=>$this->admin->id,'tindakan'=>'muktamad','berlaku_pada'=>now()]);
+        \App\Models\ProgramAktiviti::where('bidaan_id',$bid->id)->where('jenis','Sukan')->update(['jenis'=>'Umum','nama'=>'Nama Baharu']);
+        $originalActivity=$this->activity->nama;$this->activity->update(['nama'=>'Aktiviti Baharu']);
+        // Export downloads are limited to five per minute per actor. The final-view checks
+        // represent a later request, not a reason to disable the actual throttle in tests.
+        $this->travel(61)->seconds();
+        $final=$this->workbook(['skop'=>'program','paparan'=>'muktamad','bidaan_ids'=>[$bid->id]]);
+        $this->assertSame([EkstrakWorkbook::PROGRAMMES],array_keys($final));
+        $this->assertSame('Program Sukan',$final[EkstrakWorkbook::PROGRAMMES][2][8]);
+        $this->assertSame('Sukan',$final[EkstrakWorkbook::PROGRAMMES][2][12]);
+        foreach(['Umum','Sukan','Kokurikulum'] as $index=>$kind) {
+            $row=$final[EkstrakWorkbook::PROGRAMMES][$index+1];
+            $this->assertSame('Program '.$kind,$row[8]);
+            $this->assertEquals(200,$row[20]);
+        }
+        $this->assertSame('',(string)($final[EkstrakWorkbook::PROGRAMMES][4][20]??''));
+        $expenseFinal=$this->workbook(['skop'=>'os','paparan'=>'muktamad','os_ids'=>[$os->id]])[EkstrakWorkbook::EXPENSES];
+        $this->assertSame(['Umum','Sukan','Kokurikulum'],array_column(array_slice($expenseFinal,1),28));
+        $this->assertSame(array_fill(0,3,$originalActivity),array_column(array_slice($expenseFinal,1),27));
+        $this->assertSame($cipher,DB::table('penghantaran_bidaan')->where('id',$submission)->value('snapshot'));
+        $this->assertDatabaseCount('hasil_pengiraan',0);
+    }
+
     public function test_final_uses_latest_actual_final_snapshot_not_live_draft_or_later_submission(): void
     {
         [$bid,$estimate,$source]=$this->graph();

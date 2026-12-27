@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'workspace')
 @section('content')
-<link rel="stylesheet" href="{{ asset('programs.css').'?v=185' }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=194' }}">
 <script src="{{ asset('programs.js').'?v=156' }}" defer></script>
 @php
 $scalar = fn($value) => is_scalar($value) ? (string)$value : '';

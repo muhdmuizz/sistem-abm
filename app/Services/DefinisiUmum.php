@@ -28,7 +28,7 @@ class DefinisiUmum extends DefinisiPakej
     private const FIELDS=['tujuan','tarikh_mula','tarikh_tamat','kategori1','kategori2','nama','jawatan','gred','bil_unit','kadar'];
     public function supports(RujukanOs $os): bool {return $os->kod_objek==='29000'&&!$os->dikecualikan&&$os->butiran_perbelanjaan==='Perkhidmatan Iktisas dan Perkhidmatan Lain Yang Dibeli dan Hospitaliti';}
     public function childSelector(): string {return 'kategori2';}
-    public function inputHelp(): string {return 'Kadar rujukan diisi automatik. Nama, Jawatan dan Gred diperlukan bagi Penceramah, Fasilitator dan Yuran; draf belum lengkap boleh disimpan. Kuantiti mengikut Unit; kadar Penceramah/ Fasilitator ialah RM sejam.';}
+    public function inputHelp(): string {return 'Kadar rujukan diisi automatik. Penceramah menggunakan Jawatan, Gred dan Bil. Jam; Nama, Jawatan dan Gred diperlukan bagi Fasilitator dan Yuran; draf belum lengkap boleh disimpan. Kuantiti mengikut Unit; kadar Penceramah/ Fasilitator ialah RM sejam.';}
     public function columns(): array
     {
         $dates=collect(parent::columns())->keyBy('key');$grades=app(RujukanJawatan::class)->grades();
@@ -38,9 +38,9 @@ class DefinisiUmum extends DefinisiPakej
             $dates['tarikh_mula'],$dates['tarikh_tamat'],$dates['tempoh'],
             ['key'=>'kategori1','label'=>'Kategori1 — Kategori','type'=>'select','options'=>'references','width'=>280],
             ['key'=>'kategori2','label'=>'Kategori2 — Perkhidmatan','type'=>'select','dependsOn'=>'kategori1','width'=>260],
-            ['key'=>'nama','label'=>'Nama','type'=>'text','maxLength'=>255,'activeWhenReference'=>'personnel','width'=>240],
+            ['key'=>'nama','label'=>'Nama','type'=>'text','maxLength'=>255,'activeWhenReference'=>'nameInput','width'=>240],
             ['key'=>'jawatan','label'=>'Jawatan','type'=>'select','options'=>'values','values'=>array_keys($grades),'activeWhenReference'=>'personnel','width'=>280],
-            ['key'=>'gred','label'=>'Gred','type'=>'select','dependsOn'=>'jawatan','valuesByParent'=>$grades,'activeWhenReference'=>'personnel','hintReference'=>'payment_grade','width'=>175],
+            ['key'=>'gred','label'=>'Gred','type'=>'select','dependsOn'=>'jawatan','valuesByParent'=>$grades,'activeWhenReference'=>'personnel','hintReference'=>'payment_grade','numericWhenReference'=>'numericGrade','width'=>175],
             ['key'=>'unit','label'=>'Unit','type'=>'output','reference'=>'unit','width'=>100],
             ['key'=>'bil_unit','label'=>'Bil. Unit','type'=>'decimal','labelReference'=>'quantity_label','hintReference'=>'quantity_label','width'=>150],
             ['key'=>'kadar','label'=>'Kadar (RM)','type'=>'decimal','money'=>true,'mixed'=>true,'hintReference'=>'basis','width'=>190],
@@ -66,7 +66,7 @@ class DefinisiUmum extends DefinisiPakej
                 if(count($r)!==5||!in_array($r[4],['AUTO_REFERENCE','USER_INPUT_KADAR'],true)||($r[4]==='AUTO_REFERENCE'?!preg_match('/^\d+\.\d{2}$/D',$r[3]):$r[3]!==''))throw new RuntimeException('Rekod Umum tidak sah.');
                 $speaker=in_array($r[1],['Bayaran Penceramah','Bayaran Fasilitator'],true);$personnel=$speaker||$r[1]==='Bayaran Yuran';
                 $unit=$speaker?'Jam':($r[1]==='Bayaran Yuran'?'Peserta':(str_starts_with($r[1],'Makan Minum')?'Orang':'Unit'));
-                $refs[$r[0]][$r[1]]??=['mode'=>$r[4]==='AUTO_REFERENCE'?'FIXED_REFERENCE':'USER_INPUT_KADAR','kadar'=>$speaker||$r[3]===''?null:$r[3],'personnel'=>$personnel,'unit'=>$unit,'quantity_label'=>match($unit){'Jam'=>'Bil. Jam','Peserta'=>'Bil. Peserta','Orang'=>'Bil. Orang',default=>'Bil. Unit'},'basis'=>$speaker?'RM sejam':($unit==='Peserta'?'RM seorang peserta':($unit==='Orang'?'RM seorang':'RM seunit'))];
+                $refs[$r[0]][$r[1]]??=['mode'=>$r[4]==='AUTO_REFERENCE'?'FIXED_REFERENCE':'USER_INPUT_KADAR','kadar'=>$speaker||$r[3]===''?null:$r[3],'personnel'=>$personnel,'nameInput'=>$personnel&&$r[1]!=='Bayaran Penceramah','nameRequired'=>$personnel&&$r[1]!=='Bayaran Penceramah','numericGrade'=>$r[1]==='Bayaran Penceramah','unit'=>$unit,'quantity_label'=>match($unit){'Jam'=>'Bil. Jam','Peserta'=>'Bil. Peserta','Orang'=>'Bil. Orang',default=>'Bil. Unit'},'basis'=>$speaker?'RM sejam':($unit==='Peserta'?'RM seorang peserta':($unit==='Orang'?'RM seorang':'RM seunit'))];
                 if($speaker){if($r[2]===''||isset($refs[$r[0]][$r[1]]['speaker_rates'][$r[2]]))throw new RuntimeException('Padanan Umum berulang.');$refs[$r[0]][$r[1]]['speaker_rates'][$r[2]]=$r[3];}
                 elseif($r[2]!=='')throw new RuntimeException('Pengelasan tidak terpakai.');
                 $count++;$fixed+=(int)($r[4]==='AUTO_REFERENCE');
@@ -128,7 +128,7 @@ class DefinisiUmum extends DefinisiPakej
     public function preview(stdClass $source): ?string
     {
         $ref=$this->rowReference(get_object_vars($source));if(!$ref)return null;
-        if($ref['personnel']&&(in_array(null,[$source->nama,$source->jawatan,$source->gred],true)||in_array('',[$source->nama,$source->jawatan,$source->gred],true)))return null;
+        if($ref['personnel']&&(in_array(null,[$source->jawatan,$source->gred],true)||in_array('',[$source->jawatan,$source->gred],true)||(($ref['nameRequired']??true)&&in_array($source->nama,[null,''],true))))return null;
         $rate=$ref['mode']==='FIXED_REFERENCE'?$ref['kadar']:$source->kadar;
         if($rate===null||$rate===''||$source->bil_unit===null||$source->bil_unit==='')return null;
         $text=(string)BigDecimal::of($source->bil_unit)->multipliedBy($rate);return str_contains($text,'.')?rtrim(rtrim($text,'0'),'.'):$text;

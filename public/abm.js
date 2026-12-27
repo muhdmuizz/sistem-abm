@@ -933,9 +933,9 @@ window.abmRememberComparison = async (select, cycle) => {
     const toggleReason=()=>{
         if(!reasonInput)return;
         const selected=chosenScope();
-        const required=serverReason||(selected==='keseluruhan'
+        const required=selected!=='program'&&(serverReason||(selected==='keseluruhan'
             ? !!form.querySelector('[data-export-reason-required]')
-            : !!form.querySelector('[data-export-selection="'+selected+'"] input[data-export-reason-required]:checked'));
+            : !!form.querySelector('[data-export-selection="'+selected+'"] input[data-export-reason-required]:checked')));
         reason.hidden=!required;
         reasonInput.disabled=!required||busy;
         reasonInput.required=required;
@@ -946,7 +946,7 @@ window.abmRememberComparison = async (select, cycle) => {
     const update=()=>{
         const selected=chosenScope();
         for(const fieldset of selections){
-            const visible=fieldset.dataset.exportSelection===selected;
+            const visible=fieldset.dataset.exportSelection===(selected==='program'?'bidaan':selected);
             fieldset.hidden=!visible;fieldset.disabled=!visible||busy;
             if(!visible)fieldset.querySelector('details').open=false;
         }
@@ -1050,7 +1050,8 @@ window.abmRememberComparison = async (select, cycle) => {
         for(const fieldset of selections)showChoiceError(fieldset,'');
         clearReasonError();
         const selected=chosenScope();
-        const fieldset=selections.find(field=>field.dataset.exportSelection===selected);
+        const selection=selected==='program'?'bidaan':selected;
+        const fieldset=selections.find(field=>field.dataset.exportSelection===selection);
         if(fieldset&&!fieldset.querySelector('input:checked')){
             showChoiceError(fieldset,selected==='os'?'Pilih sekurang-kurangnya satu OS.':'Pilih sekurang-kurangnya satu Bidaan.');
             return;
@@ -1078,8 +1079,8 @@ window.abmRememberComparison = async (select, cycle) => {
                     serverReason=true;reasonInput.setAttribute('aria-invalid','true');
                     reasonError.textContent=errors.alasan[0];reasonError.hidden=false;
                     focusTarget=()=>reasonInput.focus();
-                }else if(fieldset&&errors[selected+'_ids']){
-                    focusTarget=()=>showChoiceError(fieldset,errors[selected+'_ids'][0]);
+                }else if(fieldset&&errors[selection+'_ids']){
+                    focusTarget=()=>showChoiceError(fieldset,errors[selection+'_ids'][0]);
                 }else{
                     reportError(errors.skop?.[0]??'Pilihan tidak sah. Semak skop ekstrak dan cuba lagi.',false);
                     focusTarget=()=>error.focus();

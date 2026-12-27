@@ -208,10 +208,32 @@ class UmumSpreadsheetTest extends TestCase
         [$bid,$estimate,$place]=$this->gridContext();$d=new \App\Services\DefinisiUmum(2028);
         foreach(['J14'=>'200.00','J13'=>'150.00','J12'=>'150.00','J10'=>'120.00','J9'=>'120.00'] as $grade=>$rate){$s=$d->source($this->personnelRow($place,['gred'=>$grade]));$this->assertSame($rate,$d->rowReference(get_object_vars($s))['kadar']);}
         $s=$d->source($this->personnelRow($place,['jawatan'=>'PENGARAH PENDIDIKAN NEGERI','gred'=>'VU7']));$this->assertSame('600',$d->preview($s));
-        foreach(['nama','jawatan','gred'] as $key)$this->assertNull($d->preview($d->source($this->personnelRow($place,[$key=>null]))));
+        foreach(['jawatan','gred'] as $key)$this->assertNull($d->preview($d->source($this->personnelRow($place,[$key=>null]))));
+        $this->assertSame('400',$d->preview($d->source($this->personnelRow($place,['nama'=>null]))));
+        $this->assertNull($d->preview($d->source($this->personnelRow($place,['kategori2'=>'Bayaran Fasilitator','nama'=>null]))));
         $this->assertSame('400',$d->preview($d->source($this->personnelRow($place,['nama'=>'0']))));
         $fee=$this->personnelRow($place,['kategori1'=>'Bayaran Yuran Bengkel/ Kursus/ Taklimat/ Seminar','kategori2'=>'Bayaran Yuran','kadar'=>'1234.567']);$this->assertSame('2469.134',$d->preview($d->source($fee)));$this->assertArrayNotHasKey('payment_grade',$d->rowReference($fee));
         $gift=$this->row($place,['kategori2'=>'Hadiah Penghargaan Pesara']);$this->assertSame('1200',$d->preview($d->source($gift)));$this->assertFalse($d->rowReference($gift)['personnel']);
+    }
+    public function test_speaker_without_name_is_complete_without_guessing_ambiguous_grade(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();
+        $definition=new \App\Services\DefinisiUmumBerkumpulan(2028);
+        $row=$this->personnelRow($place,['nama'=>null,'bil_unit'=>'3']);
+        $activity=$this->umumActivity($place,[$this->umumComponent($row)]);
+        $source=$this->historicalSource($estimate,$place,$activity);
+        $this->assertSame('600',$definition->preview($source->data_sumber));
+        $this->assertSame(['600',null],app(\App\Services\KelengkapanAnggaran::class)->semak($definition,$source->data_sumber,$definition->references()));
+        $reference=$definition->rowReference($row);
+        $this->assertFalse($reference['nameInput']);
+        $this->assertFalse($reference['nameRequired']);
+        $this->assertTrue($reference['numericGrade']);
+        $this->assertSame('Bil. Jam',$reference['quantity_label']);
+        $this->assertCount(5,app(\App\Services\RujukanJawatan::class)->grades()['JURUTERA']);
+        $missingGrade=array_replace($row,['gred'=>null]);
+        $this->assertNull($definition->preview($definition->source($missingGrade)));
+        $this->assertNull($source->data_sumber->komponen[0]->nama);
+        $this->gridCapture('umum-speaker-no-name',$this->get($this->gridUrl($bid,$estimate))->assertOk());
     }
     public function test_bad_pairs_derived_injection_fixed_rate_overrides_and_dates_reject_atomically(): void
     {

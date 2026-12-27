@@ -234,3 +234,111 @@
 @media(max-width:767px) {
     .program-list td.grid-numeric::before { text-align: start; }
 }
+
+/* Programme workspace: use the same compact field width and shared control baselines.
+   Explicit tracks cap large-screen expansion instead of leaving gaps between narrow fields. */
+.programme-filters.review-filter-toolbar {
+    grid-template-columns: repeat(2, minmax(0, var(--filter-field-width))) auto;
+    justify-content: start;
+    align-items: end;
+    gap: var(--space-3);
+}
+.programme-filters.review-filter-toolbar > label {
+    width: 100%;
+    max-width: none;
+}
+.programme-filters.review-filter-toolbar > label:nth-of-type(3) { grid-column: 1; }
+.programme-filter-actions { align-items: end; }
+.programme-results-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+}
+.programme-results-heading p { margin: 0; }
+.programme-results-heading .button { flex: 0 0 auto; max-width: 100%; }
+.programme-tabs { margin-block: var(--space-4) 0; }
+.programme-calendar-controls, .programme-calendar-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+}
+.programme-calendar-controls { margin-block: var(--space-4); }
+.programme-calendar-controls h2 { margin: 0; }
+.programme-calendar-nav { gap: var(--space-2); }
+.programme-calendar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: #fff;
+    border: 1px solid var(--table-divider);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.programme-calendar-weekday, .programme-calendar-day, .programme-calendar-blank {
+    min-width: 0;
+    padding: var(--space-2);
+    border-inline-end: 1px solid var(--table-divider);
+    border-block-end: 1px solid var(--table-divider);
+}
+.programme-calendar > :nth-child(7n) { border-inline-end: 0; }
+.programme-calendar > :nth-last-child(-n+7) { border-block-end: 0; }
+.programme-calendar-weekday { background: var(--table-header); text-align: center; font-weight: 500; }
+.programme-calendar-day { min-height: 88px; }
+.programme-calendar-blank { background-color: #f4f6f8; }
+.programme-calendar-day-number { font-variant-numeric: tabular-nums; font-weight: 500; }
+.programme-calendar-day-label { display: none; }
+.programme-calendar-events { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); }
+.programme-calendar-events li { min-width: 0; }
+.programme-calendar-events a {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    background: #e4edf6;
+    color: #173d63;
+    border: 1px solid #c4d4e2;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+.programme-calendar-events a strong { font-size: 12px; font-weight: 500; }
+.programme-calendar-events a span { font-size: 11px; }
+.programme-calendar-events a:hover { text-decoration: underline; }
+.programme-calendar-events a:focus-visible { outline: 2px solid #315d88; outline-offset: -2px; }
+.programme-calendar-undated { margin-block-start: var(--space-3); }
+
+@media (min-width: 1100px) {
+    .programme-filters.review-filter-toolbar {
+        grid-template-columns: repeat(4, minmax(0, var(--filter-field-width))) auto;
+    }
+    .programme-filters.review-filter-toolbar > label:nth-of-type(3) { grid-column: auto; }
+}
+@media (max-width: 767px) {
+    .programme-filters.review-filter-toolbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .programme-filters.review-filter-toolbar > label:nth-of-type(3) { grid-column: 1 / -1; }
+    .programme-filters.review-filter-toolbar > label:has(+ .programme-filter-actions) { grid-column: 1; }
+    .programme-filters.review-filter-toolbar > .programme-filter-actions { grid-column: 2; }
+    .programme-calendar { grid-template-columns: minmax(0, 1fr); }
+    .programme-calendar[data-calendar-empty] { display: none; }
+    .programme-calendar > :is(.programme-calendar-weekday, .programme-calendar-blank, .programme-calendar-day-empty) { display: none; }
+    .programme-calendar-day {
+        display: grid;
+        gap: var(--space-2);
+        min-height: 0;
+        padding: var(--space-3);
+        border-inline-end: 0;
+        border-block-end: 1px solid var(--table-divider);
+    }
+    .programme-calendar > .programme-calendar-day:nth-last-child(-n+7) { border-block-end: 1px solid var(--table-divider); }
+    .programme-calendar-day-number { display: none; }
+    .programme-calendar-day-label { display: inline; font-weight: 500; }
+    .programme-calendar-events { margin: 0; }
+    .programme-calendar-events a { min-height: 44px; }
+    .programme-results-heading { align-items: flex-start; }
+}
+
+/* Keep section anchors grouped; ordinary form field columns stay unchanged. */
+.program-section-nav { gap: var(--space-2) var(--space-3); }

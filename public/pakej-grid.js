@@ -18,12 +18,22 @@
   c[key]=value;
   if(inherited&&!isMeal(c))c.bil_unit=null;
  }
+ const numericGrade=value=>plain(value)==='VU7'?'VU7':plain(value).match(/^[A-Z]+([1-9]|1[0-5])$/)?.[1]??plain(value);
+ const preserveName=(c,col)=>col.key==='nama'&&reference(c)?.numericGrade;
+ function chooseSpeakerGrade(c, previous=null){
+  if(!reference(c)?.numericGrade)return;
+  const column=inputColumns.find(col=>col.key==='gred');
+  const choices=(column?.valuesByParent?.[c.jawatan]||[]).filter(g=>(!column.activeValuesByParent||column.activeValuesByParent[c.jawatan]?.includes(g))&&reference(c)?.ratesByGrade?.[g]);
+  if(choices.includes(c.gred))return;
+  const matching=previous?choices.filter(g=>numericGrade(g)===numericGrade(previous)):[];
+  c.gred=matching.length===1?matching[0]:choices.length===1?choices[0]:null;
+ }
  const blank=()=>({id:crypto.randomUUID(),...Object.fromEntries(fields.map(key=>[key,null]))});
  function dirty(){if(status)status.textContent='Perubahan belum disimpan.';form.dispatchEvent(new Event('input',{bubbles:true}));}
  function decimalParts(value){if(!/^-?\d+(\.\d+)?$/.test(plain(value)))return null;const [whole,fraction='']=value.split('.');return [BigInt(whole+fraction),fraction.length];}
  function decimalText(integer,scale){const negative=integer<0n;let text=(negative?-integer:integer).toString();if(scale){text=text.padStart(scale+1,'0');text=text.slice(0,-scale)+'.'+text.slice(-scale);text=text.replace(/0+$/,'').replace(/\.$/,'');}return (negative?'-':'')+text;}
  function amount(c){const ref=reference(c),formula=componentColumns.find(col=>col.key==='preview').formula;if(!ref)return null;
-  if(formula.requiresPersonnel&&ref.personnel&&(!['nama','jawatan','gred'].every(key=>plain(c[key])!=='')||!(inputColumns.find(col=>col.key==='gred')?.valuesByParent?.[c.jawatan]||[]).includes(c.gred)))return null;
+  if(formula.requiresPersonnel&&ref.personnel&&(!(ref.nameRequired===false?['jawatan','gred']:['nama','jawatan','gred']).every(key=>plain(c[key]).trim()!=='')||!(inputColumns.find(col=>col.key==='gred')?.valuesByParent?.[c.jawatan]||[]).includes(c.gred)))return null;
   const parts=formula.inputs.map(key=>decimalParts(key==='kadar'&&ref.mode==='FIXED_REFERENCE'?ref.kadar:c[key]));if(parts.some(p=>!p))return null;return decimalText(parts.reduce((a,p)=>a*p[0],1n),parts.reduce((a,p)=>a+p[1],0));}
  function subtotal(g){if(!g.komponen?.length)return null;const values=g.komponen.map(amount);if(values.some(v=>v===null))return null;const parts=values.map(decimalParts),scale=Math.max(...parts.map(p=>p[1]));return decimalText(parts.reduce((a,p)=>a+p[0]*10n**BigInt(scale-p[1]),0n),scale);}
  function exact(cell,value){cell.querySelector('.money-exact')?.remove();if(!money.precise(value))return;const detail=document.createElement('details');detail.className='money-exact';const summary=document.createElement('summary');summary.textContent='Nilai tepat';const text=document.createElement('span');text.textContent=value;detail.append(summary,text);cell.append(detail);}
@@ -116,23 +126,23 @@
       if(column.type==='select'){
        const choices=column.valuesByParent?(column.valuesByParent[c[column.dependsOn]]||[]):column.dependsOn?Object.keys(references[c[column.dependsOn]]||{}).filter(v=>v!==''):column.options==='values'?column.values:Object.keys(references);
        const set=column.referenceOptionSets?.find(s=>Object.entries(s.parents).every(([name,value])=>plain(c[name])===value));
-       for(const value of ['',...choices]){if(value&&set&&!set.active.includes(value)&&!(set.proposals&&value.startsWith('cadangan:'))&&!(g.butiran_id&&value===c[key]))continue;if(kindLabel==='Umum'&&(g.program_choice||scopedProgram)&&key===childSelector&&['Dobi','Bayaran Yuran'].includes(value)&&c[key]!==value)continue;if(value&&column.activeValues&&!column.activeValues.includes(value)&&value!==c[key])continue;if(value&&column.activeValuesByParent&&!(column.activeValuesByParent[c[column.dependsOn]]||[]).includes(value)&&value!==c[key])continue;const option=document.createElement('option');option.value=value;option.textContent=set?.labels?.[value]||column.optionLabelsByParent?.[c[column.dependsOn]]?.[value]||column.optionLabels?.[value]||(key===childSelector?references[c[column.dependsOn]]?.[value]?.label:null)||value||'Pilih '+column.label;input.append(option);}
-       input.disabled=!!column.dependsOn&&!choices.length;
-       if(plain(c[key])&&(!set||set.active.includes(c[key])||g.butiran_id)&&!Array.from(input.options).some(o=>o.value===plain(c[key]))){const option=document.createElement('option');option.value=c[key];option.textContent=c[key];input.append(option);}
+       for(const value of ['',...choices]){if(value&&set&&!set.active.includes(value)&&!(set.proposals&&value.startsWith('cadangan:'))&&!(g.butiran_id&&value===c[key]))continue;if(kindLabel==='Umum'&&(g.program_choice||scopedProgram)&&key===childSelector&&['Dobi','Bayaran Yuran'].includes(value)&&c[key]!==value)continue;if(value&&column.activeValues&&!column.activeValues.includes(value)&&value!==c[key])continue;if(value&&column.activeValuesByParent&&!(column.activeValuesByParent[c[column.dependsOn]]||[]).includes(value)&&value!==c[key])continue;const option=document.createElement('option');option.value=value;option.textContent=column.numericWhenReference&&ref?.[column.numericWhenReference]?(value?numericGrade(value):c.jawatan?'Pilih Gred':'Pilih Jawatan dahulu'):(set?.labels?.[value]||column.optionLabelsByParent?.[c[column.dependsOn]]?.[value]||column.optionLabels?.[value]||(key===childSelector?references[c[column.dependsOn]]?.[value]?.label:null)||value||'Pilih '+column.label);input.append(option);}
+       input.disabled=!!column.dependsOn&&(!choices.length||(key==='gred'&&input.options.length<=1));
+       if(plain(c[key])&&(!set||set.active.includes(c[key])||g.butiran_id)&&!Array.from(input.options).some(o=>o.value===plain(c[key]))){const option=document.createElement('option');option.value=c[key];option.textContent=column.numericWhenReference&&ref?.[column.numericWhenReference]?numericGrade(c[key]):c[key];input.append(option);}
       }else{input.type='text';if(column.type==='decimal')input.inputMode='decimal';input.maxLength=column.maxLength??(column.money?180:128);}
       const value=fixed(c,column)?ref.kadar:c[key];input.value=column.money?(plain(value)===''?'':money.format(value)):plain(value);
       if(fixed(c,column)){input.readOnly=true;input.dataset.fixedRate='';}
       if(column.money){input.addEventListener('focus',()=>{if(!input.readOnly)input.value=plain(c[key]);});input.addEventListener('blur',()=>{if(!input.readOnly){input.value=plain(c[key])===''?'':money.format(c[key]);exact(cell,c[key]);}});exact(cell,value);}
       input.addEventListener(column.type==='select'?'change':'input',()=>{
-       if(!input.isConnected||input.readOnly)return;setField(g,c,key,column.money?(money.normalise(input.value)??input.value):input.value);
+       if(!input.isConnected||input.readOnly)return;const previousGrade=c.gred;setField(g,c,key,column.money?(money.normalise(input.value)??input.value):input.value);
        if(column.type==='select'){
         for(const dependent of inputColumns)if(dependent.dependsOn===key)c[dependent.key]=null;
         if(key===selector||key===childSelector)inputColumns.filter(col=>col.mixed).forEach(col=>c[col.key]=null);
-        inputColumns.filter(col=>!active(c,col)).forEach(col=>c[col.key]=null);g.open=section.open;render();dirty();
+        inputColumns.filter(col=>!active(c,col)&&(!preserveName(c,col)||key===selector||key===childSelector)).forEach(col=>c[col.key]=null);if(key==='jawatan')chooseSpeakerGrade(c,previousGrade);g.open=section.open;render();dirty();
         container.querySelector('[data-activity="'+g.key+'"] [data-component="'+c.id+'"] [data-field="'+key+'"]')?.focus();
        }else{update();dirty();}
       });cell.prepend(input);
-     }else{const value=fixed(c,column)?ref.kadar:c[key];const span=document.createElement('span');span.textContent=column.money?money.format(value):plain(value)||'—';if(inheritedMeal)span.dataset.programmeMealQuantity='';cell.append(span);if(column.money)exact(cell,value);}
+     }else{const value=fixed(c,column)?ref.kadar:c[key];const span=document.createElement('span');span.textContent=column.money?money.format(value):(column.numericWhenReference&&ref?.[column.numericWhenReference]?numericGrade(value):plain(value))||'—';if(inheritedMeal)span.dataset.programmeMealQuantity='';cell.append(span);if(column.money)exact(cell,value);}
      if(column.hintReference){const hint=document.createElement('p');hint.className='small';hint.textContent=plain(ref?.[column.hintReference]);hint.id='group-hint-'+g.key+'-'+c.id+'-'+key;hint.dataset.referenceHint='';if(key==='kadar')hint.dataset.basis='';if(key==='bil_hari')hint.dataset.chargeLabel='';cell.append(hint);cell.querySelector('[data-field]')?.setAttribute('aria-describedby',hint.id);}
     }
     function update(){const ref=reference(c);for(const column of componentColumns.filter(col=>col.type==='output')){const el=tr.querySelector('[data-output="'+column.key+'"]');const value=column.key==='preview'?amount(c):column.value??ref?.[column.reference];if(column.money)output(el,value);else el.textContent=value??'—';}summary(g,section);}
@@ -152,7 +162,7 @@
      const input=event.target.closest('[data-field]'),text=event.clipboardData?.getData('text/plain');if(!input||!text||!/[\t\n]/.test(text))return;
      const data=text.trimEnd().split(/\r?\n/).map(line=>line.split('\t')),start=fields.indexOf(input.dataset.field),first=g.komponen.findIndex(c=>c.id===input.closest('tr').dataset.component);
      event.preventDefault();if(data.some(line=>line.length+start>fields.length)){error.hidden=false;error.textContent='Tampal lajur input komponen sahaja.';return;}
-     data.forEach((line,i)=>{const c=g.komponen[first+i]||blank();if(!g.komponen[first+i])g.komponen.push(c);line.forEach((value,j)=>{const name=fields[start+j];setField(g,c,name,name==='kadar'?(money.normalise(value)??value):value);});inputColumns.filter(col=>fixed(c,col)||!active(c,col)).forEach(col=>c[col.key]=null);});render();dirty();
+     data.forEach((line,i)=>{const c=g.komponen[first+i]||blank();if(!g.komponen[first+i])g.komponen.push(c);line.forEach((value,j)=>{const name=fields[start+j];setField(g,c,name,name==='kadar'?(money.normalise(value)??value):value);});inputColumns.filter(col=>fixed(c,col)||(!active(c,col)&&!preserveName(c,col))).forEach(col=>c[col.key]=null);chooseSpeakerGrade(c,c.gred);});render();dirty();
     });
    }
    const footer=document.createElement('div');footer.className='pakej-actions';
@@ -174,7 +184,7 @@
   if(!retained.length&&!deleted.length){if(status)status.textContent='Tiada perubahan untuk disimpan.';resetSubmit();return;}
   if(deleted.length&&!window.confirm('Padam '+deleted.length+' aktiviti tersimpan bersama komponennya dan simpan perubahan lain?')){resetSubmit();dirty();return;}
   const payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
-   rekod:retained.map(g=>({...g.program_choice?{program_choice:g.program_choice}:{},...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,!active(c,inputColumns.find(col=>col.key===k))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))})),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
+   rekod:retained.map(g=>({...g.program_choice?{program_choice:g.program_choice}:{},...g.butiran_id?{butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}:{},...Object.fromEntries(shared.map(k=>[k,plain(g[k])===''?null:String(g[k])])),komponen:g.komponen.map(c=>({id:c.id,...Object.fromEntries(fields.map(k=>[k,(!active(c,inputColumns.find(col=>col.key===k))&&!preserveName(c,inputColumns.find(col=>col.key===k)))||fixed(c,inputColumns.find(col=>col.key===k))||plain(c[k])===''?null:String(c[k])]))}))})),padam:deleted.map(g=>({butiran_id:g.butiran_id,semakan_butiran:g.semakan_butiran}))};
   submitting=true;form.dataset.submitting='yes';const controls=Array.from(form.querySelectorAll('button,input,select,textarea'),el=>[el,el.matches('button[type=submit]')?false:el.disabled]);controls.forEach(([el])=>el.disabled=true);if(status)status.textContent='Menyimpan draf…';
   let firstInvalid;
   try{

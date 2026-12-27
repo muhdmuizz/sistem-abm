@@ -62,7 +62,7 @@ final class EkstrakExcelController extends Controller
         abort_unless($scope->canUse($request->user()),403);
         $data=$request->validate([
             'kitaran_id'=>'required|integer|min:1','paparan'=>'required|in:semasa,muktamad',
-            'skop'=>'required|in:keseluruhan,bidaan,os',
+            'skop'=>'required|in:keseluruhan,bidaan,os,program',
             'bidaan_ids'=>'nullable|array|max:350','bidaan_ids.*'=>'required|integer|min:1|distinct',
             'os_ids'=>'nullable|array|max:50','os_ids.*'=>'required|integer|min:1|distinct',
             'alasan'=>'nullable|string|max:1000',
@@ -79,7 +79,7 @@ final class EkstrakExcelController extends Controller
                 $candidates=$scope->candidates($request->user(),$cycle,$data['paparan']);
                 $chosenBids=array_map('intval',$data['bidaan_ids']??[]);
                 $chosenOs=array_map('intval',$data['os_ids']??[]);
-                if($data['skop']==='bidaan') {
+                if(in_array($data['skop'],['bidaan','program'],true)) {
                     if($chosenBids===[])throw ValidationException::withMessages(['bidaan_ids'=>'Pilih sekurang-kurangnya satu Bidaan.']);
                     abort_if(array_diff($chosenBids,array_keys($candidates))!==[],403);
                     $candidates=array_intersect_key($candidates,array_flip($chosenBids));
@@ -93,8 +93,9 @@ final class EkstrakExcelController extends Controller
                 } elseif($chosenOs!==[]) abort(422,'Pilihan OS tidak sepadan dengan skop.');
                 if($candidates===[])throw ValidationException::withMessages(['skop'=>'Tiada Bidaan dalam skop dan paparan ini.']);
                 $objects=RujukanOs::whereIn('id',collect($candidates)->flatMap(fn($c)=>$c['refs'])->unique())->pluck('kod_objek','id');
-                $payroll=$data['skop']!=='os'||$objects->contains(fn($code)=>in_array((string)$code,EkstrakGaji::CODES,true));
-                $expenses=$data['skop']!=='os'||$objects->contains(fn($code)=>!in_array((string)$code,EkstrakGaji::CODES,true));
+                $programmesOnly=$data['skop']==='program';
+                $payroll=!$programmesOnly&&($data['skop']!=='os'||$objects->contains(fn($code)=>in_array((string)$code,EkstrakGaji::CODES,true)));
+                $expenses=!$programmesOnly&&($data['skop']!=='os'||$objects->contains(fn($code)=>!in_array((string)$code,EkstrakGaji::CODES,true)));
                 // Existing Superadmin reason requirement for opening working payroll data.
                 $adminReason=$request->user()->penugasanPeranan()->where('peranan',Peranan::Superadmin)->exists()
                     && collect($candidates)->contains(fn($c)=>$c['draft']&&$c['payrollDetail']&&$payroll
@@ -102,20 +103,21 @@ final class EkstrakExcelController extends Controller
                             collect($c['refs'])->filter(fn($id)=>in_array((string)($objects[$id]??''),EkstrakGaji::CODES,true))->values()->all())->exists());
                 $reason=trim($data['alasan']??'');
                 if($adminReason&&$reason==='')throw ValidationException::withMessages(['alasan'=>'Nyatakan alasan akses Superadmin bagi ekstrak draf Gaji & Emolumen.']);
-                $bundles=(function() use($candidates,$context,$data) {
+                $bundles=(function() use($candidates,$context,$data,$programmesOnly,$objects) {
                     foreach($candidates as $candidate) {
                         $bid=$candidate['bid'];$refs=$candidate['refs'];
-                        if($candidate['draft'])$result=$context->draft($bid,$refs,$candidate['payrollDetail'],$candidate['place']);
+                        if($programmesOnly)$refs=array_values(array_filter($refs,fn($id)=>!in_array((string)($objects[$id]??''),EkstrakGaji::CODES,true)));
+                        if($candidate['draft'])$result=$context->draft($bid,$refs,!$programmesOnly&&$candidate['payrollDetail'],$candidate['place'],$programmesOnly);
                         else {
                             // Reuse the already authorised submission identity, not a client supplied snapshot.
                             $submission=DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->where('id',$candidate['submission']->id)->first();
                             abort_unless($submission,409);
-                            $result=$context->submitted($bid,$submission,$refs,$data['paparan']==='muktamad',$candidate['payrollDetail'],$candidate['place']);
+                            $result=$context->submitted($bid,$submission,$refs,$data['paparan']==='muktamad',!$programmesOnly&&$candidate['payrollDetail'],$candidate['place']);
                         }
                         yield ['bid'=>$bid,'refs'=>$refs,'wholeBid'=>$data['skop']!=='os','data'=>$result];
                     }
                 })();
-                $counts=$file->write($path,$bundles,$payroll,$expenses);
+                $counts=$file->write($path,$bundles,$payroll,$expenses,$programmesOnly);
                 // Audit only scope and counts, never export contents/names/salaries.
                 $role=reset($candidates)['role'];
                 $audit->jalankan($role,fn()=>new PeristiwaAudit('export.xlsx_generated','kitarans',(string)$cycle->id,

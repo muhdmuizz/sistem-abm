@@ -673,4 +673,83 @@ SQL);
         $this->get($create)->assertOk()->assertSee('Kembali ke Senarai')->assertDontSee('Kembali ke Anggaran');
     }
 
+
+    public function test_calendar_respects_sunday_order_month_overlap_dates_filters_and_scope(): void
+    {
+        $span = $this->programSave($this->programMetadata([
+            'nama' => 'Program Rentas Bulan', 'tarikh_mula' => '2028-01-31', 'tarikh_tamat' => '2028-02-02',
+        ]));
+        $single = $this->programSave($this->programMetadata([
+            'nama' => 'Program Satu Hari Draf', 'tarikh_mula' => '2028-02-20', 'tarikh_tamat' => null,
+        ]));
+        $this->programSave($this->programMetadata([
+            'nama' => 'Program Tanpa Tarikh', 'tarikh_mula' => null, 'tarikh_tamat' => null,
+        ]));
+        $this->programSave($this->programMetadata([
+            'nama' => 'Program Sukan Tapis', 'jenis' => 'Sukan', 'tarikh_mula' => '2028-02-08', 'tarikh_tamat' => '2028-02-08',
+        ]));
+        $other = TempatBertugas::create(['ptj_id' => $this->ptj->id, 'nama' => 'Other calendar scope', 'jenis' => 'sektor']);
+        $this->programSave($this->programMetadata(['nama' => 'SECRET CALENDAR PROGRAM']), null, ['tempat_bertugas_id' => $other->id]);
+        $this->actor->penugasanPeranan()->delete();
+        $this->programAssign($this->place->id);
+        $auditCount = RekodAudit::count();
+
+        $url = route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 2, 'jenis' => 'Umum']);
+        $response = $this->get($url)->assertOk()->assertSeeInOrder(['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'])
+            ->assertSee('Februari 2028')->assertSee('Program Rentas Bulan')->assertSee('Program Satu Hari Draf')
+            ->assertSee('Tarikh Tamat belum ditetapkan')->assertSee('1 Program/ Aktiviti belum mempunyai Tarikh Mula')
+            ->assertDontSee('SECRET CALENDAR PROGRAM')->assertDontSee('Other calendar scope')->assertDontSee('Program Sukan Tapis');
+        $this->capture('program-calendar', $response);
+        $this->assertSame([$span->id, $single->id], $response->viewData('scheduled')->modelKeys());
+        $days = $response->viewData('calendarDays');
+        $this->assertNull($days[0]); // Sunday before 1 February 2028
+        $this->assertNull($days[1]); // Monday
+        $this->assertSame('2028-02-01', $days[2]['date']->toDateString());
+        $this->assertSame([$span->id], $days[2]['programs']->modelKeys());
+        $this->assertSame([$span->id], $days[3]['programs']->modelKeys());
+        $this->assertSame([], $days[4]['programs']->modelKeys());
+        $this->assertSame([$single->id], collect($days)->filter()->first(fn ($day) => $day['date']->day === 20)['programs']->modelKeys());
+        $this->assertSame(35, count($days));
+        $this->assertSame(1, $response->viewData('undatedCount'));
+
+        for ($i = 1; $i <= 21; $i++) {
+            $copy = $span->replicate();
+            $copy->forceFill(['nama' => 'Program Tambahan '.$i, 'tarikh_mula' => '2028-02-28', 'tarikh_tamat' => '2028-02-29'])->save();
+        }
+        $full = $this->get($url)->assertOk()->assertSee('Program Tambahan 21');
+        $this->assertCount(23, $full->viewData('scheduled'));
+        $this->get(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 3]))
+            ->assertOk()->assertSee('Tiada Program/ Aktiviti dijadualkan dalam bulan ini.')->assertDontSee('Program Rentas Bulan');
+        $this->getJson(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 13]))
+            ->assertUnprocessable()->assertJsonValidationErrors('bulan');
+        $this->assertDatabaseCount('rekod_audit', $auditCount);
+    }
+
+    public function test_programme_entry_links_open_scoped_list_and_return_to_the_original_os(): void
+    {
+        $osIds = \App\Models\RujukanOs::whereIn('butiran_perbelanjaan', [
+            \App\Services\PilihanOsProgram::PAKEJ, \App\Services\PilihanOsProgram::IKTISAS,
+        ])->pluck('id')->all();
+        $program = $this->programSave($this->programMetadata(['komponen' => ['Makan Minum']]), null, [
+            'os_terpilih' => $osIds, 'perkhidmatan_terpilih' => ['Percetakan (Banner)'],
+        ]);
+        $count = RekodAudit::count();
+        foreach ($this->bid->anggaran()->get() as $estimate) {
+            $origin = ['asal_anggaran' => $estimate->id];
+            $list = route('programs.index', [$this->bid->id] + $origin);
+            $this->get(route('estimates.show', [$this->bid->id, $estimate->id]))->assertOk()
+                ->assertSee('href="'.e($list).'" title="Buka Program/ Aktiviti"', false);
+            $this->get(route('estimates.editor', [$this->bid->id, $estimate->id]))->assertOk()
+                ->assertSee('href="'.e($list).'" title="Buka Program/ Aktiviti"', false);
+            $this->get(route('estimates.editor', [$this->bid->id, $estimate->id, 'program' => $program->id]))->assertOk()
+                ->assertSee('href="'.e($list).'" title="Buka Program/ Aktiviti"', false);
+            $this->get($list)->assertOk()->assertSee('Kembali ke Anggaran')
+                ->assertSee('href="'.route('estimates.editor', [$this->bid->id, $estimate->id]).'" title="Kembali ke Anggaran"', false);
+            $this->get(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 2] + $origin))->assertOk()
+                ->assertSee('href="'.e(route('programs.edit', [$this->bid->id, $program->id] + $origin)).'"', false);
+        }
+        $this->get(route('programs.index', [$this->bid->id, 'asal_anggaran' => PHP_INT_MAX]))->assertOk()
+            ->assertSee('Kembali ke Bidaan')->assertDontSee('Kembali ke Anggaran');
+        $this->assertDatabaseCount('rekod_audit', $count);
+    }
 }

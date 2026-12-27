@@ -13,6 +13,7 @@ use App\Services\PilihanOsProgram;
 use App\Services\RuangBidaPeruntukan;
 use App\Services\RuangProgramAktiviti;
 use App\Services\SkopPeranan;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -75,6 +76,8 @@ class ProgramAktivitiController extends Controller
         $actor = $request->user();
         $filters = $request->validate([
             'page' => 'nullable|integer|min:1',
+            'paparan' => ['nullable', Rule::in(['senarai', 'takwim'])],
+            'bulan' => 'nullable|integer|between:1,12',
             'ptj' => 'nullable|integer|min:1',
             'sektor' => 'nullable|integer|min:1',
             'jenis' => ['nullable', Rule::in(DrafProgramAktiviti::JENIS)],
@@ -92,7 +95,7 @@ class ProgramAktivitiController extends Controller
             $destination = $bids->get($ptj);
             abort_unless($destination, 404);
 
-            return redirect()->route('programs.index', ['bid' => $destination->id] + array_intersect_key($filters, array_flip(['jenis', 'kategori'])));
+            return redirect()->route('programs.index', ['bid' => $destination->id] + array_intersect_key($filters, array_flip(['jenis', 'kategori', 'paparan', 'bulan'])));
         }
 
         $workplaces = $scope->workplaces($actor, $record);
@@ -102,11 +105,50 @@ class ProgramAktivitiController extends Controller
         foreach (['sektor'=>'tempat_bertugas_id', 'jenis'=>'jenis', 'kategori'=>'kategori'] as $filter => $column) {
             if (isset($selected[$filter])) $query->where($column, $selected[$filter]);
         }
-        $programs = $query->orderByRaw('tarikh_mula asc nulls last')->orderBy('id')->paginate(20)->appends($selected);
+        $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record);
+        $tab = $filters['paparan'] ?? 'senarai';
+        $calendarMonth = null;
+        $calendarDays = [];
+        $scheduled = collect();
+        $undatedCount = 0;
+
+        if ($tab === 'takwim') {
+            // The calendar shares the authorised and filtered metadata query, but
+            // not the list's pagination or its per-programme financial work.
+            $year = $record->kitaran->tahun;
+            $firstDate = (clone $query)->min('tarikh_mula');
+            $month = (int) ($filters['bulan'] ?? ((int) now()->year === $year
+                ? now()->month : ($firstDate ? CarbonImmutable::parse($firstDate)->month : 1)));
+            $calendarMonth = CarbonImmutable::create($year, $month, 1, 0, 0, 0, 'Asia/Kuala_Lumpur');
+            $lastDate = $calendarMonth->endOfMonth()->toDateString();
+            $firstDate = $calendarMonth->toDateString();
+            $undatedCount = (clone $query)->whereNull('tarikh_mula')->count();
+            $scheduled = (clone $query)->where('tarikh_mula', '<=', $lastDate)
+                ->where(fn ($q) => $q->where('tarikh_tamat', '>=', $firstDate)
+                    ->orWhere(fn ($single) => $single->whereNull('tarikh_tamat')->where('tarikh_mula', '>=', $firstDate)))
+                ->orderBy('tarikh_mula')->orderBy('id')->get();
+            // Carbon dayOfWeek uses Sunday = 0. Blank cells preserve weekday alignment.
+            $calendarDays = array_fill(0, $calendarMonth->dayOfWeek, null);
+            for ($day = $calendarMonth; $day->month === $month; $day = $day->addDay()) {
+                $date = $day->toDateString();
+                $calendarDays[] = [
+                    'date' => $day,
+                    'programs' => $scheduled->filter(fn ($program) =>
+                        $program->tarikh_mula->toDateString() <= $date &&
+                        ($program->tarikh_tamat ?? $program->tarikh_mula)->toDateString() >= $date)->values(),
+                ];
+            }
+            $trailing = (7 - count($calendarDays) % 7) % 7;
+            $calendarDays = array_merge($calendarDays, array_fill(0, $trailing, null));
+        }
+
+        $programs = $tab === 'senarai'
+            ? $query->orderByRaw('tarikh_mula asc nulls last')->orderBy('id')->paginate(20)->appends($selected + $origin)
+            : null;
         $choices = app(PilihanOsProgram::class)->choices($actor, $record);
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $completeness = app(KelengkapanProgram::class);
-        $budgets = $programs->getCollection()->mapWithKeys(function ($program) use ($actor, $record, $choices, $estimates, $completeness) {
+        $budgets = ($programs?->getCollection() ?? collect())->mapWithKeys(function ($program) use ($actor, $record, $choices, $estimates, $completeness) {
             $os = $choices->whereIn('id', $program->os_terpilih ?? []);
 
             return [$program->id => [
@@ -119,6 +161,8 @@ class ProgramAktivitiController extends Controller
             'bid' => $record, 'programs' => $programs, 'budgets' => $budgets, 'estimates' => $estimates,
             'ptjs' => $bids->pluck('ptj'), 'sectors' => $sectors, 'filters' => $selected,
             'types' => DrafProgramAktiviti::JENIS, 'categories' => DrafProgramAktiviti::KATEGORI,
+            'origin' => $origin, 'tab' => $tab, 'calendarMonth' => $calendarMonth,
+            'calendarDays' => $calendarDays, 'scheduled' => $scheduled, 'undatedCount' => $undatedCount,
         ] + $this->access($request, $record));
     }
 

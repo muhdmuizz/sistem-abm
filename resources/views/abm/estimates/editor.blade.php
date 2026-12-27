@@ -6,7 +6,7 @@
 @php($origin = app(\App\Services\KonteksNavigasiProgram::class)->asal(request(), $bid))
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=156' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('anggaran-grid.js').'?v=158' }}" defer></script>
+<script src="{{ asset('anggaran-grid.js').'?v=194' }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ ($mystepFamily ?? false) ? 'MySTEP' : $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
@@ -19,7 +19,10 @@
 <section class="grid-toolbar" aria-label="Paparan Anggaran Umum">
     <h2>Butiran Bebas</h2>
     <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id]) }}"><x-abm-action-label icon="file">Butiran Program/ Aktiviti</x-abm-action-label></a>
+    @include('abm.estimates.programme-link', ['inline' => true])
 </section>
+@else
+    @include('abm.estimates.programme-link')
 @endif
 @if($program)<p class="notice">Program/ Aktiviti: {{ $program->nama ?? '—' }}</p>@endif
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif

@@ -90,7 +90,7 @@ class DrafButiranAnggaran
             $unchanged = $source !== null && $source->tempat_bertugas_id === $workplaceId &&
                 $this->sourceJson($source->data_sumber) === $encoded && ($generatedSlot === null || ($source->program_grade === $generatedGrade && $source->program_slot === $generatedSlot));
             if ($unchanged) {
-                app(PautanFotostat::class)->afterSave($source,$data['reason'] ?? null);
+                app(PautanFotostat::class)->afterSave($source,$data['reason'] ?? null, unchanged: true);
                 return $source;
             }
             abort_if($source && $source->hasilPengiraan()->exists(), 409,

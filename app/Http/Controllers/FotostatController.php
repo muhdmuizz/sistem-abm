@@ -34,7 +34,7 @@ class FotostatController extends Controller {
   $scope->sources($request->user(),$record,$rental)->whereKey($data['sewaan_id'])->firstOrFail();
   $scope->sources($request->user(),$record,$meter)->whereKey($data['meter_id'])->firstOrFail();
   $data['sahkan']=true;app(PautanFotostat::class)->attach((int)$data['sewaan_id'],(int)$data['meter_id'],$data);
-  return redirect()->route('fotostat.links',$bid)->with('status','Bacaan Meter dipautkan. Nilai kewangan dikekalkan.');
+  return redirect()->route('fotostat.links',$bid)->with('status','Bacaan Meter dipautkan. Bil. Salinan dan Kadar dikekalkan; Bilangan Bulan mengikut Kontrak Semasa.');
  }
  public function deactivateForm(Request $request,int $bid) {
   $context=$this->context($request,$bid);$record=$context['bid'];

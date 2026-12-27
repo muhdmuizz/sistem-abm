@@ -3,17 +3,22 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'index')
 @section('content')
-<link rel="stylesheet" href="{{ asset('programs.css').'?v=185' }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=194' }}">
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p>
     </x-slot:heading>
     <x-slot:navigation>
-        <a class="button subtle return-action" href="{{ route('bids.show',$bid->id) }}" title="Kembali ke Bidaan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Bidaan</x-abm-action-label></a>
+        <a class="button subtle return-action" href="{{ $origin ? route('estimates.editor', [$bid->id, $origin['asal_anggaran']]) : route('bids.show',$bid->id) }}" title="{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Bidaan' }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $origin ? 'Kembali ke Anggaran' : 'Kembali ke Bidaan' }}</x-abm-action-label></a>
     </x-slot:navigation>
 </x-abm-page-header>
 @include('abm.bids.feedback')
 <form class="programme-filters review-filter-toolbar" method="get" action="{{ route('programs.index', $bid->id) }}" aria-label="Tapis Program/ Aktiviti" data-live-filter="programme-results">
+    @if($origin)<input type="hidden" name="asal_anggaran" value="{{ $origin['asal_anggaran'] }}">@endif
+    @if($tab === 'takwim')
+        <input type="hidden" name="paparan" value="takwim">
+        <input type="hidden" name="bulan" value="{{ $calendarMonth->month }}">
+    @endif
     <label>PTJ
         <select name="ptj" data-live-filter-context>
             @foreach($ptjs as $ptj)<option value="{{ $ptj->id }}" @selected($ptj->id === $bid->ptj_id)>{{ $ptj->nama }}</option>@endforeach
@@ -39,13 +44,22 @@
     </label>
     <div class="programme-filter-actions">
         <button class="button primary" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle filter-reset" href="{{ route('programs.index', $bid->id) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('programs.index', [$bid->id] + $origin + ($tab === 'takwim' ? ['paparan' => 'takwim', 'bulan' => $calendarMonth->month] : [])) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="programme-results" data-live-filter-results>
-<div class="bid-section-heading"><p data-live-filter-count>{{ $programs->total() }} Program/ Aktiviti</p>@if($editable)<a class="button primary" href="{{ route('programs.create',$bid->id) }}"><x-abm-action-label icon="calendar">Program/ Aktiviti</x-abm-action-label></a>@endif</div>
+<nav class="report-tabs programme-tabs" aria-label="Paparan Program/ Aktiviti">
+    <a class="button {{ $tab === 'senarai' ? 'primary' : 'subtle' }}" href="{{ route('programs.index', [$bid->id] + $filters + $origin) }}" @if($tab === 'senarai') aria-current="page" @endif><x-abm-action-label icon="list">Senarai</x-abm-action-label></a>
+    <a class="button {{ $tab === 'takwim' ? 'primary' : 'subtle' }}" href="{{ route('programs.index', [$bid->id] + $filters + $origin + ['paparan' => 'takwim']) }}" @if($tab === 'takwim') aria-current="page" @endif><x-abm-action-label icon="calendar">Takwim</x-abm-action-label></a>
+</nav>
+<div class="programme-results-heading">
+    <p class="small" data-live-filter-count>{{ $tab === 'takwim' ? $scheduled->count() : $programs->total() }} Program/ Aktiviti{{ $tab === 'takwim' ? ' dalam bulan ini' : '' }}</p>
+    @if($editable)<a class="button primary" href="{{ route('programs.create',[$bid->id] + $origin) }}"><x-abm-action-label icon="plus">Tambah Program/ Aktiviti</x-abm-action-label></a>@endif
+</div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
-@if($programs->isEmpty())
+@if($tab === 'takwim')
+    @include('abm.programs.calendar')
+@elseif($programs->isEmpty())
 @if($filters)
 <section class="empty-state"><h2>Tiada Program/ Aktiviti sepadan dengan penapis.</h2><p>Ubah pilihan atau gunakan Set Semula.</p></section>
 @else
@@ -86,7 +100,7 @@
     </td>
     <td data-label="Anggaran Kos (RM)" class="grid-numeric"><span>@if($budget['total'] !== null)<x-abm-money :amount="$budget['total']" />@else — @endif</span></td>
     <td data-label="Tindakan"><div class="programme-row-actions">
-        <a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id]) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a>
+        <a class="button icon-button" href="{{ route('programs.edit', [$bid->id, $entry->id] + $origin) }}" title="{{ $canEdit ? 'Pinda' : 'Lihat' }}" aria-label="{{ $canEdit ? 'Pinda' : 'Lihat' }} {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon :name="$canEdit ? 'pencil' : 'chevron'"/></a>
         @if($canEdit)
             <a class="button icon-button subtle danger" href="{{ route('programs.delete-form', [$bid->id, $entry->id]) }}" title="Padam" aria-label="Padam {{ $entry->nama ?? 'draf tanpa nama' }}"><x-abm-icon name="trash"/></a>
         @endif

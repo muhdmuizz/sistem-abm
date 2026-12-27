@@ -64,13 +64,13 @@ final class KonteksEkstrakBidaan
     }
 
     /** Project authoritative source amounts with no draft mutation or official-result writes. */
-    public function draft(Bidaan $bid,array $refIds,bool $payrollDetail=true,?int $workplace=null): array
+    public function draft(Bidaan $bid,array $refIds,bool $payrollDetail=true,?int $workplace=null,bool $programmesOnly=false): array
     {
         $bid->loadMissing(['ptj','aktivitiKewangan','kitaran']);
         $estimates=$bid->anggaran()->where('diaktifkan',true)->whereIn('rujukan_os_id',$refIds)
             ->with('rujukanOs')->orderBy('id')->get();
-        $saved=DB::table('draf_gaji_emolumen')->where('bidaan_id',$bid->id)->first();
-        $payrollAmounts=DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id',$estimates->modelKeys())
+        $saved=$programmesOnly?null:DB::table('draf_gaji_emolumen')->where('bidaan_id',$bid->id)->first();
+        $payrollAmounts=$programmesOnly?collect():DB::table('hasil_gaji_anggaran')->whereIn('anggaran_id',$estimates->modelKeys())
             ->where('semakan_draf',$saved?->revision)->get()->keyBy('anggaran_id');
         $payrollSource=null;$workplaceAmounts=[];
         if($payrollDetail&&$saved&&$payrollAmounts->isNotEmpty()) {
@@ -87,6 +87,7 @@ final class KonteksEkstrakBidaan
         foreach($estimates as $estimate) {
             $code=(string)$estimate->rujukanOs->kod_objek;
             if(in_array($code,EkstrakGaji::CODES,true)) {
+                if($programmesOnly)continue;
                 $amounts[$code]=$workplace!==null?(isset($payrollAmounts[$estimate->id])?($workplaceAmounts['os'.$code]??null):null):($payrollAmounts[$estimate->id]->amaun??null);
                 continue;
             }
@@ -99,13 +100,14 @@ final class KonteksEkstrakBidaan
             $snapshot=['id'=>$estimate->id,'rujukan_os_id'=>$estimate->rujukan_os_id,'kod_os'=>$code,
                 'tajuk_os'=>$estimate->rujukanOs->butiran_perbelanjaan,'amaun_gaji'=>null,'butiran'=>[]];
             if($this->uniform->applies($bid,$estimate->rujukanOs)) {
+                if($programmesOnly)continue;
                 if($workplace!==null) { $notes[]='Hasil JIK seluruh PTJ di luar skop Tempat Bertugas.';continue; }
                 $derived=$this->uniform->fromDraft($saved,$this->uniform->ratesFor($bid));
                 $snapshot['hasil_jik_pakaian']=$derived['rows'];
                 if($derived['issue']!==null) $notes[]='Pakaian seragam: '.$derived['issue'];
             } else {
                 $refs=$definition->references();
-                foreach($estimate->butiran()->where('ptj_id',$bid->ptj_id)->when($workplace!==null,fn($query)=>$query->where('tempat_bertugas_id',$workplace))->lazyById() as $source) {
+                foreach($estimate->butiran()->where('ptj_id',$bid->ptj_id)->when($programmesOnly,fn($query)=>$query->whereNotNull('program_aktiviti_id'))->when($workplace!==null,fn($query)=>$query->where('tempat_bertugas_id',$workplace))->lazyById() as $source) {
                     [$amount,$issue]=$this->completeness->semak($definition,$source->data_sumber,$refs);
                     $outputs=$issue!==null?[]:$definition->hasilRasmi($source->data_sumber,$amount);
                     if($issue!==null) $notes[]='Butiran tidak lengkap: OS'.$code.' #'.$source->id;
@@ -127,7 +129,7 @@ final class KonteksEkstrakBidaan
             }
         }
         return ['ptj'=>$bid->ptj->nama,'kod_ptj'=>$bid->ptj->kod_ptj,'activity'=>$bid->aktivitiKewangan->nama,
-            'rows'=>$results,'programmes'=>$programme,'payroll'=>$payrollDetail?$this->payroll->capture($bid,$payrollSource,$amounts):$this->payroll->aggregateOnly($amounts),
+            'rows'=>$results,'programmes'=>$programme,'payroll'=>$programmesOnly?[]:($payrollDetail?$this->payroll->capture($bid,$payrollSource,$amounts):$this->payroll->aggregateOnly($amounts)),
             'notes'=>$notes,'version'=>'Draf '.$bid->semakan,'selectedPayroll'=>array_keys($amounts)];
     }
 

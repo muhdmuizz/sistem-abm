@@ -34,7 +34,7 @@
         <input type="hidden" name="kitaran_id" value="{{ $cycle->id }}">
         <input type="hidden" name="paparan" value="{{ $perspective }}">
         @php
-            $allowedScopes=$canExportAll?['keseluruhan','bidaan','os']:['bidaan','os'];
+            $allowedScopes=$canExportAll?['keseluruhan','bidaan','os','program']:['bidaan','os','program'];
             $selectedScope=in_array(old('skop'),$allowedScopes,true)?old('skop'):$allowedScopes[0];
         @endphp
         <fieldset class="export-scope-options">
@@ -44,6 +44,7 @@
             @endif
             <label><input type="radio" name="skop" value="bidaan" @checked($selectedScope==='bidaan')> Bidaan Lengkap</label>
             <label><input type="radio" name="skop" value="os" @checked($selectedScope==='os')> OS Terpilih</label>
+            <label><input type="radio" name="skop" value="program" @checked($selectedScope==='program')> Program/Aktiviti sahaja</label>
         </fieldset>
         @foreach(['bidaan'=>'Bidaan Lengkap','os'=>'OS Terpilih'] as $scopeKey=>$scopeLabel)
             <fieldset class="export-selection" data-export-selection="{{ $scopeKey }}">
