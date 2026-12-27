@@ -48,6 +48,7 @@ class EditorAnggaranController extends Controller
             return redirect()->route('estimates.show', [$record->id, $entry->id]);
         }
         $program = $this->programme($request,$record,$entry,$os);
+        $capturedContext=app(\App\Services\DrafSimpanSelamat::class)->context($record,[$entry]);
         $request->validate(['page'=>'nullable|integer|min:1']);
         $query = $scope->sources($request->user(), $record, $entry)->addSelect(['semakan', 'data_sumber','program_aktiviti_id','program_slot','program_grade'])->orderBy('id');
         if ($program) { $query->where('program_aktiviti_id', $program->id); }
@@ -81,7 +82,7 @@ class EditorAnggaranController extends Controller
             $access['editable']=$access['editable']&&$pairVisible&&$pairActive;
         }
         $programChoices = !$standalone && \App\Services\PilihanOsProgram::supports($os)
-            ? app(\App\Services\RuangProgramAktiviti::class)->query($request->user(),$record)->whereJsonContains('os_terpilih',$os->id)->get(['id','nama','tempat_bertugas_id','tarikh_mula','tarikh_tamat'])->map(fn($p)=>['id'=>$p->id,'nama'=>$p->nama,'place'=>$p->tempat_bertugas_id,'tujuan'=>\App\Services\JanaButiranProgram::purpose($p,$definition),'tarikh_mula'=>$p->tarikh_mula?->toDateString(),'tarikh_tamat'=>$p->tarikh_tamat?->toDateString(),'meal_count'=>\App\Services\JanaButiranProgram::mealCount($p)])->values()
+            ? app(\App\Services\RuangProgramAktiviti::class)->query($request->user(),$record)->whereJsonContains('os_terpilih',$os->id)->get(['id','semakan','nama','tempat_bertugas_id','tarikh_mula','tarikh_tamat'])->map(fn($p)=>['id'=>$p->id,'semakan'=>$p->semakan,'nama'=>$p->nama,'place'=>$p->tempat_bertugas_id,'tujuan'=>\App\Services\JanaButiranProgram::purpose($p,$definition),'tarikh_mula'=>$p->tarikh_mula?->toDateString(),'tarikh_tamat'=>$p->tarikh_tamat?->toDateString(),'meal_count'=>\App\Services\JanaButiranProgram::mealCount($p)])->values()
             : collect();
         $visible=$sources->map(function($source) use($definition,$access,$photocopier,$meter,$pairVisible,$record,$programChoices,$standalone) {
             $meta=[];
@@ -143,7 +144,7 @@ class EditorAnggaranController extends Controller
         }
         $grouped = $definition instanceof \App\Services\DefinisiPakejBerkumpulan || ($umum && !$standalone);
         $proposalAvailable = !$program && app(\App\Services\UrusCadanganItem::class)->categories($definition) !== [];
-        return view($grouped ? 'abm.estimates.pakej' : 'abm.estimates.editor',['programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$umum ? 'Umum' : 'Pakej','standaloneUmum'=>$standalone,'bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
+        return view($grouped ? 'abm.estimates.pakej' : 'abm.estimates.editor',['draftContext'=>$access['editable'] ? app(\App\Services\DrafSimpanSelamat::class)->issue($record, [$entry], $programChoices, null, $visible, $capturedContext) : null, 'programChoices'=>$programChoices,'program'=>$program,'photocopier'=>$photocopier,'dependentMeter'=>$meter,'pairActive'=>$pairActive,'pairVisible'=>$pairVisible,'groupLabel'=>$umum ? 'Umum' : 'Pakej','standaloneUmum'=>$standalone,'bid'=>$record,'estimate'=>$entry,'os'=>$os,'sources'=>$sources,
             'canPropose'=>$proposalAvailable && $access['editable'], 'records'=>$visible,'references'=>$references,'completeness'=>$completeness,'columns'=>$columns,'referenceSelector'=>$definition->selector(),'referenceChildSelector'=>$definition->childSelector(),'inputHelp'=>$standalone ? 'Isi Tujuan/ Perincian. Bagi Bayaran Yuran, isi Nama, Jawatan dan Gred.' : $definition->inputHelp(),'inputLabels'=>array_column(array_filter($columns,fn($c)=>$c['type']!=='output' && !($c['hidden'] ?? false)),'label')] + $access);
     }
 
@@ -205,7 +206,13 @@ class EditorAnggaranController extends Controller
         abort_unless($program, 404);
         abort_unless($request->input('tindakan') === 'simpan' || $request->input('tindakan') === 'padam', 422);
         $payload = $request->isJson() ? $request->json()->all() : $request->request->all();
-        $service->apply($record, $entry->id, $program->id, \Illuminate\Support\Arr::except($payload, ['_token']));
+        try {
+            $service->apply($record, $entry->id, $program->id, \Illuminate\Support\Arr::except($payload, ['_token']));
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            if ($request->expectsJson() || !$request->filled('draft_context') || $exception->getStatusCode() !== 409) throw $exception;
+            return back()->withInput()->withErrors(['conflict' => $exception instanceof \App\Services\DrafKonflik
+                ? $exception->getMessage() : 'Tuntutan telah berubah. Perubahan anda belum disimpan.']);
+        }
         $origin = app(\App\Services\KonteksNavigasiProgram::class)->asal($request, $record);
 
         return redirect()->route('estimates.editor', [$bid, $estimate, 'program' => $program->id] + $origin)
@@ -220,6 +227,7 @@ class EditorAnggaranController extends Controller
         $request->validate(['pinda' => 'nullable|integer|min:1', 'salin' => 'nullable|integer|min:1']);
         $access = $editor->access($request->user(), $bid, $estimate);
         $canEdit = $program && $access['editable'] && $access['places']->contains('id', $program->tempat_bertugas_id);
+        $draftTicket = $canEdit ? app(\App\Services\DrafSimpanSelamat::class)->issue($bid, [$estimate], [], $program) : null;
         $legacy = $program && app(\App\Services\KategoriPerjalananProgram::class)->hasLegacy($estimate, $program);
         $claims = app(\App\Services\TuntutanPerjalananBerkumpulan::class);
         $groups = $program ? $claims->groups($program) : collect();
@@ -268,7 +276,7 @@ class EditorAnggaranController extends Controller
         );
 
         return view('abm.estimates.perjalanan', [
-            'bid' => $bid, 'estimate' => $estimate, 'os' => $os, 'program' => $program,
+            'draftTicket' => $draftTicket, 'bid' => $bid, 'estimate' => $estimate, 'os' => $os, 'program' => $program,
             'programmeChoices' => app(\App\Services\RuangProgramAktiviti::class)->query($request->user(), $bid)
                 ->whereJsonContains('os_terpilih', $os->id)->orderBy('nama')->get(),
             'sources' => $sources, 'summary' => $summary, 'definition' => $definition,
@@ -286,6 +294,9 @@ class EditorAnggaranController extends Controller
         $standalone = !$program && $definition instanceof DefinisiUmumBerkumpulan && $request->boolean('bebas');
         $payload = $request->isJson() ? $request->json()->all() : $request->request->all();
         try { $editor->save($estimate,\Illuminate\Support\Arr::except($payload, ['_token','_method']),$program?->id); }
+        catch (\App\Services\DrafKonflik $exception) {
+            return response()->json(['message'=>$exception->getMessage(), 'conflicts'=>$exception->conflicts],409);
+        }
         catch (ValidationException $exception) {
             $columns = array_column($definition->displayColumns(), null, 'key');
             $errors = $exception->errors();

@@ -383,6 +383,14 @@ class MystepSpreadsheetTest extends TestCase
         ]))->assertUnprocessable()->assertJsonValidationErrors('rekod.0.kategori1');
         $this->assertSame($guru->id, $original->fresh()->anggaran_id);
         $this->assertDatabaseCount('butiran_anggaran', 2);
+        // The original editor opened before both distinct category drafts were added.
+        $stale = ['draft_context'=>$editor->viewData('draftContext'),'operation_id'=>(string) \Illuminate\Support\Str::uuid(),
+            'semakan_bidaan'=>$editor->viewData('bid')->semakan,'semakan_anggaran'=>$editor->viewData('estimate')->semakan,
+            'rekod'=>[$first],'padam'=>[]];
+        $this->postJson($url,$stale)->assertOk();
+        $this->postJson($url,$stale)->assertOk();
+        $this->assertDatabaseCount('butiran_anggaran',3);
+        $this->assertSame(2,$guru->butiran()->count());
     }
 
     public function test_mystep_overview_groups_complete_rows_and_separates_incomplete_rows(): void

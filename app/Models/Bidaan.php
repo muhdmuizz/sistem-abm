@@ -17,7 +17,7 @@ class Bidaan extends Model
 
     protected function casts(): array
     {
-        return ['diaktifkan' => 'boolean', 'semakan' => 'integer', 'status' => StatusBidaan::class];
+        return ['diaktifkan' => 'boolean', 'semakan' => 'integer', 'draft_epoch' => 'integer', 'status' => StatusBidaan::class];
     }
 
     public function ptj(): BelongsTo

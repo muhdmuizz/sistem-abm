@@ -276,4 +276,29 @@ class PakejSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('rekod_audit',0);
     }
 
+    public function test_scoped_grouped_drafts_keep_atomic_component_identity_and_allow_distinct_groups(): void
+    {
+        [$bid,$estimate,$place]=$this->gridContext();$url=$this->gridUrl($bid,$estimate);
+        $one=$this->groupRow($place,[$this->pakejComponent()]);
+        $two=$this->groupRow($place,[$this->pakejComponent()],['tujuan'=>'Program kedua']);
+        $page=$this->get($url)->assertOk();
+        $context=['draft_context'=>$page->viewData('draftContext'),'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan];
+        $first=$context+['operation_id'=>(string)\Illuminate\Support\Str::uuid(),'rekod'=>[$one],'padam'=>[]];
+        $second=$context+['operation_id'=>(string)\Illuminate\Support\Str::uuid(),'rekod'=>[$two],'padam'=>[]];
+        $this->postJson($url,$first)->assertOk();
+        $this->postJson($url,$second)->assertOk();
+        $this->postJson($url,$second)->assertOk();
+        $this->assertDatabaseCount('butiran_anggaran',2);
+        $source=$estimate->butiran()->orderBy('id')->firstOrFail();
+        $page=$this->get($url)->assertOk();
+        $context=['draft_context'=>$page->viewData('draftContext'),'semakan_bidaan'=>$bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan];
+        $one+=['butiran_id'=>$source->id,'semakan_butiran'=>$source->semakan];
+        $changed=$one;$changed['komponen'][0]['kadar']='200';
+        $a=$context+['operation_id'=>(string)\Illuminate\Support\Str::uuid(),'rekod'=>[$changed],'padam'=>[]];
+        $this->postJson($url,$a)->assertOk();
+        $one['komponen'][0]['kadar']='300';
+        $this->postJson($url,$context+['operation_id'=>(string)\Illuminate\Support\Str::uuid(),'rekod'=>[$one],'padam'=>[]])
+            ->assertConflict()->assertJsonPath('conflicts.0.saved.komponen.0.kadar','200');
+        $this->assertSame('200',$source->fresh()->data_sumber->komponen[0]->kadar);
+    }
 }

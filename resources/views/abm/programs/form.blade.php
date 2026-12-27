@@ -28,6 +28,10 @@ $selectedComponents = is_array($selectedComponents) ? $selectedComponents : [];
 <nav class="program-section-nav" aria-label="Bahagian Program/ Aktiviti"><a href="#program-objectives">A. Objektif</a><a href="#program-details">B. Maklumat</a><a href="#program-implementation">C. Pelaksanaan</a><a href="#program-headcounts">D. Bilangan</a><a href="#program-budget">E. Butiran Anggaran</a></nav>
 <form method="post" action="{{ $program ? route('programs.update',[$bid->id,$program->id] + $origin) : route('programs.store',[$bid->id] + $origin) }}" class="program-form" data-program-form data-track-unsaved>
 @csrf @if($program) @method('PUT') @endif
+@if($editable)
+<input type="hidden" name="draft_context" value="{{ $scalar(old('draft_context', $draftContext ?? '')) }}">
+<input type="hidden" name="operation_id" value="{{ $scalar(old('operation_id', (string) \Illuminate\Support\Str::uuid())) }}">
+@endif
 <input type="hidden" name="semakan_bidaan" value="{{ $scalar(old('semakan_bidaan',$bid->semakan)) }}">
 @if($program)<input type="hidden" name="semakan_program" value="{{ $scalar(old('semakan_program',$program->semakan)) }}">@endif
 <fieldset @disabled(!$editable) class="program-fields">

@@ -1158,3 +1158,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 192](batch-192-permohonan-pendaftaran.md): scoped registration requests, atomic Superadmin decisions, no Perakuan step.
 
 [Batch 194](batch-194-program-os-reporting.md): owner UAT refinements, implementation/verification in progress; anti-conflict measure remains separate.
+
+[Batch 195](batch-195-anti-conflict.md): owner-approved concurrent draft safeguards; implementation and PostgreSQL CI pending.

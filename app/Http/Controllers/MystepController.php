@@ -49,6 +49,7 @@ class MystepController extends Controller
     {
         [$record, $options, $active, $definition] = $this->context($request, $bid);
         abort_if($active->isEmpty(), 409);
+        $capturedContext=app(\App\Services\DrafSimpanSelamat::class)->context($record,$active);
         $request->validate(['page' => 'nullable|integer|min:1']);
         $query = $this->family->sources($request->user(), $record, $active)->orderBy('id');
         $sources = (clone $query)->with('tempatBertugas:id,nama')->paginate(25)->withQueryString();
@@ -81,6 +82,7 @@ class MystepController extends Controller
         $first = $active->first();
 
         return response()->view('abm.estimates.editor', [
+            'draftContext' => $editable->isNotEmpty() ? app(\App\Services\DrafSimpanSelamat::class)->issue($record,$active, [], null, $records, $capturedContext) : null,
             'bid' => $record, 'estimate' => $first, 'os' => $options->first()['os'],
             'mystepFamily' => true, 'program' => null, 'photocopier' => false, 'dependentMeter' => false,
             'columns' => $columns, 'references' => $references, 'referenceSelector' => $definition->selector(),
@@ -98,6 +100,8 @@ class MystepController extends Controller
         [$record] = $this->context($request, $bid);
         try {
             $this->family->save($record, Arr::except($request->all(), ['_token', '_method']));
+        } catch (\App\Services\DrafKonflik $exception) {
+            return response()->json(['message'=>$exception->getMessage(), 'conflicts'=>$exception->conflicts],409);
         } catch (\Illuminate\Database\QueryException $exception) {
             \Illuminate\Support\Facades\Log::notice('abm.mystep.save_failed', ['exception_type' => get_class($exception)]);
             return response()->json(['message' => 'Draf tidak disimpan. Perubahan anda dikekalkan; cuba lagi.'], 503);
