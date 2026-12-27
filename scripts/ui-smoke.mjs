@@ -2209,12 +2209,18 @@ for(const fixture of ['overtime-empty','overtime-populated','overtime-partial','
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await out('preview').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/overtime-exact-'+width+'.png',fullPage:true});}
  await field('jam').fill('3');await field('jawatan').selectOption('JURUTERA');await field('gred').selectOption('J10');if(await out('preview').getAttribute('data-exact')==='2304.92')throw Error('Overtime grade rate stale');await field('gred').selectOption('J9');
  let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.jam':['Semak jam lebih masa.']}})});});
+ // Restoring every original value must not resend the persisted row.
+ await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('[data-grid-status]').textContent.includes('Tiada perubahan untuk disimpan.'));
+ if(payload)throw Error('Unchanged overtime row issued a write');
+ // Exercise validation and stale-response handling with an actual changed input.
+ await field('jam').focus();await field('jam').fill('4');
  await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak jam'));
- if(['kadar','preview','tempoh','kategori1','bil_unit'].some(k=>k in payload.rekod[0])||payload.rekod[0].bil_bulan!=='12')throw Error('Overtime derived payload leakage');
+ if(payload.rekod.length!==1||['kadar','preview','tempoh','kategori1','bil_unit'].some(k=>k in payload.rekod[0])||payload.rekod[0].bil_bulan!=='12'||payload.rekod[0].jam!=='4')throw Error('Overtime changed-only payload or derived payload leakage');
  for(const width of [1440,390]){await page.setViewportSize({width,height:900});await field('jam').evaluate(el=>el.scrollIntoView({block:'nearest',inline:'center'}));await page.screenshot({path:'storage/app/ui-qa/overtime-validation-'+width+'.png',fullPage:true});}
  await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
  await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('telah berubah'));await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
- await row().locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();const copy=page.locator('[data-grid-body] tr').last();await copy.locator('[data-field=jam]').fill('7');if(await field('jam').inputValue()!=='3')throw Error('Overtime copy source shared');await copy.locator('[data-row-select]').check();await page.locator('[data-grid-remove]').click();
+ await row().locator('[data-row-select]').check();await page.locator('[data-grid-copy]').click();const copy=page.locator('[data-grid-body] tr').last();await copy.locator('[data-field=jam]').fill('7');if(await field('jam').inputValue()!=='4')throw Error('Overtime copy source shared');await copy.locator('[data-row-select]').check();await page.locator('[data-grid-remove]').click();
 }
 
 
