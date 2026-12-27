@@ -66,6 +66,7 @@ final class SkopAnalisis
                     && ($a->peranan === Peranan::PenyeliaBidaan || ($isJpnt && $a->peranan === Peranan::KetuaBidaan)));
                 $work = $owner && ($admin || ($allowed($ptj,$activity->id) && $assigned->contains(fn ($a) => match ($a->peranan) {
                     Peranan::PenyediaBidaan => $preparerAtWorkplace && $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id,
+                    Peranan::PenolongPenyediaBidaan => $preparerAtWorkplace && $actor->ptj_id === $ptj->id && $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id,
                     Peranan::PenyediaAnggaran => $preparerAtWorkplace && $a->ptj_id === $ptj->id && $a->aktiviti_kewangan_id === $activity->id && ($a->tempat_bertugas_id === null || ($restricted && $a->tempat_bertugas_id === $activity->tempat_bertugas_terhad_id)),
                     Peranan::PemantauBidaan => ($a->ptj_id === null || $a->ptj_id === $ptj->id)
                         && ($a->aktiviti_kewangan_id === null || $a->aktiviti_kewangan_id === $activity->id),

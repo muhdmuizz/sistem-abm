@@ -42,6 +42,7 @@ class SkopPeranan
                 Peranan::Superadmin => false,
                 Peranan::KetuaBidaan, Peranan::PenyeliaBidaan => $assignment->aktiviti_kewangan_id === $activityId,
                 Peranan::PenyediaBidaan => $assignment->ptj_id === $ptjId && $assignment->aktiviti_kewangan_id === $activityId,
+                Peranan::PenolongPenyediaBidaan => $user->ptj_id === $ptjId && $assignment->ptj_id === $ptjId && $assignment->aktiviti_kewangan_id === $activityId,
                 Peranan::PenyediaAnggaran => $assignment->ptj_id === $ptjId && $assignment->aktiviti_kewangan_id === $activityId &&
                     ($assignment->tempat_bertugas_id === null ||
                         ($activity->skopTerhad() && $assignment->tempat_bertugas_id === $activity->tempat_bertugas_terhad_id) ||

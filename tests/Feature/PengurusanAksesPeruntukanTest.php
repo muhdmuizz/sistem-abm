@@ -206,8 +206,8 @@ class PengurusanAksesPeruntukanTest extends TestCase
         foreach (array_filter(Peranan::cases(), fn ($role) => $role !== Peranan::Superadmin) as $role) {
             $this->admin->penugasanPeranan()->delete();
             $tuple = ['peranan' => $role];
-            if (in_array($role, [Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran])) { $tuple['aktiviti_kewangan_id'] = $this->activity->id; }
-            if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran])) { $tuple['ptj_id'] = $this->admin->ptj_id; }
+            if (in_array($role, [Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran])) { $tuple['aktiviti_kewangan_id'] = $this->activity->id; }
+            if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran])) { $tuple['ptj_id'] = $this->admin->ptj_id; }
             $this->admin->penugasanPeranan()->create($tuple);
             $this->get('/pentadbiran/aktiviti-kewangan')->assertForbidden();
             $this->get('/pentadbiran/aktiviti-kewangan/kategori/ppd')->assertForbidden();

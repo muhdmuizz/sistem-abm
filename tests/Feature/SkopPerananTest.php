@@ -52,11 +52,11 @@ class SkopPerananTest extends TestCase
         ]);
     }
 
-    public function test_exactly_six_roles_and_no_automatic_activation_or_assignment(): void
+    public function test_exactly_seven_roles_and_no_automatic_activation_or_assignment(): void
     {
         $this->references();
         $user = User::factory()->create()->fresh();
-        $this->assertCount(6, Peranan::cases());
+        $this->assertCount(7, Peranan::cases());
         $this->assertFalse($user->is_active);
         $this->assertDatabaseCount('penugasan_peranan', 0);
         $this->assertFalse((new SkopPeranan)->meliputi($user->id, Peranan::Superadmin, $this->ptj(), $this->activity()));
@@ -102,6 +102,26 @@ class SkopPerananTest extends TestCase
         $this->assertTrue($scope->meliputi($user->id, Peranan::PenyediaBidaan, $ptjs[1], $b));
         $this->assertFalse($scope->meliputi($user->id, Peranan::PenyediaBidaan, $ptjs[0], $b));
         $this->assertFalse($scope->meliputi($user->id, Peranan::PenyediaBidaan, $ptjs[1], $a));
+    }
+
+    public function test_assistant_is_a_distinct_role_and_requires_own_registered_ptj_and_activity(): void
+    {
+        $this->references();
+        $ptj = $this->ptj();
+        $activity = $this->activity();
+        $foreign = Ptj::where('kategori','PPD')->whereKeyNot($ptj)->firstOrFail()->id;
+        $user = $this->person($ptj);
+        $scope = new SkopPeranan;
+        $this->assign($user, Peranan::PenolongPenyediaBidaan, $ptj, $activity);
+        $this->assertTrue($scope->meliputi($user->id, Peranan::PenolongPenyediaBidaan, $ptj, $activity, null, false));
+        foreach ([Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PenyeliaBidaan, Peranan::KetuaBidaan] as $otherRole) {
+            $this->assertFalse($scope->meliputi($user->id, $otherRole, $ptj, $activity, null, false));
+        }
+        $this->assertFalse($scope->meliputi($user->id, Peranan::PenolongPenyediaBidaan, $ptj, $this->activity('Pendidikan Rendah'), null, false));
+        $this->assign($user, Peranan::PenolongPenyediaBidaan, $foreign, $activity);
+        $this->assertFalse($scope->meliputi($user->id, Peranan::PenolongPenyediaBidaan, $foreign, $activity, null, false));
+        $user->forceFill(['ptj_id'=>$foreign])->save();
+        $this->assertFalse($scope->meliputi($user->id, Peranan::PenolongPenyediaBidaan, $ptj, $activity, null, false));
     }
 
     public function test_workplace_assignment_is_restricted_to_registered_own_workplace(): void
@@ -246,9 +266,27 @@ class SkopPerananTest extends TestCase
             'reviewer with ptj restriction' => ['penyelia_bidaan', true, true, false],
             'preparer missing ptj' => ['penyedia_bidaan', false, true, false],
             'bid preparer with workplace scope' => ['penyedia_bidaan', true, true, true],
+            'assistant missing ptj' => ['penolong_penyedia_bidaan', false, true, false],
+            'assistant missing activity' => ['penolong_penyedia_bidaan', true, false, false],
+            'assistant with workplace scope' => ['penolong_penyedia_bidaan', true, true, true],
             'estimate preparer without activity' => ['penyedia_anggaran', true, false, false],
             'monitor combined scope' => ['pemantau_bidaan', true, true, false],
         ];
+    }
+
+    public function test_seventh_role_migration_refuses_rollback_when_assignments_exist(): void
+    {
+        $this->references();
+        $user = $this->person();
+        $assignment = $this->assign($user, Peranan::PenolongPenyediaBidaan, $this->ptj(), $this->activity());
+        $migration = require database_path('migrations/2026_12_27_080000_add_penolong_penyedia_bidaan_role.php');
+        try {
+            $migration->down();
+            $this->fail('Rollback must not destroy a granted role.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Cannot roll back', $e->getMessage());
+        }
+        $this->assertModelExists($assignment);
     }
 
     public function test_database_rejects_duplicate_global_assignment(): void

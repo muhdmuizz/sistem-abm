@@ -38,7 +38,7 @@ class JejakAuditTest extends TestCase
         $activity = AktivitiKewangan::firstOrFail()->id;
         PenugasanPeranan::create([
             'user_id' => $user->id, 'peranan' => $role,
-            'ptj_id' => in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true) ? $ptj->id : null,
+            'ptj_id' => in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran], true) ? $ptj->id : null,
             'aktiviti_kewangan_id' => in_array($role, [Peranan::Superadmin, Peranan::PemantauBidaan], true) ? null : $activity,
         ]);
         $this->actingAs($user);
@@ -74,7 +74,7 @@ class JejakAuditTest extends TestCase
     }
 
     #[DataProvider('roles')]
-    public function test_all_six_roles_are_attributed_to_the_actual_assigned_role(Peranan $role): void
+    public function test_all_seven_roles_are_attributed_to_the_actual_assigned_role(Peranan $role): void
     {
         $user = $this->actor($role);
         // Attribution fixture only; no business mutation/permission is implied by recording.

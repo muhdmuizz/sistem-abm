@@ -55,7 +55,7 @@ class UjiPeranan
             DB::select('select pg_advisory_xact_lock(41620101, 8059)');
             $audit->jalankan(Peranan::Superadmin, function () use ($actor, $activity, $workplace) {
                 $created = [];
-                foreach ([Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PenyeliaBidaan, Peranan::KetuaBidaan, Peranan::PemantauBidaan] as $role) {
+                foreach ([Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PenyeliaBidaan, Peranan::KetuaBidaan, Peranan::PemantauBidaan] as $role) {
                     $email = "{$role->value}.{$actor->ptj_id}.{$workplace}.{$activity->id}".self::PROFILE_DOMAIN;
                     if (User::where('email', $email)->exists()) {
                         continue;
@@ -66,7 +66,7 @@ class UjiPeranan
                         'tempat_bertugas_id' => $workplace])->save();
                     $profile->penugasanPeranan()->create([
                         'peranan' => $role,
-                        'ptj_id' => in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true) ? $actor->ptj_id : null,
+                        'ptj_id' => in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran], true) ? $actor->ptj_id : null,
                         'aktiviti_kewangan_id' => $activity->id,
                     ]);
                     $created[] = $profile->id;

@@ -8,6 +8,7 @@ enum Peranan: string
     case KetuaBidaan = 'ketua_bidaan';
     case PenyeliaBidaan = 'penyelia_bidaan';
     case PenyediaBidaan = 'penyedia_bidaan';
+    case PenolongPenyediaBidaan = 'penolong_penyedia_bidaan';
     case PenyediaAnggaran = 'penyedia_anggaran';
     case PemantauBidaan = 'pemantau_bidaan';
 }

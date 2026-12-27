@@ -10,7 +10,7 @@ final class AksesModulLaporan
 {
     public function roles(string $module): array
     {
-        $roles = [Peranan::Superadmin, Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PenyediaBidaan];
+        $roles = [Peranan::Superadmin, Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan];
         return match ($module) {
             'analisis' => [...$roles, Peranan::PemantauBidaan],
             'laporan' => $roles,

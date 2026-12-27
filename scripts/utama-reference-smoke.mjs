@@ -2,7 +2,7 @@
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch(process.env.ABM_CHROMIUM_PATH ? {executablePath:process.env.ABM_CHROMIUM_PATH} : {});
 const page=await browser.newPage();
-const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
+const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penolong_penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
 try {
     for(const width of [1920,1440,1024,768,600,390,320]) {
         await page.setViewportSize({width,height:900});
@@ -38,5 +38,5 @@ try {
             }
         }
     }
-    console.log('Utama: all six roles at seven widths; header, panel geometry, 24px separation, scoped reference actions passed.');
+    console.log('Utama: all seven roles at seven widths; header, panel geometry, 24px separation, scoped reference actions passed.');
 } finally { await browser.close(); }

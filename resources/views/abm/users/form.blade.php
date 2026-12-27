@@ -2,7 +2,7 @@
 @section('title', $account->exists ? 'Pinda Pengguna' : 'Tambah Pengguna')
 @section('page-variant', 'workspace')
 @section('content')
-@php($roleLabels = ['superadmin'=>'Superadmin','ketua_bidaan'=>'Ketua Bidaan','penyelia_bidaan'=>'Penyelia Bidaan','penyedia_bidaan'=>'Penyedia Bidaan','penyedia_anggaran'=>'Penyedia Anggaran','pemantau_bidaan'=>'Pemantau Bidaan'])
+@php($roleLabels = ['superadmin'=>'Superadmin','ketua_bidaan'=>'Ketua Bidaan','penyelia_bidaan'=>'Penyelia Bidaan','penyedia_bidaan'=>'Penyedia Bidaan','penolong_penyedia_bidaan'=>'Penolong Penyedia Bidaan','penyedia_anggaran'=>'Penyedia Anggaran','pemantau_bidaan'=>'Pemantau Bidaan'])
 @php($accountOldInput = old('form_kind') === 'account')
 @php($formRoles = $accountOldInput ? old('roles', []) : $roles)
 <x-abm-page-header>
@@ -38,6 +38,7 @@
 <p class="small">Seluruh sistem, semua PTJ dan Aktiviti Kewangan. Semua tindakan kekal diaudit.</p>
 @else
 @if(in_array($key, ['ketua_bidaan','penyelia_bidaan']))<p class="small">Semua PTJ dalam setiap Aktiviti Kewangan yang dipilih. Ketua Bidaan hanya untuk pengguna JPNT.</p>@endif
+@if($key === 'penolong_penyedia_bidaan')<p class="small">PTJ pengguna dan Aktiviti Kewangan yang ditetapkan sahaja. Akses Analisis Bidaan dan Jana Laporan; tiada kuasa penyediaan atau penghantaran Bidaan.</p>@endif
 @if($key === 'pemantau_bidaan')<p class="small">Setiap baris: seluruh JPNT, satu PTJ untuk semua aktiviti, atau satu aktiviti untuk semua PTJ. Jangan pilih kedua-dua PTJ dan aktiviti dalam baris yang sama.</p>@endif
 <div class="assignment-rows">@foreach($group['rows'] ?? [] as $index => $row)@include('abm.users.assignment-row')@endforeach</div>
 <button class="button add-assignment info-action" type="button" title="Tambah Penugasan"><x-abm-action-label icon="plus" :compact="true">Tambah Penugasan</x-abm-action-label></button>

@@ -148,6 +148,7 @@ Apply the following module-entry permissions independently of each user's existi
 | Ketua Bidaan | Yes | Yes |
 | Penyelia Bidaan | Yes | Yes |
 | Penyedia Bidaan | Yes | Yes |
+| Penolong Penyedia Bidaan (Batch 191) | Yes, assigned own PTJ + activity | Yes, assigned own PTJ + activity; no automatic payroll detail or Keseluruhan Data |
 | Penyedia Anggaran | No | No |
 | Pemantau Bidaan | Yes | No |
 

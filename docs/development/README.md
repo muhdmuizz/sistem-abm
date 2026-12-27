@@ -1152,3 +1152,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 179 - D08 unattended encrypted backup foundation](batch-179-unattended-backup-job.md): owner-authorised technical work; exact database guard, streamed age encryption, durable pending ciphertext, bounded verified rclone transport and timer templates; 13 unit regressions and isolated PostgreSQL 16 recovery passed. CI and Windows source synchronisation pending. Dedicated Drive OAuth, retention/custody and live activation remain gated.
 
 [Batch 190](batch-190-training-review.md): training/UAT review, role-gated reporting, fixed PTJ, nearest Kitaran, phase date and conditional deactivation layout.
+
+[Batch 191](batch-191-penolong-penyedia-bidaan.md): seventh role and scoped nomination foundation; registration workflow follows separately.

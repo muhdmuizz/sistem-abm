@@ -46,10 +46,10 @@ class PengurusanPenggunaTest extends TestCase
         $user->forceFill(['is_active' => true, 'ptj_id' => $this->jpnt->id,
             'tempat_bertugas_id' => $this->place->id, 'google_subject' => 'google-'.$user->id])->save();
         $tuple = ['peranan' => $role];
-        if (in_array($role, [Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran])) {
+        if (in_array($role, [Peranan::KetuaBidaan, Peranan::PenyeliaBidaan, Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran])) {
             $tuple['aktiviti_kewangan_id'] = $this->activity->id;
         }
-        if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran])) { $tuple['ptj_id'] = $this->jpnt->id; }
+        if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran])) { $tuple['ptj_id'] = $this->jpnt->id; }
         $user->penugasanPeranan()->create($tuple);
         return $user->fresh();
     }
@@ -101,6 +101,23 @@ class PengurusanPenggunaTest extends TestCase
         $this->assertSame('access.user_registered', $event->tindakan);
         $this->assertSame('Penugasan yang diluluskan.', $event->alasan);
         $this->assertAuthenticatedAs($this->admin);
+    }
+
+    public function test_superadmin_can_assign_assistant_to_own_ptj_activity_only(): void
+    {
+        $valid=['selected'=>1,'ptj_id'=>$this->jpnt->id,'aktiviti_kewangan_id'=>$this->activity->id];
+        $foreign=Ptj::where('kategori','PPD')->firstOrFail();
+        foreach ([array_replace($valid,['ptj_id'=>$foreign->id]), array_replace($valid,['aktiviti_kewangan_id'=>null]), $valid+['tempat_bertugas_id'=>$this->place->id]] as $row) {
+            $this->post('/pentadbiran/pengguna',$this->registrationInput(['roles'=>['penolong_penyedia_bidaan'=>['enabled'=>1,'rows'=>[$row]]]]))->assertSessionHasErrors('roles');
+        }
+        $this->get('/pentadbiran/pengguna/tambah')->assertOk()->assertSee('Penolong Penyedia Bidaan')
+            ->assertSee('roles[penolong_penyedia_bidaan][rows][NEWROW][ptj_id]',false);
+        $this->post('/pentadbiran/pengguna',$this->registrationInput(['roles'=>['penolong_penyedia_bidaan'=>['enabled'=>1,'rows'=>[$valid]]]]))->assertRedirect();
+        $user=User::where('email','new@example.test')->sole();
+        $this->assertSame(Peranan::PenolongPenyediaBidaan,$user->penugasanPeranan()->sole()->peranan);
+        $this->assertSame($this->jpnt->id,$user->penugasanPeranan()->sole()->ptj_id);
+        $this->assertNull($user->google_subject);
+        $this->assertDatabaseCount('rekod_audit',1);
     }
 
     public function test_each_non_admin_role_is_denied_list_create_edit_and_session_revocation(): void

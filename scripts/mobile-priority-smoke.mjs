@@ -5,7 +5,7 @@ const dir='storage/app/ui-qa';
 const all=fs.readdirSync(dir).filter(name=>name.endsWith('.html'));
 const reference=all.find(name=>/^os-inset-audit-source-12000-\d+-elaun\.html$/.test(name));
 if(!reference) throw Error('Missing Markdown source fixture');
-const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
+const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penolong_penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
 const headerCases={
     'header-empty-utama.html':['Tiada Kitaran Aktif','Tiada Kitaran Aktif'],
     'header-empty-bids.html':['Tiada Kitaran Aktif','Bida Peruntukan'],
@@ -118,7 +118,7 @@ try {
             }
             checks++;
         }
-        // Real mobile drawer interactions and automatic cycle label, all six roles.
+        // Real mobile drawer interactions and automatic cycle label, all seven roles.
         if(width<768)for(const role of roles) {
             await page.goto('http://127.0.0.1:4173/utama-'+role+'-home.html');
             const cycle=page.locator('.app-header .mobile-cycle');
