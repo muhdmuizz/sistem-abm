@@ -902,17 +902,21 @@ class FirstInterfaceTest extends TestCase
             }
         }
 
-        $errors = new \Illuminate\Support\ViewErrorBag();
-        $errors->put('default', new \Illuminate\Support\MessageBag([
-            'nama_paparan' => ['Nama paparan diperlukan.'], 'alasan' => ['Alasan diperlukan.'],
-            'kategori' => ['Kategori diperlukan.'], 'jenis' => ['Jenis diperlukan.'], 'ptj_id' => ['PTJ diperlukan.'],
-        ]));
+        // Exercise Laravel's real validation redirect, including the session
+        // error-bag lifecycle. All payloads are deliberately invalid.
         foreach ([
-            ['edit-linked-os', ['os-display-name', 'os-display-reason']],
-            ['structure-ptj', ['kategori', 'reason']],
-            ['structure-tempat-bertugas', ['jenis', 'ptj', 'reason']],
-        ] as [$case, $ids]) {
-            $page = $this->withSession(['errors' => $errors])->get($cases[$case][0])->assertOk();
+            ['edit-linked-os', 'PUT', route('os-catalogue.update', $usedOs),
+                ['nama_paparan' => '', 'alasan' => '', 'semakan' => $usedOs->semakanIdentiti()],
+                ['nama_paparan', 'alasan'], ['os-display-name', 'os-display-reason']],
+            ['structure-ptj', 'POST', route('structure.preview', ['ptj', $ptj->id]),
+                [], ['kategori', 'alasan'], ['kategori', 'reason']],
+            ['structure-tempat-bertugas', 'POST', route('structure.preview', ['tempat-bertugas', $workplace->id]),
+                [], ['jenis', 'ptj_id', 'alasan'], ['jenis', 'ptj', 'reason']],
+        ] as [$case, $method, $submit, $payload, $fields, $ids]) {
+            $url = $cases[$case][0];
+            $this->from($url)->call($method, $submit, $payload)
+                ->assertRedirect($url)->assertSessionHasErrors($fields);
+            $page = $this->get($url)->assertOk();
             $dom = new \DOMDocument();
             $dom->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
             $xpath = new \DOMXPath($dom);
