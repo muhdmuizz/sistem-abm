@@ -118,7 +118,7 @@ class PengaktifanKewanganTest extends TestCase
         $this->post($route, $data)->assertRedirect(route('role-test.index'));
 
         $profiles = app(\App\Services\UjiPeranan::class)->profiles();
-        $this->assertCount(5, $profiles);
+        $this->assertCount(6, $profiles);
         $this->assertEqualsCanonicalizing(
             array_values(array_filter(array_column(Peranan::cases(), 'value'), fn ($role) => $role !== Peranan::Superadmin->value)),
             $profiles->map(fn (User $profile) => $profile->penugasanPeranan->sole()->peranan->value)->values()->all(),

@@ -94,15 +94,19 @@ class PengurusanPengguna
                     Peranan::KetuaBidaan => $ptj->kategori === 'JPNT' && $p === null && $a !== null && $w === null,
                     Peranan::PenyeliaBidaan => $p === null && $a !== null && $w === null,
                     Peranan::PenyediaBidaan => $p !== null && $a !== null && $w === null,
+                    Peranan::PenolongPenyediaBidaan => $p === $ptj->id && $a !== null && $w === null,
                     Peranan::PenyediaAnggaran => $p !== null && $a !== null &&
                         ($w === null || ($w === $workplaceId && $p === $ptj->id)),
                     Peranan::PemantauBidaan => $w === null && ($p === null || $a === null),
                     default => false,
                 };
                 $activity = $a === null ? null : AktivitiKewangan::find($a);
+                if ($role === Peranan::PenolongPenyediaBidaan && $activity) {
+                    $valid = $valid && RujukanIpg::allowsActivity($ptj, $activity);
+                }
                 if ($activity?->skopTerhad()) {
                     $valid = $valid && $ptj->id === $activity->ptj_terhad_id && $workplaceId === $activity->tempat_bertugas_terhad_id;
-                    if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
+                    if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
                         $valid = $valid && $p === $activity->ptj_terhad_id && $ptj->id === $activity->ptj_terhad_id
                             && $workplaceId === $activity->tempat_bertugas_terhad_id && $activity->membenarkanTempat($w);
                     } elseif ($role === Peranan::PemantauBidaan) {

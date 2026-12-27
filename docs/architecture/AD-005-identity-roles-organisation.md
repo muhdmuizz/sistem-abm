@@ -7,7 +7,7 @@
 
 ## Decision
 
-Sistem ABM uses **exactly six functional roles**, with explicit organisational and financial access scopes. Users may hold multiple roles and multiple assignments. Authentication identifies the user; authorisation determines permitted actions and data scope.
+Sistem ABM uses **exactly seven functional roles**, with explicit organisational and financial access scopes. Users may hold multiple roles and multiple assignments. Authentication identifies the user; authorisation determines permitted actions and data scope.
 
 ## Approved Google sign-in flow — 13 November 2026
 
@@ -18,7 +18,7 @@ Sistem ABM uses **exactly six functional roles**, with explicit organisational a
 3. On selection, redirect to Google's supported authentication/account-chooser flow. Request account selection so users can select their **MyGovUC Google account**, including on mobile and on devices with multiple Google accounts.
 4. Password entry and any required MFA occur **at Google**, not in Sistem ABM. Google may use an existing signed-in session and therefore may not always prompt for a password.
 5. After Google returns, the application **verifies the authentication response**, then checks the account against Sistem ABM's **active, registered user** and authorised organisational identity requirements.
-6. Only then establish a protected application session and apply the six roles and their assigned PTJ, Aktiviti Kewangan and Tempat Bertugas scopes. A Google sign-in alone **does not automatically create a user account or grant access**.
+6. Only then establish a protected application session and apply the seven roles and their assigned PTJ, Aktiviti Kewangan and Tempat Bertugas scopes. A Google sign-in alone **does not automatically create a user account or grant access**.
 7. An unauthorised Google identity receives a comprehensible access-denied result; avoid redirect loops, inaccessible mobile sign-in pages or premature pre-login domain blocks.
 
 **Security boundary:** The account chooser is for user experience; it is **not** authorisation. Identity-provider account/domain eligibility must be enforced on the server after authentication alongside registered-user status. Do not rely on client-side checks, email text alone or a Google domain hint as access control. Keep the login page accessible while protecting all application pages, APIs and financial data. The Google integration must use approved OAuth 2.0/OpenID Connect application configuration, validated callback/token handling and secure server-managed sessions; provider availability and tenant approval are operational prerequisites to verify.
@@ -33,6 +33,7 @@ This decision changes **login access and authentication presentation**, not the 
 | **Ketua Bidaan** | JPNT officers only; corresponds to **Ketua Aktiviti**. Reviews and comments on submitted Bidaan within assigned Aktiviti Kewangan, may **Kembalikan untuk Pembetulan**, and has exclusive **Muktamadkan Bidaan** and bulk-finalisation authority under AD-009. Penyelia sign-off is not a prerequisite. |
 | **Penyelia Bidaan** | Reviews and comments on submitted Bidaan within assigned Aktiviti Kewangan in the **shared parallel review** under AD-009; may **Kembalikan untuk Pembetulan** with a reason, but may not finalise or bulk-finalise. |
 | **Penyedia Bidaan** | Activates and submits Bidaan within explicitly assigned PTJ + Aktiviti Kewangan; does not automatically acquire OS-editing authority. |
+| **Penolong Penyedia Bidaan** | Provides scoped administrative support: may nominate Penyedia Anggaran for Superadmin approval when the registration workflow is available and access Analisis Bidaan/Jana Laporan within its PTJ + Aktiviti Kewangan. No automatic access to Bida Peruntukan, OS preparation, review or submission/finalisation; any such authority requires a separately assigned role. |
 | **Penyedia Anggaran** | Activates/deactivates OS and prepares, edits and completes Anggaran and Butiran Anggaran within explicitly assigned PTJ + Aktiviti Kewangan; does not automatically acquire Bidaan activation/submission authority. |
 | **Pemantau Bidaan** | Read-only monitoring and Analisis Bidaan within explicitly assigned viewing scope (no Jana Laporan; see AD-010, 27 December 2026); cannot create, edit, activate, submit, forward, approve or reject. |
 
@@ -46,6 +47,7 @@ These functional roles replace earlier proposed names such as Pengurusan, Pengur
 | Ketua Bidaan | **All PTJ** within explicitly assigned **Aktiviti Kewangan** |
 | Penyelia Bidaan | **All PTJ** within explicitly assigned **Aktiviti Kewangan** |
 | Penyedia Bidaan | Explicit **PTJ + Aktiviti Kewangan** assignment |
+| Penolong Penyedia Bidaan | Explicit PTJ + Aktiviti Kewangan assignment in the user’s registered PTJ only; no separate Tempat Bertugas restriction for this PTJ-level role, but restricted activity/IPG rules remain mandatory |
 | Penyedia Anggaran | Explicit **PTJ + Aktiviti Kewangan** assignment |
 | Pemantau Bidaan | Configurable read-only: **Seluruh JPNT**, selected **Aktiviti Kewangan** (all relevant PTJ), or selected **PTJ** (all relevant Aktiviti Kewangan) |
 
@@ -60,7 +62,7 @@ Multiple scoped assignments may be granted to a single user; they do not automat
   - **Tempat Bertugas-level assignment:** may prepare/manage Butiran for **their own assigned Tempat Bertugas only**, within the authorised parent PTJ and Aktiviti Kewangan. This includes Sektor-level users and school-level users where applicable.
 - Every Butiran Anggaran selects a permitted Tempat Bertugas (AD-004). **JPNT and PPD themselves are not selectable as generic Tempat Bertugas**: specific subordinate workplaces must be used to retain Sektor/school-level attribution. An **SMK PTJ** remains a PTJ with its own code and may also be its own Tempat Bertugas.
 - Authorise viewing, creating, editing, bulk operations and direct access **on the server**, including the Tempat Bertugas restriction. A user cannot bypass their own-workplace restriction by choosing another dropdown value or record ID. **Superadmin's existing system-wide authority is unchanged.**
-- These are **scope distinctions inside the existing six roles**, not additional functional roles, Sektor-level financial entities or independent approval workflows.
+- These are **scope distinctions inside the existing seven roles**, not additional functional roles, Sektor-level financial entities or independent approval workflows.
 
 ## Approved review workflow — aligned with AD-009
 
@@ -83,7 +85,7 @@ Testing or acting in another scope must **not falsify the real actor identity**.
 
 ## System-wide auditability
 
-**All six roles are accountable under the same audit framework**, including Superadmin. Capture, as applicable:
+**All seven roles are accountable under the same audit framework**, including Superadmin. Capture, as applicable:
 
 - Actual actor identity, timestamp, action and target entity/record.
 - Before/after values for material changes.

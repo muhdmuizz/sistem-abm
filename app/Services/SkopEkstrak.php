@@ -63,6 +63,7 @@ final class SkopEkstrak
                 $bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false);
             $role=$admin?Peranan::Superadmin:(!$draft&&$pair['review']?$this->review->reviewer($actor,$bid):null);
             if(!$role && $this->roles->meliputi($actor->id,Peranan::PenyediaBidaan,$bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false)) $role=Peranan::PenyediaBidaan;
+            if(!$role && $this->roles->meliputi($actor->id,Peranan::PenolongPenyediaBidaan,$bid->ptj_id,$bid->aktiviti_kewangan_id,$place,false)) $role=Peranan::PenolongPenyediaBidaan;
             if(!$role) continue;
             $result[$bid->id]=compact('bid','refs','draft','submission','payrollDetail','place','role');
         }

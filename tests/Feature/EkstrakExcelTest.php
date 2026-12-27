@@ -152,6 +152,34 @@ final class EkstrakExcelTest extends TestCase
         $this->assertSame($sealed,DB::table('penghantaran_bidaan')->where('bidaan_id',$bid->id)->orderBy('versi')->pluck('snapshot','versi')->all());
     }
 
+    public function test_assistant_can_report_within_own_ptj_activity_but_not_export_all(): void
+    {
+        [$bid]=$this->graph();$foreign=$this->bid($this->foreign);
+        $actor=$this->actor(Peranan::PenolongPenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->get(route('analysis.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertDontSee('PPD Luar Skop');
+        $this->get(route('analysis.index',['kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $this->get(route('reports.index',['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $candidates=app(\App\Services\SkopEkstrak::class)->candidates($actor,$this->cycle,'semasa');
+        $this->assertArrayNotHasKey($foreign->id,$candidates);
+        $this->assertSame(Peranan::PenolongPenyediaBidaan,$candidates[$bid->id]['role']);
+        $this->assertFalse($candidates[$bid->id]['payrollDetail']);
+        $this->get(route('exports.index',['kitaran_id'=>$this->cycle->id]))->assertOk()->assertViewHas('canExportAll',false);
+        $common=['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa'];
+        $this->postJson(route('exports.download'),$common+['skop'=>'keseluruhan'])->assertForbidden();
+        $this->postJson(route('exports.download'),$common+['skop'=>'bidaan','bidaan_ids'=>[$foreign->id]])->assertForbidden();
+        $file=$this->workbook(['skop'=>'bidaan','bidaan_ids'=>[$bid->id]]);
+        $this->assertEquals(3600,array_sum(array_column(array_slice($file[EkstrakWorkbook::EXPENSES],1),26)));
+        $this->assertDatabaseHas('rekod_audit',['tindakan'=>'export.xlsx_generated','peranan'=>'penolong_penyedia_bidaan']);
+        $this->post(route('reports.pdf'),$common+['jenis'=>'analisis','ptj_id'=>$this->hq->id])->assertOk();
+        $this->assertDatabaseHas('rekod_audit',['tindakan'=>'export.pdf_generated','peranan'=>'penolong_penyedia_bidaan']);
+        $actor->penugasanPeranan()->create(['peranan'=>Peranan::PemantauBidaan,'ptj_id'=>$this->foreign->id]);
+        foreach ([null,$this->utility->id] as $id) TetapanAksesPtj::create(['ptj_id'=>$this->foreign->id,'aktiviti_kewangan_id'=>$this->activity->id,'rujukan_os_id'=>$id,'dibenarkan'=>true]);
+        $this->withSession(['abm_access_revision'=>$actor->fresh()->access_revision]);
+        $this->get(route('analysis.index',['kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->foreign->id]))->assertOk();
+        $this->get(route('reports.index',['jenis'=>'analisis','kitaran_id'=>$this->cycle->id,'ptj_id'=>$this->foreign->id]))->assertForbidden();
+        $this->assertArrayNotHasKey($foreign->id,app(\App\Services\SkopEkstrak::class)->candidates($actor,$this->cycle,'semasa'));
+    }
+
     public function test_reason_hint_is_advisory_and_matches_authorised_active_payroll_scope(): void
     {
         [$bid]=$this->graph();

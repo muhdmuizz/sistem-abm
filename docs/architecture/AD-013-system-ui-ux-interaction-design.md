@@ -493,3 +493,7 @@ Owner approved the scope in [#301](https://github.com/muhdmuizz/sistem-abm/issue
 - On Bida Peruntukan, only Superadmin selects PTJ. Other users receive their registered, authorised PTJ as fixed label/value information, without a fake or disabled selection control; reject a different explicit PTJ on the server.
 - Default Kitaran to the configured year numerically nearest the current calendar year, choosing the later year on a tie; retain the user's explicit valid selection and a genuine empty state when no Kitaran exists.
 - Report-module navigation and direct access follow the Batch 190 role matrix in AD-010. Apply shared UI and authorisation on both normal UAT and local training, across desktop and mobile.
+
+## Batch 191 - Penolong Penyedia Bidaan (27 December 2026)
+
+Add the seventh functional role to the existing Superadmin Pengguna & Peranan form. Use the same JDS role group, exact PTJ/Aktiviti Kewangan assignment, validation and count conventions, with explicit scope guidance and no free-form role fields. Analisis Bidaan and Jana Laporan navigation remains available only in the user's authorised PTJ/activity scope; Bida Peruntukan and Semakan Bidaan are not granted by this role alone. Local Uji Peranan supports a synthetic profile for the new role, without resetting existing training records. Registration request forms, approval, withdrawal and notification workflow remain a separate approved implementation batch.

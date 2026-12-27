@@ -2,7 +2,7 @@
 import { chromium } from '@playwright/test';
 const browser = await chromium.launch(process.env.ABM_CHROMIUM_PATH ? {executablePath:process.env.ABM_CHROMIUM_PATH} : {});
 const page=await browser.newPage();
-const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
+const roles=['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penolong_penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
 try {
     for(const width of [1920,1440,1024,768,600,390,320]) {
         await page.setViewportSize({width,height:900});
@@ -10,6 +10,13 @@ try {
             const admin=role==='superadmin';
             await page.goto('http://127.0.0.1:4173/utama-'+role+'-home.html');
             await page.locator('#home-references-heading').waitFor();
+            if (role === 'penolong_penyedia_bidaan') {
+                const work = page.locator('.home-work');
+                if (await work.locator('a[title="Buka Analisis Bidaan"]').count() !== 1 ||
+                    await work.locator('a[title="Buka Jana Laporan"]').count() !== 1 ||
+                    await work.locator('article').count() !== 2)
+                    throw Error('Penolong reporting-only shortcuts missing at '+width);
+            }
             const geometry=await page.evaluate(()=>{
                 const box=el=>el.getBoundingClientRect();
                 const ref=document.querySelector('[aria-labelledby="home-references-heading"]');
@@ -38,5 +45,5 @@ try {
             }
         }
     }
-    console.log('Utama: all six roles at seven widths; header, panel geometry, 24px separation, scoped reference actions passed.');
+    console.log('Utama: all seven roles at seven widths; header, panel geometry, 24px separation, scoped reference actions passed.');
 } finally { await browser.close(); }

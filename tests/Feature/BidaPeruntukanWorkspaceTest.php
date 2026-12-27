@@ -66,7 +66,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
     private function workspaceRole(Peranan $role): void
     {
         $scope = ['peranan' => $role];
-        if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
+        if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
             $scope += ['ptj_id' => $this->owner->id, 'aktiviti_kewangan_id' => $this->activity->id];
         } elseif (in_array($role, [Peranan::KetuaBidaan, Peranan::PenyeliaBidaan], true)) {
             $scope['aktiviti_kewangan_id'] = $this->activity->id;
@@ -263,6 +263,33 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $this->get(route('bids.show', $bid->id))->assertOk()->assertDontSee('>Aktifkan OS<', false);
         $this->post(route('bids.os-activate', [$bid->id, $this->os->id]), ['semakan' => 1])->assertForbidden();
         $this->assertDatabaseCount('rekod_audit', 0);
+    }
+
+    public function test_assistant_nomination_scope_and_no_direct_financial_workflow_authority(): void
+    {
+        $bid = $this->workspaceBid();
+        $estimate = $this->workspaceEstimate($bid);
+        $nomination = app(\App\Services\AksesPermohonanPendaftaran::class);
+        $this->assertSame(Peranan::PenyediaBidaan, $nomination->perananPemohon($this->operator,$this->owner->id,$this->activity->id));
+        $this->operator->penugasanPeranan()->delete();
+        $this->workspaceRole(Peranan::PenolongPenyediaBidaan);
+        $actor=$this->operator->fresh();
+        $this->assertSame(Peranan::PenolongPenyediaBidaan,$nomination->perananPemohon($actor,$this->owner->id,$this->activity->id));
+        $this->assertNull($nomination->perananPemohon($actor,$this->other->id,$this->activity->id));
+        $this->get('/utama')->assertOk()->assertDontSee('aria-label="Bida Peruntukan"',false)
+            ->assertDontSee('aria-label="Semakan Bidaan"',false)->assertSee('aria-label="Analisis Bidaan"',false)->assertSee('aria-label="Jana Laporan"',false);
+        $this->get($this->workspaceIndex())->assertForbidden();
+        $this->get(route('bids.show',$bid->id))->assertForbidden();
+        $this->get(route('estimates.show',[$bid->id,$estimate->id]))->assertForbidden();
+        $this->get(route('reviews.index'))->assertForbidden();
+        $this->postJson($this->workspaceActivateUrl(),['semakan'=>0])->assertForbidden();
+        $this->postJson(route('bids.os-deactivate',[$bid->id,$this->os->id]),['semakan'=>1])->assertForbidden();
+        $this->postJson(route('bids.submit',$bid->id),['semakan'=>1,'semakan_gaji'=>0])->assertForbidden();
+        $this->assertTrue($bid->fresh()->diaktifkan);
+        $this->assertTrue($estimate->fresh()->diaktifkan);
+        $this->assertDatabaseCount('rekod_audit',0);
+        TetapanAksesPtj::whereNull('rujukan_os_id')->update(['dibenarkan'=>false]);
+        $this->assertNull($nomination->perananPemohon($actor,$this->owner->id,$this->activity->id));
     }
 
     public function test_reviewer_only_role_does_not_grant_preparation_workspace_access(): void

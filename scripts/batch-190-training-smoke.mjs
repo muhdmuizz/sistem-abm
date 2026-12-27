@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test';
 const browser = await chromium.launch(process.env.ABM_CHROMIUM_PATH ? {executablePath:process.env.ABM_CHROMIUM_PATH,args:['--no-sandbox']} : {});
 const root = 'http://127.0.0.1:4173/';
 const widths = [320,390,430,768,1000,1440,1920];
-const roles = ['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
+const roles = ['superadmin','ketua_bidaan','penyelia_bidaan','penyedia_bidaan','penolong_penyedia_bidaan','penyedia_anggaran','pemantau_bidaan'];
 let checks = 0;
 try {
  for (const width of widths) {

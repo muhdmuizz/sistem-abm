@@ -246,8 +246,8 @@ class KitaranFasaTest extends TestCase
         foreach (array_filter(Peranan::cases(),fn($r)=>$r!==Peranan::Superadmin) as $role) {
             $this->admin->penugasanPeranan()->delete();
             $tuple=['peranan'=>$role];
-            if(in_array($role,[Peranan::KetuaBidaan,Peranan::PenyeliaBidaan,Peranan::PenyediaBidaan,Peranan::PenyediaAnggaran])) $tuple['aktiviti_kewangan_id']=$this->activityA->id;
-            if(in_array($role,[Peranan::PenyediaBidaan,Peranan::PenyediaAnggaran])) $tuple['ptj_id']=$this->ptjA->id;
+            if(in_array($role,[Peranan::KetuaBidaan,Peranan::PenyeliaBidaan,Peranan::PenyediaBidaan,Peranan::PenolongPenyediaBidaan,Peranan::PenyediaAnggaran])) $tuple['aktiviti_kewangan_id']=$this->activityA->id;
+            if(in_array($role,[Peranan::PenyediaBidaan,Peranan::PenolongPenyediaBidaan,Peranan::PenyediaAnggaran])) $tuple['ptj_id']=$this->ptjA->id;
             $this->admin->penugasanPeranan()->create($tuple);
             $this->get('/pentadbiran/kitaran')->assertForbidden();
             $this->get('/pentadbiran/kitaran/'.$this->cycle->id.'/fasa/tambah')->assertForbidden();
