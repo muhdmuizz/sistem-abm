@@ -3,7 +3,7 @@
     <p class="nav-group" aria-hidden="true">Ruang Kerja</p>
     <a aria-label="Utama" href="{{ route('home') }}" @class(['nav-link', 'selected' => request()->routeIs('home')]) @if(request()->routeIs('home')) aria-current="page" @endif><x-abm-icon name="home"/><span class="nav-label">Utama</span></a>
     @if(app(\App\Services\RuangBidaPeruntukan::class)->canUse(auth()->user()))
-    <a aria-label="Bida Peruntukan" href="{{ route('bids.index') }}" @class(['nav-link', 'selected' => request()->routeIs('bids.*','estimates.*','programs.*','gaji.preview')]) @if(request()->routeIs('bids.*','estimates.*','programs.*','gaji.preview')) aria-current="page" @endif><x-abm-icon name="wallet"/><span class="nav-label">Bida Peruntukan</span></a>
+    <a aria-label="Bida Peruntukan" href="{{ route('bids.index') }}" @class(['nav-link', 'selected' => request()->routeIs('bids.*','estimates.*','programs.*','gaji.preview','mystep.*')]) @if(request()->routeIs('bids.*','estimates.*','programs.*','gaji.preview','mystep.*')) aria-current="page" @endif><x-abm-icon name="wallet"/><span class="nav-label">Bida Peruntukan</span></a>
     @endif
     @if(app(\App\Services\RuangBidaPeruntukan::class)->admin(auth()->user()) || auth()->user()->penugasanPeranan()->whereIn('peranan', auth()->user()->ptj?->kategori === 'JPNT' ? ['penyelia_bidaan', 'ketua_bidaan'] : ['penyelia_bidaan'])->exists())
         <a aria-label="Semakan Bidaan" href="{{ route('reviews.index') }}" @class(['nav-link', 'selected' => request()->routeIs('reviews.*')]) @if(request()->routeIs('reviews.*')) aria-current="page" @endif><x-abm-icon name="review"/><span class="nav-label">Semakan Bidaan</span></a>

@@ -19,7 +19,7 @@ const headerCases={
 const avatarCases={'header-avatar-0.html':'MM','header-avatar-1.html':'AB','header-avatar-2.html':'R','header-avatar-3.html':'É李'};
 const sample=[...Object.keys(headerCases),...Object.keys(avatarCases),'cycles-empty.html','phase-form.html','bid-list.html','ptj.html','program-list.html','cadangan-review-list.html',
     'submitted-overtime-review.html','analysis-all-collapsed.html','payroll-permanent.html','security-events-populated.html',
-    'fotostat-link-review.html',reference,...roles.map(role=>'utama-'+role+'-home.html')];
+    'fotostat-link-review.html','mystep-navigation-active.html','mystep-navigation-normal.html','mystep-navigation-mixed.html','mystep-family-summary-inactive.html','uniform-jik-empty.html','uniform-jik-ready.html',reference,...roles.map(role=>'utama-'+role+'-home.html')];
 const browser=await chromium.launch(process.env.ABM_CHROMIUM_PATH?{executablePath:process.env.ABM_CHROMIUM_PATH,args:['--no-sandbox']}:{});
 let checks=0;
 try {
@@ -98,6 +98,24 @@ try {
                     throw Error('Historical selection lost');
             }
             if(avatarCases[fixture]&&(await page.locator('.account-avatar').textContent()).trim()!==avatarCases[fixture])throw Error('Incorrect initials '+fixture);
+            if(/^(mystep-navigation-|mystep-family-summary-inactive|uniform-jik-)/.test(fixture)){
+                const nav=page.locator('main nav[aria-label="Navigasi OS"]');
+                const labels=await page.locator('main .estimate-context-facts dt').allTextContents();
+                if(JSON.stringify(labels)!==JSON.stringify(['Kitaran ABM','PTJ','Aktiviti Kewangan','Status Bidaan']))throw Error(fixture+' context labels');
+                if(!await nav.getByLabel('Anggaran (OS)').isVisible())throw Error(fixture+' OS selector missing');
+                const chosen=(await nav.locator('option:checked').textContent()).trim();
+                const family=await nav.locator('option').filter({hasText:/^OS29000 - MySTEP(?: \(Belum Aktif\))?$/}).allTextContents();
+                if(fixture.startsWith('mystep-')&&family.length!==1)throw Error(fixture+' duplicate or missing family option');
+                if(fixture==='mystep-family-summary-inactive.html'&&!chosen.includes('(Belum Aktif)'))throw Error(fixture+' inactive state');
+                if(['mystep-navigation-active.html','mystep-navigation-mixed.html'].includes(fixture)&&chosen!=='OS29000 - MySTEP')throw Error(fixture+' incorrect family selection');
+                if(fixture==='mystep-navigation-normal.html'&&(!chosen.includes('Pakej')||await nav.locator('[rel=prev]').count()!==1))throw Error(fixture+' previous family destination');
+                if(fixture.startsWith('uniform-')&&!chosen.includes('Pakaian Seragam'))throw Error(fixture+' uniform selection');
+                const links=await page.locator('a[aria-label="Bida Peruntukan"]').all();
+                for(const link of links)if(await link.getAttribute('aria-current')!=='page')throw Error(fixture+' incorrect sidebar highlighting');
+                if(!links.length)throw Error(fixture+' missing sidebar');
+                if(await page.locator('main').getByText('Status Kategori MySTEP',{exact:true}).count())throw Error(fixture+' duplicate status returned');
+                if(width===390||width===1440)await page.screenshot({path:dir+'/'+fixture.replace('.html','-batch187-'+width+'.png'),fullPage:true});
+            }
             checks++;
         }
         // Real mobile drawer interactions and automatic cycle label, all six roles.

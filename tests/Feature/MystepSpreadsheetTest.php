@@ -216,6 +216,43 @@ class MystepSpreadsheetTest extends TestCase
         $view->assertSee(route('mystep.show', $bid->id));
     }
 
+    public function test_unified_mystep_and_normal_estimate_share_scoped_navigation_and_context(): void
+    {
+        [$bid, $estimate] = $this->gridContext();
+        TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+            'rujukan_os_id' => $this->unconfigured->id, 'dibenarkan' => true]);
+        $other = Anggaran::forceCreate(['bidaan_id' => $bid->id, 'ptj_id' => $bid->ptj_id,
+            'rujukan_os_id' => $this->unconfigured->id, 'diaktifkan' => true, 'semakan' => 1]);
+        $family = route('mystep.show', $bid->id);
+        $normal = route('estimates.show', [$bid->id, $other->id]);
+        $nav = route('estimates.navigate', $bid->id);
+
+        $summary = $this->get($family)->assertOk()
+            ->assertSeeInOrder(['Kitaran ABM', 'PTJ', 'Aktiviti Kewangan', 'Status Bidaan', 'Anggaran (OS)', 'Rumusan Anggaran'])
+            ->assertSee('aria-label="Navigasi OS"', false)->assertSee('rel="next"', false);
+        $this->assertMatchesRegularExpression('/<a aria-label="Bida Peruntukan"[^>]+class="nav-link selected"[^>]+aria-current="page"/',
+            $summary->getContent());
+        $this->assertSame($this->os->id, $summary->viewData('currentNavigationOsId'));
+        $this->assertSame($normal, $summary->viewData('next')['url']);
+        $this->assertNull($summary->viewData('previous'));
+        $this->workspaceCapture('mystep-navigation-active', $summary);
+
+        $ordinary = $this->get($normal)->assertOk()->assertSee('rel="prev"', false);
+        $this->assertSame($family, $ordinary->viewData('previous')['url']);
+        $this->assertSame($this->unconfigured->id, $ordinary->viewData('currentNavigationOsId'));
+        $this->workspaceCapture('mystep-navigation-normal', $ordinary);
+        $this->get($nav.'?os_id='.$this->os->id)->assertRedirect($family);
+        $this->get($nav.'?os_id='.$this->unconfigured->id)->assertRedirect($normal);
+
+        TetapanAksesPtj::where('rujukan_os_id', $this->unconfigured->id)->update(['dibenarkan' => false]);
+        $restricted = $this->get($family)->assertOk();
+        $this->assertCount(1, $restricted->viewData('navigation'));
+        $this->assertNull($restricted->viewData('next'));
+        $this->get($nav.'?os_id='.$this->unconfigured->id)->assertNotFound();
+        $this->assertDatabaseCount('anggaran', 2);
+        $this->assertDatabaseCount('rekod_audit', 0);
+    }
+
     public function test_mystep_summary_keeps_management_only_on_the_bid_card(): void
     {
         [$bid, $estimate] = $this->gridContext();
@@ -285,6 +322,28 @@ class MystepSpreadsheetTest extends TestCase
             ->assertRedirect(route('bids.show', $bid->id));
         $ppm = $bid->anggaran()->where('rujukan_os_id', $ppmOs->id)->sole();
         $this->assertTrue($ppm->diaktifkan);
+
+        // The first catalogue category is inactive while its sibling is active.
+        // Shared navigation represents the family once and derives its state from either category.
+        $guru->forceFill(['diaktifkan' => false])->save();
+        $mixed = $this->get(route('mystep.show', $bid->id))->assertOk()->assertSee('Buka Jadual Butiran');
+        $familyItems = $mixed->viewData('navigation')->where('url', route('mystep.show', $bid->id));
+        $this->assertCount(1, $familyItems);
+        $this->assertTrue($familyItems->first()['active']);
+        $this->assertSame($familyItems->first()['os']->id, $mixed->viewData('currentNavigationOsId'));
+        $this->assertNull($mixed->viewData('previous'));
+        $this->assertNull($mixed->viewData('next'));
+        $this->workspaceCapture('mystep-navigation-mixed', $mixed);
+        foreach ([$this->os, $ppmOs] as $categoryOs) {
+            $this->get(route('estimates.navigate', ['bid' => $bid->id, 'os_id' => $categoryOs->id]))
+                ->assertRedirect(route('mystep.show', $bid->id));
+        }
+        $ppm->forceFill(['diaktifkan' => false])->save();
+        $inactive = $this->get(route('mystep.show', $bid->id))->assertOk()
+            ->assertSee('MySTEP (Belum Aktif)')->assertDontSee('Buka Jadual Butiran');
+        $this->assertFalse($inactive->viewData('navigation')->sole()['active']);
+        $guru->forceFill(['diaktifkan' => true])->save();
+        $ppm->forceFill(['diaktifkan' => true])->save();
         $this->get(route('mystep.show', [$bid->id, 'audit_page' => 1]))
             ->assertOk()->assertSee('OS diaktifkan')->assertDontSee('Status Kategori MySTEP')
             ->assertDontSee(route('bids.os-deactivate-form', [$bid->id, $this->os->id]))
