@@ -24,7 +24,8 @@
  };
  const invalidMystepPeriod=row=>!keepMystepMonths(row)&&row.tarikh_mula&&row.tarikh_tamat&&mystepMonths(row)===null;
  const rentalFormula=columns.find(c=>c.formula?.operation==='wholeCalendarMonths')?.formula;
- const rentalDuration=!!rentalFormula,sewaanUmum=!!rentalFormula?.monthlyCategory;
+ const meterFormula=columns.find(c=>c.formula?.operation==='meterWholeMonths')?.formula;
+ const rentalDuration=!!rentalFormula||!!meterFormula,sewaanUmum=!!rentalFormula?.monthlyCategory;
  const monthly=row=>!sewaanUmum||row.kategori1===rentalFormula.monthlyCategory;
  const rentalPriceInputs=row=>JSON.stringify(['kategori1','tarikh_mula','tarikh_tamat','bil_unit','kadar'].map(key=>String(row[key]??'')));
  const originalRentalPrices=new Map(sewaanUmum?rows.filter(row=>row.legacy_rental_price).map(row=>[row.key,rentalPriceInputs(row)]):[]);
@@ -68,8 +69,18 @@
  const choiceReference=(row,column)=>column.dependsOn?(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references)?.[plain(row[column.key])]:null;
  const referenceOptionSet=(column,row)=>column.referenceOptionSets?.find(set=>Object.entries(set.parents).every(([key,value])=>plain(row?.[key])===value));
  const validReferenceOption=(column,row,value)=>{const set=referenceOptionSet(column,row);return !set||set.active.includes(value)||(set.proposals&&String(value).startsWith('cadangan:'))||(row.butiran_id&&value===plain(row[column.key]));};
- const choiceLabel=(column,value,choice,row)=>referenceOptionSet(column,row)?.labels?.[value]??column.optionLabelsByParent?.[row?.[column.dependsOn]]?.[value]??(column.optionLabels&&Object.hasOwn(column.optionLabels,value)?column.optionLabels[value]:choice?.label??plain(value));
+ const numericGrade=value=>plain(value)==='VU7'?'VU7':plain(value).match(/^[A-Z]+([1-9]|1[0-5])$/)?.[1]??plain(value);
+ const choiceLabel=(column,value,choice,row)=>row&&column.numericWhenReference&&reference(row)?.[column.numericWhenReference]?numericGrade(value):referenceOptionSet(column,row)?.labels?.[value]??column.optionLabelsByParent?.[row?.[column.dependsOn]]?.[value]??(column.optionLabels&&Object.hasOwn(column.optionLabels,value)?column.optionLabels[value]:choice?.label??plain(value));
  const active=(row,column)=>(!column.activeWhen||(Array.isArray(column.activeWhen.values)?column.activeWhen.values.includes(row[column.activeWhen.field]):row[column.activeWhen.field]===column.activeWhen.value))&&(!column.inactiveWhen||row[column.inactiveWhen.field]!==column.inactiveWhen.value)&&(!column.activeWhenReference||!!reference(row)?.[column.activeWhenReference]);
+ const preserveName=(row,column)=>column.key==='nama'&&reference(row)?.numericGrade;
+ function chooseSpeakerGrade(row, previous=null){
+  if(!reference(row)?.numericGrade)return;
+  const column=columns.find(c=>c.key==='gred');
+  const choices=(column?.valuesByParent?.[row.jawatan]||[]).filter(g=>(!column.activeValuesByParent||column.activeValuesByParent[row.jawatan]?.includes(g))&&reference(row)?.ratesByGrade?.[g]);
+  if(choices.includes(row.gred))return;
+  const matching=previous ? choices.filter(g=>numericGrade(g)===numericGrade(previous)) : [];
+  row.gred=matching.length===1?matching[0]:choices.length===1?choices[0]:null;
+ }
  const fixedValue=(row,column)=>{
   if(column.fixedWhen && row[column.fixedWhen.field]===column.fixedWhen.value)return column.fixedValue;
   const ref=column.mixed?reference(row):null;
@@ -152,9 +163,20 @@
      value+=' · Kiraan tersimpan: '+row.rental_months+' bulan';
     }
    }
+   if(column.formula?.operation==='meterWholeMonths'){
+    const duration=calendar.parts(...column.formula.inputs.map(key=>row[key]));
+    const derived=duration&&duration.days===0?String(duration.years*12+duration.months):null;
+    const saved=row.butiran_id&&!rentalChanged(row);
+    value=saved?row.stored_meter_months:derived;
+    const cell=tr.querySelector('[data-output="'+column.key+'"]').parentElement;
+    cell.querySelector('[data-legacy-meter-note]')?.remove();
+    if(saved&&value!==derived){
+     const note=document.createElement('p');note.className='small grid-cell-notice';note.dataset.legacyMeterNote='';note.textContent='Kiraan tersimpan; tempoh semasa akan digunakan apabila butiran dipinda.';cell.append(note);
+    }
+   }
    if(column.formula?.operation==='multiply'){
     const keys=[...(ref?.[column.formula.inputsReference]||column.formula.inputs)];if(column.formula.factorWhenReference&&ref?.[column.formula.factorWhenReference])keys.push(column.formula.factor);const inputs=keys.map(key=>plain(values[key]));
-    value=(!column.formula.requiresReference||ref)&&(!column.formula.requiresMatched||ref?.matched)&&(!column.formula.requiresPurpose||!ref?.requires_purpose||plain(row.tujuan).trim()!=='')&&(!column.formula.requiresPersonnel||!ref?.personnel||(['nama','jawatan','gred'].every(k=>plain(row[k]).trim()!=='')&&(columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[]).includes(row.gred)))&&inputs.every(v=>v!=='')?inputs.reduce((a,b)=>a==='—'?'—':decimalMultiply(a,b),'1'):'—';
+    value=(!column.formula.requiresReference||ref)&&(!column.formula.requiresMatched||ref?.matched)&&(!column.formula.requiresPurpose||!ref?.requires_purpose||plain(row.tujuan).trim()!=='')&&(!column.formula.requiresPersonnel||!ref?.personnel||((ref?.nameRequired===false?['jawatan','gred']:['nama','jawatan','gred']).every(k=>plain(row[k]).trim()!=='')&&(columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[]).includes(row.gred)))&&inputs.every(v=>v!=='')?inputs.reduce((a,b)=>a==='—'?'—':decimalMultiply(a,b),'1'):'—';
    }
    if(column.formula?.operation==='overtimeRate')value=ref?.median?overtime(ref.median,['12']):'—';
    if(column.formula?.operation==='overtimeAmount')value=ref?.median&&plain(row.nama).trim()!==''&&(columns.find(c=>c.key==='gred')?.valuesByParent?.[row.jawatan]||[]).includes(row.gred)&&column.formula.inputs.every(k=>plain(row[k])!=='')?overtime(ref.median,['12',...column.formula.inputs.map(k=>row[k])]):'—';
@@ -220,7 +242,7 @@
      if(fixed(row,column)){input.readOnly=true;input.dataset.fixedRate='';}
     }
     else{
-     option(input,'','Pilih '+column.label);
+     option(input,'',row&&column.numericWhenReference&&reference(row)?.[column.numericWhenReference]&&!row.jawatan?'Pilih Jawatan dahulu':'Pilih '+column.label);
      if(column.options==='programmePurpose'){option(input,'Operasi Pejabat','Operasi Pejabat');if(!row.butiran_id)programs.forEach(p=>option(input,'program:'+p.id,p.nama||('Program #'+p.id)));}
      else if(column.dependsOn){const branch=(column.referenceParents||[column.dependsOn]).reduce((ref,key)=>ref?.[plain(row[key])],references);const choices=column.valuesByParent?(column.valuesByParent[row[column.dependsOn]]||[]):Object.keys(branch||{}).filter(v=>v!=='');choices.filter(v=>validReferenceOption(column,row,v)&&(name!=='gred'||gradeMatches(v,row))&&(!branch?.[v]?.rejected||v===plain(row[name]))&&(!column.activeValuesByParent||(column.activeValuesByParent[row[column.dependsOn]]||[]).includes(v)||(row.butiran_id&&v===plain(row[name])))).forEach(v=>option(input,v,choiceLabel(column,v,branch?.[v],row),column.optionGroups?.[v]));input.disabled=!choices.length;if(row[column.dependsOn]&&Object.hasOwn(branch||{},'')){input.options[0].textContent='Tidak berkenaan';}}
      else if(column.options==='values')column.values.filter(v=>(!column.activeValues||column.activeValues.includes(v)||(row.butiran_id&&v===plain(row[name])))&&(name!=='jawatan'||row.program_grade==null||(columns.find(c=>c.key==='gred')?.valuesByParent?.[v]||[]).some(g=>gradeMatches(g,row)))).forEach(v=>option(input,v,choiceLabel(column,v,null,row)));
@@ -229,12 +251,13 @@
      input.value=plain(row[name]);
     }
     input.addEventListener(column.type==='select'?'change':'input',()=>{
-     if(!input.isConnected||input.readOnly)return;if(column.options==='programmePurpose'){if(input.value.startsWith('program:')){applyProgram(row,input.value.slice(8));render();dirty();return;}delete row.program_choice;row.readonly_fields=[];row[name]='Operasi Pejabat';render();dirty();return;}row[name]=column.money?(money.normalise(input.value)??input.value):input.value;if(row.notices){delete row.notices[name];cell.querySelector('.grid-cell-notice')?.remove();}
+     if(!input.isConnected||input.readOnly)return;if(column.options==='programmePurpose'){if(input.value.startsWith('program:')){applyProgram(row,input.value.slice(8));render();dirty();return;}delete row.program_choice;row.readonly_fields=[];row[name]='Operasi Pejabat';render();dirty();return;}const previousGrade=row.gred;row[name]=column.money?(money.normalise(input.value)??input.value):input.value;if(row.notices){delete row.notices[name];cell.querySelector('.grid-cell-notice')?.remove();}
      if(column.type==='select'&&(childSelector||column.refreshOnSelect)){
       if(name===selector&&columns.some(c=>c.key===childSelector&&c.dependsOn===selector))row[childSelector]=null;
       for(const c of inputColumns)if(c.resetOn?.includes(name))row[c.key]=null;
       if(name===selector||name===childSelector)inputColumns.filter(c=>c.mixed).forEach(c=>row[c.key]=null);
-      const invalidated=new Set([name]);for(const c of inputColumns){if(c.dependsOn&&invalidated.has(c.dependsOn)){row[c.key]=null;invalidated.add(c.key);}if(!active(row,c))row[c.key]=null;}
+      const invalidated=new Set([name]);for(const c of inputColumns){if(c.dependsOn&&invalidated.has(c.dependsOn)){row[c.key]=null;invalidated.add(c.key);}if(!active(row,c)&&(!preserveName(row,c)||name===selector||name===childSelector))row[c.key]=null;}
+      if(name==='jawatan')chooseSpeakerGrade(row,previousGrade);
       const key=row.key;render();body.querySelector('tr[data-key="'+key+'"] [data-field="'+name+'"]')?.focus();dirty();
      }else output(row,tr);
     });
@@ -284,7 +307,7 @@
   if(data.some(line=>line.length+start>fieldNames.length)){pasteError.hidden=false;pasteError.textContent='Tampal hanya lajur input: '+inputColumns.map(c=>c.label).join(', ')+'.';event.preventDefault();return;}
   event.preventDefault();
   if(data.some(line=>line.some((value,j)=>{const c=inputColumns[start+j];return c.strictValues&&value!==''&&!(c.values||Object.keys(references)).includes(value);}))) {pasteError.hidden=false;pasteError.textContent='Pilih Jawatan yang terpakai daripada senarai.';return;}
-  data.forEach((line,i)=>{const row=visible[first+i]||add();if(!row.editable)return;line.forEach((value,j)=>{const name=fieldNames[start+j];if((sewaanUmum&&row.program_choice&&name==='kategori1')||(mystepFamily&&row.readonly_fields?.includes(name)))return;if(row.notices)delete row.notices[name];if(name==='tempat_bertugas_id'){row[name]=(places.find(p=>String(p.id)===value||p.nama===value)?.id)??value;}else row[name]=columns.find(c=>c.key===name)?.money?(money.normalise(value)??value):value;});inputColumns.filter(c=>fixed(row,c)||!active(row,c)).forEach(c=>row[c.key]=null);});
+  data.forEach((line,i)=>{const row=visible[first+i]||add();if(!row.editable)return;line.forEach((value,j)=>{const name=fieldNames[start+j];if((sewaanUmum&&row.program_choice&&name==='kategori1')||(mystepFamily&&row.readonly_fields?.includes(name)))return;if(row.notices)delete row.notices[name];if(name==='tempat_bertugas_id'){row[name]=(places.find(p=>String(p.id)===value||p.nama===value)?.id)??value;}else row[name]=columns.find(c=>c.key===name)?.money?(money.normalise(value)??value):value;});inputColumns.filter(c=>fixed(row,c)||(!active(row,c)&&!preserveName(row,c))).forEach(c=>row[c.key]=null);chooseSpeakerGrade(row,row.gred);});
   // Clear only the local clipboard warning, not an independent server validation error.
   pasteError.hidden=true;pasteError.textContent='';render();dirty();
  });
@@ -317,16 +340,17 @@
     dirty();restore();return;
    }
   }
-  if(sewaanUmum){
+  if(sewaanUmum||meterFormula){
    const index=retained.findIndex(row=>monthly(row)&&!preservesRentalPrice(row)&&calendar.parts(row.tarikh_mula,row.tarikh_tamat)?.days>0);
    if(index!==-1){
-    error.hidden=false;error.textContent=rentalFormula.partialMessage;
-    markGridErrors({['rekod.'+index+'.tarikh_tamat']:[rentalFormula.partialMessage]},retained);
+    const message=rentalFormula?.partialMessage??'Kontrak Semasa mesti meliputi bulan kalendar penuh. Semak Tarikh Mula dan Tarikh Tamat.';
+    error.hidden=false;error.textContent=message;
+    markGridErrors({['rekod.'+index+'.tarikh_tamat']:[message]},retained);
     dirty();restore();return;
    }
   }
   const deleted=rows.filter(r=>r.deleted),payload={semakan_bidaan:form.dataset.bidRevision,semakan_anggaran:form.dataset.estimateRevision,reason:form.querySelector('[name=reason]')?.value||null,
-   rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,(!active(r,column)||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
+   rekod:retained.map(r=>({...r.program_choice?{program_choice:r.program_choice}:{},...r.butiran_id?{butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran}:{},...Object.fromEntries(savedColumns.map(column=>[column.key,((!active(r,column)&&!preserveName(r,column))||fixed(r,column)||plain(r[column.key])==='')?null:String(r[column.key])]))})),
    padam:deleted.map(r=>({butiran_id:r.butiran_id,semakan_butiran:r.semakan_butiran,...r.linked_meter?{sahkan_meter:true,semakan_meter:r.linked_meter.revision}:{}}))};
   if(!retained.length&&!deleted.length){if(status)status.textContent='Tiada perubahan untuk disimpan.';restore();return;}
   if(deleted.length&&!window.confirm('Padam '+deleted.length+' Butiran tersimpan dan simpan perubahan lain?'+deleted.filter(r=>r.linked_meter).map(r=>'\nPadam juga '+r.linked_meter.summary).join(''))){dirty();restore();return;}

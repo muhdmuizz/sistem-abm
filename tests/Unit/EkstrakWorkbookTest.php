@@ -47,8 +47,8 @@ final class EkstrakWorkbookTest extends TestCase
         $this->assertCount(30,$row);$this->assertSame('1200',$row[26]);$this->assertSame('12',$row[25]);
         foreach([7,8,9] as $i)$this->assertNull($row[$i]);
         $data=['activity'=>'PPN','ptj'=>'JPNT','kod_ptj'=>'41620101','version'=>'Draf 1','selectedPayroll'=>[11000],
-            'payroll'=>['summary'=>[['place'=>'Pejabat JPNT','counts'=>[1,1,0],'amounts'=>['os11000'=>'62025.00']]]],'programmes'=>[['id'=>5,'nama'=>'Program Ujian','refs'=>[8],'mula'=>'2028-01-01','tamat'=>'2028-01-02','jemputan'=>'2','peserta'=>'3']],
-            'rows'=>[1=>[['cells'=>$row,'ref_id'=>8,'variant'=>'Utiliti','source_id'=>3,'program_id'=>5,'note'=>null]]],'notes'=>[]];
+            'payroll'=>['summary'=>[['place'=>'Pejabat JPNT','counts'=>[1,1,0],'amounts'=>['os11000'=>'62025.00']]]],'programmes'=>[['id'=>5,'nama'=>'Program Ujian','jenis'=>'Kokurikulum','kategori'=>'Mesyuarat','refs'=>[8],'mula'=>'2028-01-01','tamat'=>'2028-01-02','jemputan'=>'2','peserta'=>'3']],
+            'rows'=>[1=>[['cells'=>$row,'ref_id'=>8,'variant'=>'Utiliti','source_id'=>3,'program_id'=>5,'note'=>'Nota automatik yang tidak diperlukan']]],'notes'=>['Nota automatik']];
         $path=tempnam(storage_path('app/private'),'xlsx-test-');
         try{
             $counts=(new EkstrakWorkbook)->write($path,[['bid'=>$bid,'data'=>$data,'refs'=>[8],'wholeBid'=>true]]);
@@ -60,8 +60,30 @@ final class EkstrakWorkbookTest extends TestCase
             $this->assertSame(PerbelanjaanColumns::HEADERS,$sheets[EkstrakWorkbook::EXPENSES][0]);
             $this->assertSame('=SUM(1,2)',$sheets[EkstrakWorkbook::EXPENSES][1][1]);
             $this->assertEquals(1200,$sheets[EkstrakWorkbook::EXPENSES][1][26]);
+            $this->assertSame('PPN',$sheets[EkstrakWorkbook::EXPENSES][1][27]);
+            $this->assertSame('Kokurikulum',$sheets[EkstrakWorkbook::EXPENSES][1][28]);
+            foreach($sheets as $rows)$this->assertNotContains('Catatan',$rows[0]);
+            $zip=new \ZipArchive;
+            $this->assertTrue($zip->open($path));
+            try {
+                // OpenSpout always emits an empty commentList and VML shape template per sheet.
+                // Check for actual cell notes, not for the optional container parts.
+                for($i=0;$i<$zip->numFiles;$i++) {
+                    $name=$zip->getNameIndex($i);
+                    if(preg_match('~^xl/comments[0-9]+\.xml$~',$name)) {
+                        $xml=new \DOMDocument;
+                        $this->assertTrue($xml->loadXML($zip->getFromIndex($i)));
+                        $this->assertCount(0,(new \DOMXPath($xml))->query('//*[local-name()="comment"]'),$name);
+                    } elseif(preg_match('~^xl/drawings/vmlDrawing[0-9]+\.vml$~',$name)) {
+                        $this->assertStringNotContainsString('ObjectType="Note"',$zip->getFromIndex($i));
+                    }
+                    if(str_ends_with($name,'.xml'))$this->assertStringNotContainsString('Nota automatik',$zip->getFromIndex($i));
+                }
+            } finally {$zip->close();}
             $this->assertEquals(1200,$sheets[EkstrakWorkbook::PROGRAMMES][1][20]);
             $this->assertSame('2028-01-02',$sheets[EkstrakWorkbook::PROGRAMMES][1][17]);
+            $counts=(new EkstrakWorkbook)->write($path,[['bid'=>$bid,'data'=>$data,'refs'=>[8],'wholeBid'=>true]],false,false,true);
+            $this->assertSame([EkstrakWorkbook::PROGRAMMES=>1],$counts);
         } finally { @unlink($path); }
     }
 

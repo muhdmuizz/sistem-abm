@@ -111,7 +111,7 @@ The owner specified the complete consolidated workbook in this order: (1) Rumusa
 
 The owner selected the current Sistem ABM structure, rather than forcing the workbook into a legacy Excel template. Use the existing Rumusan and Terperinci payroll structure as the basis for the two payroll sheets, and preserve the already approved Senarai Program & Aktiviti and Senarai Butiran Anggaran four-sheet sequence and canonical 30-column expenditure contract. TEMPLAT INDUK ABM 2027 remains a reference for any mandatory KPM submission fields; an exact official KPM template export would be a separate requirement, not an implicit change to current workbook extraction.
 
-Retain Keseluruhan Data, Bidaan Lengkap and OS Terpilih; apply existing authorisation, canonical completed calculations, submission/finalisation versions and exact reconciliation. Do not invent missing data, apply legacy formulas, change calculation rules, or add unapproved filters. Where earlier immutable snapshots lack a field or granular derived output, identify its unavailability without recomputing historic values from current rates. Freeze any required additional export-ready context in future submissions without modifying existing sealed history. Current draft information and finalised snapshots must remain distinct.
+Retain Keseluruhan Data, Bidaan Lengkap and OS Terpilih (see 27 December owner refinement below for the fourth scope); apply existing authorisation, canonical completed calculations, submission/finalisation versions and exact reconciliation. Do not invent missing data, apply legacy formulas, change calculation rules, or add unapproved filters. Where earlier immutable snapshots lack a field or granular derived output, identify its unavailability without recomputing historic values from current rates. Freeze any required additional export-ready context in future submissions without modifying existing sealed history. Current draft information and finalised snapshots must remain distinct.
 
 
 ## Owner refinement — 24 December 2026 (Batch 160)
@@ -137,6 +137,12 @@ Owner asked to restore only the bottom legend explaining the dash (unavailable/n
 ## Owner refinement — Batch 163 (24 December 2026)
 
 Long OS names and detailed descriptions must remain complete and wrap within the Objek Sebagai column. All financial columns have stable geometry when individual or bulk groups expand/collapse. Maintain left/right semantic alignment, contained horizontal scrolling, mobile sticky identity and all existing amount/permission semantics. No abbreviation, clipping or overlap.
+
+## Owner refinement - 27 December 2026 (Batch 194)
+
+Add the fourth Skop Ekstrak, **Program/Aktiviti sahaja**, with selection of one or more authorised Bidaan. Produce only the Senarai Program & Aktiviti worksheet, using the same selected current/final perspective and permitted programme details/linked OS amounts; retain accessible programmes with no amount. Do not open working payroll payloads or require the payroll-access reason. Retain the other three scopes, four-sheet consolidated format, and exact 30-column expenditure structure.
+
+Remove automatic spreadsheet notes (generated Catatan columns and cell comments), preserving recorded programme/expense names, descriptions, source values and amounts. Populate KATEGORI SUMBER PERUNTUKAN from the authorised Bidaan's Aktiviti Kewangan; populate KATEGORI PROGRAM from the linked programme's Jenis (Umum, Sukan, Kokurikulum). Use the authoritative current or frozen source as appropriate; leave missing legacy/non-programme categories blank rather than guessing. No historical snapshots are rewritten.
 
 ## Owner-approved reporting access refinement (27 December 2026, Batch 190)
 

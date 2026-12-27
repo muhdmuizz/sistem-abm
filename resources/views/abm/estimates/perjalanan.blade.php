@@ -19,7 +19,7 @@
     if (!is_string($selectedGroup) || empty($groupChoices[$selectedGroup])) $selectedGroup = null;
     $selectedClaim = old('claim.claim', $values['claim'] ?? null);
 @endphp
-<link rel="stylesheet" href="{{ asset('programs.css') }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=194' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('tuntutan-perjalanan.js').'?v=158' }}" defer></script>
 <x-abm-page-header>
@@ -32,6 +32,7 @@
         <a class="button subtle return-action" href="{{ $program ? route('programs.edit', [$bid->id, $program->id] + $origin) : route('estimates.show', [$bid->id, $estimate->id]) }}"><x-abm-action-label icon="arrow-left" :compact="true">{{ $program ? 'Kembali ke Program/ Aktiviti' : 'Kembali ke Anggaran' }}</x-abm-action-label></a>
     </x-slot:navigation>
 </x-abm-page-header>
+@include('abm.estimates.programme-link')
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
     <ul class="notice error" role="alert">@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
@@ -49,7 +50,7 @@
             @endforeach
         </ul>
         @if($programmeChoices->isEmpty())
-            <a class="button" href="{{ route('programs.create', [$bid->id, 'asal_anggaran' => $estimate->id, 'jenis' => str($os->butiran_perbelanjaan)->between('(', ')')->toString()]) }}"><x-abm-action-label icon="calendar">Program/ Aktiviti</x-abm-action-label></a>
+            <a class="button" href="{{ route('programs.create', [$bid->id, 'asal_anggaran' => $estimate->id, 'jenis' => str($os->butiran_perbelanjaan)->between('(', ')')->toString()]) }}"><x-abm-action-label icon="plus">Tambah Program/ Aktiviti</x-abm-action-label></a>
         @endif
     @endif
     @if($legacy)

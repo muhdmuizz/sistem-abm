@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ asset('anggaran-grid.css') }}">
 <link rel="stylesheet" href="{{ asset('pakej-grid.css') }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
-<script src="{{ asset('pakej-grid.js').'?v=132' }}" defer></script>
+<script src="{{ asset('pakej-grid.js').'?v=194' }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Anggaran</p><h1>OS{{ $os->kod_objek }} — {{ $os->label() }}</h1><p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · {{ $bid->kitaran->tahun }}</p>
@@ -24,7 +24,10 @@
 @if($groupLabel === 'Umum' && !$program)
 <nav class="grid-toolbar" aria-label="Paparan Anggaran Umum">
     <a class="button" href="{{ route('estimates.editor', [$bid->id, $estimate->id, 'bebas'=>1]) }}"><x-abm-action-label icon="file">Butiran Bebas</x-abm-action-label></a>
+    @include('abm.estimates.programme-link', ['inline' => true])
 </nav>
+@else
+    @include('abm.estimates.programme-link')
 @endif
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 <section class="notice" aria-label="Ringkasan butiran tersimpan"><p><strong>{{ $completeness['status'] }}</strong> · Jumlah butiran lengkap <x-abm-money :amount="$completeness['total']" /></p>
@@ -41,7 +44,7 @@
     @if($groupLabel === 'Umum' && $program)
         <button type="button" class="button info-action" data-add-activity title="Tambah Aktiviti"><x-abm-action-label icon="plus" :compact="true">Tambah Aktiviti</x-abm-action-label></button>
     @else
-        <a class="button" data-create-programme href="{{ route('programs.create', [$bid->id, 'asal_anggaran'=>$estimate->id] + ($groupLabel === 'Pakej' ? ['pakej'=>1] : [])) }}"><x-abm-action-label icon="calendar">Program/ Aktiviti</x-abm-action-label></a>
+        <a class="button" data-create-programme href="{{ route('programs.create', [$bid->id, 'asal_anggaran'=>$estimate->id] + ($groupLabel === 'Pakej' ? ['pakej'=>1] : [])) }}"><x-abm-action-label icon="plus">Tambah Program/ Aktiviti</x-abm-action-label></a>
     @endif
     <button type="button" class="button positive-action" data-undo-activity hidden><x-abm-action-label icon="x">Batal Padam</x-abm-action-label></button>
 </div>

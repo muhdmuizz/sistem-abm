@@ -12,7 +12,7 @@ use stdClass;
 class PautanFotostat
 {
  public const SHARED=['kategori1','nama','lokasi','tarikh_mula','tarikh_tamat','tarikh_mula_kontrak','tarikh_tamat_kontrak'];
- public const FINANCIAL=['bil_unit','kadar','bil_bulan'];
+ public const FINANCIAL=['bil_unit','kadar'];
  private bool $internal=false;
  public function __construct(private KawalanPenyediaanKewangan $guard,private JejakAudit $audit){}
  public function rental(RujukanOs $os): bool {return $os->kod_objek==='24000'&&$os->butiran_perbelanjaan==='Sewaan Mesin Fotostat dan Riso';}
@@ -39,9 +39,7 @@ class PautanFotostat
   if($source&&$source->tempat_bertugas_id!==$place)$this->authority($bid,$reason,$source->tempat_bertugas_id);
   $def=$this->rental($os)?new DefinisiSewaanFotostat($bid->kitaran->tahun):new DefinisiBacaanMeter($bid->kitaran->tahun);
   abort_unless($def->readable($data),422,'Data Fotostat tidak sah.');
-  if ($def instanceof DefinisiSewaanFotostat) {
-   abort_unless($def->hasDerivedMonths($data),422,DefinisiSewaanFotostat::WHOLE_MONTH_MESSAGE);
-  }
+  abort_unless($def->hasDerivedMonths($data),422,DefinisiSewaanFotostat::WHOLE_MONTH_MESSAGE);
   if(!$this->internal&&$source&&$this->meter($os)){
    $link=DB::table('pautan_fotostat')->where('meter_id',$source->id)->first();
    if($link){$parent=ButiranAnggaran::findOrFail($link->sewaan_id);$this->sameContext($bid,$parent,$source);
@@ -65,14 +63,15 @@ class PautanFotostat
    ['tempat_bertugas_id'=>$r->tempat_bertugas_id],['bidaan_id'=>$bid->id,'anggaran_id'=>$r->anggaran_id,'tempat_bertugas_id'=>$r->tempat_bertugas_id,'meter_id'=>$meter],
    $reason?:'Pautan Sewaan Fotostat dan Bacaan Meter.',ptjId:$bid->ptj_id,aktivitiId:$bid->aktiviti_kewangan_id,tempatBertugasId:$r->tempat_bertugas_id,kitaranId:$bid->kitaran_id);});
  }
- public function afterSave(ButiranAnggaran $source,?string $reason): void {
+ public function afterSave(ButiranAnggaran $source,?string $reason,bool $unchanged=false): void {
   $estimate=$source->anggaran;if(!$this->rental($estimate->rujukanOs))return;
   $bid=$estimate->bidaan;[, $meter]=$this->active($bid);
   $link=DB::table('pautan_fotostat')->where('sewaan_id',$source->id)->lockForUpdate()->first();
   $target=$link?ButiranAnggaran::whereKey($link->meter_id)->lockForUpdate()->firstOrFail():null;
-  if($target)$this->sameContext($bid,$source,$target);
+  if($target){$this->sameContext($bid,$source,$target);if($unchanged)return;}
   $data=$target?clone $target->data_sumber:(new DefinisiBacaanMeter($bid->kitaran->tahun))->source([]);
   foreach(self::SHARED as $key)$data->$key=$source->data_sumber->$key??null;
+  (new DefinisiBacaanMeter($bid->kitaran->tahun))->deriveMonths($data);
   $target=$this->write($bid,$meter,$target,$data,$source->tempat_bertugas_id,$reason);
   if(!$link)$this->event($bid,$source,$target->id,'source.meter_linked',fn()=>DB::table('pautan_fotostat')->insert(['sewaan_id'=>$source->id,'meter_id'=>$target->id,'created_at'=>now(),'updated_at'=>now()]),$reason);
  }
@@ -108,9 +107,12 @@ class PautanFotostat
    $link=DB::table('pautan_fotostat')->where('sewaan_id',$r->id)->lockForUpdate()->first();
    if($link){$old=ButiranAnggaran::whereKey($link->meter_id)->lockForUpdate()->firstOrFail();$this->sameContext($bid,$r,$old);
     foreach(self::FINANCIAL as $key)abort_unless(($old->data_sumber->$key??null)===null||$old->data_sumber->$key==='',409,'Bacaan Meter terpaut sudah berisi; pautan tidak diganti.');
+    $meterDefinition=new DefinisiBacaanMeter($bid->kitaran->tahun);
+    abort_if(($old->data_sumber->bil_bulan??null)!==null&&$old->data_sumber->bil_bulan!==''&&!$meterDefinition->hasDerivedMonths($old->data_sumber),409,'Bacaan Meter terpaut mempunyai bilangan bulan tersimpan yang berbeza. Semak dan simpan semula butiran sebelum mengganti pautan.');
     $this->beforeDelete($bid,$r->anggaran,$r,['sahkan_meter'=>true,'semakan_meter'=>$old->semakan,'reason'=>$input['reason']??null]);
    }
    $data=clone $m->data_sumber;foreach(self::SHARED as $key)$data->$key=$r->data_sumber->$key??null;
+   (new DefinisiBacaanMeter($bid->kitaran->tahun))->deriveMonths($data);
    [, $estimate]=$this->active($bid);$m=$this->write($bid,$estimate,$m,$data,$r->tempat_bertugas_id,$input['reason']??null);
    $this->event($bid,$r,$m->id,'source.meter_linked',fn()=>DB::table('pautan_fotostat')->insert(['sewaan_id'=>$r->id,'meter_id'=>$m->id,'created_at'=>now(),'updated_at'=>now()]),$input['reason']??null);
    // Linking an otherwise identical draft must still stale all existing editor forms.

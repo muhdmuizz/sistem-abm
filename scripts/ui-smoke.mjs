@@ -1568,19 +1568,21 @@ if(!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled()
    || !(await page.getByRole('link',{name:'Butiran Bebas',exact:true}).getAttribute('href')).endsWith('?bebas=1'))throw Error('Umum empty grouped navigation');
 await page.goto('http://127.0.0.1:4173/umum-grouped-populated.html');
 const group=page.locator('.pakej-activity').first(),first=group.locator('tbody tr').first(),second=group.locator('tbody tr').nth(1),manual=group.locator('tbody tr').nth(2);
-if(await first.locator('[data-component-amount]').textContent()!=='600.00'||await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan P&P Gred 14'||!await first.locator('[data-field=kadar]').evaluate(el=>el.readOnly))throw Error('Grouped Umum speaker rate');
+if(await first.locator('[data-field=nama]').count()||await first.locator('[data-field=gred] option:checked').textContent()!=='14'||await first.locator('[data-component-amount]').textContent()!=='600.00'||await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan P&P Gred 14'||!await first.locator('[data-field=kadar]').evaluate(el=>el.readOnly))throw Error('Grouped Umum speaker rate');
 if(await second.locator('[data-field=nama]').count()||await second.locator('[data-component-amount]').textContent()!=='160.00'||await group.getByRole('button',{name:'Tambah Komponen',exact:true}).count()||await group.getByRole('button',{name:/^Salin Aktiviti — /}).count())throw Error('Legacy Umum controls');
 await group.locator('[data-shared=tarikh_tamat]').fill('2028-12-31');if(await group.locator('[data-calendar-days]').textContent()!=='10 bulan, 4 hari'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3229.134')throw Error('Grouped Umum date/quantity independence');
-await first.locator('[data-field=jawatan]').selectOption('PENGARAH PENDIDIKAN NEGERI');if(await first.locator('[data-field=gred]').inputValue()!==''||await group.locator('[data-subtotal]').textContent()!=='—')throw Error('Grouped Umum stale grade');
-await first.locator('[data-field=gred]').selectOption('VU7');if(await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan Pengurusan Tertinggi'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3529.134')throw Error('Grouped VU7 rate');
-await first.locator('[data-field=jawatan]').selectOption('JURUTERA');await first.locator('[data-field=gred]').selectOption('J14');
+await first.locator('[data-field=jawatan]').selectOption('PENGARAH PENDIDIKAN NEGERI');if(await first.locator('[data-field=gred]').inputValue()!=='VU7'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3529.134')throw Error('Grouped Umum unique grade not selected');
+if(await first.locator('[data-field=gred] + [data-reference-hint]').textContent()!=='Kumpulan Pengurusan Tertinggi'||await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3529.134')throw Error('Grouped VU7 rate');
+await first.locator('[data-field=jawatan]').selectOption('JURUTERA');if(await first.locator('[data-field=gred]').inputValue()!=='')throw Error('Ambiguous speaker grade guessed');await first.locator('[data-field=gred]').selectOption('J14');
+await first.locator('[data-field=jawatan]').selectOption('PEGAWAI PERKHIDMATAN PENDIDIKAN');if(await first.locator('[data-field=gred]').inputValue()!=='DG14'||await first.locator('[data-field=gred] option:checked').textContent()!=='14')throw Error('Speaker numeric grade not mapped to matching Jawatan');
+await first.locator('[data-field=jawatan]').selectOption('JURUTERA');if(await first.locator('[data-field=gred]').inputValue()!=='J14')throw Error('Speaker equivalent grade not retained');
 await manual.locator('[data-component-select]').check();await group.getByRole('button',{name:'Padam Komponen Dipilih',exact:true}).click();
 if(await group.locator('[data-subtotal]').textContent()!=='760.00')throw Error('Legacy Umum remove component');
 await group.getByRole('button',{name:'Batal Padam Komponen',exact:true}).click();
 if(await group.locator('[data-subtotal]').getAttribute('data-exact')!=='3229.134'||await group.locator('[data-subtotal]').textContent()!=='3,229.13')throw Error('Legacy Umum exact subtotal');
 await manual.locator('.money-exact summary').first().click();await page.screenshot({path:'storage/app/ui-qa/umum-grouped-exact-expanded.png',fullPage:true});
 let payload;await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.komponen.0.gred':['Semak gred komponen.']}})});});await group.locator('summary').first().click();await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForSelector('[aria-invalid=true]');
-if(!await group.evaluate(el=>el.open)||!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled()||!await first.locator('[data-field=gred][aria-invalid=true]').evaluate(el=>document.activeElement===el))throw Error('Umum nested error/recovery');if(payload.rekod.length!==1||payload.rekod[0].komponen.length!==3||payload.rekod[0].komponen[0].kadar!==null||payload.rekod[0].komponen[1].nama!==null||payload.rekod[0].komponen[2].kadar!=='1234.567'||payload.rekod[0].komponen.some(c=>'tujuan'in c||'payment_grade'in c||'unit'in c))throw Error('Umum grouped source payload');
+if(!await group.evaluate(el=>el.open)||!await page.getByRole('button',{name:'Simpan Draf',exact:true}).isEnabled()||!await first.locator('[data-field=gred][aria-invalid=true]').evaluate(el=>document.activeElement===el))throw Error('Umum nested error/recovery');if(payload.rekod.length!==1||payload.rekod[0].komponen.length!==3||payload.rekod[0].komponen[0].kadar!==null||payload.rekod[0].komponen[0].nama!=='AHMAD'||payload.rekod[0].komponen[0].gred!=='J14'||payload.rekod[0].komponen[1].nama!==null||payload.rekod[0].komponen[2].kadar!=='1234.567'||payload.rekod[0].komponen.some(c=>'tujuan'in c||'payment_grade'in c||'unit'in c))throw Error('Umum grouped source payload');
 for(const width of [1440,390]){await page.setViewportSize({width,height:900});await group.locator('.anggaran-grid-scroll').evaluate(el=>el.scrollLeft=el.scrollWidth/2);await page.screenshot({path:'storage/app/ui-qa/umum-grouped-validation-'+width+'.png',fullPage:true});}await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.fulfill({status:409,contentType:'application/json',body:'{}'}));await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-pakej-error]').textContent.includes('telah berubah'));await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
 await page.route('**/bida-peruntukan/**/anggaran/**/jadual',route=>route.abort());await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-pakej-error]').textContent.includes('Sambungan gagal'));await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
@@ -1605,6 +1607,20 @@ for(const width of [1440,390]){
  await page.screenshot({path:'storage/app/ui-qa/umum-standalone-'+width+'.png',fullPage:true});
 }
 
+for(const width of [1440,390]){
+ await page.setViewportSize({width,height:900});
+ await page.goto('http://127.0.0.1:4173/umum-speaker-no-name.html');
+ const row=page.locator('.pakej-activity tbody tr').first(),field=name=>row.locator('[data-field='+name+']');
+ if(await field('nama').count()||await row.locator('[data-component-amount]').textContent()!=='600.00')throw Error('Unnamed speaker incomplete');
+ await field('jawatan').selectOption('');
+ if(!await field('gred').isDisabled()||await field('gred').locator('option[value=""]').textContent()!=='Pilih Jawatan dahulu')throw Error('Speaker grade placeholder');
+ await field('jawatan').selectOption('JURUTERA');
+ if(await field('gred').inputValue()!==''||!await field('gred').locator('option[value="J14"]').count())throw Error('Speaker ambiguous grade');
+ await field('gred').selectOption('J14');
+ if(await field('gred').locator('option:checked').textContent()!=='14'||await row.locator('[data-component-amount]').textContent()!=='600.00'||await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Unnamed speaker calculation or layout');
+ await row.locator('[data-field=gred]').scrollIntoViewIfNeeded();
+ await page.screenshot({path:'storage/app/ui-qa/umum-speaker-no-name-'+width+'.png',fullPage:true});
+}
 for(const fixture of ['meter-empty','meter-populated','meter-partial','meter-readonly']){
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.goto('http://127.0.0.1:4173/'+fixture+'.html');await page.locator('[data-anggaran-grid]').waitFor();
@@ -1624,7 +1640,7 @@ await page.goto('http://127.0.0.1:4173/meter-populated.html');
  await field('tempat_bertugas_id').selectOption({index:1});await field('kategori1').selectOption('Berwarna');
  await field('tarikh_mula').fill('2028-01-01');await field('tarikh_tamat').fill('2028-12-31');
  await field('tarikh_mula_kontrak').fill('2026-02-01');await field('tarikh_tamat_kontrak').fill('2030-01-31');
- await field('bil_unit').fill('12000');await field('kadar').focus();await field('kadar').fill('0.03');await field('bil_bulan').fill('12');
+ await field('bil_unit').fill('12000');await field('kadar').focus();await field('kadar').fill('0.03');if(await field('bil_bulan').count()||await row.locator('[data-output=bil_bulan]').textContent()!=='12')throw Error('Meter months not derived output');
  if(await row.locator('[data-output=tempoh]').textContent()!=='1 tahun'||await row.locator('[data-output=tempoh_kontrak]').textContent()!=='4 tahun')throw Error('Meter contract duration mismatch');
  if(await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Meter monthly copy formula');
  for(const [start,end,expected] of [
@@ -1637,18 +1653,18 @@ await page.goto('http://127.0.0.1:4173/meter-populated.html');
  ]){
   await field('tarikh_mula_kontrak').fill(start);await field('tarikh_tamat_kontrak').fill(end);
   if(await row.locator('[data-output=tempoh_kontrak]').textContent()!==expected)throw Error('Meter calendar boundary '+start+' / '+end);
-  if(await field('bil_bulan').inputValue()!=='12'||await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Meter contract auto-filled chargeable months');
+  if(await row.locator('[data-output=bil_bulan]').textContent()!=='12'||await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Overall meter contract changed chargeable months');
  }
  await field('tarikh_mula_kontrak').fill('2026-02-01');await field('tarikh_tamat_kontrak').fill('2030-01-31');
  await field('kategori1').selectOption('Hitam dan Putih');if(await field('kadar').inputValue()!=='0.03')throw Error('Meter user rate lost across type change');
- await field('kadar').focus();await field('kadar').fill('0.012345');await field('bil_unit').fill('12345.6');await field('bil_bulan').fill('7');
+ await field('kadar').focus();await field('kadar').fill('0.012345');await field('bil_unit').fill('12345.6');await field('tarikh_tamat').fill('2028-07-31');if(await row.locator('[data-output=bil_bulan]').textContent()!=='7')throw Error('Meter current contract months stale');
  if(await row.locator('[data-output=preview]').getAttribute('data-exact')!=='1066.845024'||await row.locator('[data-output=preview]').textContent()!=='1,066.85')throw Error('Meter exact precision');
  await field('kadar').focus();if(await field('kadar').inputValue()!=='0.012345')throw Error('Meter exact edit value lost');await field('lokasi').fill('Bilik Cetak');
  if(await page.locator('[data-grid-add], [data-grid-copy]').count())throw Error('Legacy meter editing permits direct row generation');
  let payload;
  await page.route('**/bida-peruntukan/**/anggaran/**/jadual',async route=>{payload=route.request().postDataJSON();await route.fulfill({status:422,contentType:'application/json',body:JSON.stringify({errors:{'rekod.0.kadar':['Semak kadar sesalinan.']}})});});
  await page.getByRole('button',{name:'Simpan Draf',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-grid-error]').textContent.includes('Semak kadar'));
- if(payload.rekod[0].kadar!=='0.012345'||payload.rekod[0].bil_bulan!=='7'||'tempoh' in payload.rekod[0]||'tempoh_kontrak' in payload.rekod[0]||'preview' in payload.rekod[0])throw Error('Meter source payload drift');
+ if(payload.rekod[0].kadar!=='0.012345'||'bil_bulan' in payload.rekod[0]||payload.rekod.length!==1||'tempoh' in payload.rekod[0]||'tempoh_kontrak' in payload.rekod[0]||'preview' in payload.rekod[0])throw Error('Meter source payload drift');
  if(await field('kadar').getAttribute('aria-invalid')!=='true')throw Error('Meter nested field error missing');
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));await page.locator('.anggaran-grid-scroll').evaluate(el=>el.scrollLeft=el.scrollWidth);
@@ -1660,7 +1676,7 @@ await page.goto('http://127.0.0.1:4173/meter-populated.html');
  if(await field('kadar').inputValue()!=='0.01')throw Error('Meter retry lost formatted input');
  await field('kadar').focus();if(await field('kadar').inputValue()!=='0.012345')throw Error('Meter retry lost exact input');
  await page.unroute('**/bida-peruntukan/**/anggaran/**/jadual');
- await field('kadar').fill('');await field('bil_bulan').focus();if(await row.locator('[data-output=preview]').textContent()!=='—')throw Error('Meter missing rate assumed');
+ await field('kadar').fill('');await field('bil_unit').focus();if(await row.locator('[data-output=preview]').textContent()!=='—')throw Error('Meter missing rate assumed');
 }
 
 
@@ -1906,9 +1922,9 @@ await page.setViewportSize({width:1440,height:900});await page.goto('http://127.
  for(const key of ['tempat_bertugas_id','kategori1','nama','lokasi','tarikh_mula','tarikh_tamat','tarikh_mula_kontrak','tarikh_tamat_kontrak'])if(await row.locator('[data-field='+key+']').count())throw Error('Linked meter shared input editable '+key);
  if(!await row.getByText('Pembekal Contoh Sdn. Bhd.',{exact:true}).count())throw Error('Linked meter company name is missing');
  if(await row.locator('[data-row-select]').count())throw Error('Linked meter independently selectable');
- if(await row.locator('[data-output=preview]').textContent()!=='4,320.00')throw Error('Linked meter financial preview');
- await row.locator('[data-field=kadar]').focus();await row.locator('[data-field=kadar]').fill('0.012345');await row.locator('[data-field=bil_bulan]').fill('7');
- if(await row.locator('[data-output=preview]').getAttribute('data-exact')!=='1036.98')throw Error('Linked meter exact rate independent');
+ if(await row.locator('[data-output=preview]').textContent()!=='2,160.00'||await row.locator('[data-output=bil_bulan]').textContent()!=='6'||await row.locator('[data-field=bil_bulan]').count())throw Error('Linked meter financial preview');
+ await row.locator('[data-field=kadar]').focus();await row.locator('[data-field=kadar]').fill('0.012345');
+ if(await row.locator('[data-output=preview]').getAttribute('data-exact')!=='888.84')throw Error('Linked meter exact rate independent');
 }
 await page.goto('http://127.0.0.1:4173/fotostat-populated.html');
 {

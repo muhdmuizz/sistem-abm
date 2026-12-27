@@ -87,6 +87,7 @@ jobs:
           node scripts/mobile-priority-smoke.mjs
           node scripts/batch-190-training-smoke.mjs
           node scripts/registration-smoke.mjs
+          node scripts/programme-calendar-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

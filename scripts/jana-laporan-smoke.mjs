@@ -31,7 +31,18 @@ try {
                     await picker.locator('[data-report-search]').fill('');
                     await check.check();
                 }
-            } else if(!await page.locator('[data-export-form]').isVisible())throw Error('Existing Excel form lost');
+            } else {
+                if(!await page.locator('[data-export-form]').isVisible())throw Error('Existing Excel form lost');
+                await page.locator('input[name="skop"][value="program"]').check();
+                const bids=page.locator('[data-export-selection="bidaan"]');
+                if(!await bids.isVisible()||await page.locator('[data-export-selection="os"]').isVisible())throw Error('Programme-only scope must select Bidaan');
+                if(await page.locator('#export-reason').isVisible())throw Error('Programme-only scope must not require payroll reason');
+                await bids.locator('summary').click();
+                await bids.locator('input[name="bidaan_ids[]"]').first().check();
+                const payload=await page.locator('[data-export-form]').evaluate(form=>Array.from(new FormData(form).keys()));
+                if(payload.includes('os_ids[]')||payload.includes('alasan')||!payload.includes('bidaan_ids[]'))throw Error('Programme-only form payload');
+                if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Programme-only picker overflow '+width);
+            }
             await page.screenshot({path:'storage/app/ui-qa/'+fixture+'-169-'+width+'.png',fullPage:true});
         }
     }

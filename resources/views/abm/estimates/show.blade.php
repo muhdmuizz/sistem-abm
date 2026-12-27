@@ -14,7 +14,13 @@
 @if($errors->any())<div class="notice error" role="alert"><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
 @include('abm.estimates.context')
 @include('abm.estimates.navigation')
-@if($editorAvailable)<p class="notice">Sediakan Butiran Anggaran melalui jadual draf.</p><a class="button primary" href="{{ route('estimates.editor',[$bid->id,$estimate->id]) }}" title="Buka Jadual Butiran"><x-abm-action-label icon="folder-open" :compact="true">Buka Jadual Butiran</x-abm-action-label></a>@else<p class="notice">Penyediaan butiran OS ini belum dibuka.</p>@endif
+@if($editorAvailable)
+    <p class="notice">Sediakan Butiran Anggaran melalui jadual draf.</p>
+    <div class="context-actions">
+        <a class="button primary" href="{{ route('estimates.editor',[$bid->id,$estimate->id]) }}" title="Buka Jadual Butiran"><x-abm-action-label icon="folder-open" :compact="true">Buka Jadual Butiran</x-abm-action-label></a>
+        @include('abm.estimates.programme-link', ['inline' => true])
+    </div>
+@else<p class="notice">Penyediaan butiran OS ini belum dibuka.</p>@endif
 @if(! $open)<p class="small">Tiada Fasa dibuka dalam tempoh. Rekod tersimpan boleh dilihat mengikut skop akses anda.</p>@endif
 @if(! $bid->diaktifkan)<p class="small">Bidaan belum aktif.</p>@endif
 @if($mystepSummary !== null)

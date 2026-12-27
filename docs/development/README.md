@@ -1156,3 +1156,5 @@ Batch 153 — IPG payroll PTJ: approved 24 December 2026. See [AD-015](../archit
 [Batch 191](batch-191-penolong-penyedia-bidaan.md): seventh role and scoped nomination foundation; registration workflow follows separately.
 
 [Batch 192](batch-192-permohonan-pendaftaran.md): scoped registration requests, atomic Superadmin decisions, no Perakuan step.
+
+[Batch 194](batch-194-program-os-reporting.md): owner UAT refinements, implementation/verification in progress; anti-conflict measure remains separate.

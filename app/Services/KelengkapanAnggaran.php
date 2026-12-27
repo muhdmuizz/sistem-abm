@@ -60,7 +60,7 @@ class KelengkapanAnggaran
             }
             if ($definition instanceof DefinisiUmumBerkumpulan) {
                 foreach ($project['komponen'] ?? [] as $component) {
-                    if (in_array($component['kategori2'] ?? null,['Bayaran Penceramah','Bayaran Fasilitator','Bayaran Yuran'],true)
+                    if (in_array($component['kategori2'] ?? null,['Bayaran Fasilitator','Bayaran Yuran'],true)
                         && trim($component['nama'] ?? '') === '') return [null,'Isi Nama Pegawai bagi perkhidmatan berkaitan.'];
                 }
             }

@@ -15,7 +15,7 @@
 </x-abm-page-header>
 @if(session('status'))<p class="notice success" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-<p class="notice">Pilih rekod sedia ada secara nyata. Nilai salinan, kadar sesalinan dan bulan meter dikekalkan. Tempat Bertugas, Jenis Cetakan, Lokasi dan kedua-dua tempoh kontrak akan mengikut sewaan.</p>
+<p class="notice">Pilih rekod sedia ada secara nyata. Bil. Salinan dan Kadar Sesalinan dikekalkan. Tempat Bertugas, Jenis Cetakan, Lokasi dan kedua-dua tempoh kontrak mengikut sewaan; Bilangan Bulan dikira daripada Kontrak Semasa.</p>
 @if($rentals->isEmpty() || $meters->isEmpty())<div class="empty-state">Tiada pasangan rekod tersedia untuk dipautkan. Rekod meter yang sudah dipautkan tidak disenaraikan.</div>
 @else
 <form method="get" class="panel">
@@ -28,9 +28,10 @@
 <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Semakan butiran bersama"><table class="anggaran-grid" style="min-width:760px"><thead><tr><th>Butiran</th><th>Meter Semasa</th><th>Mengikut Sewaan #{{ $r->id }}</th></tr></thead><tbody>
 <tr><th>Tempat Bertugas</th><td>{{ $m->tempatBertugas->nama }}</td><td>{{ $r->tempatBertugas->nama }}</td></tr>
 @foreach(\App\Services\PautanFotostat::SHARED as $field)<tr><th>{{ ['kategori1'=>'Jenis Cetakan','nama'=>'Nama Syarikat','lokasi'=>'Lokasi Mesin Fotostat','tarikh_mula'=>'Tarikh Mula Kontrak Semasa','tarikh_tamat'=>'Tarikh Tamat Kontrak Semasa','tarikh_mula_kontrak'=>'Tarikh Mula Kontrak Keseluruhan','tarikh_tamat_kontrak'=>'Tarikh Tamat Kontrak Keseluruhan'][$field] }}</th><td>{{ $m->data_sumber->$field ?? '—' }}</td><td>{{ $r->data_sumber->$field ?? '—' }}</td></tr>@endforeach
+<tr><th>Bilangan Bulan</th><td class="grid-numeric">{{ $m->data_sumber->bil_bulan ?? '—' }}</td><td class="grid-numeric">{{ (new \App\Services\DefinisiBacaanMeter($bid->kitaran->tahun))->deriveMonths(clone $r->data_sumber)->bil_bulan ?? '—' }}</td></tr>
 </tbody></table></div>
-<h2>Nilai Meter Dikekalkan</h2><dl class="bid-context-facts"><div><dt>Bil. Salinan</dt><dd class="grid-numeric">{{ isset($m->data_sumber->bil_unit) ? number_format((int) $m->data_sumber->bil_unit, 0, '.', ',') : '—' }}</dd></div><div><dt>Kadar Sesalinan (RM)</dt><dd class="grid-numeric" data-review-money="{{ $m->data_sumber->kadar ?? '' }}">{{ $m->data_sumber->kadar ?? '—' }}</dd></div><div><dt>Bilangan Bulan</dt><dd class="grid-numeric">{{ $m->data_sumber->bil_bulan ?? '—' }}</dd></div></dl>
-@if($old)<p class="notice">Pautan semasa kepada meter #{{ $old->id }} akan diganti dan draf meter tersebut dipadam hanya jika salinan, kadar dan bulannya masih kosong. Rekod berisi tidak boleh diganti.</p>@endif
+<h2>Nilai Meter Dikekalkan</h2><dl class="bid-context-facts"><div><dt>Bil. Salinan</dt><dd class="grid-numeric">{{ isset($m->data_sumber->bil_unit) ? number_format((int) $m->data_sumber->bil_unit, 0, '.', ',') : '—' }}</dd></div><div><dt>Kadar Sesalinan (RM)</dt><dd class="grid-numeric" data-review-money="{{ $m->data_sumber->kadar ?? '' }}">{{ $m->data_sumber->kadar ?? '—' }}</dd></div></dl>
+@if($old)<p class="notice">Pautan semasa kepada meter #{{ $old->id }} akan diganti dan draf meter tersebut dipadam hanya jika salinan dan kadarnya masih kosong dan tiada bilangan bulan tersimpan yang berbeza daripada Kontrak Semasa. Rekod berisi tidak boleh diganti tanpa semakan.</p>@endif
 <form method="post" action="{{ route('fotostat.attach',$bid->id) }}">@csrf
 <input type="hidden" name="sewaan_id" value="{{ $r->id }}"><input type="hidden" name="meter_id" value="{{ $m->id }}"><input type="hidden" name="semakan_bidaan" value="{{ $bid->semakan }}"><input type="hidden" name="semakan_sewaan" value="{{ $r->semakan }}"><input type="hidden" name="semakan_meter" value="{{ $m->semakan }}">
 @if($needsReason)<x-abm-override-reason id="fotostat-links-reason" />@endif
