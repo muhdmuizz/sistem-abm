@@ -14,7 +14,7 @@
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @if($admin)
-<form method="get" action="{{ route('users.registrations.index') }}" class="search-form">
+<form method="get" action="{{ route('users.registrations.index') }}" class="search-form registration-filter">
     <label for="registration-status">Status Permohonan</label>
     <div class="inline-controls"><select id="registration-status" name="status">
         <option value="">Semua Status</option>
@@ -23,6 +23,7 @@
     <a class="button subtle filter-reset" href="{{ route('users.registrations.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div>
 </form>
 @endif
+<div class="registration-results">
 <p class="small">{{ $rows->total() }} permohonan</p>
 <div class="data-table"><table><thead><tr><th>Nama & E-mel MyGovUC</th><th>Skop Penugasan</th>@if($admin)<th>Pemohon</th>@endif<th>Status</th><th class="abm-action-heading">Tindakan</th></tr></thead><tbody>
 @forelse($rows as $entry)
@@ -36,4 +37,5 @@
 @empty<tr><td class="table-empty" colspan="{{ $admin ? 5 : 4 }}">Tiada permohonan ditemui.</td></tr>@endforelse
 </tbody></table></div>
 <div class="pagination"><span>Halaman {{ $rows->currentPage() }} daripada {{ $rows->lastPage() }}</span><div>@if($rows->previousPageUrl())<a href="{{ $rows->previousPageUrl() }}">Sebelumnya</a>@endif @if($rows->nextPageUrl())<a href="{{ $rows->nextPageUrl() }}">Seterusnya</a>@endif</div></div>
+</div>
 @endsection

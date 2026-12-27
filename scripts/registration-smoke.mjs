@@ -13,6 +13,14 @@ try {
                 if (await page.locator('main input[required], main select[required]').count()!==4)throw Error('Missing required registration fields');
             }
             if (f.startsWith('registration-requester') && await page.locator('main [value="diluluskan"]').count())throw Error('Requester approval control');
+            if (f==='registration-admin-list') {
+                const geometry=await page.locator('.registration-filter .inline-controls').evaluate(el=>{
+                    const rect=[...el.children].map(x=>x.getBoundingClientRect());
+                    return {bottoms:rect.map(x=>x.bottom),heights:rect.map(x=>x.height)};
+                });
+                if (Math.max(...geometry.bottoms)-Math.min(...geometry.bottoms)>2 || Math.max(...geometry.heights)-Math.min(...geometry.heights)>2)
+                    throw Error('Filter controls misaligned at '+width);
+            }
             if (f==='registration-admin-detail' && await page.locator('main [value="diluluskan"]').count()!==1)throw Error('Missing approval action');
             if (width===1440||width===320)await page.screenshot({path:'storage/app/ui-qa/'+f+'-'+width+'.png',fullPage:true});
         }

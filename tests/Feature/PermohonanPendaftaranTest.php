@@ -193,6 +193,43 @@ final class PermohonanPendaftaranTest extends TestCase
         $this->assertSame('menunggu',$req->fresh()->status);
     }
 
+    public function test_ppd_sector_can_be_nominated_for_two_independent_bidaan_without_duplicate_account(): void
+    {
+        $ppd=Ptj::where('kategori','PPD')->firstOrFail();
+        $place=TempatBertugas::where('ptj_id',$ppd->id)->where('jenis','sektor')->firstOrFail();
+        $other=AktivitiKewangan::where('nama_kanonik','Pendidikan Awal')->sole();
+        $pb=$this->actor(Peranan::PenyediaBidaan,$ppd,$this->activity);
+        $pb->penugasanPeranan()->create(['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$ppd->id,'aktiviti_kewangan_id'=>$other->id]);
+        $this->login($pb);
+        $one=$this->nominate(['tempat_bertugas_id'=>$place->id]);
+        $two=$this->nominate(['tempat_bertugas_id'=>$place->id,'aktiviti_kewangan_id'=>$other->id]);
+        $this->assertSame($ppd->id,$one->ptj_id);
+        $this->assertSame($ppd->id,$two->ptj_id);
+        $this->login($this->admin);
+        $this->decide($one)->assertRedirect(); $this->decide($two)->assertRedirect();
+        $this->assertSame($one->fresh()->pengguna_diluluskan_id,$two->fresh()->pengguna_diluluskan_id);
+        $user=User::findOrFail($one->fresh()->pengguna_diluluskan_id);
+        $this->assertEqualsCanonicalizing([$this->activity->id,$other->id],$user->penugasanPeranan()->pluck('aktiviti_kewangan_id')->all());
+        $this->assertSame([$place->id],$user->penugasanPeranan()->pluck('tempat_bertugas_id')->unique()->values()->all());
+    }
+
+    public function test_restricted_pusat_kokurikulum_workplace_cannot_be_broadened(): void
+    {
+        $this->seed(\Database\Seeders\OsReferenceSeeder::class);
+        $restricted=AktivitiKewangan::whereNotNull('tempat_bertugas_terhad_id')->sole();
+        TetapanAksesPtj::firstOrCreate(['ptj_id'=>$this->ptj->id,'kategori_ptj'=>null,'aktiviti_kewangan_id'=>$restricted->id,'rujukan_os_id'=>null],['dibenarkan'=>true]);
+        $pb=$this->actor(Peranan::PenyediaBidaan,$this->ptj,$restricted);
+        $pb->forceFill(['tempat_bertugas_id'=>$restricted->tempat_bertugas_terhad_id])->save();
+        $this->login($pb);
+        $form=$this->get(route('registration.create'))->assertOk();
+        $this->assertEquals([$restricted->tempat_bertugas_terhad_id],$form->viewData('places')->modelKeys());
+        $this->postJson(route('registration.store'),$this->input(['aktiviti_kewangan_id'=>$restricted->id,'tempat_bertugas_id'=>$this->place->id]))->assertUnprocessable();
+        $req=$this->nominate(['aktiviti_kewangan_id'=>$restricted->id,'tempat_bertugas_id'=>$restricted->tempat_bertugas_terhad_id]);
+        $this->login($this->admin);
+        $this->decide($req)->assertRedirect();
+        $this->assertSame($restricted->tempat_bertugas_terhad_id, User::findOrFail($req->fresh()->pengguna_diluluskan_id)->penugasanPeranan()->sole()->tempat_bertugas_id);
+    }
+
     public function test_synthetic_role_testing_can_request_and_approve_only_with_sandbox_authorization(): void
     {
         $profile=$this->actor(Peranan::PenolongPenyediaBidaan);
