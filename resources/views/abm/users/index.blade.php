@@ -9,6 +9,7 @@
     <div class="inline-controls"><a class="button subtle" href="{{ route('security-events.index') }}" title="Peristiwa Keselamatan"><x-abm-action-label icon="shield-check" :compact="true">Peristiwa Keselamatan</x-abm-action-label></a>
     <a class="button primary" href="{{ route('users.create') }}" title="Tambah Pengguna"><x-abm-action-label icon="plus" :compact="true">Tambah Pengguna</x-abm-action-label></a></div>
 </x-abm-page-header>
+@include('abm.users.tabs',['activeUsers'=>'list'])
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 <form class="search-form" method="get" data-live-filter="user-results"><label for="user-search">Cari nama atau e-mel</label><div class="inline-controls"><x-abm-reference-search id="user-search" :value="$search" placeholder="Nama atau e-mel"/><button class="button" type="submit" data-live-filter-submit title="Cari"><x-abm-action-label icon="search" :compact="true">Cari</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('users.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div></form>
 <div id="user-results" data-live-filter-results>

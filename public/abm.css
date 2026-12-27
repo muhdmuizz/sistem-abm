@@ -1649,3 +1649,13 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .workspace-context--fixed-ptj .bid-fixed-ptj { grid-column: 1 / -1; grid-row: 2; }
     .bid-fixed-ptj dd { min-height: 0; }
 }
+
+/* Registration facts use the shared form grid and JDS label/value rhythm. */
+.registration-facts { margin:0; }
+.registration-facts dt { font-size:12px; color:var(--muted); }
+.registration-facts dd { margin:4px 0 0; overflow-wrap:anywhere; }
+.registration-filter.search-form { margin:0; }
+.registration-filter .inline-controls > select { flex:1; min-width:0; width:auto; }
+.registration-filter .inline-controls > .button { flex:0 0 auto; white-space:nowrap; }
+.registration-results > .small { margin:0 0 8px; }
+.registration-results > .data-table { margin-block:0; }

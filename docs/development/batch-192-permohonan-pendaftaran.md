@@ -1,0 +1,9 @@
+# Batch 192 - Permohonan Pendaftaran
+
+Owner-approved 27 December 2026. Baseline Batch 191 dev e84df32.
+
+- Penyedia Bidaan and Penolong Penyedia Bidaan request exact PA assignments in own registered PTJ and expressly authorised Aktiviti Kewangan. Select a specific active Tempat Bertugas; no wildcard scope, no self-registration, no new authentication mechanism, no Perakuan Penyedia Bidaan.
+- Requester sees own scoped requests; Superadmin alone sees the queue via Pengguna & Peranan / Permohonan Pendaftaran. Status Menunggu Kelulusan, Diluluskan, Ditolak, Ditarik Balik. Both decisions require reason; requester may withdraw a pending request. To amend pending details withdraw then submit a corrected request. Existing access management remains the explicit route for account removal or role revision.
+- Approval is atomic and checks current requester authority and reference scope, grants only Penyedia Anggaran with exact PTJ/activity/workplace, preserves all existing roles and linked identity, revokes existing sessions on new assignment. No automatic account reactivation, identity/organisation overwrite, self-service grant, duplicate account or duplicate assignment. Existing mismatch must be resolved separately by Superadmin. Normal MyGovUC Google sign-in remains required.
+- Normalized e-mail plus exact scope uniquely identifies a pending request; terminal transitions lock the request and actors, enforce the current session revision, preserve audit history. Audit evidence records actual actor, request identity, exact scope, decision, target and assignment IDs.
+- Additive migration; rollback refuses when actual request history exists. No financial calculation, Kitaran/Bidaan or Anggaran data changes. Training reset must remain local-only. Verify via PostgreSQL and browser tests before lockstep 8000/8001 sync.

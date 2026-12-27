@@ -123,6 +123,14 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::post('/pentadbiran/cadangan-item/{proposal}', [\App\Http\Controllers\SemakanCadanganItemController::class, 'decide'])
         ->whereNumber('proposal')->middleware('throttle:30,1')->name('item-proposals.decide');
 
+    Route::get('/permohonan-pendaftaran', [\App\Http\Controllers\PermohonanPendaftaranController::class,'index'])->name('registration.index');
+    Route::get('/permohonan-pendaftaran/mohon', [\App\Http\Controllers\PermohonanPendaftaranController::class,'form'])->name('registration.create');
+    Route::post('/permohonan-pendaftaran', [\App\Http\Controllers\PermohonanPendaftaranController::class,'store'])->middleware('throttle:30,1')->name('registration.store');
+    Route::get('/permohonan-pendaftaran/{registration}', [\App\Http\Controllers\PermohonanPendaftaranController::class,'show'])->whereNumber('registration')->name('registration.show');
+    Route::post('/permohonan-pendaftaran/{registration}/tarik-balik', [\App\Http\Controllers\PermohonanPendaftaranController::class,'withdraw'])->whereNumber('registration')->middleware('throttle:30,1')->name('registration.withdraw');
+    Route::get('/pentadbiran/pengguna/permohonan', [\App\Http\Controllers\PermohonanPendaftaranController::class,'adminIndex'])->name('users.registrations.index');
+    Route::get('/pentadbiran/pengguna/permohonan/{registration}', [\App\Http\Controllers\PermohonanPendaftaranController::class,'adminShow'])->whereNumber('registration')->name('users.registrations.show');
+    Route::post('/pentadbiran/pengguna/permohonan/{registration}', [\App\Http\Controllers\PermohonanPendaftaranController::class,'adminDecide'])->whereNumber('registration')->middleware('throttle:30,1')->name('users.registrations.decide');
     Route::get('/pentadbiran/pengguna', [PenggunaController::class, 'index'])->name('users.index');
     Route::get('/pentadbiran/peristiwa-keselamatan', [\App\Http\Controllers\PeristiwaKeselamatanController::class, 'index'])->name('security-events.index');
     Route::get('/pentadbiran/pengguna/tambah', [PenggunaController::class, 'form'])->name('users.create');
