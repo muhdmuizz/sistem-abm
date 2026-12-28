@@ -158,15 +158,7 @@ class ProgramAktivitiController extends Controller
         $choices = app(PilihanOsProgram::class)->choices($actor, $record);
         $estimates = $record->anggaran()->get()->keyBy('rujukan_os_id');
         $completeness = app(KelengkapanProgram::class);
-        $budgets = ($programs?->getCollection() ?? collect())->mapWithKeys(function ($program) use ($actor, $record, $choices, $estimates, $completeness) {
-            $os = $choices->whereIn('id', $program->os_terpilih ?? []);
-
-            return [$program->id => [
-                'os' => $os,
-                'total' => $os->isEmpty() ? null : $completeness->ringkasan($actor, $record, $program, $choices, $estimates)['total'],
-            ]];
-        });
-
+        $budgets = $completeness->ringkasanSenarai($actor, $record, $programs?->getCollection() ?? collect(), $choices, $estimates);
         return view('abm.programs.index', [
             'bid' => $record, 'programs' => $programs, 'budgets' => $budgets, 'estimates' => $estimates,
             'ptjs' => $bids->pluck('ptj'), 'sectors' => $sectors, 'filters' => $selected,
