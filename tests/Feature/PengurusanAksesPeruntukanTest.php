@@ -305,9 +305,8 @@ class PengurusanAksesPeruntukanTest extends TestCase
     }
     public function test_workplace_settings_narrow_ptj_inheritance_and_are_audited_without_changing_other_settings(): void
     {
-        $places = TempatBertugas::where('ptj_id', $this->ppd->id)->orderBy('id')->take(2)->get();
-        $place = $places[0];
-        $other = $places[1];
+        $place = TempatBertugas::create(['ptj_id' => $this->ppd->id, 'nama' => 'Sektor Ujian A', 'jenis' => 'sektor']);
+        $other = TempatBertugas::create(['ptj_id' => $this->ppd->id, 'nama' => 'Sekolah Ujian B', 'jenis' => 'sekolah_non_ptj']);
         $key = (string) $place->id;
         $os = $this->state('kategori', 'ppd')['rows']->first()['os'];
         $category = $this->packet('kategori', 'ppd');
