@@ -102,9 +102,9 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
     Route::post('/pentadbiran/kitaran/{cycle}/fasa/{phase}/tindakan/{action}', [KitaranController::class, 'actionSave'])->whereNumber(['cycle','phase'])->middleware('throttle:30,1')->name('phases.execute');
     Route::get('/pentadbiran/aktiviti-kewangan', [AksesPeruntukanController::class, 'index'])->name('permissions.index');
     Route::get('/pentadbiran/aktiviti-kewangan/{kind}/{key}', [AksesPeruntukanController::class, 'edit'])
-        ->whereIn('kind', ['kategori', 'ptj'])->where('key', '[A-Za-z0-9-]+')->name('permissions.edit');
+        ->whereIn('kind', ['kategori', 'ptj', 'tempat'])->where('key', '[A-Za-z0-9-]+')->name('permissions.edit');
     Route::post('/pentadbiran/aktiviti-kewangan/{kind}/{key}/aktiviti/{activity}', [AksesPeruntukanController::class, 'save'])
-        ->whereIn('kind', ['kategori', 'ptj'])->whereNumber('activity')->where('key', '[A-Za-z0-9-]+')
+        ->whereIn('kind', ['kategori', 'ptj', 'tempat'])->whereNumber('activity')->where('key', '[A-Za-z0-9-]+')
         ->middleware('throttle:30,1')->name('permissions.save');
     Route::get('/bida-peruntukan/{bid}/anggaran/{estimate}/cadangan-item', [\App\Http\Controllers\EditorAnggaranController::class, 'cadangan'])
         ->whereNumber(['bid', 'estimate'])->name('estimates.item-proposals');

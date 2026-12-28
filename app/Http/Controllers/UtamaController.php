@@ -58,7 +58,7 @@ class UtamaController extends Controller
                 ->orderByDesc('decision.berlaku_pada')
                 ->get(['bid.id', 'bid.ptj_id', 'bid.aktiviti_kewangan_id', 'ptj.nama as ptj', 'activity.nama as activity', 'cycle.tahun as year',
                     'decision.alasan', 'decision.berlaku_pada', 'actor.name as pelaku'])
-                ->filter(fn ($row) => $access->bolehAksesAktiviti($row->ptj_id, $row->aktiviti_kewangan_id));
+                ->filter(fn ($row) => $workspace->canView($actor, $row->ptj_id, $row->aktiviti_kewangan_id));
         }
 
         return response()->view('abm.home', compact('returns', 'admin', 'canUseBids', 'canReview', 'openDiscussions', 'canUseAnalysis', 'canUseReports'))->header('Cache-Control', 'private, no-store');

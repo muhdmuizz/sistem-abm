@@ -34,8 +34,11 @@ class PerbincanganBidaan
         $wide = $this->preparer($actor, $bid);
         $local = $actor->tempat_bertugas_id && $this->preparer($actor, $bid, $actor->tempat_bertugas_id);
         abort_unless($wide || $local, 403);
+        $place = $wide === Peranan::PenyediaBidaan ? null :
+            $this->access->tempatSkopPenyedia($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id);
+        abort_unless($this->access->bolehAksesAktiviti($bid->ptj_id, $bid->aktiviti_kewangan_id, $place), 403);
         $allowed = $bid->anggaran()->get(['id', 'rujukan_os_id'])->filter(fn ($estimate) =>
-            $this->access->bolehAksesOs($bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id))->modelKeys();
+            $this->access->bolehAksesOs($bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id, $place))->modelKeys();
 
         return $query->where(function (Builder $scope) use ($wide, $actor, $allowed) {
             $scope->whereIn('thread.anggaran_id', $allowed);

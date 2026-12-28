@@ -47,9 +47,12 @@ class ProgramAktivitiController extends Controller
         }
         $places = $places->orderBy('nama')->get();
         $open = $workspace->open($bid->kitaran_id, $bid->ptj_id, $bid->aktiviti_kewangan_id);
+        $permissions = app(\App\Services\AksesPeruntukan::class);
+        $central = $permissions->bolehAksesAktiviti($bid->ptj_id, $bid->aktiviti_kewangan_id,
+            $permissions->tempatSkopPenyedia($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id));
         $editable = $places->isNotEmpty() && $bid->diaktifkan &&
             in_array($bid->status, [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan], true) &&
-            ($workspace->admin($actor) || $open);
+            ($workspace->admin($actor) || ($open && $central));
         return ['places' => $places, 'editable' => $editable,
             'isSuperadmin' => $workspace->admin($actor),
             'needsReason' => $workspace->admin($actor) && (! $open || ! app(\App\Services\AksesPeruntukan::class)->bolehAksesAktiviti($bid->ptj_id, $bid->aktiviti_kewangan_id))];
@@ -181,7 +184,7 @@ class ProgramAktivitiController extends Controller
             && (! $entry || $access['places']->contains('id', $entry->tempat_bertugas_id));
         abort_if(! $entry && ! $editable, 403);
         $draftContext=$editable ? app(\App\Services\DrafSimpanSelamat::class)->issue($record, [], [], $entry) : null;
-        $osChoices = app(\App\Services\PilihanOsProgram::class)->choices($request->user(), $record);
+        $osChoices = app(\App\Services\PilihanOsProgram::class)->choices($request->user(), $record, $editable);
         $restrictedOs = [];
         if ($editable && $access['isSuperadmin'] && ! $access['needsReason']) {
             $permissions = app(\App\Services\AksesPeruntukan::class);

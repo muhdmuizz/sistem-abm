@@ -8,6 +8,8 @@ use App\Models\Ptj;
 use App\Models\RekodAudit;
 use App\Models\RujukanOs;
 use App\Models\TetapanAksesPtj;
+use App\Models\TetapanAksesTempatBertugas;
+use App\Models\TempatBertugas;
 use App\Models\User;
 use App\Services\AksesPeruntukan;
 use App\Services\JejakAudit;
@@ -301,4 +303,70 @@ class PengurusanAksesPeruntukanTest extends TestCase
             foreach (['abm.css', 'abm.js', 'permissions.js'] as $asset) { copy(public_path($asset), $directory.'/'.$asset); }
         }
     }
+    public function test_workplace_settings_narrow_ptj_inheritance_and_are_audited_without_changing_other_settings(): void
+    {
+        $places = TempatBertugas::where('ptj_id', $this->ppd->id)->orderBy('id')->take(2)->get();
+        $place = $places[0];
+        $other = $places[1];
+        $key = (string) $place->id;
+        $os = $this->state('kategori', 'ppd')['rows']->first()['os'];
+        $category = $this->packet('kategori', 'ppd');
+        $category['activity']['allowed'] = 1;
+        $category['settings'][$os->id] = ['configured' => 1, 'allowed' => 1];
+        $this->service()->simpan('kategori', 'ppd', $this->activity->id, $category);
+        $resolver = app(AksesPeruntukan::class);
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
+        $this->get(route('permissions.edit', ['ptj', $this->ppd->id]))->assertOk()->assertSee('Tetapan Tempat Bertugas')
+            ->assertSee(route('permissions.edit', ['tempat', $place->id]), false);
+        $page = $this->get(route('permissions.edit', ['tempat', $place->id]))->assertOk()
+            ->assertSee('Tetapan PTJ:')->assertSee('tidak boleh melebihi kebenaran PTJ');
+        $input = $this->packet('tempat', $key);
+        $input['settings'][$os->id] = ['configured' => 1, 'allowed' => 0];
+        $previous = TetapanAksesPtj::count();
+        $this->post($this->url('tempat', $key), $input)->assertRedirect(route('permissions.edit', ['tempat', $place->id]));
+        $this->assertSame($previous, TetapanAksesPtj::count());
+        $this->assertFalse($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $other->id));
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
+        $audit = RekodAudit::where('tindakan', 'access.workplace_permissions_updated')->sole();
+        $this->assertSame($place->id, $audit->tempat_bertugas_id);
+        $this->assertSame($this->admin->id, $audit->pelaku_id);
+
+        // Explicit allow at workplace cannot elevate an OS disabled at PTJ.
+        $input = $this->packet('tempat', $key);
+        $input['settings'][$os->id]['allowed'] = 1;
+        $ptjInput = $this->packet('ptj', (string) $this->ppd->id);
+        $ptjInput['settings'][$os->id] = ['configured' => 1, 'allowed' => 0];
+        $this->service()->simpan('ptj', (string) $this->ppd->id, $this->activity->id, $ptjInput);
+        $this->post($this->url('tempat', $key), $input)->assertConflict();
+        $input = $this->packet('tempat', $key);
+        $input['settings'][$os->id] = ['configured' => 1, 'allowed' => 1];
+        $this->post($this->url('tempat', $key), $input)->assertRedirect();
+        $this->assertFalse($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
+        $this->assertFalse($this->state('tempat', $key)['rows']->firstWhere('os.id', $os->id)['effective']);
+
+        $ptjInput = $this->packet('ptj', (string) $this->ppd->id);
+        $ptjInput['settings'][$os->id]['configured'] = 0;
+        $this->service()->simpan('ptj', (string) $this->ppd->id, $this->activity->id, $ptjInput);
+        $input = $this->packet('tempat', $key);
+        $input['activity'] = ['configured' => 1, 'allowed' => 0];
+        $this->service()->simpan('tempat', $key, $this->activity->id, $input);
+        $this->assertFalse($resolver->bolehAksesAktiviti($this->ppd->id, $this->activity->id, $place->id));
+        $this->assertTrue($resolver->bolehAksesAktiviti($this->ppd->id, $this->activity->id, $other->id));
+        $this->assertTrue($resolver->tetapanTempat($place->id, $this->activity->id, $os->id));
+        $input = $this->packet('tempat', $key);
+        $input['activity']['configured'] = 0;
+        $input['settings'][$os->id]['configured'] = 0;
+        $this->post($this->url('tempat', $key), $input)->assertRedirect();
+        $this->assertSame(0, TetapanAksesTempatBertugas::count());
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
+        $foreignPtj = Ptj::where('kategori', 'PPD')->whereKeyNot($this->ppd->id)->firstOrFail();
+        $this->assertFalse($resolver->bolehAksesAktiviti($foreignPtj->id, $this->activity->id, $place->id));
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            file_put_contents($directory.'/permissions-workplace.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $page->getContent()));
+        }
+    }
+
 }

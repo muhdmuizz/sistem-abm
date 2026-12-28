@@ -32,16 +32,21 @@ class RujukanOs extends Model
         return $this->hasMany(TetapanAksesPtj::class);
     }
 
+    public function tetapanAksesTempat(): HasMany
+    {
+        return $this->hasMany(TetapanAksesTempatBertugas::class);
+    }
+
     public function scopeDenganPenggunaan(Builder $query): Builder
     {
-        return $query->withExists(['pemetaan', 'anggaran', 'tetapanAkses'])
+        return $query->withExists(['pemetaan', 'anggaran', 'tetapanAkses', 'tetapanAksesTempat'])
             ->selectRaw('EXISTS (SELECT 1 FROM program_aktiviti WHERE os_terpilih @> jsonb_build_array(rujukan_os.id)
                 OR os_terpilih @> jsonb_build_array(rujukan_os.id::text)) AS program_exists');
     }
 
     public function sedangDigunakan(): bool
     {
-        return $this->pemetaan_exists || $this->anggaran_exists || $this->tetapan_akses_exists || $this->program_exists;
+        return $this->pemetaan_exists || $this->anggaran_exists || $this->tetapan_akses_exists || $this->tetapan_akses_tempat_exists || $this->program_exists;
     }
 
     public function adaKadarTerurus(): bool

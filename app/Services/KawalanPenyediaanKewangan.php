@@ -67,9 +67,11 @@ class KawalanPenyediaanKewangan
         $admin = $actor->penugasanPeranan->contains('peranan', Peranan::Superadmin);
         $scopeWorkplace = $workplaceId ?? ($admin ? null : $actor->tempat_bertugas_id);
         abort_unless($this->roles->meliputi($actor->id, $role, $ptj, $activity, $scopeWorkplace), 403);
+        $permissionPlace = $role === Peranan::PenyediaAnggaran
+            ? $this->permissions->tempatSkopPenyedia($actor, $ptj, $activity) : null;
         $central = $os === null
-            ? $this->permissions->bolehAksesAktiviti($ptj, $activity)
-            : $this->permissions->bolehAksesOs($ptj, $activity, $os);
+            ? $this->permissions->bolehAksesAktiviti($ptj, $activity, $permissionPlace)
+            : $this->permissions->bolehAksesOs($ptj, $activity, $os, $permissionPlace);
         $open = $this->phases->dibenarkan($cycle, $ptj, $activity);
         abort_unless($admin || ($central && $open), 403);
         $reason = trim($reason ?? '');

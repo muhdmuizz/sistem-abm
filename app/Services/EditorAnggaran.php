@@ -29,7 +29,9 @@ class EditorAnggaran
         }
         $places=$places->orderBy('nama')->get(['id','nama']);
         $open=$this->workspace->open($bid->kitaran_id,$bid->ptj_id,$bid->aktiviti_kewangan_id);
-        $central=app(AksesPeruntukan::class)->bolehAksesOs($bid->ptj_id,$bid->aktiviti_kewangan_id,$estimate->rujukan_os_id);
+        $permissions = app(AksesPeruntukan::class);
+        $central = $permissions->bolehAksesOs($bid->ptj_id, $bid->aktiviti_kewangan_id, $estimate->rujukan_os_id,
+            $permissions->tempatSkopPenyedia($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id));
         $admin=$this->workspace->admin($actor);
         return ['places'=>$places,'editable'=>$places->isNotEmpty() && $bid->diaktifkan && $estimate->diaktifkan &&
             in_array($bid->status,[StatusBidaan::DalamPenyediaan,StatusBidaan::Dikembalikan],true) && ($admin || ($open && $central)),

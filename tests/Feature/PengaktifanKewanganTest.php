@@ -16,6 +16,7 @@ use App\Models\RekodAudit;
 use App\Models\RujukanOs;
 use App\Models\TempatBertugas;
 use App\Models\TetapanAksesPtj;
+use App\Models\TetapanAksesTempatBertugas;
 use App\Models\User;
 use App\Services\PengaktifanKewangan;
 use Carbon\CarbonImmutable;
@@ -217,6 +218,9 @@ SQL);
         $this->assertSame(1, $bid->fresh()->semakan);
 
         TetapanAksesPtj::where('rujukan_os_id', $os->id)->update(['dibenarkan' => true]);
+        // The explicitly PTJ-wide payroll officer remains governed by the PTJ settings.
+        TetapanAksesTempatBertugas::create(['tempat_bertugas_id' => $this->workplace->id,
+            'aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => $os->id, 'dibenarkan' => false]);
         $service->aktifkanGaji($bid->id, 1);
         $this->assertSame(3, $bid->anggaran()->where('diaktifkan', true)->count());
         $this->assertDatabaseCount('rekod_audit', 3);
@@ -738,4 +742,84 @@ SQL);
         $this->expectException(QueryException::class);
         DB::table('bidaan')->where('id', $bid->id)->update(['status' => 'diluluskan']);
     }
+    public static function workplaceEligibilityCategories(): array
+    {
+        return ['JPNT' => ['JPNT'], 'PPD' => ['PPD']];
+    }
+
+    #[DataProvider('workplaceEligibilityCategories')]
+    public function test_workplace_eligibility_controls_reads_activation_and_live_draft_guard_without_changing_consolidation(string $category): void
+    {
+        if ($category !== 'PPD') {
+            $this->owner->update(['kategori' => $category]);
+            TetapanAksesPtj::where('aktiviti_kewangan_id', $this->activity->id)->where('kategori_ptj', 'PPD')
+                ->update(['kategori_ptj' => $category]);
+        }
+        $this->operator->penugasanPeranan()->delete();
+        $this->activationAssign(Peranan::PenyediaAnggaran, workplace: $this->workplace->id);
+        $this->activationSession();
+        $bid = $this->activationBidFixture();
+        $access = app(\App\Services\AksesPeruntukan::class);
+        $service = app(PengaktifanKewangan::class);
+        $this->assertTrue(app(\App\Services\RuangBidaPeruntukan::class)->canView($this->operator, $this->owner->id, $this->activity->id));
+        $this->get(route('bids.show', $bid->id))->assertOk()->assertSee($this->os->butiran_perbelanjaan);
+        $this->get(route('permissions.edit', ['tempat', $this->workplace->id]))->assertForbidden();
+        $this->post(route('permissions.save', ['tempat', $this->workplace->id, $this->activity->id]), [])->assertForbidden();
+        $restriction = TetapanAksesTempatBertugas::create([
+            'tempat_bertugas_id' => $this->workplace->id, 'aktiviti_kewangan_id' => $this->activity->id,
+            'rujukan_os_id' => $this->os->id, 'dibenarkan' => false,
+        ]);
+        $this->get(route('bids.show', $bid->id))->assertOk()->assertDontSee($this->os->butiran_perbelanjaan);
+        $this->activationDenied(fn () => $service->aktifkanOs($bid->id, $this->os->id, 1), 403);
+        $this->assertDatabaseCount('anggaran', 0);
+
+        $other = TempatBertugas::create(['ptj_id' => $this->owner->id, 'nama' => 'Other sector', 'jenis' => 'sektor']);
+        $this->operator->forceFill(['tempat_bertugas_id' => $other->id])->save();
+        $this->operator->penugasanPeranan()->delete();
+        $this->activationAssign(Peranan::PenyediaAnggaran, workplace: $other->id);
+        $this->activationSession();
+        $estimate = $service->aktifkanOs($bid->id, $this->os->id, 1);
+        $this->assertDatabaseCount('anggaran', 1);
+        $this->assertSame($bid->id, $estimate->bidaan_id);
+
+        // The denied workplace cannot access an OS already activated by a sibling.
+        $this->operator->forceFill(['tempat_bertugas_id' => $this->workplace->id])->save();
+        $this->operator->penugasanPeranan()->delete();
+        $this->activationAssign(Peranan::PenyediaAnggaran, workplace: $this->workplace->id);
+        $this->activationSession();
+        $this->get(route('estimates.show', [$bid->id, $estimate->id]))->assertNotFound();
+        $guard = app(\App\Services\KawalanPenyediaanKewangan::class);
+        $this->activationDenied(fn () => DB::transaction(function () use ($guard, $bid) {
+            $actor = $guard->actor();
+            $guard->prepareLocks($bid->kitaran_id);
+            $guard->authorise($actor, Peranan::PenyediaAnggaran, $bid->kitaran_id, $bid->ptj_id,
+                $bid->aktiviti_kewangan_id, $this->os->id, null, $this->workplace->id);
+        }), 403);
+
+        // A bid coordinator retains consolidated visibility; that role does not
+        // circumvent preparation restrictions for a mixed-role account.
+        $this->activationAssign(Peranan::PenyediaBidaan);
+        $this->activationSession();
+        $this->get(route('bids.show', $bid->id))->assertOk()->assertSee($this->os->butiran_perbelanjaan);
+        $this->activationDenied(fn () => $service->aktifkanOs($bid->id, $this->os->id, $bid->fresh()->semakan), 403);
+
+        $this->operator->penugasanPeranan()->delete();
+        $this->activationAssign(Peranan::PenyediaAnggaran);
+        $this->activationSession();
+        $this->assertNull($access->tempatSkopPenyedia($this->operator, $this->owner->id, $this->activity->id));
+        $this->get(route('bids.show', $bid->id))->assertOk()->assertSee($this->os->butiran_perbelanjaan);
+        $this->assertSame($estimate->id, $service->aktifkanOs($bid->id, $this->os->id, $bid->fresh()->semakan)->id);
+        $this->assertDatabaseCount('anggaran', 1);
+
+        $this->operator->penugasanPeranan()->delete();
+        $this->activationAssign(Peranan::PenyediaAnggaran, workplace: $this->workplace->id);
+        $this->activationSession();
+        $restriction->update(['dibenarkan' => true]);
+        TetapanAksesTempatBertugas::create(['tempat_bertugas_id' => $this->workplace->id,
+            'aktiviti_kewangan_id' => $this->activity->id, 'rujukan_os_id' => null, 'dibenarkan' => false]);
+        $this->get(route('bids.show', $bid->id))->assertForbidden();
+        $this->get(route('programs.index', $bid->id))->assertForbidden();
+        $this->assertDatabaseCount('anggaran', 1);
+    }
+
 }
