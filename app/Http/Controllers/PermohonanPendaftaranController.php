@@ -78,8 +78,9 @@ final class PermohonanPendaftaranController extends Controller
     public function adminIndex(Request $request,PengurusanPengguna $service)
     {
         abort_unless($service->bolehUrus($request->user()),403);
-        $request->validate(['status'=>'nullable|in:menunggu,diluluskan,ditolak,ditarik_balik']);
-        $status=(string)$request->query('status','menunggu');
+        $filters=$request->validate(['status'=>'nullable|in:menunggu,diluluskan,ditolak,ditarik_balik']);
+        // An explicitly empty status means all records; the absent filter defaults to pending.
+        $status=array_key_exists('status',$filters)?(string)$filters['status']:'menunggu';
         $rows=PermohonanPendaftaran::with(['ptj','aktivitiKewangan','tempatBertugas','pemohon'])
             ->when($status!=='',fn($q)=>$q->where('status',$status))->latest('id')->paginate(25)->withQueryString();
         return view('abm.users.registration-index',['rows'=>$rows,'admin'=>true,'status'=>$status]);

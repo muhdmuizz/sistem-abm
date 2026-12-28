@@ -14,12 +14,12 @@
 @if(session('status'))<p class="notice" role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="notice error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @if($admin)
-<form method="get" action="{{ route('users.registrations.index') }}" class="search-form registration-filter">
+<form method="get" action="{{ route('users.registrations.index') }}" class="search-form registration-filter" data-live-filter>
     <label for="registration-status">Status Permohonan</label>
     <div class="inline-controls"><select id="registration-status" name="status">
         <option value="">Semua Status</option>
         @foreach(\App\Models\PermohonanPendaftaran::LABELS as $key=>$label)<option value="{{ $key }}" @selected($status===$key)>{{ $label }}</option>@endforeach
-    </select><button class="button" type="submit" title="Papar"><x-abm-action-label icon="search" :compact="true">Papar</x-abm-action-label></button>
+    </select><button class="button" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
     <a class="button subtle filter-reset" href="{{ route('users.registrations.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div>
 </form>
 @endif
