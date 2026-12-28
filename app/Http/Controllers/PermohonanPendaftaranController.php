@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Peranan;
 use App\Models\PermohonanPendaftaran;
+use App\Models\User;
 use App\Models\TempatBertugas;
 use App\Services\PengurusanPengguna;
 use App\Services\UrusPermohonanPendaftaran;
@@ -87,7 +89,39 @@ final class PermohonanPendaftaranController extends Controller
     {
         abort_unless($service->bolehUrus($request->user()),403);
         $entry=PermohonanPendaftaran::with(['pemohon','ptj','aktivitiKewangan','tempatBertugas','pelakuKeputusan'])->findOrFail($registration);
-        return view('abm.users.registration-detail',['entry'=>$entry,'admin'=>true]);
+        $coverage=$entry->status==='menunggu'?$this->decisionContext($entry):null;
+        return response()->view('abm.users.registration-detail',['entry'=>$entry,'admin'=>true,'coverage'=>$coverage])->header('Cache-Control','private, no-store');
+    }
+
+    /** Advisory current registration context; adminShow authorises before querying. */
+    private function decisionContext(PermohonanPendaftaran $entry): array
+    {
+        $scope=fn ($q)=>$q->where('peranan',Peranan::PenyediaAnggaran->value)
+            ->where('ptj_id',$entry->ptj_id)->where('aktiviti_kewangan_id',$entry->aktiviti_kewangan_id);
+        $accounts=User::query()->select(['id','name','email'])->where('is_active',true)
+            ->whereHas('penugasanPeranan',$scope)
+            ->with(['penugasanPeranan'=>fn ($q)=>$scope($q)->with('tempatBertugas:id,nama')])
+            ->orderBy('name')->orderBy('id')->get()->map(function ($user) use ($entry) {
+                $assignments=$user->penugasanPeranan;
+                return ['name'=>$user->name,'email'=>$user->email,
+                    'same'=>$assignments->contains(fn ($a)=>$a->tempat_bertugas_id===$entry->tempat_bertugas_id),
+                    'wide'=>$assignments->contains(fn ($a)=>$a->tempat_bertugas_id===null),
+                    'other'=>$assignments->filter(fn ($a)=>$a->tempat_bertugas_id!==null&&$a->tempat_bertugas_id!==$entry->tempat_bertugas_id)
+                        ->pluck('tempatBertugas.nama')->filter()->unique()->sort()->values()->all()];
+            });
+        $target=User::query()->select(['id','name','email','is_active','ptj_id','tempat_bertugas_id'])
+            ->whereRaw('lower(email) = ?',[$entry->email])->first();
+        $applicant=null;
+        if ($target) {
+            $matching=$scope($target->penugasanPeranan())->where(fn ($q)=>$q->whereNull('tempat_bertugas_id')
+                ->orWhere('tempat_bertugas_id',$entry->tempat_bertugas_id))->exists();
+            $applicant=['active'=>$target->is_active,'matches'=>($target->ptj_id===$entry->ptj_id&&
+                $target->tempat_bertugas_id===$entry->tempat_bertugas_id&&
+                mb_strtolower(trim($target->name))===mb_strtolower(trim($entry->nama))),
+                'matchingAssignment'=>$matching];
+        }
+        return ['accounts'=>$accounts,'total'=>$accounts->count(),'same'=>$accounts->where('same',true)->count(),
+            'wide'=>$accounts->where('wide',true)->count(),'applicant'=>$applicant];
     }
 
     public function adminDecide(Request $request,PengurusanPengguna $users,UrusPermohonanPendaftaran $service,int $registration)

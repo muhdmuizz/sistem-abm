@@ -29,7 +29,7 @@ final class KonteksAnalisis
             $phase=isset($filters['fasa_id']) ? $phases->firstWhere('id',(int)$filters['fasa_id']) : null;
             abort_if(isset($filters['fasa_id']) && !$phase,404);
             $pairs=$cycle ? $scope->pairs($request->user(),$phase,$module) : [];
-            $activities=collect($pairs)->pluck('activity')->unique('id')->sortBy('nama')->values();
+            $activities=collect($pairs)->pluck('activity')->unique('id')->values();
             if (isset($filters['aktiviti_kewangan_id'])) {
                 abort_unless($activities->contains('id',(int)$filters['aktiviti_kewangan_id']),403);
                 $pairs=array_filter($pairs,fn($p)=>$p['activity']->id===(int)$filters['aktiviti_kewangan_id']

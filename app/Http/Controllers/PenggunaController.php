@@ -43,7 +43,7 @@ class PenggunaController extends Controller
             'ptjs' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(Ptj::query(),
                 $user->penugasanPeranan->pluck('ptj_id')->push($user->ptj_id))->susunHierarki()->get(),
             'activities' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(AktivitiKewangan::query(),
-                $user->penugasanPeranan->pluck('aktiviti_kewangan_id'))->orderBy('nama')->get(),
+                $user->penugasanPeranan->pluck('aktiviti_kewangan_id'))->susunHierarki()->get(),
             'workplaces' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(TempatBertugas::with('ptj'),
                 $user->penugasanPeranan->pluck('tempat_bertugas_id')->push($user->tempat_bertugas_id))->orderBy('nama')->get(),
         ]);

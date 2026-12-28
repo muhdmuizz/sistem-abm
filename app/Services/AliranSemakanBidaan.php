@@ -29,7 +29,7 @@ class AliranSemakanBidaan
 
         $ids = $user->penugasanPeranan()->whereIn('peranan', $roles)
             ->whereNotNull('aktiviti_kewangan_id')->pluck('aktiviti_kewangan_id')->unique();
-        return \App\Models\AktivitiKewangan::whereIn('id',$ids)->get()
+        return \App\Models\AktivitiKewangan::whereIn('id',$ids)->susunHierarki()->get()
             ->filter(fn ($activity) => $activity->penggunaDalamSkop($user))
             ->pluck('id')->all();
     }

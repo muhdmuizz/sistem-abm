@@ -95,7 +95,7 @@ class RuangBidaPeruntukan
 
     public function activities(User $actor, Ptj $ptj): Collection
     {
-        return AktivitiKewangan::orderBy('nama')->get()->filter(fn ($a) => $this->canView($actor, $ptj->id, $a->id))->values();
+        return AktivitiKewangan::susunHierarki()->get()->filter(fn ($a) => $this->canView($actor, $ptj->id, $a->id))->values();
     }
 
     public function catalogue(User $actor, Bidaan $bid): Collection

@@ -99,7 +99,7 @@ final class PermohonanPendaftaranTest extends TestCase
         $this->login($this->admin);
         $this->get(route('users.index'))->assertOk()->assertSee('Senarai Pengguna')->assertSee('Permohonan Pendaftaran');
         $this->capture('registration-admin-list',$this->get(route('users.registrations.index'))->assertOk()->assertSee('Menunggu Kelulusan'));
-        $this->capture('registration-admin-detail',$this->get(route('users.registrations.show',$req->id))->assertOk()->assertSee('Keputusan Superadmin'));
+        $this->capture('registration-admin-detail',$this->get(route('users.registrations.show',$req->id))->assertOk()->assertSee('Keputusan Superadmin')->assertSee('Tiada Penyedia Anggaran aktif dalam skop ini.')->assertSee('Belum berdaftar dengan e-mel ini.'));
         $this->decide($req)->assertRedirect(route('users.registrations.show',$req->id));
         $req->refresh(); $this->assertSame('diluluskan',$req->status);
         $target=User::findOrFail($req->pengguna_diluluskan_id);
@@ -115,6 +115,64 @@ final class PermohonanPendaftaranTest extends TestCase
         $this->assertDatabaseHas('rekod_audit',['pelaku_id'=>$this->admin->id,'peranan'=>'superadmin','tindakan'=>'access.registration_approved']);
         $this->decide($req)->assertConflict();
         $this->assertSame(1,$target->penugasanPeranan()->count());
+    }
+
+    public function test_admin_detail_displays_deduplicated_scoped_active_coverage_and_existing_candidate_only_to_admin(): void
+    {
+        $otherPlace=TempatBertugas::where('ptj_id',$this->ptj->id)->whereKeyNot($this->place->id)->firstOrFail();
+        $otherActivity=AktivitiKewangan::whereKeyNot($this->activity->id)->firstOrFail();
+        $otherPtj=Ptj::whereKeyNot($this->ptj->id)->where('kategori','PPD')->firstOrFail();
+        $same=$this->actor(Peranan::PenyediaAnggaran);
+        $same->forceFill(['name'=>'PEGAWAI UJIAN','email'=>'test.nominee@moe.gov.my','tempat_bertugas_id'=>$this->place->id])->save();
+        $same->penugasanPeranan()->update(['tempat_bertugas_id'=>$this->place->id]);
+        $wide=$this->actor(Peranan::PenyediaAnggaran);
+        $wide->forceFill(['name'=>'CAKUPAN SELURUH','email'=>'wide@moe.gov.my'])->save();
+        $dual=$this->actor(Peranan::PenyediaAnggaran);
+        $dual->forceFill(['name'=>'CAKUPAN DUA','email'=>'dual@moe.gov.my','tempat_bertugas_id'=>$this->place->id])->save();
+        $dual->penugasanPeranan()->create(['peranan'=>Peranan::PenyediaAnggaran,'ptj_id'=>$this->ptj->id,'aktiviti_kewangan_id'=>$this->activity->id,'tempat_bertugas_id'=>$this->place->id]);
+        $other=$this->actor(Peranan::PenyediaAnggaran);
+        $other->forceFill(['name'=>'TEMPAT LAIN','email'=>'other-place@moe.gov.my','tempat_bertugas_id'=>$otherPlace->id])->save();
+        $other->penugasanPeranan()->update(['tempat_bertugas_id'=>$otherPlace->id]);
+        $inactive=$this->actor(Peranan::PenyediaAnggaran);
+        $inactive->forceFill(['is_active'=>false,'email'=>'inactive@moe.gov.my'])->save();
+        $foreign=$this->actor(Peranan::PenyediaAnggaran,$otherPtj,$this->activity);
+        $foreign->forceFill(['email'=>'foreign@moe.gov.my'])->save();
+        $different=$this->actor(Peranan::PenyediaAnggaran,$this->ptj,$otherActivity);
+        $different->forceFill(['email'=>'different-activity@moe.gov.my'])->save();
+        $req=$this->nominate();
+        $private=$this->get(route('registration.show',$req->id))->assertOk()->assertDontSee('Penyedia Anggaran Sedia Ada');
+        foreach([$wide,$dual,$other,$inactive,$foreign,$different] as $account)$private->assertDontSee($account->email);
+        $this->get(route('users.registrations.show',$req->id))->assertForbidden();
+        $this->login($this->admin);
+        $response=$this->get(route('users.registrations.show',$req->id))->assertOk()->assertSee('Penyedia Anggaran Sedia Ada')
+            ->assertSee('Tempat Bertugas sama')->assertSee('Seluruh PTJ')->assertSee('Penugasan Penyedia Anggaran sedia ada merangkumi Tempat Bertugas ini.');
+        $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
+        $data=$response->viewData('coverage');
+        $this->assertSame([4,2,2],[$data['total'],$data['same'],$data['wide']]);
+        $this->assertSame(['active'=>true,'matches'=>true,'matchingAssignment'=>true],$data['applicant']);
+        foreach([$same,$wide,$dual,$other] as $account)$response->assertSee($account->email);
+        foreach([$inactive,$foreign,$different] as $account)$response->assertDontSee($account->email);
+        $this->assertSame(1,$data['accounts']->where('email',$dual->email)->count());
+        $this->capture('registration-admin-detail-coverage',$response);
+        $this->assertSame('menunggu',$req->fresh()->status);
+    }
+
+    public function test_mixed_registration_activity_uses_authorised_workplace_options(): void
+    {
+        $this->seed(\Database\Seeders\OsReferenceSeeder::class);
+        $restricted=AktivitiKewangan::whereNotNull('tempat_bertugas_terhad_id')->sole();
+        TetapanAksesPtj::firstOrCreate(['ptj_id'=>$this->ptj->id,'kategori_ptj'=>null,'aktiviti_kewangan_id'=>$restricted->id,'rujukan_os_id'=>null],['dibenarkan'=>true]);
+        $pb=$this->actor(Peranan::PenyediaBidaan,$this->ptj,$restricted);
+        $pb->forceFill(['tempat_bertugas_id'=>$restricted->tempat_bertugas_terhad_id])->save();
+        $pb->penugasanPeranan()->create(['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$this->ptj->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->login($pb);
+        $form=$this->get(route('registration.create'))->assertOk()->assertSee('data-ptj-combobox="Tempat Bertugas"',false)->assertDontSee('data-search-select="registration-place"',false);
+        $this->assertEqualsCanonicalizing([$restricted->id,$this->activity->id],$form->viewData('activities')->modelKeys());
+        $this->assertContains($this->place->id,$form->viewData('places')->modelKeys());
+        $this->assertContains($restricted->tempat_bertugas_terhad_id,$form->viewData('places')->modelKeys());
+        $this->capture('registration-form-mixed',$form);
+        $this->postJson(route('registration.store'),$this->input(['aktiviti_kewangan_id'=>$restricted->id,'tempat_bertugas_id'=>$this->place->id]))->assertUnprocessable();
+        $this->assertDatabaseCount('permohonan_pendaftaran',0);
     }
 
     public function test_role_boundaries_foreign_workplace_activity_and_other_requester_denied(): void

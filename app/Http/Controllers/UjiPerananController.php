@@ -16,7 +16,7 @@ class UjiPerananController extends Controller
 
         return view('abm.uji-peranan', [
             'profiles' => $mode->profiles(),
-            'activities' => AktivitiKewangan::orderBy('nama')->get(),
+            'activities' => AktivitiKewangan::susunHierarki()->get(),
         ]);
     }
 

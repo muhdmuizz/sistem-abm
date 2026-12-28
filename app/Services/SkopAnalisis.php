@@ -33,7 +33,7 @@ final class SkopAnalisis
         }
         $admin = $assignments->contains('peranan', Peranan::Superadmin);
         $isJpnt = $actor->ptj?->kategori === 'JPNT';
-        $activities = AktivitiKewangan::orderBy('nama')->get();
+        $activities = AktivitiKewangan::susunHierarki()->get();
         $ptjs = Ptj::susunHierarki()->get();
         $objects = RujukanOs::orderBy('kod_objek')->orderBy('id')->get();
         $codes = $objects->pluck('kod_objek')->unique()->values()->all();

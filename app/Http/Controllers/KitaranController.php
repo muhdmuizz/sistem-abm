@@ -54,7 +54,7 @@ class KitaranController extends Controller
         return view('abm.cycles.phase-form', ['cycle' => $record, 'phase' => $fasa,
             'ptjs' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(Ptj::query(), $fasa?->skop->pluck('ptj_id') ?? [])->susunHierarki()->get(),
             'activities' => \App\Services\KitarHayatRujukanOrganisasi::pilihan(AktivitiKewangan::query(),
-                $fasa?->skop->pluck('aktiviti_kewangan_id') ?? [])->orderBy('nama')->get(),
+                $fasa?->skop->pluck('aktiviti_kewangan_id') ?? [])->susunHierarki()->get(),
             'scopeTypes' => PengurusanKitaran::SKOP]);
     }
 

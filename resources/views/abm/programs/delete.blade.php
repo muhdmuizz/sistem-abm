@@ -35,8 +35,8 @@
             <input type="hidden" name="semakan_program" value="{{ $program->semakan }}">
             @if($needsReason)<x-abm-override-reason id="program-delete-reason" />@endif
             <div class="form-actions">
-                <button class="button danger" data-destructive-confirm type="submit"><x-abm-icon name="trash"/>Padam Program/ Aktiviti</button>
                 <a class="button return-action cancel-action" href="{{ route('programs.index', $bid->id) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+                <button class="button danger" data-destructive-confirm type="submit"><x-abm-icon name="trash"/>Padam Program/ Aktiviti</button>
             </div>
         </form>
     @endif

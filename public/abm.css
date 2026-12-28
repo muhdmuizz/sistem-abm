@@ -1654,6 +1654,13 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .registration-facts { margin:0; }
 .registration-facts dt { font-size:12px; color:var(--muted); }
 .registration-facts dd { margin:4px 0 0; overflow-wrap:anywhere; }
+.registration-coverage-facts { grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); }
+.registration-decision-context > .data-table { margin-block:var(--space-3) 0; }
+.registration-decision-context td { overflow-wrap:anywhere; }
+.registration-decision-context td p { margin:0; }
+.registration-decision-context td p+p { margin-block-start:var(--space-2); }
+.registration-decision-context > .registration-applicant-context { margin-block:var(--space-4) 0; }
+@media(max-width:767px) { .registration-coverage-facts { grid-template-columns:1fr; } }
 .registration-filter.search-form { margin:0; }
 .registration-filter .inline-controls > select { flex:1; min-width:0; width:auto; }
 .registration-filter .inline-controls > .button { flex:0 0 auto; white-space:nowrap; }
