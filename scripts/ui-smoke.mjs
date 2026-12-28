@@ -3721,7 +3721,7 @@ console.log('Batch 166: shared control boundary contrast and signed global rate 
         for(const [fixture,id] of [['users.html','user-search'],['permissions.html','permission-search']]){
             await p.goto('http://127.0.0.1:4173/'+fixture,{waitUntil:'load'});
             const input=p.locator('#'+id);
-            const icon=input.locator('..').locator('svg');
+            const icon=input.locator('..').locator(':scope > svg');
             if(!await input.isVisible()||!await icon.isVisible()||
                 await input.getAttribute('name')!=='q'||await input.getAttribute('maxlength')!=='255'||
                 await input.evaluate(el=>parseFloat(getComputedStyle(el).paddingInlineStart)<32)||
