@@ -38,7 +38,14 @@ class UjiPeranan
             ->orderBy('name')->get()->filter(function (User $profile) {
                 $roles = $profile->penugasanPeranan->pluck('peranan')->unique();
                 return $roles->count() === 1 && ! $roles->contains(Peranan::Superadmin);
-            });
+            })->sortBy(fn (User $profile) => [
+                ...$profile->ptj->hierarchyKey(),
+                $profile->tempatBertugas?->nama ?? '',
+                $profile->penugasanPeranan->first()->aktivitiKewangan?->nama ?? '',
+                $profile->penugasanPeranan->first()->peranan->susunanPaparan(),
+                $profile->name,
+                $profile->id,
+            ])->values();
     }
     public static function isSynthetic(User $profile): bool
     {

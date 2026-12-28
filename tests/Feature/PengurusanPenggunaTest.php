@@ -120,6 +120,30 @@ class PengurusanPenggunaTest extends TestCase
         $this->assertDatabaseCount('rekod_audit',1);
     }
 
+    public function test_role_list_and_assignment_form_follow_canonical_presentation_order(): void
+    {
+        $account = $this->registeredUser(Peranan::PemantauBidaan);
+        // Existing assignments were inserted in reverse order. Display must not depend on IDs.
+        foreach ([Peranan::PenyediaAnggaran, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaBidaan,
+            Peranan::PenyeliaBidaan, Peranan::KetuaBidaan] as $role) {
+            $tuple = ['peranan' => $role, 'aktiviti_kewangan_id' => $this->activity->id];
+            if (in_array($role, [Peranan::PenyediaBidaan, Peranan::PenolongPenyediaBidaan, Peranan::PenyediaAnggaran], true)) {
+                $tuple['ptj_id'] = $this->jpnt->id;
+            }
+            $account->penugasanPeranan()->create($tuple);
+        }
+        $this->get(route('users.index', ['q' => $account->email]))->assertOk()
+            ->assertSeeInOrder(['<li>Ketua Bidaan<span', '<li>Penyelia Bidaan<span', '<li>Penyedia Bidaan<span',
+                '<li>Penolong Penyedia Bidaan<span', '<li>Penyedia Anggaran<span', '<li>Pemantau Bidaan<span'], false);
+        $this->get(route('users.edit', $account))->assertOk()
+            ->assertSeeInOrder(['<summary><span>Superadmin</span>', '<summary><span>Ketua Bidaan</span>',
+                '<summary><span>Penyelia Bidaan</span>', '<summary><span>Penyedia Bidaan</span>',
+                '<summary><span>Penolong Penyedia Bidaan</span>', '<summary><span>Penyedia Anggaran</span>',
+                '<summary><span>Pemantau Bidaan</span>'], false);
+        $this->assertDatabaseCount('rekod_audit', 0);
+        $this->assertSame(6, $account->penugasanPeranan()->count());
+    }
+
     public function test_each_non_admin_role_is_denied_list_create_edit_and_session_revocation(): void
     {
         foreach (array_filter(Peranan::cases(), fn ($r) => $r !== Peranan::Superadmin) as $role) {

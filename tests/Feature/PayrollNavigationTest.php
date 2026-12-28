@@ -187,6 +187,40 @@ class PayrollNavigationTest extends TestCase
         $this->assertSame($sealed, DB::table('penghantaran_bidaan')->where('bidaan_id', $bid->id)->value('snapshot'));
     }
 
+    public function test_payroll_card_uses_the_same_helper_and_action_structure_as_other_active_os(): void
+    {
+        ['actor' => $actor, 'bid' => $bid, 'owner' => $owner, 'activity' => $activity] = $this->fixture('JPNT');
+        $os = RujukanOs::create(['kod_objek' => '14000', 'butiran_perbelanjaan' => 'Bayaran Lebih Masa']);
+        PemetaanOs::create(['aktiviti_kewangan_id' => $activity->id, 'kod_aktiviti_id' => KodAktiviti::where('aktiviti_kewangan_id', $activity->id)->sole()->id,
+            'rujukan_os_id' => $os->id, 'singkatan_sumber' => 'Fixture', 'butiran_asal' => $os->butiran_perbelanjaan, 'status_sumber' => 'Aktif']);
+        TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $activity->id,
+            'rujukan_os_id' => $os->id, 'dibenarkan' => true]);
+        $estimate = Anggaran::forceCreate(['bidaan_id' => $bid->id, 'ptj_id' => $owner->id,
+            'rujukan_os_id' => $os->id, 'diaktifkan' => true, 'semakan' => 1]);
+        $summary = $this->get(route('bids.show', $bid->id))->assertOk()
+            ->assertSeeInOrder(['Paparkan rumusan Gaji &amp; Emolumen.', route('gaji.summary', $bid->id),
+                'Bayaran Lebih Masa', route('estimates.show', [$bid->id, $estimate->id])], false);
+        $this->assertFalse($summary->viewData('canOpenPayrollEditor'));
+
+        $actor->penugasanPeranan()->create(['peranan' => Peranan::PenyediaAnggaran,
+            'ptj_id' => $owner->id, 'aktiviti_kewangan_id' => $activity->id]);
+        $this->authenticate($actor);
+        $editor = $this->get(route('bids.show', $bid->id))->assertOk()
+            ->assertSeeInOrder(['Gaji &amp; Emolumen</h3>', 'Sediakan butiran melalui jadual draf.',
+                route('gaji.permanent', $bid->id), 'Bayaran Lebih Masa', route('estimates.show', [$bid->id, $estimate->id])], false);
+        $this->assertTrue($editor->viewData('canOpenPayrollEditor'));
+
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (! is_dir($directory)) { mkdir($directory, 0775, true); }
+            foreach (['summary' => $summary, 'editor' => $editor] as $mode => $response) {
+                $html = preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 3600).'"', $response->getContent());
+                file_put_contents($directory.'/payroll-card-'.$mode.'.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $html));
+            }
+            foreach (['abm.css', 'abm.js'] as $asset) { copy(public_path($asset), $directory.'/'.$asset); }
+        }
+    }
+
     public function test_superadmin_ppd_permanent_editor_preserves_reason_gate_in_production(): void
     {
         $original = app()->environment();

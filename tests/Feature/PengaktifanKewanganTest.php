@@ -119,15 +119,17 @@ class PengaktifanKewanganTest extends TestCase
 
         $profiles = app(\App\Services\UjiPeranan::class)->profiles();
         $this->assertCount(6, $profiles);
-        $this->assertEqualsCanonicalizing(
-            array_values(array_filter(array_column(Peranan::cases(), 'value'), fn ($role) => $role !== Peranan::Superadmin->value)),
+        $this->assertSame(
+            ['ketua_bidaan', 'penyelia_bidaan', 'penyedia_bidaan', 'penolong_penyedia_bidaan', 'penyedia_anggaran', 'pemantau_bidaan'],
             $profiles->map(fn (User $profile) => $profile->penugasanPeranan->sole()->peranan->value)->values()->all(),
         );
         foreach ($profiles as $profile) {
             $this->assertNull($profile->google_subject);
             $this->assertEquals($this->activity->id, $profile->penugasanPeranan->sole()->aktiviti_kewangan_id);
         }
-        $page = $this->get(route('role-test.index'))->assertOk()->assertSee('Mula Ujian');
+        $page = $this->get(route('role-test.index'))->assertOk()->assertSee('Mula Ujian')
+            ->assertSeeInOrder(['<h2>Ketua Bidaan</h2>', '<h2>Penyelia Bidaan</h2>', '<h2>Penyedia Bidaan</h2>',
+                '<h2>Penolong Penyedia Bidaan</h2>', '<h2>Penyedia Anggaran</h2>', '<h2>Pemantau Bidaan</h2>'], false);
         if (getenv('ABM_UI_CAPTURE') === '1') {
             $directory = storage_path('app/ui-qa');
             if (! is_dir($directory)) {
