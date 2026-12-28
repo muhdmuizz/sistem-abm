@@ -20,7 +20,7 @@
 <td data-label="Organisasi"><div>{{ $account->ptj?->nama ?? 'Belum ditetapkan' }}<br><span class="small">{{ $account->tempatBertugas?->nama }}</span></div></td>
 <td data-label="Status"><span class="status-pill {{ $account->is_active ? 'positive' : '' }}">{{ $account->is_active ? 'Aktif' : 'Tidak Aktif' }}</span></td>
 <td data-label="Peranan & Skop"><details class="scope-details"><summary>{{ $account->penugasanPeranan->count() }} penugasan</summary><ul>
-@forelse($account->penugasanPeranan as $assignment)
+@forelse($account->penugasanPeranan->sortBy(fn ($assignment) => $assignment->peranan->susunanPaparan()) as $assignment)
 <li>{{ str($assignment->peranan->value)->headline() }}<span class="small"> · PTJ {{ $assignment->ptj?->nama ?? 'semua' }} · Aktiviti {{ $assignment->aktivitiKewangan?->nama ?? 'semua' }}@if($assignment->tempat_bertugas_id) · Tempat Bertugas {{ $assignment->tempatBertugas?->nama }}@endif</span></li>
 @empty<li>Tiada penugasan. Akses dilindungi tidak dibenarkan.</li>@endforelse
 </ul></details></td>
