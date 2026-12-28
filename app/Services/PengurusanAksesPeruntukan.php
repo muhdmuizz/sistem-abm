@@ -25,7 +25,7 @@ class PengurusanAksesPeruntukan
         if ($kind === 'kategori') {
             abort_unless(isset(self::KATEGORI[$key]), 404);
             return ['kind' => $kind, 'key' => $key, 'kategori' => self::KATEGORI[$key],
-                'ptj_id' => null, 'label' => 'Lalai Kategori — '.self::KATEGORI[$key]];
+                'ptj_id' => null, 'label' => 'Tetapan Asas Kategori — '.self::KATEGORI[$key]];
         }
         abort_unless($kind === 'ptj' && ctype_digit($key), 404);
         $ptj = Ptj::findOrFail($key);

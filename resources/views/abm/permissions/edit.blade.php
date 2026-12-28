@@ -5,7 +5,7 @@
 <script src="{{ asset('permissions.js') }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
-        <p class="eyebrow">Pengurusan Aktiviti Kewangan</p><h1>{{ $target['label'] }}</h1><p class="intro">{{ $target['kind'] === 'ptj' ? 'Kategori '.$target['kategori'].' · Tetapan khusus mengatasi lalai kategori bagi setiap pilihan.' : 'Lalai ini digunakan oleh PTJ yang tidak mempunyai tetapan khusus bagi pilihan berkenaan.' }}</p>
+        <p class="eyebrow">Pengurusan Aktiviti Kewangan</p><h1>{{ $target['label'] }}</h1><p class="intro">{{ $target['kind'] === 'ptj' ? 'Kategori '.$target['kategori'].' · Tetapan khusus mengatasi tetapan asas kategori bagi setiap pilihan.' : 'Tetapan asas ini digunakan oleh PTJ yang tidak mempunyai tetapan khusus bagi pilihan berkenaan.' }}</p>
     </x-slot:heading>
     <x-slot:navigation>
         <a class="button subtle return-action" href="{{ route('permissions.index') }}" title="Kembali"><x-abm-action-label icon="arrow-left" :compact="true">Kembali</x-abm-action-label></a>
@@ -24,7 +24,7 @@
 <input type="hidden" name="revision" value="{{ $useOld ? old('revision') : $state['revision'] }}">
 <div class="permission-parent"><h2>Akses Aktiviti Kewangan</h2>
 @include('abm.permissions.setting', ['field'=>'activity', 'setting'=>$state['parent'], 'oldValues'=>$useOld ? old('activity', []) : []])
-@if($target['kind'] === 'ptj')<p class="small">Buang tanda Tetapan khusus untuk kembali mengikut lalai kategori.</p>@endif</div>
+@if($target['kind'] === 'ptj')<p class="small">Buang tanda Tetapan khusus untuk kembali mengikut tetapan asas kategori.</p>@endif</div>
 <div class="permission-os-heading"><h2>Pilihan OS</h2><span class="small permission-preview" role="status">Pratonton pilihan belum disimpan</span></div>
 <p class="small">Setiap baris ialah satu OS berbeza berdasarkan kod dan butiran perbelanjaan.</p>
 <div class="permission-os-list">

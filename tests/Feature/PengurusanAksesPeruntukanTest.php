@@ -285,11 +285,11 @@ class PengurusanAksesPeruntukanTest extends TestCase
 
     public function test_search_pagination_targets_exclusions_and_fixture_pages(): void
     {
-        $list = $this->get('/pentadbiran/aktiviti-kewangan')->assertOk()->assertSee('70 PTJ');
+        $list = $this->get('/pentadbiran/aktiviti-kewangan')->assertOk()->assertSee('70 PTJ')->assertSee('Tetapan Asas Kategori PTJ')->assertDontSee('Lalai Kategori PTJ');
         $this->get('/pentadbiran/aktiviti-kewangan?page=2')->assertOk()->assertSee('Halaman 2 daripada 3');
         $this->get('/pentadbiran/aktiviti-kewangan?q=41620101')->assertOk()->assertSee('1 PTJ');
-        $category = $this->get('/pentadbiran/aktiviti-kewangan/kategori/ppd')->assertOk()->assertSee('Lalai Kategori');
-        $ptj = $this->get('/pentadbiran/aktiviti-kewangan/ptj/'.$this->ppd->id)->assertOk()->assertSee('Tetapan khusus');
+        $category = $this->get('/pentadbiran/aktiviti-kewangan/kategori/ppd')->assertOk()->assertSee('Tetapan Asas Kategori — PPD')->assertDontSee('Lalai Kategori');
+        $ptj = $this->get('/pentadbiran/aktiviti-kewangan/ptj/'.$this->ppd->id)->assertOk()->assertSee('Tetapan khusus')->assertSee('Tetapan asas kategori:');
         foreach (RujukanOs::where('dikecualikan', true)->get() as $excluded) { $category->assertDontSee($excluded->butiran_perbelanjaan); }
         $this->get('/pentadbiran/aktiviti-kewangan/kategori/unknown')->assertNotFound();
         $this->get('/pentadbiran/aktiviti-kewangan/ptj/999999')->assertNotFound();
