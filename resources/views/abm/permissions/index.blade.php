@@ -14,7 +14,9 @@
 <div id="permission-results" data-live-filter-results>
 <p class="small" data-live-filter-count>{{ $ptjs->total() }} PTJ</p>
 @foreach($categories as $key => $label)
-@php($group = $ptjs->getCollection()->where('kategori', $label))
+@php
+    $group = $ptjs->getCollection()->where('kategori', $label);
+@endphp
 @if($search === '' || $group->isNotEmpty())
 <section class="section permission-category" data-permission-category="{{ $key }}">
     <div class="page-heading">
