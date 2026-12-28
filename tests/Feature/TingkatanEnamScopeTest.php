@@ -54,6 +54,7 @@ final class TingkatanEnamScopeTest extends TestCase
         $cycle=Kitaran::create(['tahun'=>2028]);
         $a=Bidaan::forceCreate(['kitaran_id'=>$cycle->id,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$parent->id]);
         $b=Bidaan::forceCreate(['kitaran_id'=>$cycle->id,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$child->id]);
+        $this->actingAs($actor);
         $workspace=app(RuangBidaPeruntukan::class);
         $this->assertSame($refs->all(),$workspace->catalogue($actor,$b)->pluck('id')->sort()->values()->all());
         foreach ($workspace->catalogue($actor,$b) as $os) {
