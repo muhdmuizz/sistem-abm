@@ -1,15 +1,28 @@
-@php($isParent = $field === 'activity')
-@php($prefix = $isParent ? 'activity' : "settings[$osId]")
-@php($configured = $useOld ? in_array(data_get($oldValues, 'configured', 0), [1, '1', true], true) : $setting['configured'])
-@php($allowed = $useOld ? in_array(data_get($oldValues, 'allowed', 0), [1, '1', true], true) : $setting['allowed'] === true)
-<div class="permission-setting" data-permission-setting data-parent-setting="{{ $isParent ? 'yes' : 'no' }}" data-inheritance-ceiling="{{ $target['kind'] === 'tempat' ? 'yes' : 'no' }}" data-inherited="{{ $setting['inherited'] === null ? 'unset' : ($setting['inherited'] ? 'yes' : 'no') }}">
-@if($target['kind'] === 'kategori' && $isParent)
-<input type="hidden" name="{{ $prefix }}[configured]" value="1">
-@else
-<input type="hidden" name="{{ $prefix }}[configured]" value="0">
-<label class="check-label"><input type="checkbox" class="permission-configured" name="{{ $prefix }}[configured]" value="1" @checked($configured)>{{ $target['kind'] !== 'kategori' ? 'Tetapan khusus' : 'Tetapkan OS' }}</label>
-@endif
-<input type="hidden" name="{{ $prefix }}[allowed]" value="0">
-<label class="check-label"><input type="checkbox" class="permission-allowed" name="{{ $prefix }}[allowed]" value="1" @checked($allowed) @disabled(! $configured && !($target['kind'] === 'kategori' && $isParent))>Benarkan{{ $isParent ? ' Aktiviti Kewangan' : '' }}</label>
-<span class="small permission-source">@if($target['kind'] !== 'kategori'){{ $target['kind'] === 'tempat' ? 'Tetapan PTJ' : 'Tetapan asas kategori' }}: {{ $setting['inherited'] === null ? 'Belum ditetapkan' : ($setting['inherited'] ? 'Benarkan' : 'Sekat') }}@else{{ $setting['configured'] ? 'Nilai kategori disimpan' : 'Belum ditetapkan' }}@endif</span>
+@php
+    $oldValues = is_array($oldValues) ? $oldValues : [];
+    $isParent = $field === 'activity';
+    $prefix = $isParent ? 'activity' : "settings[$osId]";
+    $category = $target['kind'] === 'kategori';
+    $ceiling = $target['kind'] === 'tempat';
+    $inheritLabel = $ceiling ? 'Ikut Tetapan PTJ' : 'Ikut Tetapan Kategori';
+    $options = $category ? ($isParent ? [] : ['unset' => 'Belum ditetapkan']) : ['inherit' => $inheritLabel];
+    $options += ['allow' => 'Benarkan', 'deny' => 'Sekat'];
+    $configured = $useOld && array_key_exists('configured', $oldValues) ? in_array(data_get($oldValues, 'configured'), [1, '1', true], true) : $setting['configured'];
+    $allowed = $useOld && array_key_exists('allowed', $oldValues) ? in_array(data_get($oldValues, 'allowed'), [1, '1', true], true) : $setting['allowed'] === true;
+    $choice = $useOld && is_string(data_get($oldValues, 'choice')) ? $oldValues['choice'] : ($configured || ($category && $isParent) ? ($allowed ? 'allow' : 'deny') : ($category ? 'unset' : 'inherit'));
+    if (!array_key_exists($choice, $options)) $choice = $category ? ($isParent ? 'deny' : 'unset') : 'inherit';
+    $effective = ($choice === 'allow' || ($choice === 'inherit' && $setting['inherited'] === true)) && (!$ceiling || $setting['inherited'] === true);
+    $parentEffective = $state['parent']['effective'] === true;
+    $id = 'permission-choice-'.$activity->id.'-'.($isParent ? 'activity' : $osId);
+    $label = $isParent ? 'Akses '.$activity->nama : 'Akses OS'.$row['os']->kod_objek.' '.$row['os']->butiran_perbelanjaan;
+@endphp
+<div class="permission-setting" data-permission-setting data-parent-setting="{{ $isParent ? 'yes' : 'no' }}" data-inheritance-ceiling="{{ $ceiling ? 'yes' : 'no' }}" data-inherited="{{ $setting['inherited'] === null ? 'unset' : ($setting['inherited'] ? 'yes' : 'no') }}">
+    <label for="{{ $id }}" class="sr-only">{{ $label }}</label>
+    <select id="{{ $id }}" name="{{ $prefix }}[choice]" class="permission-choice" aria-describedby="{{ $id }}-status">
+        @foreach($options as $value => $text)<option value="{{ $value }}" @selected($choice === $value)>{{ $text }}{{ $value === 'allow' && $ceiling && $setting['inherited'] !== true ? ' (disekat oleh PTJ)' : '' }}</option>@endforeach
+    </select>
+    <div id="{{ $id }}-status" class="permission-state">
+        @if(!$category)<span class="small permission-source">{{ $ceiling ? 'Tetapan PTJ' : 'Tetapan asas kategori' }}: {{ $setting['inherited'] === null ? 'Belum ditetapkan' : ($setting['inherited'] ? 'Benarkan' : 'Sekat') }}</span>@endif
+        <span class="small permission-effective" data-permission-effective>{{ !$isParent && !$parentEffective ? 'Tidak tersedia: Aktiviti disekat' : ($ceiling && $setting['inherited'] !== true ? 'Tidak tersedia: Tetapan PTJ tidak membenarkan' : ($effective ? 'Akses dibenarkan' : 'Akses disekat')) }}</span>
+    </div>
 </div>

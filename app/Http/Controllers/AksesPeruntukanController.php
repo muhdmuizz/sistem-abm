@@ -21,11 +21,19 @@ class AksesPeruntukanController extends Controller
         $request->validate(['q' => 'nullable|string|max:255']);
         $search = trim((string) $request->query('q'));
         $ptjs = Ptj::when($search !== '', fn ($q) => $q->where(fn ($row) =>
-            $row->where('nama', 'ilike', '%'.$search.'%')->orWhere('kod_ptj', 'ilike', '%'.$search.'%')))
+            $row->where('nama', 'ilike', '%'.$search.'%')->orWhere('kod_ptj', 'ilike', '%'.$search.'%')
+                ->orWhereHas('tempatBertugas', fn ($place) => $place->where('nama', 'ilike', '%'.$search.'%'))))
             ->susunHierarki()->paginate(25)->withQueryString();
         $overrides = TetapanAksesPtj::whereIn('ptj_id', $ptjs->pluck('id'))->get()->groupBy('ptj_id');
-        return view('abm.permissions.index', ['ptjs' => $ptjs, 'search' => $search, 'overrides' => $overrides,
-            'categories' => PengurusanAksesPeruntukan::KATEGORI]);
+        // Use the existing workplace parent relationship, not a parallel organisational tree.
+        $places = TempatBertugas::whereIn('ptj_id', $ptjs->pluck('id'))
+            ->whereIn('jenis', ['sektor', 'sekolah_non_ptj'])->orderBy('jenis')->orderByRaw('lower(nama)')->orderBy('id')->get(['id','ptj_id','nama','jenis']);
+        $placeCounts = TetapanAksesTempatBertugas::whereIn('tempat_bertugas_id', $places->pluck('id'))
+            ->selectRaw('tempat_bertugas_id, count(*) as total')->groupBy('tempat_bertugas_id')->pluck('total', 'tempat_bertugas_id');
+        $placesByPtj = $places->groupBy('ptj_id');
+        return response()->view('abm.permissions.index', ['ptjs' => $ptjs, 'search' => $search, 'overrides' => $overrides,
+            'categories' => PengurusanAksesPeruntukan::KATEGORI, 'placesByPtj' => $placesByPtj, 'placeCounts' => $placeCounts])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function edit(Request $request, string $kind, string $key, PengurusanPengguna $users, PengurusanAksesPeruntukan $service)
