@@ -167,7 +167,7 @@ final class RujukanStrukturBerkitaran
                     if ($this->mapping($sibling,$cycle)['kod_aktiviti']===$code) $blocked[]='Kod gantian bertindih dengan pemetaan lain bagi OS ini.';
                 }
             }
-            $query=Bidaan::where('aktiviti_kewangan_id',$record->aktiviti_kewangan_id)->whereHas('anggaran',fn($q)=>$q->where('rujukan_os_id',$record->rujukan_os_id));
+            $query=Bidaan::whereIn('aktiviti_kewangan_id',\App\Models\AktivitiKewangan::whereKey($record->aktiviti_kewangan_id)->orWhere('kod_aktiviti_induk_id',$record->aktiviti_kewangan_id)->pluck('id'))->whereHas('anggaran',fn($q)=>$q->where('rujukan_os_id',$record->rujukan_os_id));
             $warnings[]='Kod pengiraan kanonik dikekalkan. Kod perakaunan berkuat kuasa berubah tanpa memberikan akses baharu atau menukar formula OS.';
         } else {
             $before=['jenis'=>$record->jenis,'ptj_id'=>$record->ptj_id];$after=['jenis'=>$input['jenis'],'ptj_id'=>(int)$input['ptj_id']];
@@ -240,7 +240,7 @@ final class RujukanStrukturBerkitaran
             unset($estimate);
         }
         if (empty($snapshot['anggaran'])) return $snapshot;
-        $mappings=PemetaanOs::with('kodAktiviti')->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->whereIn('rujukan_os_id',array_column($snapshot['anggaran']??[],'rujukan_os_id'))->get()->groupBy('rujukan_os_id');
+        $mappings=PemetaanOs::with('kodAktiviti')->where('aktiviti_kewangan_id',$bid->aktivitiKewangan->idPemetaan())->whereIn('rujukan_os_id',array_column($snapshot['anggaran']??[],'rujukan_os_id'))->get()->groupBy('rujukan_os_id');
         foreach ($snapshot['anggaran'] as &$estimate) {
             foreach ($mappings->get($estimate['rujukan_os_id']??null,collect()) as $mapping) {
                 $effective=$this->mapping($mapping,$bid->kitaran_id)['kod_aktiviti'];

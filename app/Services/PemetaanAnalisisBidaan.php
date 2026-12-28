@@ -17,10 +17,10 @@ final class PemetaanAnalisisBidaan
         $key=$bid->kitaran_id.':'.$bid->aktiviti_kewangan_id.':'.$reference;
         if (array_key_exists($key,$this->cache)) return $this->cache[$key];
         $rows=PemetaanOs::untukPelaksanaan()->with('kodAktiviti')
-            ->where('aktiviti_kewangan_id',$bid->aktiviti_kewangan_id)->where('rujukan_os_id',$reference)->get();
+            ->where('aktiviti_kewangan_id',$bid->aktivitiKewangan->idPemetaan())->where('rujukan_os_id',$reference)->get();
         $codes=[];$labels=[];
         foreach ($rows as $row) {
-            if (!$row->kodAktiviti || (int)$row->kodAktiviti->aktiviti_kewangan_id!==(int)$bid->aktiviti_kewangan_id) return $this->cache[$key]=null;
+            if (!$row->kodAktiviti || (int)$row->kodAktiviti->aktiviti_kewangan_id!==$bid->aktivitiKewangan->idPemetaan()) return $this->cache[$key]=null;
             $code=$this->structure->mapping($row,$bid->kitaran_id)['kod_aktiviti']??null;
             if (!is_string($code)||!preg_match('/^[0-9]{6}$/D',$code)) return $this->cache[$key]=null;
             $codes[$code]=$code;

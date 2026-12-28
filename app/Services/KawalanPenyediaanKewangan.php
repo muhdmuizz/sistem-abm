@@ -98,7 +98,7 @@ class KawalanPenyediaanKewangan
     {
         $this->transaction();
         return RujukanOs::untukPelaksanaan()->whereKey($osId)
-            ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))
+            ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktivitiKewangan->idPemetaan()))
             ->when($bid->aktivitiKewangan->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
             ->when($bid->ptj->kategori === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $bid->aktivitiKewangan))
             ->sharedLock()->firstOrFail();

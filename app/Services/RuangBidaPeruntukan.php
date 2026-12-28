@@ -103,7 +103,7 @@ class RuangBidaPeruntukan
         abort_unless($this->canView($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id), 403);
         $admin = $this->admin($actor);
         return RujukanOs::untukPelaksanaan()
-            ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))
+            ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktivitiKewangan->idPemetaan()))
             ->when($bid->aktivitiKewangan->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
             ->when($bid->ptj->kategori === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $bid->aktivitiKewangan))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get()

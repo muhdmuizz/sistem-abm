@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['nama', 'singkatan'])]
 class AktivitiKewangan extends Model
@@ -38,6 +39,29 @@ class AktivitiKewangan extends Model
     public function namaKanonik(): string
     {
         return $this->nama_kanonik ?? $this->nama;
+    }
+
+    /** Accounting reference identity only. Never use this for role or Bidaan scope. */
+    public function idPemetaan(): int
+    {
+        return (int) ($this->kod_aktiviti_induk_id ?? $this->id);
+    }
+
+    public function kongsiKodAktiviti(): bool
+    {
+        return $this->kod_aktiviti_induk_id !== null;
+    }
+
+    public function kodAktivitiInduk(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'kod_aktiviti_induk_id');
+    }
+
+    public function namaKanonikPemetaan(): string
+    {
+        return $this->kongsiKodAktiviti()
+            ? $this->kodAktivitiInduk->namaKanonik()
+            : $this->namaKanonik();
     }
 
     public function ialahPpnKanonik(): bool

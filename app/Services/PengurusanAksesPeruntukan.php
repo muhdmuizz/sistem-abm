@@ -36,7 +36,7 @@ class PengurusanAksesPeruntukan
     public function keadaan(array $target, AktivitiKewangan $activity): array
     {
         $catalogue = RujukanOs::untukPelaksanaan()
-            ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $activity->id))
+            ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $activity->idPemetaan()))
             ->when($target['kategori'] === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $activity))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->orderBy('id')->get();
         $settings = TetapanAksesPtj::where('aktiviti_kewangan_id', $activity->id)

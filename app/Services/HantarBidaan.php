@@ -180,7 +180,7 @@ class HantarBidaan
             'anggaran' => $estimates->map(function ($estimate) use ($bid, $payroll, $payrollAmounts, $projectedResults) {
                 $derived = $this->uniform->applies($bid, $estimate->rujukanOs);
                 $mapping = [];
-                foreach (\App\Models\PemetaanOs::with('kodAktiviti')->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id)->where('rujukan_os_id', $estimate->rujukan_os_id)->get() as $row) {
+                foreach (\App\Models\PemetaanOs::with('kodAktiviti')->where('aktiviti_kewangan_id', $bid->aktivitiKewangan->idPemetaan())->where('rujukan_os_id', $estimate->rujukan_os_id)->get() as $row) {
                     if (!$row->kodAktiviti) continue;
                     $original = $row->kodAktiviti->kod_aktiviti;
                     $effective = app(RujukanStrukturBerkitaran::class)->mapping($row, $bid->kitaran_id)['kod_aktiviti'];

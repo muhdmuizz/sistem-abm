@@ -38,6 +38,7 @@ class AktivitiPermissionDefaultSeeder extends Seeder
                 }
             }
             \App\Services\RujukanIpg::ensurePayrollDefaults();
+            \App\Services\RujukanTingkatanEnam::ensure();
         });
     }
 }
