@@ -31,7 +31,11 @@ final class RujukanStrukturController extends Controller
             $mappings = $scope->mappings($request->user());
             $query->whereIn('id', $mappings->pluck('id'));
         }
-        if (!empty($filters['aktiviti'])) $query->where('aktiviti_kewangan_id',$filters['aktiviti']);
+        if (!empty($filters['aktiviti'])) {
+            $selected = AktivitiKewangan::findOrFail($filters['aktiviti']);
+            abort_unless($canManage || $mappings->contains('aktiviti_kewangan_id',$selected->id),403);
+            $query->where('aktiviti_kewangan_id',$selected->idPemetaan());
+        }
         if (!empty($filters['q'])) {
             $term='%'.trim($filters['q']).'%';
             $query->where(fn($q)=>$q->whereHas('kodAktiviti',fn($k)=>$k->where('kod_aktiviti','ilike',$term))

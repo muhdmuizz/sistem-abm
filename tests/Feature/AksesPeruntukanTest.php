@@ -55,7 +55,7 @@ class AksesPeruntukanTest extends TestCase
         $this->references();
         $this->seed(AktivitiPermissionDefaultSeeder::class);
         $access = new AksesPeruntukan;
-        $this->assertDatabaseCount('tetapan_akses_ptj', 23);
+        $this->assertDatabaseCount('tetapan_akses_ptj', 27);
         $this->assertSame(0, TetapanAksesPtj::whereNotNull('ptj_id')->count());
         $this->assertSame(3, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','IPG')->count());
         $this->assertSame(0, TetapanAksesPtj::whereNotNull('rujukan_os_id')->where('kategori_ptj','<>','IPG')->count());

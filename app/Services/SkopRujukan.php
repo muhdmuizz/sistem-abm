@@ -56,20 +56,28 @@ final class SkopRujukan
                 'review' => $pairs[$key]['review'] ?? false, 'refs' => $refs];
         }
 
-        return $mappings->filter(function ($mapping) use ($pairs, $actor) {
+        return $mappings->flatMap(function ($mapping) use ($pairs, $actor) {
             $activity = $mapping->aktivitiKewangan;
-            if ($activity->nyahaktif_pada !== null || !$activity->penggunaDalamSkop($actor)) return false;
+            if ($activity->nyahaktif_pada !== null || !$activity->penggunaDalamSkop($actor)) return [];
             // 010802 must never leak via an ordinary PPN mapping, even if stale source rows exist.
-            if ($mapping->kodAktiviti?->kod_aktiviti === RujukanPusatKokurikulum::CODE && !$activity->skopTerhad()) return false;
+            if ($mapping->kodAktiviti?->kod_aktiviti === RujukanPusatKokurikulum::CODE && !$activity->skopTerhad()) return [];
+            $visible = [];
             foreach ($pairs as $pair) {
-                if ($pair['activity']->id !== $activity->id || !$activity->membenarkanPtj($pair['ptj']->id)) continue;
+                $logical = $pair['activity'];
+                if ($logical->idPemetaan() !== $activity->id || $logical->nyahaktif_pada !== null
+                    || !$logical->penggunaDalamSkop($actor) || !$logical->membenarkanPtj($pair['ptj']->id)) continue;
                 if ($activity->skopTerhad() && !in_array($mapping->rujukanOs->kod_objek, RujukanPusatKokurikulum::OBJECTS, true)) continue;
                 if ($pair['ptj']->kategori === 'IPG' && (!RujukanIpg::isEarly($activity)
                     || $mapping->kodAktiviti?->kod_aktiviti !== RujukanIpg::ACTIVITY_CODE
                     || !in_array($mapping->rujukanOs->kod_objek, RujukanIpg::OBJECTS, true))) continue;
-                if ($pair['review'] || ($pair['work'] && in_array($mapping->rujukan_os_id, $pair['refs']))) return true;
+                if ($pair['review'] || ($pair['work'] && in_array($mapping->rujukan_os_id, $pair['refs']))) {
+                    $projection = clone $mapping; // Read-only logical attribution; canonical mapping ID is unchanged.
+                    $projection->aktiviti_kewangan_id = $logical->id;
+                    $projection->setRelation('aktivitiKewangan', $logical);
+                    $visible[$logical->id] = $projection;
+                }
             }
-            return false;
+            return array_values($visible);
         })->values();
     }
 

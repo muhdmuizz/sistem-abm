@@ -132,7 +132,7 @@ class PengaktifanKewangan
             $this->guard->current($bid, $expectedRevision);
             $references = \App\Models\RujukanOs::untukPelaksanaan()
                 ->whereIn('kod_objek', self::PAYROLL_OS)
-                ->whereHas('pemetaan', fn ($query) => $query->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id))
+                ->whereHas('pemetaan', fn ($query) => $query->where('aktiviti_kewangan_id', $bid->aktivitiKewangan->idPemetaan()))
                 ->orderBy('kod_objek')->get();
             abort_unless($references->pluck('kod_objek')->all() === self::PAYROLL_OS, 409,
                 'Pemetaan OS Gaji & Emolumen belum lengkap.');

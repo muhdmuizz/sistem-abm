@@ -42,7 +42,7 @@ class AksesPeruntukan
         }
 
         return PemetaanOs::untukPelaksanaan()
-            ->where('aktiviti_kewangan_id', $aktivitiId)
+            ->where('aktiviti_kewangan_id', $activity?->idPemetaan() ?? $aktivitiId)
             ->where('rujukan_os_id', $osId)
             ->exists();
     }
