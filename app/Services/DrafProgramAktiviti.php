@@ -41,7 +41,7 @@ class DrafProgramAktiviti
             $bid = Bidaan::whereKey($bidId)->where('kitaran_id', $cycle->id)->lockForUpdate()->firstOrFail();
             $program = $programId === null ? null : $bid->programAktiviti()->whereKey($programId)->lockForUpdate()->firstOrFail();
             if ($program && array_key_exists('os_terpilih', $input) && is_array($input['os_terpilih']) && is_array($input['maklumat'] ?? null)) {
-                $choices = app(PilihanOsProgram::class)->choices($actor, $bid);
+                $choices = app(PilihanOsProgram::class)->choices($actor, $bid, true);
                 $hidden = array_diff($program->os_terpilih ?? [], $choices->pluck('id')->all());
                 $hiddenLabels = \App\Models\RujukanOs::whereIn('id',$hidden)->pluck('butiran_perbelanjaan')->all();
                 if (in_array(PilihanOsProgram::PAKEJ,$hiddenLabels,true)) { $input['maklumat']['komponen'] = $program->komponen()->pluck('komponen')->all(); }
@@ -87,7 +87,7 @@ class DrafProgramAktiviti
                 $selected = array_values(array_diff($selected,$travelIds));
                 $kind = $metadata['jenis'] ?? null;
                 if ($kind !== null) {
-                    $matching = app(PilihanOsProgram::class)->choices($actor,$bid)
+                    $matching = app(PilihanOsProgram::class)->choices($actor,$bid,true)
                         ->first(fn ($os) => $os->kod_objek === '21000' && $os->butiran_perbelanjaan === 'Perjalanan Sara Hidup ('.$kind.')');
                     if ($matching) $selected[] = $matching->id;
                 }

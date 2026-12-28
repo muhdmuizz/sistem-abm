@@ -44,9 +44,13 @@ class PilihanOsProgram
         return ! $os->dikecualikan && in_array($os->butiran_perbelanjaan, self::LABELS[$os->kod_objek] ?? [], true);
     }
 
-    public function choices(User $actor, Bidaan $bid): Collection
+    public function choices(User $actor, Bidaan $bid, bool $forPreparation = false): Collection
     {
-        return app(RuangBidaPeruntukan::class)->catalogue($actor, $bid)
-            ->filter(fn ($os) => self::supports($os) && app(KatalogDefinisiAnggaran::class)->untuk($os, $bid) !== null)->values();
+        $workspace = app(RuangBidaPeruntukan::class);
+        $permissions = app(AksesPeruntukan::class);
+        $place = $forPreparation ? $permissions->tempatSkopPenyedia($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id) : null;
+        return $workspace->catalogue($actor, $bid)
+            ->filter(fn ($os) => self::supports($os) && app(KatalogDefinisiAnggaran::class)->untuk($os, $bid) !== null
+                && ($place === null || $permissions->bolehAksesOs($bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id, $place)))->values();
     }
 }

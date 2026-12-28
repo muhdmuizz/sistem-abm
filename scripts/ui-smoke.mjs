@@ -356,6 +356,23 @@ await ptjParent.locator('.permission-configured').check();
 await ptjParent.locator('.permission-allowed').uncheck();
 await ptjParent.locator('.permission-configured').uncheck();
 if (!(await ptjParent.locator('.permission-allowed').isChecked())) throw Error('Reset to category inheritance failed');
+// Optional workplace restrictions share the same native controls and never raise the PTJ ceiling.
+for(const width of [1440,768,390,320]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('http://127.0.0.1:4173/permissions-workplace.html');
+    const group=page.locator('[data-permission-activity]').filter({hasText:'Pengurusan Pentadbiran Negeri'}).first();
+    await group.locator(':scope > summary').click();
+    const unavailable=group.locator('[data-parent-setting="no"][data-inheritance-ceiling="yes"]:not([data-inherited="yes"])').first();
+    await unavailable.locator('.permission-configured').check();
+    const before=await group.locator('.permission-preview').textContent();
+    await unavailable.locator('.permission-allowed').check();
+    if((await group.locator('.permission-preview').textContent())!==before)throw Error('Workplace allows blocked PTJ OS');
+    await unavailable.locator('.permission-configured').uncheck();
+    if(!await unavailable.locator('.permission-allowed').isDisabled())throw Error('Workplace inheritance reset failed');
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Workplace settings overflow '+width);
+    if([1440,390].includes(width))await page.screenshot({path:'storage/app/ui-qa/permissions-workplace-'+width+'.png',fullPage:true});
+}
+await page.setViewportSize({width:390,height:844});
 await page.goto('http://127.0.0.1:4173/permissions.html');
 if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Mobile PTJ permission list overflow');
 await page.screenshot({ path: 'storage/app/ui-qa/permissions-list-mobile.png', fullPage: true });
@@ -3265,7 +3282,7 @@ console.log('ABM-LAYOUT-01 page metadata, rendered page edges, sidebar grouping 
  await page.goto('http://127.0.0.1:4173/program-create.html');
  const sectionGaps=await page.locator('.program-section').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
  if(!sectionGaps.length||sectionGaps.some(g=>Math.abs(g-24)>1))throw Error('Programme structural gaps differ '+JSON.stringify(sectionGaps));
- for(const permissionFixture of ['permissions-category','permissions-ptj']){
+ for(const permissionFixture of ['permissions-category','permissions-ptj','permissions-workplace']){
   await page.goto('http://127.0.0.1:4173/'+permissionFixture+'.html');
   const permissionGaps=await page.locator('[data-permission-activity]').evaluateAll(nodes=>nodes.slice(1).flatMap((n,i)=>n.parentElement===nodes[i].parentElement?[n.getBoundingClientRect().top-nodes[i].getBoundingClientRect().bottom]:[]));
   if(!permissionGaps.length||permissionGaps.some(g=>Math.abs(g-16)>1))throw Error('Permission accordion gaps differ in '+permissionFixture+': '+JSON.stringify(permissionGaps));

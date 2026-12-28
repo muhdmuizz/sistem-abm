@@ -8,6 +8,8 @@ use App\Models\AktivitiKewangan;
 use App\Models\Ptj;
 use App\Models\RujukanOs;
 use App\Models\TetapanAksesPtj;
+use App\Models\TetapanAksesTempatBertugas;
+use App\Models\TempatBertugas;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +29,13 @@ class PengurusanAksesPeruntukan
             return ['kind' => $kind, 'key' => $key, 'kategori' => self::KATEGORI[$key],
                 'ptj_id' => null, 'label' => 'Tetapan Asas Kategori — '.self::KATEGORI[$key]];
         }
+        if ($kind === 'tempat') {
+            abort_unless(ctype_digit($key), 404);
+            $place = TempatBertugas::with('ptj')->findOrFail($key);
+            return ['kind' => $kind, 'key' => (string) $place->id, 'kategori' => $place->ptj->kategori,
+                'ptj_id' => $place->ptj_id, 'tempat_bertugas_id' => $place->id,
+                'ptj_label' => $place->ptj->nama, 'label' => $place->nama];
+        }
         abort_unless($kind === 'ptj' && ctype_digit($key), 404);
         $ptj = Ptj::findOrFail($key);
         return ['kind' => $kind, 'key' => (string) $ptj->id, 'kategori' => $ptj->kategori,
@@ -38,6 +47,7 @@ class PengurusanAksesPeruntukan
         $catalogue = RujukanOs::untukPelaksanaan()
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $activity->idPemetaan()))
             ->when($target['kategori'] === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $activity))
+            ->when($target['kind'] === 'tempat' && $activity->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->orderBy('id')->get();
         $settings = TetapanAksesPtj::where('aktiviti_kewangan_id', $activity->id)
             ->where(function ($q) use ($target) {
@@ -47,11 +57,23 @@ class PengurusanAksesPeruntukan
         $defaults = $settings->where('kategori_ptj', $target['kategori'])->keyBy(fn ($row) => $row->rujukan_os_id ?? 'activity');
         $own = $target['kind'] === 'kategori' ? $defaults :
             $settings->where('ptj_id', $target['ptj_id'])->keyBy(fn ($row) => $row->rujukan_os_id ?? 'activity');
-        $resolve = function ($key) use ($defaults, $own, $target) {
+        $placeSettings = $target['kind'] === 'tempat'
+            ? TetapanAksesTempatBertugas::where('tempat_bertugas_id', $target['tempat_bertugas_id'])
+                ->where('aktiviti_kewangan_id', $activity->id)->orderBy('id')->get()
+            : collect();
+        $placeOwn = $placeSettings->keyBy(fn ($row) => $row->rujukan_os_id ?? 'activity');
+        $resolve = function ($key) use ($defaults, $own, $placeOwn, $target) {
             $record = $own->get($key);
-            $inherited = $target['kind'] === 'ptj' ? $defaults->get($key)?->dibenarkan : null;
-            return ['configured' => $record !== null, 'allowed' => $record?->dibenarkan ?? $inherited,
-                'inherited' => $inherited, 'effective' => $record?->dibenarkan ?? $inherited];
+            $inherited = $target['kind'] !== 'kategori' ? $defaults->get($key)?->dibenarkan : null;
+            if ($target['kind'] === 'tempat') {
+                $inherited = $record?->dibenarkan ?? $inherited;
+                $record = $placeOwn->get($key);
+            }
+            $allowed = $record?->dibenarkan ?? $inherited;
+            // A workplace override cannot grant what its financial PTJ does not allow.
+            $effective = $target['kind'] === 'tempat' ? ($inherited === true && $allowed === true) : $allowed;
+            return ['configured' => $record !== null, 'allowed' => $allowed,
+                'inherited' => $inherited, 'effective' => $effective];
         };
         $parent = $resolve('activity');
         $rows = $catalogue->map(function ($os) use ($resolve) {
@@ -63,6 +85,13 @@ class PengurusanAksesPeruntukan
             'rujukan_os_id' => $row->rujukan_os_id, 'dibenarkan' => $row->dibenarkan,
             'updated_at' => $row->getRawOriginal('updated_at'),
         ])->all();
+        if ($target['kind'] === 'tempat') {
+            $snapshot = array_merge($snapshot, $placeSettings->map(fn ($row) => [
+                'id' => $row->id, 'tempat_bertugas_id' => $row->tempat_bertugas_id,
+                'rujukan_os_id' => $row->rujukan_os_id, 'dibenarkan' => $row->dibenarkan,
+                'updated_at' => $row->getRawOriginal('updated_at'),
+            ])->all());
+        }
         $revision = hash('sha256', json_encode([
             'target' => $target, 'activity_id' => $activity->id, 'settings' => $snapshot,
             'catalogue' => $catalogue->map(fn ($os) => [$os->id, $os->kod_objek, $os->butiran_perbelanjaan])->all(),
@@ -82,7 +111,9 @@ class PengurusanAksesPeruntukan
             DB::select('select pg_advisory_xact_lock(41620101, 8010)');
             $target = $this->sasaran($kind, $key);
             $activity = AktivitiKewangan::findOrFail($activityId);
-            abort_if($activity->skopTerhad() && ($target['kind'] !== 'ptj' || !$activity->membenarkanPtj($target['ptj_id'])), 403);
+            abort_if($activity->skopTerhad() && ($kind === 'kategori'
+                || !$activity->membenarkanPtj($target['ptj_id'])
+                || !$activity->membenarkanTempat($target['tempat_bertugas_id'] ?? null)), 403);
             $state = $this->keadaan($target, $activity);
             $data = Validator::make($input, [
                 'revision' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
@@ -120,10 +151,15 @@ class PengurusanAksesPeruntukan
                 }
                 $after = $this->keadaan($target, $activity);
                 return new PeristiwaAudit(
-                    $target['kind'] === 'kategori' ? 'access.category_permissions_updated' : 'access.ptj_permissions_updated',
-                    TetapanAksesPtj::class, $target['kind'].':'.$target['key'].'/activity:'.$activity->id,
+                    match ($target['kind']) {
+                        'kategori' => 'access.category_permissions_updated',
+                        'tempat' => 'access.workplace_permissions_updated',
+                        default => 'access.ptj_permissions_updated',
+                    },
+                    $target['kind'] === 'tempat' ? TetapanAksesTempatBertugas::class : TetapanAksesPtj::class, $target['kind'].':'.$target['key'].'/activity:'.$activity->id,
                     ['settings' => $before], ['settings' => $after['snapshot']], $reason, true,
                     ptjId: $target['ptj_id'], aktivitiId: $activity->id,
+                    tempatBertugasId: $target['tempat_bertugas_id'] ?? null,
                 );
             });
         });
@@ -131,15 +167,18 @@ class PengurusanAksesPeruntukan
 
     private function write(array $target, int $activityId, ?int $osId, array $setting): void
     {
-        $identity = ['kategori_ptj' => $target['kind'] === 'kategori' ? $target['kategori'] : null,
-            'ptj_id' => $target['ptj_id'], 'aktiviti_kewangan_id' => $activityId, 'rujukan_os_id' => $osId];
-        $record = TetapanAksesPtj::where($identity)->first();
+        $model = $target['kind'] === 'tempat' ? TetapanAksesTempatBertugas::class : TetapanAksesPtj::class;
+        $identity = ['aktiviti_kewangan_id' => $activityId, 'rujukan_os_id' => $osId];
+        $identity += $target['kind'] === 'tempat'
+            ? ['tempat_bertugas_id' => $target['tempat_bertugas_id']]
+            : ['kategori_ptj' => $target['kind'] === 'kategori' ? $target['kategori'] : null, 'ptj_id' => $target['ptj_id']];
+        $record = $model::where($identity)->first();
         if (! $setting['configured']) {
             $record?->delete(); // A PTJ reset restores per-setting inheritance; an unset OS category stays unconfigured.
             return;
         }
         $allowed = (bool) $setting['allowed'];
-        if ($record === null) { TetapanAksesPtj::create($identity + ['dibenarkan' => $allowed]); }
+        if ($record === null) { $model::create($identity + ['dibenarkan' => $allowed]); }
         elseif ($record->dibenarkan !== $allowed) { $record->update(['dibenarkan' => $allowed]); }
     }
 }

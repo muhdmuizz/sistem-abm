@@ -67,7 +67,7 @@ final class DrafSimpanSelamat
             'reference' => (int) DB::table('rekod_audit')->where(function ($q) {
                 $q->whereIn('tindakan', ['global.rate.published','shared.rate.published','os21000.rate.published',
                     'os29000.umum.reference.published','reference.structure.published','access.category_permissions_updated',
-                    'access.ptj_permissions_updated','item.reviewed'])
+                    'access.ptj_permissions_updated','access.workplace_permissions_updated','item.reviewed'])
                     ->orWhere('tindakan','like','os.option.%')->orWhere('tindakan','like','os.reference.%')
                     ->orWhere('tindakan','like','personnel.reference.%')->orWhere('tindakan','like','rpm.reference.%')
                     ->orWhere('tindakan','like','organisation.reference.%');

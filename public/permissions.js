@@ -7,7 +7,8 @@
             if (configured) {
                 allowed.disabled = !configured.checked;
                 if (!configured.checked) allowed.checked = setting.dataset.inherited === 'yes';
-                return configured.checked ? allowed.checked : setting.dataset.inherited === 'yes';
+                return (configured.checked ? allowed.checked : setting.dataset.inherited === 'yes')
+                    && (setting.dataset.inheritanceCeiling !== 'yes' || setting.dataset.inherited === 'yes');
             }
             return allowed.checked;
         };

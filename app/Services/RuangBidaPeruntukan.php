@@ -67,10 +67,21 @@ class RuangBidaPeruntukan
         return $this->windows[$key] ??= $this->phases->dibenarkan($cycle, $ptj, $activity);
     }
 
-    private function osAllowed(int $ptj, int $activity, int $os): bool
+    private array $preparerPlaces = [];
+
+    private function preparerPlace(User $actor, int $ptj, int $activity): ?int
     {
-        $key = $ptj.'/'.$activity.'/'.$os;
-        return $this->osPermissions[$key] ??= $this->permissions->bolehAksesOs($ptj, $activity, $os);
+        $key = $actor->id.'/'.$ptj.'/'.$activity;
+        if (!array_key_exists($key, $this->preparerPlaces)) {
+            $this->preparerPlaces[$key] = $this->permissions->tempatSkopPenyedia($actor, $ptj, $activity);
+        }
+        return $this->preparerPlaces[$key];
+    }
+
+    private function osAllowed(int $ptj, int $activity, int $os, ?int $place = null): bool
+    {
+        $key = $ptj.'/'.$activity.'/'.$os.'/'.$place;
+        return $this->osPermissions[$key] ??= $this->permissions->bolehAksesOs($ptj, $activity, $os, $place);
     }
 
     public function canView(User $actor, int $ptj, int $activity): bool
@@ -85,12 +96,12 @@ class RuangBidaPeruntukan
         if (! $this->permissions->bolehAksesAktiviti($ptj, $activity)) {
             return false;
         }
-        foreach ([Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PemantauBidaan] as $role) {
-            if ($this->assigned($actor, $role, $ptj, $activity)) {
-                return true;
-            }
+        foreach ([Peranan::PenyediaBidaan, Peranan::PemantauBidaan] as $role) {
+            if ($this->assigned($actor, $role, $ptj, $activity)) return true;
         }
-        return false;
+        if (!$this->assigned($actor, Peranan::PenyediaAnggaran, $ptj, $activity)) return false;
+        $place = $this->preparerPlace($actor, $ptj, $activity);
+        return $place === null || $this->permissions->bolehAksesAktiviti($ptj, $activity, $place);
     }
 
     public function activities(User $actor, Ptj $ptj): Collection
@@ -102,12 +113,16 @@ class RuangBidaPeruntukan
     {
         abort_unless($this->canView($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id), 403);
         $admin = $this->admin($actor);
+        // Consolidated reviewers/preparers retain their legitimate read scope.
+        $wide = $admin || $this->assigned($actor, Peranan::PenyediaBidaan, $bid->ptj_id, $bid->aktiviti_kewangan_id)
+            || $this->assigned($actor, Peranan::PemantauBidaan, $bid->ptj_id, $bid->aktiviti_kewangan_id);
+        $place = $wide ? null : $this->preparerPlace($actor, $bid->ptj_id, $bid->aktiviti_kewangan_id);
         return RujukanOs::untukPelaksanaan()
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $bid->aktivitiKewangan->idPemetaan()))
             ->when($bid->aktivitiKewangan->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
             ->when($bid->ptj->kategori === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $bid->aktivitiKewangan))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get()
-            ->filter(fn ($os) => $admin || $this->osAllowed($bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id))->values();
+            ->filter(fn ($os) => $admin || $this->osAllowed($bid->ptj_id, $bid->aktiviti_kewangan_id, $os->id, $place))->values();
     }
 
     public function roleOverride(User $actor, Peranan $role, int $ptj, int $activity, bool $wholeActivity = false): bool
@@ -140,12 +155,13 @@ class RuangBidaPeruntukan
         $admin = $this->admin($actor);
         $role = $os ? Peranan::PenyediaAnggaran : Peranan::PenyediaBidaan;
         $assigned = $this->assigned($actor, $role, $ptj, $activity);
-        $central = $os ? $this->osAllowed($ptj, $activity, $os->id) : $this->permissions->bolehAksesAktiviti($ptj, $activity);
+        $place = $os ? $this->preparerPlace($actor, $ptj, $activity) : null;
+        $central = $os ? $this->osAllowed($ptj, $activity, $os->id, $place) : $this->permissions->bolehAksesAktiviti($ptj, $activity);
         $open = $this->open($cycle, $ptj, $activity);
         $explanation = null;
         $linked=$os && app(PautanFotostat::class)->rental($os);
         $pairError=null;
-        if($linked&&$bid){try{[, $meter]=app(PautanFotostat::class)->pair($bid);$central=$central&&$this->osAllowed($ptj,$activity,$meter->id);}catch(\Illuminate\Database\Eloquent\ModelNotFoundException){$pairError='Pemetaan pasangan Bacaan Meter belum tersedia.';}}
+        if($linked&&$bid){try{[, $meter]=app(PautanFotostat::class)->pair($bid);$central=$central&&$this->osAllowed($ptj,$activity,$meter->id,$place);}catch(\Illuminate\Database\Eloquent\ModelNotFoundException){$pairError='Pemetaan pasangan Bacaan Meter belum tersedia.';}}
         if (! $bid && (! Ptj::whereKey($ptj)->whereNull('nyahaktif_pada')->exists()
             || ! AktivitiKewangan::whereKey($activity)->whereNull('nyahaktif_pada')->exists())) {
             $explanation = 'Rujukan PTJ atau Aktiviti Kewangan tidak aktif untuk Bidaan baharu.';

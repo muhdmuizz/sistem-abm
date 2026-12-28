@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\AktivitiKewangan;
 use App\Models\Ptj;
 use App\Models\TetapanAksesPtj;
+use App\Models\TempatBertugas;
+use App\Models\TetapanAksesTempatBertugas;
 use App\Services\PengurusanAksesPeruntukan;
 use App\Services\PengurusanPengguna;
 use Illuminate\Database\QueryException;
@@ -31,9 +33,14 @@ class AksesPeruntukanController extends Controller
         abort_unless($users->bolehUrus($request->user()), 403);
         $target = $service->sasaran($kind, $key);
         $states = AktivitiKewangan::susunHierarki()->get()
-            ->filter(fn ($activity) => !$activity->skopTerhad() || ($target['kind'] === 'ptj' && $activity->membenarkanPtj($target['ptj_id'])))
+            ->filter(fn ($activity) => !$activity->skopTerhad() || ($target['kind'] !== 'kategori'
+                && $activity->membenarkanPtj($target['ptj_id'])
+                && $activity->membenarkanTempat($target['tempat_bertugas_id'] ?? null)))
             ->map(fn ($activity) => $service->keadaan($target, $activity));
-        return view('abm.permissions.edit', compact('target', 'states'));
+        $places = $kind === 'ptj' ? TempatBertugas::where('ptj_id', $target['ptj_id'])->orderBy('nama')->orderBy('id')->get() : collect();
+        $placeCounts = TetapanAksesTempatBertugas::whereIn('tempat_bertugas_id', $places->pluck('id'))
+            ->selectRaw('tempat_bertugas_id, count(*) as total')->groupBy('tempat_bertugas_id')->pluck('total', 'tempat_bertugas_id');
+        return response()->view('abm.permissions.edit', compact('target', 'states', 'places', 'placeCounts'))->header('Cache-Control', 'private, no-store');
     }
 
     public function save(Request $request, string $kind, string $key, int $activity, PengurusanPengguna $users, PengurusanAksesPeruntukan $service)
