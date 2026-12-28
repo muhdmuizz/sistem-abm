@@ -26,8 +26,7 @@ class ProgramAktivitiController extends Controller
     private function context(Request $request, int $id): Bidaan
     {
         $bid = Bidaan::with(['ptj','aktivitiKewangan','kitaran'])->findOrFail($id);
-        abort_if($bid->ptj->kategori === 'IPG', 403);
-        abort_unless(app(RuangBidaPeruntukan::class)->canView($request->user(), $bid->ptj_id, $bid->aktiviti_kewangan_id), 403);
+        abort_unless(app(RuangBidaPeruntukan::class)->canViewPrograms($request->user(), $bid), 403);
         return $bid;
     }
 
@@ -37,7 +36,7 @@ class ProgramAktivitiController extends Controller
         $actor = $request->user();
         $roles = app(SkopPeranan::class);
         $workspace = app(RuangBidaPeruntukan::class);
-        $places = TempatBertugas::where('ptj_id', $bid->ptj_id);
+        $places = TempatBertugas::where('ptj_id', $bid->ptj_id)->where('jenis','!=','ipg');
         if ($bid->aktivitiKewangan->skopTerhad()) $places->whereKey($bid->aktivitiKewangan->tempat_bertugas_terhad_id);
         if (! $roles->meliputi($actor->id, Peranan::PenyediaAnggaran, $bid->ptj_id, $bid->aktiviti_kewangan_id)) {
             $own = $actor->tempat_bertugas_id;

@@ -61,7 +61,7 @@ class KawalanPenyediaanKewangan
     {
         $this->transaction();
         $scope = \App\Models\AktivitiKewangan::findOrFail($activity);
-        $owner = \App\Models\Ptj::findOrFail($ptj);
+        $owner = \App\Models\Ptj::untukBidaan()->findOrFail($ptj);
         abort_unless(RujukanIpg::allowsActivity($owner, $scope) && ($os === null || RujukanIpg::allowsOs($owner, $scope, $os)), 403);
         abort_unless($scope->membenarkanPtj($ptj) && $scope->membenarkanTempat($workplaceId), 403);
         $admin = $actor->penugasanPeranan->contains('peranan', Peranan::Superadmin);
@@ -69,6 +69,12 @@ class KawalanPenyediaanKewangan
         abort_unless($this->roles->meliputi($actor->id, $role, $ptj, $activity, $scopeWorkplace), 403);
         $permissionPlace = $role === Peranan::PenyediaAnggaran
             ? $this->permissions->tempatSkopPenyedia($actor, $ptj, $activity) : null;
+        // A whole-PTJ officer may prepare the campus payroll, but cannot put
+        // non-payroll or non-Pendidikan Awal entries against the IPG workplace.
+        $targetPlaceId = $workplaceId ?? $permissionPlace;
+        $targetPlace = $targetPlaceId === null ? null : \App\Models\TempatBertugas::whereKey($targetPlaceId)->where('jenis','ipg')->first();
+        abort_unless(RujukanIpg::allowsWorkplaceActivity($targetPlace, $scope)
+            && ($os === null || RujukanIpg::allowsWorkplaceOs($targetPlace, $scope, $os)), 403);
         $central = $os === null
             ? $this->permissions->bolehAksesAktiviti($ptj, $activity, $permissionPlace)
             : $this->permissions->bolehAksesOs($ptj, $activity, $os, $permissionPlace);

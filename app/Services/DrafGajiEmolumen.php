@@ -229,7 +229,7 @@ class DrafGajiEmolumen
 
     private function summaryKeys(Bidaan $bid): array
     {
-        $keys = TempatBertugas::where('ptj_id', $bid->ptj_id)->where('jenis', '!=', 'sektor')
+        $keys = RujukanIpg::payrollWorkplaces(TempatBertugas::where('ptj_id', $bid->ptj_id), $bid->aktivitiKewangan)
             ->sharedLock()->pluck('id')->map(fn ($id) => (string) $id)->all();
         if ($this->isPpn($bid)) {
             $keys[] = 'office';
@@ -255,8 +255,8 @@ class DrafGajiEmolumen
 
         abort_if($summary && $bid->ptj->kategori !== 'PPD', 403);
         if ($workplaceId !== null) {
-            abort_unless($bid->ptj->kategori === 'PPD' && TempatBertugas::whereKey($workplaceId)
-                ->where('ptj_id', $bid->ptj_id)->where('jenis', '!=', 'sektor')->sharedLock()->first(), 403);
+            abort_unless($bid->ptj->kategori === 'PPD' && RujukanIpg::payrollWorkplaces(TempatBertugas::whereKey($workplaceId)
+                ->where('ptj_id', $bid->ptj_id), $bid->aktivitiKewangan)->sharedLock()->first(), 403);
         } else {
             abort_unless($this->roles->meliputi(
                 $actor->id, Peranan::PenyediaAnggaran, $bid->ptj_id, $bid->aktiviti_kewangan_id,

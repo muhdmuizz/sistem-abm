@@ -86,6 +86,7 @@ class TempatBertugasReferenceSeeder extends Seeder
             KitarHayatRujukanOrganisasi::rekodSumber('tempat_bertugas', $workplaceIds);
         });
         \App\Services\RujukanPusatKokurikulum::ensure();
+        \App\Services\RujukanIpg::relocateOperationalWorkplace();
     }
 
     /** @return list<array<string, string>> */

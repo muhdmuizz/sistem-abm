@@ -20,19 +20,19 @@ class AksesPeruntukanController extends Controller
         abort_unless($users->bolehUrus($request->user()), 403);
         $request->validate(['q' => 'nullable|string|max:255']);
         $search = trim((string) $request->query('q'));
-        $ptjs = Ptj::when($search !== '', fn ($q) => $q->where(fn ($row) =>
+        $ptjs = Ptj::untukBidaan()->when($search !== '', fn ($q) => $q->where(fn ($row) =>
             $row->where('nama', 'ilike', '%'.$search.'%')->orWhere('kod_ptj', 'ilike', '%'.$search.'%')
                 ->orWhereHas('tempatBertugas', fn ($place) => $place->where('nama', 'ilike', '%'.$search.'%'))))
             ->susunHierarki()->paginate(25)->withQueryString();
         $overrides = TetapanAksesPtj::whereIn('ptj_id', $ptjs->pluck('id'))->get()->groupBy('ptj_id');
         // Use the existing workplace parent relationship, not a parallel organisational tree.
         $places = TempatBertugas::whereIn('ptj_id', $ptjs->pluck('id'))
-            ->whereIn('jenis', ['sektor', 'sekolah_non_ptj'])->orderBy('jenis')->orderByRaw('lower(nama)')->orderBy('id')->get(['id','ptj_id','nama','jenis']);
+            ->whereIn('jenis', ['sektor', 'sekolah_non_ptj','ipg'])->orderBy('jenis')->orderByRaw('lower(nama)')->orderBy('id')->get(['id','ptj_id','nama','jenis']);
         $placeCounts = TetapanAksesTempatBertugas::whereIn('tempat_bertugas_id', $places->pluck('id'))
             ->selectRaw('tempat_bertugas_id, count(*) as total')->groupBy('tempat_bertugas_id')->pluck('total', 'tempat_bertugas_id');
         $placesByPtj = $places->groupBy('ptj_id');
         return response()->view('abm.permissions.index', ['ptjs' => $ptjs, 'search' => $search, 'overrides' => $overrides,
-            'categories' => PengurusanAksesPeruntukan::KATEGORI, 'placesByPtj' => $placesByPtj, 'placeCounts' => $placeCounts])
+            'categories' => app(PengurusanAksesPeruntukan::class)->kategoriBidaan(), 'placesByPtj' => $placesByPtj, 'placeCounts' => $placeCounts])
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -44,6 +44,7 @@ class AksesPeruntukanController extends Controller
             ->filter(fn ($activity) => !$activity->skopTerhad() || ($target['kind'] !== 'kategori'
                 && $activity->membenarkanPtj($target['ptj_id'])
                 && $activity->membenarkanTempat($target['tempat_bertugas_id'] ?? null)))
+            ->filter(fn ($activity) => ($target['jenis_tempat'] ?? null) !== 'ipg' || \App\Services\RujukanIpg::isEarly($activity))
             ->map(fn ($activity) => $service->keadaan($target, $activity));
         $places = $kind === 'ptj' ? TempatBertugas::where('ptj_id', $target['ptj_id'])->orderBy('nama')->orderBy('id')->get() : collect();
         $placeCounts = TetapanAksesTempatBertugas::whereIn('tempat_bertugas_id', $places->pluck('id'))

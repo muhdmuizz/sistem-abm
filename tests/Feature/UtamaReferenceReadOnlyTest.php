@@ -9,6 +9,7 @@ use App\Models\Kitaran;
 use App\Models\Ptj;
 use App\Models\RujukanOs;
 use App\Models\TempatBertugas;
+use App\Models\TetapanAksesPtj;
 use App\Models\User;
 use App\Services\RujukanIpg;
 use App\Services\RujukanPusatKokurikulum;
@@ -236,12 +237,18 @@ final class UtamaReferenceReadOnlyTest extends TestCase
 
     public function test_ipg_and_restricted_activity_cannot_leak_via_catalogue_counts_search_or_direct_links(): void
     {
-        $ipg=Ptj::where('kod_ptj',RujukanIpg::CODE)->sole();
+        $parent=Ptj::where('kod_ptj',RujukanIpg::PARENT_PPD_CODE)->sole();
         $early=AktivitiKewangan::where('nama_kanonik','Pendidikan Awal')->sole();
-        $place=$ipg->tempatBertugas()->sole();
-        $this->actor($ipg,[['peranan'=>Peranan::PenyediaAnggaran,'ptj_id'=>$ipg->id,
+        $place=$parent->tempatBertugas()->where('jenis','ipg')->sole();
+        // Parent authorises the consolidated bid; the campus itself is limited to the payroll trio.
+        foreach (RujukanOs::untukPelaksanaan()->whereHas('pemetaan',fn($q)=>$q->where('aktiviti_kewangan_id',$early->id))->get() as $os) {
+            TetapanAksesPtj::firstOrCreate(['ptj_id'=>$parent->id,'aktiviti_kewangan_id'=>$early->id,
+                'rujukan_os_id'=>$os->id],['dibenarkan'=>true]);
+        }
+        $this->actor($parent,[['peranan'=>Peranan::PenyediaAnggaran,'ptj_id'=>$parent->id,
             'aktiviti_kewangan_id'=>$early->id,'tempat_bertugas_id'=>$place->id]],$place);
         $response=$this->get(route('references','os'))->assertOk();
+        $this->assertSame([RujukanIpg::ACTIVITY_CODE],app(\App\Services\SkopRujukan::class)->mappings(auth()->user())->pluck('kodAktiviti.kod_aktiviti')->unique()->values()->all());
         $this->assertSame(RujukanIpg::OBJECTS,$response->viewData('records')->pluck('kod_objek')->all());
         $this->get(route('structure.index',['q'=>'010802']))->assertOk()->assertViewHas('records',fn($r)=>$r->total()===0);
         $this->get(route('references','aktiviti'))->assertOk()->assertDontSee('PPN - Pusat Kokurikulum');

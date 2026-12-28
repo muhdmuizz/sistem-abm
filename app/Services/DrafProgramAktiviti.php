@@ -54,6 +54,7 @@ class DrafProgramAktiviti
             $data = $this->validate($input, $program !== null, $cycle->tahun);
             app(UrusRujukanRpm::class)->validateProgram($data['maklumat'], $program);
             $place = $data['tempat_bertugas_id'];
+            abort_if(TempatBertugas::whereKey($place)->where('jenis','ipg')->exists(),403,'Program/Aktiviti di luar skop IPG.');
             $authority = $this->guard->authorise($actor, Peranan::PenyediaAnggaran, $cycle->id,
                 $bid->ptj_id, $bid->aktiviti_kewangan_id, null, $data['reason'] ?? null, $place);
             if ($program && $program->tempat_bertugas_id !== $place) {

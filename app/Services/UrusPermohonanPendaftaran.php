@@ -52,7 +52,8 @@ final class UrusPermohonanPendaftaran
         $activity = AktivitiKewangan::whereKey($activityId)->whereNull('nyahaktif_pada')->sharedLock()->first();
         $place = TempatBertugas::whereKey($placeId)->where('ptj_id',$ptjId)->whereNull('nyahaktif_pada')->sharedLock()->first();
         if (!$ptj || !$activity || !$place || !$activity->membenarkanPtj($ptjId)
-            || !$activity->membenarkanTempat($placeId) || !RujukanIpg::allowsActivity($ptj,$activity)) {
+            || !$activity->membenarkanTempat($placeId) || !RujukanIpg::allowsActivity($ptj,$activity)
+            || !RujukanIpg::allowsWorkplaceActivity($place,$activity)) {
             throw ValidationException::withMessages(['tempat_bertugas_id'=>'Pilih Aktiviti Kewangan dan Tempat Bertugas aktif dalam skop PTJ.']);
         }
     }

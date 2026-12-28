@@ -7,6 +7,7 @@ use App\Models\Bidaan;
 use App\Models\PemetaanOs;
 use App\Models\RujukanOs;
 use App\Models\User;
+use App\Models\TempatBertugas;
 use Illuminate\Support\Collection;
 
 /** Read-only reference visibility, never a grant to manage references or financial records. */
@@ -53,7 +54,8 @@ final class SkopRujukan
             $activity = $bid->aktivitiKewangan;
             $ptj = $bid->ptj;
             $pairs[$key] = ['activity' => $activity, 'ptj' => $ptj, 'work' => true,
-                'review' => $pairs[$key]['review'] ?? false, 'refs' => $refs];
+                'review' => $pairs[$key]['review'] ?? false, 'refs' => $refs,
+                'ipg_only' => TempatBertugas::whereKey($assignment->tempat_bertugas_id)->where('jenis','ipg')->exists()];
         }
 
         return $mappings->flatMap(function ($mapping) use ($pairs, $actor) {
@@ -67,7 +69,7 @@ final class SkopRujukan
                 if ($logical->idPemetaan() !== $activity->id || $logical->nyahaktif_pada !== null
                     || !$logical->penggunaDalamSkop($actor) || !$logical->membenarkanPtj($pair['ptj']->id)) continue;
                 if ($activity->skopTerhad() && !in_array($mapping->rujukanOs->kod_objek, RujukanPusatKokurikulum::OBJECTS, true)) continue;
-                if ($pair['ptj']->kategori === 'IPG' && (!RujukanIpg::isEarly($activity)
+                if (($pair['ptj']->kategori === 'IPG' || (($pair['ipg_only'] ?? false) && !$pair['review'])) && (!RujukanIpg::isEarly($activity)
                     || $mapping->kodAktiviti?->kod_aktiviti !== RujukanIpg::ACTIVITY_CODE
                     || !in_array($mapping->rujukanOs->kod_objek, RujukanIpg::OBJECTS, true))) continue;
                 if ($pair['review'] || ($pair['work'] && in_array($mapping->rujukan_os_id, $pair['refs']))) {

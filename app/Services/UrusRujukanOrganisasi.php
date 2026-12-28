@@ -58,15 +58,15 @@ final class UrusRujukanOrganisasi
                     'sektor' => in_array($parent->kategori, ['JPNT', 'PPD'], true),
                     'sekolah_non_ptj' => $parent->kategori === 'PPD',
                     'smk_ptj' => $parent->kategori === 'SMK PTJ',
-                    'ipg' => $parent->kategori === 'IPG',
+                    'ipg' => $parent->kategori === 'PPD',
                 };
                 if (! $allowed) {
                     throw ValidationException::withMessages(['ptj_id' => 'Kategori PTJ tidak sepadan dengan jenis tempat bertugas.']);
                 }
                 $sameName->where('ptj_id', $parent->id)->where('jenis', $record->jenis);
-                if (in_array($record->jenis, ['smk_ptj', 'ipg'], true) && ($record->nama !== $parent->namaKanonik()
+                if ($record->jenis === 'smk_ptj' && ($record->nama !== $parent->namaKanonik()
                     || TempatBertugas::query()->where('ptj_id', $parent->id)->where('jenis', $record->jenis)->exists())) {
-                    throw ValidationException::withMessages(['nama' => 'Gunakan nama kanonik PTJ. Hanya satu tempat bertugas kendiri dibenarkan bagi setiap PTJ kategori SMK PTJ atau IPG.']);
+                    throw ValidationException::withMessages(['nama' => 'Gunakan nama kanonik PTJ. Hanya satu tempat bertugas kendiri dibenarkan bagi setiap SMK PTJ.']);
                 }
             } elseif ($record->singkatan !== null && $record->newQuery()->where(fn ($query) => $query
                 ->whereRaw('lower(singkatan) = lower(?)', [$record->singkatan])
@@ -133,16 +133,16 @@ final class UrusRujukanOrganisasi
                 'sektor' => $parent !== null && in_array($parent->kategori, ['JPNT', 'PPD'], true),
                 'sekolah_non_ptj' => $parent?->kategori === 'PPD',
                 'smk_ptj' => $parent?->kategori === 'SMK PTJ',
-                'ipg' => $parent?->kategori === 'IPG',
+                'ipg' => $parent?->kategori === 'PPD',
                 default => false,
             };
             if (! $allowed) {
                 throw ValidationException::withMessages(['ptj_id' => 'Pilih PTJ aktif dengan kategori yang sepadan dengan jenis tempat bertugas.']);
             }
             $sameName->where('ptj_id', $parent->id)->where('jenis', $record->jenis);
-            if (in_array($record->jenis, ['smk_ptj', 'ipg'], true) && ($record->nama !== $parent->namaKanonik()
+            if ($record->jenis === 'smk_ptj' && ($record->nama !== $parent->namaKanonik()
                 || TempatBertugas::query()->whereKeyNot($record->getKey())->where('ptj_id', $parent->id)->where('jenis', $record->jenis)->exists())) {
-                throw ValidationException::withMessages(['nama' => 'Gunakan nama kanonik PTJ. Hanya satu tempat bertugas kendiri dibenarkan bagi setiap PTJ kategori SMK PTJ atau IPG.']);
+                throw ValidationException::withMessages(['nama' => 'Gunakan nama kanonik PTJ. Hanya satu tempat bertugas kendiri dibenarkan bagi setiap SMK PTJ.']);
             }
         }
         if ($sameName->exists()) {

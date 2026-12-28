@@ -22,6 +22,13 @@ class Ptj extends Model
             ->orderByRaw('lower(ptjs.nama)')->orderBy('ptjs.kod_ptj')->orderBy('ptjs.id');
     }
 
+    /** Historical source PTJs stay in reference/import data, not active ABM preparation. */
+    public function scopeUntukBidaan(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from(\App\Services\RujukanIpg::HISTORY_MAP)
+            ->whereColumn('ptj_sumber_id', 'ptjs.id'));
+    }
+
     public function hierarchyKey(): array
     {
         $rank = array_search($this->kategori, self::CATEGORY_ORDER, true);
