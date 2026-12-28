@@ -182,7 +182,7 @@ class FirstInterfaceTest extends TestCase
         $this->assertStringContainsString('no-store', $home->headers->get('Cache-Control'));
         $ptj = $this->get('/pentadbiran/rujukan/ptj')->assertOk()->assertSee('70 rekod')->assertSee('Halaman 1 daripada 3');
         $activities = $this->get('/pentadbiran/rujukan/aktiviti')->assertOk()->assertSee('Pengurusan Pentadbiran Negeri');
-        $workplaces = $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('580 rekod');
+        $workplaces = $this->get('/pentadbiran/rujukan/tempat-bertugas')->assertOk()->assertSee('581 rekod');
         $os = $this->get('/pentadbiran/rujukan/os')->assertOk()->assertSee('30 rekod');
         $this->get('/pentadbiran/rujukan/os?page=2')->assertOk()->assertSee('Dikecualikan');
         if (getenv('ABM_UI_CAPTURE') === '1') {
@@ -455,7 +455,7 @@ class FirstInterfaceTest extends TestCase
         $this->assertSame('JPNT · nama paparan ujian', $ptj->fresh()->nama);
         $this->assertSame('Pendidikan Awal · nama paparan ujian', $activity->fresh()->nama);
         $this->assertSame('Sektor · nama paparan ujian', $workplace->fresh()->nama);
-        $this->assertDatabaseCount('tempat_bertugas', 580);
+        $this->assertDatabaseCount('tempat_bertugas', 581);
         $this->assertDatabaseHas('pemetaan_os', ['aktiviti_kewangan_id' => $activity->id, 'rujukan_os_id' => $os->id]);
         $this->assertSame($ptj->id, $workplace->fresh()->ptj_id);
     }
