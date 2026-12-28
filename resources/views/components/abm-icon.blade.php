@@ -17,6 +17,7 @@
 @case('archive-restore')<path d="M4 8v11a1 1 0 0 0 1 1h2m10 0h2a1 1 0 0 0 1-1V8M12 21v-8m-3 3 3-3 3 3"/><rect width="20" height="4" x="2" y="4" rx="1"/>@break
 @case('ellipsis')<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>@break
 @case('search')<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>@break
+@case('arrow-down')<path d="M12 5v14m-7-7 7 7 7-7"/>@break
 @case('arrow-left')<path d="M19 12H5m7-7-7 7 7 7"/>@break
 @case('home')<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>@break
 @case('wallet')<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/>@break

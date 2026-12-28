@@ -2962,7 +2962,7 @@ auditPageTemplates('resources/views/abm');
                     if(measurement[0]>measurement[1]+1)throw Error('Clipped filter hint '+fixture+': '+measurement);
                 }
                 if(fixture==='users'||fixture==='permissions'){
-                    const buttons=layoutPage.locator('td.abm-action-cell > .button');
+                    const buttons=layoutPage.locator('td.abm-action-cell > .button, td.abm-action-cell > .reference-action > .button');
                     if(!await buttons.count())throw Error('Missing standardized action cells '+fixture);
                     const centered=await buttons.evaluateAll(nodes=>nodes.every(button=>{
                         const r=button.getBoundingClientRect(),c=button.closest('td').getBoundingClientRect();
