@@ -2439,6 +2439,36 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
     await page.close();
 }
 {
+    // Batch 203: the grouped payroll card uses the normal active OS rhythm.
+    const page=await browser.newPage();
+    for(const mode of ['summary','editor']) {
+        for(const width of [1920,1440,768,390,320]) {
+            await page.setViewportSize({width,height:900});
+            await page.goto('http://127.0.0.1:4173/payroll-card-'+mode+'.html');
+            const catalogue=page.locator('.os-catalogue');
+            const payroll=catalogue.locator('.bid-card').filter({has:page.getByRole('heading',{name:'Gaji & Emolumen',exact:true})});
+            const overtime=catalogue.locator('.bid-card').filter({has:page.getByRole('heading',{name:'Bayaran Lebih Masa',exact:true})});
+            const measure=card=>card.evaluate(el=>{
+                const heading=el.querySelector('.bid-card-heading').getBoundingClientRect();
+                const helper=el.querySelector(':scope > p.small');
+                const h=helper.getBoundingClientRect();
+                const b=el.querySelector('.bid-card-actions a.button.primary').getBoundingClientRect();
+                const c=el.getBoundingClientRect();
+                return {helper:helper.textContent.trim(), headingGap:h.top-heading.bottom, actionGap:b.top-h.bottom, y:b.top,
+                    cardY:c.top, contained:b.bottom<=c.bottom&&b.right<=c.right};
+            });
+            const [a,b]=await Promise.all([measure(payroll),measure(overtime)]);
+            const expected=mode==='summary'?'Paparkan rumusan Gaji & Emolumen.':'Sediakan butiran melalui jadual draf.';
+            if(a.helper!==expected||!a.contained||!b.contained||Math.abs(a.headingGap-16)>1||Math.abs(a.actionGap-16)>1
+                ||Math.abs(b.headingGap-16)>1||Math.abs(b.actionGap-16)>1
+                ||(width>=1440&&(Math.abs(a.cardY-b.cardY)>1||Math.abs(a.y-b.y)>1))) {
+                throw Error('Payroll OS card action alignment '+mode+' '+width+' '+JSON.stringify([a,b]));
+            }
+        }
+    }
+    await page.close();
+}
+{
     // Batch 202: Penyedia Bidaan sees aggregate payroll, never the personnel editor.
     const page=await browser.newPage();
     for(const width of [1440,390]) {

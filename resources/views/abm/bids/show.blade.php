@@ -132,6 +132,11 @@
             <span class="status-pill {{ $payrollActivation['active'] ? 'positive' : '' }}">{{ $payrollActivation['active'] ? 'Diaktifkan' : 'Belum Aktif' }}</span>
         </div>
         @if($payrollActivation['active'])
+            @if($canOpenPayrollEditor)
+                <p class="small">Sediakan butiran melalui jadual draf.</p>
+            @elseif($canOpenPayrollSummary)
+                <p class="small">Paparkan rumusan Gaji &amp; Emolumen.</p>
+            @endif
             <div class="bid-card-actions">
                 @if($canOpenPayrollEditor)
                     <a class="button primary" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label><span class="sr-only"> Gaji &amp; Emolumen</span></a>
