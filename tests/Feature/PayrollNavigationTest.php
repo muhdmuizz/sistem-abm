@@ -194,6 +194,9 @@ class PayrollNavigationTest extends TestCase
         try {
             ['actor' => $actor, 'bid' => $bid] = $this->fixture('PPD');
             $actor->penugasanPeranan()->create(['peranan' => Peranan::Superadmin]);
+            // Exercise an actual central-permission override, not ordinary permitted access.
+            TetapanAksesPtj::where('kategori_ptj', 'PPD')->where('aktiviti_kewangan_id', $bid->aktiviti_kewangan_id)
+                ->whereNotNull('rujukan_os_id')->update(['dibenarkan' => false]);
             $this->authenticate($actor);
             $editor = route('gaji.permanent', $bid->id);
             $this->get(route('bids.show', $bid->id))->assertOk()->assertSee($editor);

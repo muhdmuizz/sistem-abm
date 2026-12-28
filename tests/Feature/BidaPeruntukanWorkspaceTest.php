@@ -109,7 +109,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $initial = $this->get('/bida-peruntukan')->assertOk()->assertSee('Bida Peruntukan')->assertDontSee('PPD Kuala Nerus')
             ->assertViewHas('cycle', fn ($cycle) => $cycle->id === $this->cycle->id)
             ->assertViewHas('ptj', fn ($ptj) => $ptj->id === $this->owner->id)
-            ->assertSee('class="bid-fixed-ptj"', false)->assertDontSee('name="ptj_id"', false)
+            ->assertSee('class="bid-fixed-ptj abm-fixed-field"', false)->assertDontSee('name="ptj_id"', false)
             ->assertSee('Aktifkan Bidaan');
         $cards = $this->get($this->workspaceIndex())->assertOk()->assertSee('Belum Aktif')->assertSee('Aktifkan Bidaan')
             ->assertSee('Pengurusan Pentadbiran Negeri');
@@ -936,7 +936,7 @@ SQL);
     public function test_ptj_selector_has_scoped_native_fallback_for_one_searchable_control(): void
     {
         $this->get('/bida-peruntukan')->assertOk()->assertDontSee('data-ptj-combobox',false)
-            ->assertDontSee('name="ptj_id"',false)->assertSee('class="bid-fixed-ptj"',false)->assertDontSee('PPD Kuala Nerus');
+            ->assertDontSee('name="ptj_id"',false)->assertSee('class="bid-fixed-ptj abm-fixed-field"',false)->assertDontSee('PPD Kuala Nerus');
         $this->workspaceRole(Peranan::Superadmin);
         foreach(['PPD Besut','PPD Dungun','PPD Hulu Terengganu','PPD Kemaman','PPD Marang','PPD Setiu'] as $i=>$name)Ptj::create(['kod_ptj'=>'COMBO-'.$i,'nama'=>$name,'kategori'=>'PPD']);
         $response=$this->get($this->workspaceIndex())->assertOk()->assertSee('PPD Kuala Nerus');$this->workspaceCapture('combobox-context',$response);
