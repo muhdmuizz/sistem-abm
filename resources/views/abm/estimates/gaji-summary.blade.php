@@ -25,7 +25,7 @@
             <tbody>
             @foreach($rows as $row)
                 <tr>
-                    <th scope="row">{{ $row['code'] }}</th>
+                    <th scope="row">OS{{ $row['code'] }}</th>
                     <td>{{ $row['label'] }}</td>
                     <td><span @class(['status-pill', 'positive' => $row['complete']])>{{ $row['complete'] ? 'Lengkap' : ($preparing ? 'Belum Lengkap' : 'Tidak Tersedia') }}</span></td>
                     <td class="numeric"><x-abm-money :amount="$row['amount']" /></td>

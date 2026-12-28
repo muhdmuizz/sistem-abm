@@ -2452,9 +2452,20 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
             ||await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) {
             throw Error('Payroll aggregate view scope or layout '+width);
         }
-        const contents=(await region.innerText()).replace(/\s+/g,' ');
-        for(const value of ['OS11000','OS12000','OS13000','RM 125.50','RM 74.50','RM 0.00','RM 200.00']) {
-            if(!contents.includes(value))throw Error('Payroll aggregate value missing: '+value);
+        if(await region.locator('tbody tr').count()!==3
+            ||await page.getByText('PAYROLL-PRIVATE-FIXTURE-NAME',{exact:true}).count()) {
+            throw Error('Payroll aggregate must show exactly three OS and no private detail at '+width);
+        }
+        for(const [code,amount] of [['OS11000','RM 125.50'],['OS12000','RM 74.50'],['OS13000','RM 0.00']]) {
+            const row=region.getByRole('row').filter({has:page.getByRole('rowheader',{name:code,exact:true})});
+            if(await row.count()!==1||!await row.getByRole('cell',{name:amount,exact:true}).isVisible()
+                ||!await row.getByRole('cell',{name:'Lengkap',exact:true}).isVisible()) {
+                throw Error('Payroll aggregate row mismatch at '+width+': '+code+' / '+amount);
+            }
+        }
+        const total=region.getByRole('row').filter({has:page.getByRole('rowheader',{name:'Jumlah Gaji & Emolumen',exact:true})});
+        if(await total.count()!==1||!await total.getByRole('cell',{name:'RM 200.00',exact:true}).isVisible()) {
+            throw Error('Payroll aggregate total mismatch at '+width);
         }
         await page.screenshot({path:'storage/app/ui-qa/payroll-summary-'+width+'.png',fullPage:true});
     }

@@ -126,7 +126,7 @@ class PayrollNavigationTest extends TestCase
             $this->assertFalse($page->viewData('canOpenPayrollEditor'));
             $this->assertTrue($page->viewData('canOpenPayrollSummary'));
             $response = $this->get($summary)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-                ->assertSee('Rumusan Gaji & Emolumen')->assertSeeInOrder(['11000', '12000', '13000'])
+                ->assertSee('Rumusan Gaji & Emolumen')->assertSeeInOrder(['OS11000', 'OS12000', 'OS13000'])
                 ->assertSee('RM 125.50')->assertSee('RM 0.00')->assertSee('Belum Lengkap')
                 ->assertDontSee('899,999.00')->assertDontSee(self::PRIVATE_NAME)
                 ->assertDontSee('data-draft', false)->assertDontSee('data-gaji-preview', false);
