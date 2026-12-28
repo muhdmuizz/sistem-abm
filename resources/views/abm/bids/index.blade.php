@@ -20,7 +20,7 @@
 @if($selectPtj)
 <div><label for="bid-ptj">PTJ <span class="required">*</span></label><div data-ptj-combobox><select id="bid-ptj" name="ptj_id" required><option value="">Pilih PTJ</option>@foreach($ptjs as $option)<option value="{{ $option->id }}" @selected($ptj?->id === $option->id)>{{ $option->nama }}</option>@endforeach</select></div></div>
 @else
-<dl class="bid-fixed-ptj"><dt>PTJ</dt><dd>{{ $ptj->nama }}</dd></dl>
+<dl class="bid-fixed-ptj abm-fixed-field"><dt>PTJ</dt><dd>{{ $ptj->nama }}</dd></dl>
 @endif
 <div class="context-actions"><button class="button primary" type="submit" data-live-filter-submit title="Papar Bidaan"><x-abm-action-label icon="search" :compact="true">Papar Bidaan</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('bids.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div>
 </form>

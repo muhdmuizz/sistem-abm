@@ -72,6 +72,16 @@
     let ownsEditorLock = false;
     let leaving = false;
 
+    function normaliseNoKp(value) {
+        const text = value.trim();
+        if (text === '') return '';
+        return /^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/.test(text) ? text.replaceAll('-', '') : null;
+    }
+
+    function formatNoKp(digits) {
+        return digits.slice(0, 6) + '-' + digits.slice(6, 8) + '-' + digits.slice(8);
+    }
+
     function captureDraft() {
         const workplaces = Object.fromEntries([...drafts, ...(current ? [[current, {
             jik: [...jikRows.rows], wizard: [...wizardRows.rows], ketua: ketua.value,
@@ -108,18 +118,31 @@
 
     async function saveDraft() {
         if (!ownsEditorLock || leaving || document.hidden || saving || !pending || conflict) return;
+        let snapshot, draftPayload;
+        try {
+            snapshot = captureDraft();
+            draftPayload = JSON.parse(snapshot);
+        } catch {
+            saveRetry.hidden = false;
+            showSaveStatus('failed', 'Draf belum disimpan. Cuba simpan semula.');
+            return;
+        }
+        // Do not transmit a partly entered or malformed identifier. Keep the full local
+        // draft (including other workplaces) pending until the user corrects or clears it.
+        if (Object.values(draftPayload.workplaces).some(place => place.wizard.some(row => normaliseNoKp(row.no_kp ?? '') === null))) {
+            saveRetry.hidden = true;
+            showSaveStatus('failed', 'No. Kad Pengenalan belum lengkap atau tidak sah. Gunakan format 000000-00-0000.');
+            return;
+        }
         saving = true;
         pending = false;
         saveRetry.hidden = true;
         showSaveStatus('saving', 'Menyimpan draf…');
         let success = false;
         try {
-            const snapshot = captureDraft();
             const payload = preview.dataset.permanentCombined === 'yes'
-                ? { revision, snapshot: JSON.parse(snapshot) }
-                : preview.dataset.permanent === 'yes'
-                ? { revision, tempat_bertugas_id: preview.dataset.permanentWorkplace || null, draft: JSON.parse(snapshot).workplaces.default }
-                : { revision, snapshot };
+                ? { revision, snapshot: draftPayload }
+                : { revision, tempat_bertugas_id: preview.dataset.permanentWorkplace || null, draft: draftPayload.workplaces.default };
             if (preview.dataset.payrollReason) payload.reason = preview.dataset.payrollReason;
             const response = await fetch(preview.dataset.saveUrl, {
                 method: 'PUT',
@@ -374,7 +397,16 @@
 
     function addPosition(position, vacant, saved = null, jikId = null) {
         const row = preview.querySelector('[data-wizard-template]').content.firstElementChild.cloneNode(true);
-        const [officer, salary] = row.querySelectorAll('input');
+        const officer = row.querySelector('[data-officer-name]');
+        const salary = row.querySelector('[data-officer-salary]');
+        const noKp = row.querySelector('[data-no-kp]');
+
+        function checkNoKp() {
+            if (!noKp || vacant) return;
+            const digits = normaliseNoKp(noKp.value);
+            noKp.setAttribute('aria-invalid', String(digits === null));
+            if (digits && noKp.value !== formatNoKp(digits)) noKp.value = formatNoKp(digits);
+        }
         const [grade, tpg] = row.querySelectorAll('select');
         const jobRates = rates[position] ?? {};
         for (const code of Object.keys(jobRates)) {
@@ -425,6 +457,11 @@
             row.classList.add('gaji-vacant');
             officer.disabled = true;
             officer.hidden = true;
+            if (noKp) {
+                noKp.disabled = true;
+                noKp.value = '';
+                noKp.placeholder = '—';
+            }
             row.querySelector('[data-vacancy]').hidden = false;
             tpg.disabled = true;
             tpg.hidden = true;
@@ -530,7 +567,9 @@
         }
 
         row.addEventListener('input', event => {
-            if (event.target.matches('[data-allowance-monthly], [data-other-name], [data-other-monthly]')) {
+            if (event.target === noKp) {
+                checkNoKp();
+            } else if (event.target.matches('[data-allowance-monthly], [data-other-name], [data-other-monthly]')) {
                 recalculateAllowances();
             } else if (event.target === os13000Monthly) {
                 recalculateContributions();
@@ -559,13 +598,21 @@
         officer.addEventListener('input', updateKetua);
         livingAllowance.addEventListener('change', recalculateAllowances);
         const fields = [officer, salary, grade, tpg, housingAllowance, livingMonthly, os13000Monthly, livingAllowance];
-        wizardDrafts.set(row, () => ({
-            position, vacant, jikId,
-            fields: fields.map(field => (field === salary && vacant) || (field === livingMonthly && livingAllowance.value !== 'legacy') ? '' : field.value),
-            other: [...otherItems.children].map(item => [...item.querySelectorAll('input')].map(field => field.value)),
-        }));
+        wizardDrafts.set(row, () => {
+            const rawNoKp = !vacant && noKp ? noKp.value.trim() : '';
+            return {
+                position, vacant, jikId,
+                fields: fields.map(field => (field === salary && vacant) || (field === livingMonthly && livingAllowance.value !== 'legacy') ? '' : field.value),
+                other: [...otherItems.children].map(item => [...item.querySelectorAll('input')].map(field => field.value)),
+                ...(rawNoKp === '' ? {} : { no_kp: normaliseNoKp(rawNoKp) ?? rawNoKp }),
+            };
+        });
         if (saved) {
             fields.forEach((field, index) => { field.value = saved.fields[index] ?? ''; });
+            if (noKp && !vacant) {
+                noKp.value = saved.no_kp ?? '';
+                checkNoKp();
+            }
             if (['Kuala Terengganu', 'Dungun', 'Kawasan lain'].includes(saved.fields[4])) housingAllowance.value = 'BIPW';
             if (['Kuala Terengganu', 'Dungun', 'Kemaman', 'Kawasan lain'].includes(saved.fields[7])) livingAllowance.value = 'BISH';
             if (saved.fields.length === 7 && legacyLivingRate) livingAllowance.value = 'legacy';
@@ -905,9 +952,7 @@
             const id = row.dataset.payrollSummary;
             const hasEntries = id === current ? jikRows.rows.length || wizardRows.rows.length
                 : drafts.get(id)?.jik.length || drafts.get(id)?.wizard.length;
-            const removalMessage = preview.dataset.permanent === 'yes'
-                ? 'Keluarkan tempat bertugas daripada Rumusan? Draf tempat bertugas kekal disimpan.'
-                : 'Keluarkan tempat bertugas daripada Rumusan? Butiran pratonton kekal sehingga halaman dimuat semula.';
+            const removalMessage = 'Keluarkan tempat bertugas daripada Rumusan? Draf tempat bertugas kekal disimpan.';
             if (hasEntries && !window.confirm(removalMessage)) return;
             included.delete(id);
             renderWorkplaces();

@@ -1130,7 +1130,17 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     min-width: 0;
 }
 .abm-page-heading .page-heading-copy > :is(h1,.eyebrow,.intro) { margin: 0; }
-.abm-page-heading .page-heading-copy > .intro { margin-block-start: var(--space-1); }
+.abm-page-heading .page-heading-copy > .intro {
+    margin-block-start: var(--space-1);
+    max-width: none;
+    text-wrap-style: pretty;
+    overflow-wrap: anywhere;
+}
+/* Ordinary heading copy uses the available horizontal space; the action
+   and navigation keep their existing anchors. Analisis has its own sizing. */
+@media (min-width: 768px) {
+    .abm-page-heading > .page-heading-copy { flex: 1 1 auto; }
+}
 .abm-page-layout > :is(.section,.form-section,.workspace-context,.empty-state,.activation-panel) {
     margin-block-start: var(--page-section-gap);
 }
@@ -1166,6 +1176,7 @@ input[type=number],output{font-variant-numeric:tabular-nums}
         width: 100%;
     }
     .abm-page-heading { gap: var(--space-3); }
+    .abm-page-heading > .page-heading-copy { align-self: stretch; }
 }
 
 /* Windows UAT refinements: preserve the shared divider without overriding
@@ -1634,9 +1645,22 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .bid-deactivation-context { display: grid; min-width: 0; max-width: 100%; gap: var(--space-2); justify-items: start; }
 .bid-deactivation-hint { display: flex; align-items: flex-start; gap: var(--space-2); max-width: 22rem; margin: 0; }
 .bid-deactivation-hint .icon { width: 14px; height: 14px; margin-top: 2px; }
-.bid-fixed-ptj { min-width: 0; margin: 0; }
-.bid-fixed-ptj dt { font-size: 12px; font-weight: 500; margin-bottom: var(--space-2); }
-.bid-fixed-ptj dd { min-height: 40px; margin: 0; display: flex; align-items: center; overflow-wrap: anywhere; }
+/* Predetermined context in mixed forms: a quiet value display, not a
+   disabled control. Keep the shared label/value rhythm and normal text. */
+.abm-fixed-field { min-inline-size: 0; margin: 0; }
+.abm-fixed-field dt { font-size: 12px; font-weight: 500; margin: 0 0 var(--space-2); }
+.abm-fixed-field dd {
+    min-block-size: var(--control-height);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--table-header);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
 @media (min-width: 768px) and (max-width: 1000px) {
     .phase-action-facts { grid-template-columns: minmax(0, 140px) max-content; gap: var(--space-4); }
 }
@@ -1647,7 +1671,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
     .workspace-context--fixed-ptj > div:first-child { grid-column: 1 !important; grid-row: 1; }
     .workspace-context--fixed-ptj .context-actions { grid-column: 2; grid-row: 1; }
     .workspace-context--fixed-ptj .bid-fixed-ptj { grid-column: 1 / -1; grid-row: 2; }
-    .bid-fixed-ptj dd { min-height: 0; }
 }
 
 /* Registration facts use the shared form grid and JDS label/value rhythm. */

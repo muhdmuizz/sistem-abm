@@ -173,6 +173,12 @@ class UniformSpreadsheetTest extends TestCase
             $this->workspaceCapture('uniform-jik-ready', $ready);
             $this->get(route('gaji.permanent', ['bid' => $bid->id, 'tab' => 'jik']))
                 ->assertOk()->assertSee('data-initial-tab="jik"', false);
+
+            app()->instance('env', 'production');
+            $this->get($page)->assertOk()->assertSee('Buka JIK')
+                ->assertSee(route('gaji.permanent', ['bid' => $bid->id, 'tab' => 'jik']));
+            $this->get(route('gaji.permanent', ['bid' => $bid->id, 'tab' => 'jik']))
+                ->assertOk()->assertSee('data-initial-tab="jik"', false);
         } finally {
             app()->instance('env', $environment);
         }
