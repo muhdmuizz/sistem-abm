@@ -744,17 +744,19 @@ SQL);
     }
     public static function workplaceEligibilityCategories(): array
     {
-        return ['JPNT' => ['JPNT'], 'PPD' => ['PPD']];
+        return ['JPNT sector' => ['JPNT', 'sektor'], 'PPD sector' => ['PPD', 'sektor'],
+            'PPD non-PTJ school' => ['PPD', 'sekolah_non_ptj']];
     }
 
     #[DataProvider('workplaceEligibilityCategories')]
-    public function test_workplace_eligibility_controls_reads_activation_and_live_draft_guard_without_changing_consolidation(string $category): void
+    public function test_workplace_eligibility_controls_reads_activation_and_live_draft_guard_without_changing_consolidation(string $category, string $workplaceKind): void
     {
         if ($category !== 'PPD') {
             $this->owner->update(['kategori' => $category]);
             TetapanAksesPtj::where('aktiviti_kewangan_id', $this->activity->id)->where('kategori_ptj', 'PPD')
                 ->update(['kategori_ptj' => $category]);
         }
+        $this->workplace->update(['jenis' => $workplaceKind]);
         $this->operator->penugasanPeranan()->delete();
         $this->activationAssign(Peranan::PenyediaAnggaran, workplace: $this->workplace->id);
         $this->activationSession();
