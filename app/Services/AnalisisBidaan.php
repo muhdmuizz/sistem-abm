@@ -108,7 +108,7 @@ final class AnalisisBidaan
             'total'=>['history'=>$historyTotals,'selected'=>$selectedTotal,'difference'=>$totalDifference,'percent'=>$totalPercent]];
     }
 
-    private function restrict($query,array $pairs,string $activityColumn,string $ptjColumn,?string $objectColumn=null): void
+    private function restrict($query,array $pairs,string $activityColumn,string|\Illuminate\Database\Query\Expression $ptjColumn,?string $objectColumn=null): void
     {
         $groups=[];
         foreach ($pairs as $pair) {
@@ -130,19 +130,27 @@ final class AnalisisBidaan
     private function history(array &$data,array $pairs,array $codes,array $sources,array $expanded): void
     {
         // imports() has selected exact eligible import IDs in the same repeatable-read snapshot.
+        $owner = 'coalesce(rollup.ptj_pelaporan_id,detail.ptj_id)';
         $query=DB::table(ImportPerbelanjaanSejarah::DETAIL.' as detail')
             ->join(ImportPerbelanjaanSejarah::IMPORT.' as sumber','sumber.id','=','detail.import_id')
+            ->leftJoin(RujukanIpg::HISTORY_MAP.' as rollup','rollup.ptj_sumber_id','=','detail.ptj_id')
+            ->leftJoin('ptjs as source_ptj','source_ptj.id','=','rollup.ptj_sumber_id')
             ->whereIn('sumber.id',array_column($sources,'id'))->whereIn('detail.kod_objek',$codes);
-        $this->restrict($query,$pairs,'detail.aktiviti_kewangan_id','detail.ptj_id','detail.kod_objek');
-        foreach ((clone $query)->selectRaw('sumber.tahun,detail.kod_objek,detail.aktiviti_kewangan_id,detail.ptj_id,sum(detail.belanja_bersih) as amount')
-            ->groupBy('sumber.tahun','detail.kod_objek','detail.aktiviti_kewangan_id','detail.ptj_id')->cursor() as $row) {
+        // One source-to-destination mapping by unique source PTJ. Apply scope
+        // at the reporting destination, while leaving the imported source untouched.
+        $this->restrict($query,$pairs,'detail.aktiviti_kewangan_id',DB::raw($owner),'detail.kod_objek');
+        foreach ((clone $query)->selectRaw('sumber.tahun,detail.kod_objek,detail.aktiviti_kewangan_id,'.$owner.' as ptj_id,sum(detail.belanja_bersih) as amount')
+            ->groupBy('sumber.tahun','detail.kod_objek','detail.aktiviti_kewangan_id')->groupByRaw($owner)->cursor() as $row) {
             $data['history'][$row->kod_objek][(int)$row->tahun][$row->aktiviti_kewangan_id.':'.$row->ptj_id]=BigDecimal::of($row->amount);
         }
         if ($expanded!==[]) {
-            foreach ($query->whereIn('detail.kod_objek',$expanded)->selectRaw('detail.kod_objek,sumber.tahun,detail.aktiviti_kewangan_id,detail.kod_aktiviti_asal,detail.butiran_asal,sum(detail.belanja_bersih) as amount')
-                ->groupBy('detail.kod_objek','sumber.tahun','detail.aktiviti_kewangan_id','detail.kod_aktiviti_asal','detail.butiran_asal')->orderBy('detail.kod_objek')->orderBy('sumber.tahun')->orderBy('detail.kod_aktiviti_asal')->orderBy('detail.butiran_asal')->cursor() as $row) {
-                $this->detail($data,(string)$row->kod_objek,(string)$row->tahun,$row->kod_aktiviti_asal.' - '.$row->butiran_asal,$row->amount,
-                    $this->identity((int)$row->aktiviti_kewangan_id,(string)$row->kod_aktiviti_asal,(string)$row->butiran_asal));
+            foreach ($query->whereIn('detail.kod_objek',$expanded)->selectRaw('detail.kod_objek,sumber.tahun,detail.aktiviti_kewangan_id,detail.kod_aktiviti_asal,detail.butiran_asal,source_ptj.kod_ptj as source_code,source_ptj.nama as source_name,sum(detail.belanja_bersih) as amount')
+                ->groupBy('detail.kod_objek','sumber.tahun','detail.aktiviti_kewangan_id','detail.kod_aktiviti_asal','detail.butiran_asal','source_ptj.kod_ptj','source_ptj.nama')->orderBy('detail.kod_objek')->orderBy('sumber.tahun')->orderBy('detail.kod_aktiviti_asal')->orderBy('detail.butiran_asal')->orderBy('source_ptj.kod_ptj')->cursor() as $row) {
+                $identity=$this->identity((int)$row->aktiviti_kewangan_id,(string)$row->kod_aktiviti_asal,(string)$row->butiran_asal);
+                $label=$row->kod_aktiviti_asal.' - '.$row->butiran_asal;
+                // Never conflate the rolled-up historical source with the PPD's original records.
+                if ($row->source_code !== null) { $identity.='|source:'.$row->source_code; $label.=' · '.$row->source_name.' ('.$row->source_code.')'; }
+                $this->detail($data,(string)$row->kod_objek,(string)$row->tahun,$label,$row->amount,$identity);
             }
         }
     }

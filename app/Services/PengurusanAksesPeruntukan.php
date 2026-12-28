@@ -22,22 +22,28 @@ class PengurusanAksesPeruntukan
 
     public function __construct(private JejakAudit $audit, private PengurusanPengguna $users) {}
 
+    public function kategoriBidaan(): array
+    {
+        return array_filter(self::KATEGORI, fn ($category) => Ptj::untukBidaan()->where('kategori',$category)->exists());
+    }
+
     public function sasaran(string $kind, string $key): array
     {
         if ($kind === 'kategori') {
-            abort_unless(isset(self::KATEGORI[$key]), 404);
+            abort_unless(isset($this->kategoriBidaan()[$key]), 404);
             return ['kind' => $kind, 'key' => $key, 'kategori' => self::KATEGORI[$key],
                 'ptj_id' => null, 'label' => 'Tetapan Asas Kategori — '.self::KATEGORI[$key]];
         }
         if ($kind === 'tempat') {
             abort_unless(ctype_digit($key), 404);
             $place = TempatBertugas::with('ptj')->findOrFail($key);
+            abort_unless(Ptj::untukBidaan()->whereKey($place->ptj_id)->exists(),404);
             return ['kind' => $kind, 'key' => (string) $place->id, 'kategori' => $place->ptj->kategori,
                 'ptj_id' => $place->ptj_id, 'tempat_bertugas_id' => $place->id,
-                'ptj_label' => $place->ptj->nama, 'label' => $place->nama];
+                'ptj_label' => $place->ptj->nama, 'label' => $place->nama, 'jenis_tempat' => $place->jenis];
         }
         abort_unless($kind === 'ptj' && ctype_digit($key), 404);
-        $ptj = Ptj::findOrFail($key);
+        $ptj = Ptj::untukBidaan()->findOrFail($key);
         return ['kind' => $kind, 'key' => (string) $ptj->id, 'kategori' => $ptj->kategori,
             'ptj_id' => $ptj->id, 'label' => $ptj->nama];
     }
@@ -46,7 +52,7 @@ class PengurusanAksesPeruntukan
     {
         $catalogue = RujukanOs::untukPelaksanaan()
             ->whereHas('pemetaan', fn ($q) => $q->where('aktiviti_kewangan_id', $activity->idPemetaan()))
-            ->when($target['kategori'] === 'IPG', fn ($q) => RujukanIpg::filterCatalogue($q, $activity))
+            ->when($target['kategori'] === 'IPG' || ($target['jenis_tempat'] ?? null) === 'ipg', fn ($q) => RujukanIpg::filterCatalogue($q, $activity))
             ->when($target['kind'] === 'tempat' && $activity->skopTerhad(), fn ($q) => $q->whereIn('kod_objek', RujukanPusatKokurikulum::OBJECTS))
             ->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->orderBy('id')->get();
         $settings = TetapanAksesPtj::where('aktiviti_kewangan_id', $activity->id)
@@ -111,6 +117,7 @@ class PengurusanAksesPeruntukan
             DB::select('select pg_advisory_xact_lock(41620101, 8010)');
             $target = $this->sasaran($kind, $key);
             $activity = AktivitiKewangan::findOrFail($activityId);
+            abort_if(($target['jenis_tempat'] ?? null) === 'ipg' && !RujukanIpg::isEarly($activity), 403);
             abort_if($activity->skopTerhad() && ($kind === 'kategori'
                 || !$activity->membenarkanPtj($target['ptj_id'])
                 || !$activity->membenarkanTempat($target['tempat_bertugas_id'] ?? null)), 403);

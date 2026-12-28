@@ -65,11 +65,13 @@ class PengurusanPengguna
         if (User::whereRaw('lower(email) = ?', [$data['email']])->when($user, fn ($q) => $q->whereKeyNot($user->id))->exists()) {
             throw ValidationException::withMessages(['email' => 'E-mel ini telah didaftarkan.']);
         }
-        $ptj = Ptj::findOrFail($data['ptj_id']);
+        $ptj = Ptj::untukBidaan()->whereKey($data['ptj_id'])->first();
+        if (!$ptj) throw ValidationException::withMessages(['ptj_id' => 'Pilih PTJ yang digunakan untuk Bidaan.']);
         $workplaceId = filled($data['tempat_bertugas_id'] ?? null) ? (int) $data['tempat_bertugas_id'] : null;
         if ($workplaceId !== null && ! TempatBertugas::whereKey($workplaceId)->where('ptj_id', $ptj->id)->exists()) {
             throw ValidationException::withMessages(['tempat_bertugas_id' => 'Tempat Bertugas mesti di bawah PTJ pengguna.']);
         }
+        $ownPlace = $workplaceId === null ? null : TempatBertugas::find($workplaceId);
         $assignments = [];
         foreach ($data['roles'] as $key => $group) {
             if (! ($group['enabled'] ?? false)) { continue; }
@@ -87,7 +89,7 @@ class PengurusanPengguna
                 $p = filled($row['ptj_id'] ?? null) ? (int) $row['ptj_id'] : null;
                 $a = filled($row['aktiviti_kewangan_id'] ?? null) ? (int) $row['aktiviti_kewangan_id'] : null;
                 $w = filled($row['tempat_bertugas_id'] ?? null) ? (int) $row['tempat_bertugas_id'] : null;
-                $references = ($p === null || Ptj::whereKey($p)->exists()) &&
+                $references = ($p === null || Ptj::untukBidaan()->whereKey($p)->exists()) &&
                     ($a === null || AktivitiKewangan::whereKey($a)->exists()) &&
                     ($w === null || ($p !== null && TempatBertugas::whereKey($w)->where('ptj_id', $p)->exists()));
                 $valid = match ($role) {
@@ -101,6 +103,10 @@ class PengurusanPengguna
                     default => false,
                 };
                 $activity = $a === null ? null : AktivitiKewangan::find($a);
+                if ($role === Peranan::PenyediaAnggaran && $ownPlace?->jenis === 'ipg') {
+                    $valid = $valid && $w === $ownPlace->id && $p === $ptj->id && $activity !== null
+                        && RujukanIpg::allowsWorkplaceActivity($ownPlace, $activity);
+                }
                 if ($role === Peranan::PenolongPenyediaBidaan && $activity) {
                     $valid = $valid && RujukanIpg::allowsActivity($ptj, $activity);
                 }

@@ -16,7 +16,7 @@ class SkopPeranan
     {
         $user = User::with('ptj')->find($userId);
         $activity = AktivitiKewangan::find($activityId);
-        $ptj = Ptj::find($ptjId);
+        $ptj = Ptj::untukBidaan()->find($ptjId);
         if ($user === null || ! $user->is_active || $user->ptj === null ||
             ! $ptj || !$activity || !$activity->membenarkanPtj($ptjId) || !RujukanIpg::allowsActivity($ptj, $activity)
             || ($role === Peranan::PenyediaAnggaran && !$activity->membenarkanTempat($workplaceId))) {
@@ -28,6 +28,13 @@ class SkopPeranan
         // Reload actual actor and assignments each time; never impersonate another user.
         if ($allowSuperadmin && PenugasanPeranan::where('user_id', $userId)->where('peranan', Peranan::Superadmin->value)->exists()) {
             return true;
+        }
+        if ($role === Peranan::PenyediaAnggaran) {
+            $ipgPlaces = TempatBertugas::whereIn('id', array_filter([$user->tempat_bertugas_id,$workplaceId]))
+                ->where('jenis','ipg')->pluck('id');
+            if (($ipgPlaces->contains($workplaceId) && !RujukanIpg::isEarly($activity))
+                || ($ipgPlaces->contains($user->tempat_bertugas_id)
+                    && ($workplaceId !== $user->tempat_bertugas_id || !RujukanIpg::isEarly($activity)))) return false;
         }
         if ($role === Peranan::KetuaBidaan && $user->ptj->kategori !== 'JPNT') {
             return false;

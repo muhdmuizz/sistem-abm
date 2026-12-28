@@ -27,13 +27,14 @@ final class PtjHierarchyTest extends TestCase
         $actor->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
         $this->actingAs($actor->fresh())->withSession(['abm_authenticated_at'=>now()->timestamp,'abm_last_activity'=>now()->timestamp,'abm_access_revision'=>$actor->fresh()->access_revision]);
         $expected=Ptj::susunHierarki()->get();
-        $check=function($ptjs) {
-            $this->assertSame(Ptj::CATEGORY_ORDER,collect($ptjs)->pluck('kategori')->unique()->values()->all());
-            $this->assertSame(['JPNT'=>1,'PPD'=>8,'SMK PTJ'=>60,'IPG'=>1],collect($ptjs)->countBy('kategori')->all());
+        $check=function($ptjs, bool $historical=false) {
+            $this->assertSame($historical?Ptj::CATEGORY_ORDER:['JPNT','PPD','SMK PTJ'],collect($ptjs)->pluck('kategori')->unique()->values()->all());
+            $counts=['JPNT'=>1,'PPD'=>8,'SMK PTJ'=>60]; if($historical)$counts['IPG']=1;
+            $this->assertSame($counts,collect($ptjs)->countBy('kategori')->all());
             $this->assertSame('JPNT',collect($ptjs)->first()->kategori);
-            $this->assertSame('IPG',collect($ptjs)->last()->kategori);
+            $this->assertSame($historical?'IPG':'SMK PTJ',collect($ptjs)->last()->kategori);
         };
-        $check($expected);
+        $check($expected,true);
         $check(app(RuangBidaPeruntukan::class)->ptjs($actor));
         $cycle=Kitaran::create(['tahun'=>2028]);
         $check($this->get(route('phases.create',$cycle->id))->assertOk()->viewData('ptjs'));
@@ -46,8 +47,8 @@ final class PtjHierarchyTest extends TestCase
             $allRefs=$allRefs->concat($ref->viewData('records')->items());
             $allPermissions=$allPermissions->concat($this->get(route('permissions.index',['page'=>$page]))->assertOk()->viewData('ptjs')->items());
         }
-        $check($allRefs);$check($allPermissions);
+        $check($allRefs,true);$check($allPermissions);
         $this->assertSame($expected->modelKeys(),$allRefs->pluck('id')->all());
-        $this->assertSame($expected->modelKeys(),$allPermissions->pluck('id')->all());
+        $this->assertSame(Ptj::untukBidaan()->susunHierarki()->get()->modelKeys(),$allPermissions->pluck('id')->all());
     }
 }

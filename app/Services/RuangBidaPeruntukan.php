@@ -45,13 +45,13 @@ class RuangBidaPeruntukan
         $assignments = $actor->penugasanPeranan()->get();
         if ($assignments->contains('peranan', Peranan::Superadmin) ||
             $assignments->contains(fn ($a) => $a->peranan === Peranan::PemantauBidaan && $a->ptj_id === null)) {
-            return Ptj::susunHierarki()->get();
+            return Ptj::untukBidaan()->susunHierarki()->get();
         }
         $ids = $assignments->filter(fn ($a) =>
             in_array($a->peranan, [Peranan::PenyediaBidaan, Peranan::PenyediaAnggaran, Peranan::PemantauBidaan], true) &&
             ($a->tempat_bertugas_id === null || $a->tempat_bertugas_id === $actor->tempat_bertugas_id))
             ->pluck('ptj_id')->filter()->unique();
-        return Ptj::whereIn('id', $ids)->susunHierarki()->get();
+        return Ptj::untukBidaan()->whereIn('id', $ids)->susunHierarki()->get();
     }
 
     private function assigned(User $actor, Peranan $role, int $ptj, int $activity): bool
@@ -87,7 +87,9 @@ class RuangBidaPeruntukan
     public function canView(User $actor, int $ptj, int $activity): bool
     {
         $scope = AktivitiKewangan::find($activity);
-        if (!$scope || !$scope->membenarkanPtj($ptj) || !RujukanIpg::allowsActivity(Ptj::find($ptj), $scope) || ! $this->canUse($actor)) {
+        $owner = Ptj::untukBidaan()->find($ptj);
+        if (!$scope || !$owner || !$scope->membenarkanPtj($ptj)
+            || !RujukanIpg::allowsActivity($owner, $scope) || !$this->canUse($actor)) {
             return false;
         }
         if ($this->admin($actor)) {
@@ -107,6 +109,15 @@ class RuangBidaPeruntukan
     public function activities(User $actor, Ptj $ptj): Collection
     {
         return AktivitiKewangan::susunHierarki()->get()->filter(fn ($a) => $this->canView($actor, $ptj->id, $a->id))->values();
+    }
+
+    public function canViewPrograms(User $actor, Bidaan $bid): bool
+    {
+        if ($bid->ptj->kategori === 'IPG' || !$this->canView($actor,$bid->ptj_id,$bid->aktiviti_kewangan_id)) return false;
+        if ($this->admin($actor) || $this->assigned($actor,Peranan::PenyediaBidaan,$bid->ptj_id,$bid->aktiviti_kewangan_id)
+            || $this->assigned($actor,Peranan::PemantauBidaan,$bid->ptj_id,$bid->aktiviti_kewangan_id)) return true;
+        $place = $this->preparerPlace($actor,$bid->ptj_id,$bid->aktiviti_kewangan_id);
+        return $place === null || !\App\Models\TempatBertugas::whereKey($place)->where('jenis','ipg')->exists();
     }
 
     public function catalogue(User $actor, Bidaan $bid): Collection

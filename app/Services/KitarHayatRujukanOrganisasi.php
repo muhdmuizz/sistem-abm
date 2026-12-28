@@ -114,6 +114,12 @@ final class KitarHayatRujukanOrganisasi
                 && $this->tindakan($record) === $action, 409,
                 'Rujukan atau penggunaannya telah berubah. Muat semula sebelum meneruskan.');
 
+            if ($action === 'aktifkan-semula' && in_array($section,['ptj','tempat-bertugas'],true)) {
+                $source = $section === 'ptj' ? $record->getKey() : $record->ptj_id;
+                abort_if(DB::table(RujukanIpg::HISTORY_MAP)->where('ptj_sumber_id',$source)->exists(),409,
+                    'Rujukan ini dikekalkan untuk sejarah sahaja; urus IPG di bawah PPD Kuala Nerus.');
+            }
+
             $before = ['nama' => $record->nama, 'nyahaktif_pada' => $record->getRawOriginal('nyahaktif_pada')];
             if ($action === 'padam') {
                 $record->delete();

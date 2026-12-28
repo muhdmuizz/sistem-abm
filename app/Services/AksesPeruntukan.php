@@ -40,7 +40,8 @@ class AksesPeruntukan
     public function bolehAksesOs(int $ptjId, int $aktivitiId, int $osId, ?int $tempatId = null): bool
     {
         $activity = AktivitiKewangan::find($aktivitiId);
-        if ($activity && !RujukanIpg::allowsOs(Ptj::find($ptjId), $activity, $osId)) return false;
+        if ($activity && (!RujukanIpg::allowsOs(Ptj::find($ptjId), $activity, $osId)
+            || ($tempatId !== null && !RujukanIpg::allowsWorkplaceOs(TempatBertugas::find($tempatId), $activity, $osId)))) return false;
         if ($activity?->skopTerhad() && !\App\Models\RujukanOs::whereKey($osId)->whereIn('kod_objek',RujukanPusatKokurikulum::OBJECTS)->exists()) return false;
         if (! $this->bolehAksesAktiviti($ptjId, $aktivitiId, $tempatId) ||
             $this->tetapanOs($ptjId, $aktivitiId, $osId) !== true
@@ -63,8 +64,10 @@ class AksesPeruntukan
 
     private function tempatDalamSkop(int $ptjId, int $aktivitiId, int $tempatId): bool
     {
-        return TempatBertugas::whereKey($tempatId)->where('ptj_id', $ptjId)->exists()
-            && (AktivitiKewangan::find($aktivitiId)?->membenarkanTempat($tempatId) ?? false);
+        $place = TempatBertugas::whereKey($tempatId)->where('ptj_id',$ptjId)->first();
+        $activity = AktivitiKewangan::find($aktivitiId);
+        return $place !== null && $activity !== null && $activity->membenarkanTempat($tempatId)
+            && RujukanIpg::allowsWorkplaceActivity($place, $activity);
     }
 
     /** Null means an explicit PTJ-wide assignment (or an administrator).
@@ -88,7 +91,7 @@ class AksesPeruntukan
     private function resolve(int $ptjId, int $aktivitiId, ?int $osId): ?bool
     {
         // Reload category and settings on each evaluation; do not cache old grants.
-        $ptj = Ptj::find($ptjId);
+        $ptj = Ptj::untukBidaan()->find($ptjId);
         if ($ptj === null) {
             return null;
         }

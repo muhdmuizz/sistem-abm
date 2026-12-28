@@ -101,6 +101,7 @@ class BidaPeruntukanController extends Controller
             'bid' => $record, 'cards' => $cards, 'open' => $open,
             'payrollCards' => $payrollCards, 'otherCards' => $otherCards, 'mystepCards' => $mystepCards,
             'payrollActivation' => $payrollActivation,
+            'canViewPrograms' => $workspace->canViewPrograms($request->user(), $record),
             'canOpenPayrollEditor' => $this->canOpenPayrollEditor($request, $record, $workspace, $payrollActivation),
             'canOpenPayrollSummary' => $payrollActivation['active'] && $this->canViewPayrollSummary($request, $record),
         ]);
@@ -171,7 +172,7 @@ class BidaPeruntukanController extends Controller
             return $wide;
         }
 
-        $costCentres = TempatBertugas::where('ptj_id', $record->ptj_id)->where('jenis', '!=', 'sektor');
+        $costCentres = \App\Services\RujukanIpg::payrollWorkplaces(TempatBertugas::where('ptj_id', $record->ptj_id), $record->aktivitiKewangan);
         if ($wide) {
             return $record->aktivitiKewangan->ialahPpnKanonik() || $costCentres->exists();
         }
@@ -247,7 +248,7 @@ class BidaPeruntukanController extends Controller
             $roles = app(SkopPeranan::class);
             $role = Peranan::PenyediaAnggaran;
             $hasPpdScope = $roles->meliputi($actor->id, $role, $record->ptj_id, $record->aktiviti_kewangan_id);
-            $costCentres = TempatBertugas::where('ptj_id', $record->ptj_id)->where('jenis', '!=', 'sektor');
+            $costCentres = \App\Services\RujukanIpg::payrollWorkplaces(TempatBertugas::where('ptj_id', $record->ptj_id), $record->aktivitiKewangan);
 
             if ($hasPpdScope) {
                 if ($record->aktivitiKewangan->ialahPpnKanonik()) {
