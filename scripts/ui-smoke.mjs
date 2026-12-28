@@ -2962,7 +2962,7 @@ auditPageTemplates('resources/views/abm');
                     if(measurement[0]>measurement[1]+1)throw Error('Clipped filter hint '+fixture+': '+measurement);
                 }
                 if(fixture==='users'||fixture==='permissions'){
-                    const buttons=layoutPage.locator('td.abm-action-cell > .button');
+                    const buttons=layoutPage.locator('td.abm-action-cell > .button, td.abm-action-cell > .reference-action > .button');
                     if(!await buttons.count())throw Error('Missing standardized action cells '+fixture);
                     const centered=await buttons.evaluateAll(nodes=>nodes.every(button=>{
                         const r=button.getBoundingClientRect(),c=button.closest('td').getBoundingClientRect();
@@ -3721,7 +3721,7 @@ console.log('Batch 166: shared control boundary contrast and signed global rate 
         for(const [fixture,id] of [['users.html','user-search'],['permissions.html','permission-search']]){
             await p.goto('http://127.0.0.1:4173/'+fixture,{waitUntil:'load'});
             const input=p.locator('#'+id);
-            const icon=input.locator('..').locator('svg');
+            const icon=input.locator('..').locator(':scope > svg');
             if(!await input.isVisible()||!await icon.isVisible()||
                 await input.getAttribute('name')!=='q'||await input.getAttribute('maxlength')!=='255'||
                 await input.evaluate(el=>parseFloat(getComputedStyle(el).paddingInlineStart)<32)||

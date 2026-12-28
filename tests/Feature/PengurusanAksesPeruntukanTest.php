@@ -17,6 +17,7 @@ use App\Services\PengurusanAksesPeruntukan;
 use Database\Seeders\AktivitiPermissionDefaultSeeder;
 use Database\Seeders\OrganisationalReferenceSeeder;
 use Database\Seeders\OsReferenceSeeder;
+use Database\Seeders\TempatBertugasReferenceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -300,7 +301,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
             foreach (['permissions' => $list, 'permissions-category' => $category, 'permissions-ptj' => $ptj] as $name => $response) {
                 file_put_contents($directory.'/'.$name.'.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $response->getContent()));
             }
-            foreach (['abm.css', 'abm.js', 'permissions.js'] as $asset) { copy(public_path($asset), $directory.'/'.$asset); }
+            foreach (['abm.css', 'abm.js', 'permissions.js', 'permissions.css'] as $asset) { copy(public_path($asset), $directory.'/'.$asset); }
         }
     }
     public function test_workplace_settings_narrow_ptj_inheritance_and_are_audited_without_changing_other_settings(): void
@@ -430,4 +431,45 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
     }
 
+
+    public function test_jds_permissions_hierarchy_ipg_search_and_conflict_recovery(): void
+    {
+        $this->seed(TempatBertugasReferenceSeeder::class);
+        $parent = Ptj::where('kod_ptj', \App\Services\RujukanIpg::PARENT_PPD_CODE)->sole();
+        $campus = $parent->tempatBertugas()->where('jenis', 'ipg')->sole();
+        $full = $this->get(route('permissions.index'))->assertOk()->assertSee('69 PTJ');
+        $search = $this->get(route('permissions.index', ['q' => 'IPG Kampus']))->assertOk()
+            ->assertSee($parent->nama)->assertSee($campus->nama)->assertSee('data-permission-match', false);
+        $empty = $this->get(route('permissions.index', ['q' => 'no-synthetic-matching-result']))->assertOk()
+            ->assertSee('Tiada PTJ atau Tempat Bertugas ditemui.')->assertDontSee('Halaman 1 daripada 1');
+        $ipg = $this->get(route('permissions.edit', ['tempat', $campus->id]))->assertOk()
+            ->assertSee('Pendidikan Awal')->assertDontSee('Pengurusan Pentadbiran Negeri');
+        $this->assertCount(3, $this->state('tempat', (string) $campus->id,
+            AktivitiKewangan::where('nama_kanonik', 'Pendidikan Awal')->sole())['rows']);
+
+        $stale = $this->packet('kategori', 'ppd');
+        $changed = $stale;
+        $osId = array_key_first($changed['settings']);
+        $changed['settings'][$osId] = ['configured' => 1, 'allowed' => 1];
+        $this->service()->simpan('kategori', 'ppd', $this->activity->id, $changed);
+        $current = $this->state('kategori', 'ppd');
+        $auditCount = RekodAudit::count();
+        $stale['reason'] = 'Draf belum disimpan untuk ujian konflik';
+        $conflict = $this->post($this->url('kategori', 'ppd'), $stale)->assertConflict()
+            ->assertSee('Tetapan belum disimpan.')->assertSee('Muat semula tetapan')
+            ->assertSee('data-permission-conflict="yes"', false)->assertSee($stale['reason'])
+            ->assertSee($stale['revision']);
+        $this->assertSame($auditCount, RekodAudit::count());
+        $this->assertSame($current['revision'], $this->state('kategori', 'ppd')['revision']);
+        $this->assertNotSame($current['revision'], $stale['revision']);
+
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (!is_dir($directory)) { mkdir($directory, 0775, true); }
+            foreach (['permissions-index-full' => $full, 'permissions-search-ipg' => $search,
+                'permissions-empty' => $empty, 'permissions-ipg' => $ipg, 'permissions-conflict' => $conflict] as $name => $page) {
+                file_put_contents($directory.'/'.$name.'.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $page->getContent()));
+            }
+        }
+    }
 }

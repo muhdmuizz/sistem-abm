@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 208 - JDS Aktiviti Kewangan remediation](batch-208-aktiviti-kewangan-jds.md) approved 28 December MYT; [audit #379](https://github.com/muhdmuizz/sistem-abm/issues/379), [PR #380](https://github.com/muhdmuizz/sistem-abm/pull/380). Batch 207 merged dev 437301d installed and verified on training only. Exact runtime review 9abfaf3: isolated 21/819 and 77 responsive Chromium cases passed. CI, merge and local training installation pending.
+
 [Batch 184 - Contextual cancellation hierarchy](batch-184-contextual-cancel.md) owner approved 27 December MYT; review from verified Batch 183 dev 2f686264. Same-red-family action groups only; no blanket outline removal. [PR #346](https://github.com/muhdmuizz/sistem-abm/pull/346): exact runtime `51c1882` passed [CI 51977806461](https://github.com/muhdmuizz/sistem-abm/actions/runs/51977806461) PG16/18 and signed-in Windows 8000/8001 contextual cancellation checks; 740 synthetic measurements had zero cancellation mismatches and page-level overflow. Final documentation CI and merge pending. Production untouched.
 
 [Batch 183 — Mobile account monogram](batch-183-mobile-account-avatar.md) requested 26 December MYT; mobile-only initials circle, full identity preserved in desktop and drawer; verification underway.

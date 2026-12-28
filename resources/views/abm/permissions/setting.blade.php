@@ -19,10 +19,11 @@
 <div class="permission-setting" data-permission-setting data-parent-setting="{{ $isParent ? 'yes' : 'no' }}" data-inheritance-ceiling="{{ $ceiling ? 'yes' : 'no' }}" data-inherited="{{ $setting['inherited'] === null ? 'unset' : ($setting['inherited'] ? 'yes' : 'no') }}">
     <label for="{{ $id }}" class="sr-only">{{ $label }}</label>
     <select id="{{ $id }}" name="{{ $prefix }}[choice]" class="permission-choice" aria-describedby="{{ $id }}-status">
-        @foreach($options as $value => $text)<option value="{{ $value }}" @selected($choice === $value)>{{ $text }}{{ $value === 'allow' && $ceiling && $setting['inherited'] !== true ? ' (disekat oleh PTJ)' : '' }}</option>@endforeach
+        @foreach($options as $value => $text)<option value="{{ $value }}" @selected($choice === $value)>{{ $text }}{{ $value === 'allow' && $ceiling && $setting['inherited'] !== true ? ' (tiada akses semasa)' : '' }}</option>@endforeach
     </select>
     <div id="{{ $id }}-status" class="permission-state">
         @if(!$category)<span class="small permission-source">{{ $ceiling ? 'Tetapan PTJ' : 'Tetapan asas kategori' }}: {{ $setting['inherited'] === null ? 'Belum ditetapkan' : ($setting['inherited'] ? 'Benarkan' : 'Sekat') }}</span>@endif
         <span class="small permission-effective" data-permission-effective>{{ !$isParent && !$parentEffective ? 'Tidak tersedia: Aktiviti disekat' : ($ceiling && $setting['inherited'] !== true ? 'Tidak tersedia: Tetapan PTJ tidak membenarkan' : ($effective ? 'Akses dibenarkan' : 'Akses disekat')) }}</span>
+        @if($isConflict ?? false)<span class="small">Akses semasa: {{ $setting['effective'] === true && ($isParent || $state['parent']['effective'] === true) ? 'Dibenarkan' : 'Disekat' }}</span>@endif
     </div>
 </div>
