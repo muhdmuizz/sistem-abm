@@ -438,6 +438,66 @@ SQL);
         $this->assertDatabaseCount('rekod_audit',2);
     }
 
+    public function test_programme_list_projection_reuses_authorised_reads_and_preserves_distinct_totals(): void
+    {
+        $iktisas = \App\Models\RujukanOs::where('butiran_perbelanjaan', \App\Services\PilihanOsProgram::IKTISAS)->sole();
+        $selection = ['os_terpilih'=>[$iktisas->id], 'perkhidmatan_terpilih'=>['Percetakan (Banner)']];
+        $programs = collect();
+        for ($i = 1; $i <= 6; $i++) {
+            $programs->push($this->programSave($this->programMetadata(['nama'=>"Projection {$i}"]), null, $selection));
+        }
+        $other = TempatBertugas::create(['ptj_id'=>$this->ptj->id,'nama'=>'Projection outside workplace','jenis'=>'sektor']);
+        $foreign = $this->programSave($this->programMetadata(['nama'=>'Outside projection']), null, $selection + ['tempat_bertugas_id'=>$other->id]);
+        $first = $programs->first();
+        $source = $first->butiran()->sole();
+        $estimate = $source->anggaran;
+        $definition = new \App\Services\DefinisiUmumBerkumpulan(2028);
+        $row = $definition->project($source->data_sumber);
+        unset($row['tempoh']);
+        $row['tempat_bertugas_id'] = $first->tempat_bertugas_id;
+        $row['butiran_id'] = $source->id;
+        $row['semakan_butiran'] = $source->semakan;
+        foreach ($row['komponen'] as &$component) {
+            if ($component['kategori2'] === 'Percetakan (Banner)') $component['bil_unit'] = '2';
+        }
+        unset($component);
+        $this->postJson(route('estimates.editor-save', [$this->bid->id, $estimate->id, 'program'=>$first->id]), [
+            'semakan_bidaan'=>$this->bid->fresh()->semakan,'semakan_anggaran'=>$estimate->fresh()->semakan,
+            'rekod'=>[$row],'padam'=>[],
+        ])->assertOk();
+        $bid = $this->bid->fresh();
+        $choices = app(\App\Services\PilihanOsProgram::class)->choices($this->actor, $bid);
+        $estimates = $bid->anggaran()->get()->keyBy('rujukan_os_id');
+        $scope = app(RuangProgramAktiviti::class);
+        $visible = $scope->query($this->actor, $bid)->orderBy('id')->get();
+        $projection = app(\App\Services\KelengkapanProgram::class);
+        $auditCount = RekodAudit::count();
+        DB::enableQueryLog();
+        try {
+            DB::flushQueryLog();
+            $individual = $visible->mapWithKeys(fn($p)=>[$p->id=>$projection->ringkasan($this->actor, $bid, $p, $choices, $estimates)['total']]);
+            $individualCount = count(DB::getQueryLog());
+            DB::flushQueryLog();
+            $batch = $projection->ringkasanSenarai($this->actor, $bid, $visible, $choices, $estimates);
+            $batchCount = count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertSame($individual->all(), $batch->map(fn($v)=>$v['total'])->all());
+        $this->assertNotSame('0', $batch[$first->id]['total']);
+        $this->assertSame('0', $batch[$foreign->id]['total']);
+        $this->assertLessThan($individualCount, $batchCount);
+        $this->assertSame($auditCount, RekodAudit::count());
+        $this->get($this->url('index'))->assertOk()->assertSee('Outside projection');
+        $this->actor->penugasanPeranan()->delete();
+        $this->programAssign($this->place->id);
+        $response = $this->get($this->url('index'))->assertOk()->assertDontSee('Outside projection');
+        $this->assertCount(6, $response->viewData('budgets'));
+        $this->assertArrayNotHasKey($foreign->id, $response->viewData('budgets')->all());
+        $this->assertSame($individual[$first->id], $response->viewData('budgets')[$first->id]['total']);
+        $this->assertSame($auditCount, RekodAudit::count());
+    }
     public function test_monitor_and_bid_preparer_are_read_only_and_cannot_post(): void
     {
         $program=$this->programSave();

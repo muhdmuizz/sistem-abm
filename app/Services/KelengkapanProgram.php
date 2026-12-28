@@ -11,7 +11,27 @@ use Illuminate\Support\Collection;
 /** Programme-scoped, read-only totals from saved source rows, never independent financial storage. */
 class KelengkapanProgram
 {
+    /** Scope and definition templates live only within this one read projection. */
+    public function ringkasanSenarai(User $actor, Bidaan $bid, Collection $programs, Collection $choices, Collection $estimates): Collection
+    {
+        $templates = [];
+        return $programs->mapWithKeys(function (ProgramAktiviti $program) use ($actor, $bid, $choices, $estimates, &$templates) {
+            abort_unless($program->bidaan_id === $bid->id && $program->ptj_id === $bid->ptj_id, 403);
+            $os = $choices->whereIn('id', $program->os_terpilih ?? []);
+            return [$program->id => [
+                'os' => $os,
+                'total' => $os->isEmpty() ? null : $this->ringkasanProjection($actor, $bid, $program, $choices, $estimates, $templates)['total'],
+            ]];
+        });
+    }
+
     public function ringkasan(User $actor, Bidaan $bid, ?ProgramAktiviti $program, Collection $choices, Collection $estimates): array
+    {
+        $templates = [];
+        return $this->ringkasanProjection($actor, $bid, $program, $choices, $estimates, $templates);
+    }
+
+    private function ringkasanProjection(User $actor, Bidaan $bid, ?ProgramAktiviti $program, Collection $choices, Collection $estimates, array &$templates): array
     {
         $total = BigDecimal::zero();
         $results = [];
@@ -33,9 +53,19 @@ class KelengkapanProgram
                 $incomplete = true;
                 continue;
             }
-            $definition = app(KatalogDefinisiAnggaran::class)->untuk($os,$bid);
+            if (! array_key_exists($id, $templates)) {
+                $definition = app(KatalogDefinisiAnggaran::class)->untuk($os,$bid);
+                $templates[$id] = $definition ? [
+                    'definition' => $definition,
+                    'references' => $definition->references(),
+                    'fields' => array_column($definition->columns(),'key'),
+                    'sources' => app(RuangAnggaran::class)->sources($actor,$bid,$estimate),
+                ] : null;
+            }
+            $template = $templates[$id];
+            $definition = $template['definition'] ?? null;
             if (!$definition) { $incomplete=true; continue; }
-            $references = $definition->references();
+            $references = $template['references'];
             $travel = $definition instanceof DefinisiPerjalanan;
             $claims = $travel ? app(TuntutanPerjalananBerkumpulan::class) : null;
             $groups = $claims?->groups($program);
@@ -58,10 +88,10 @@ class KelengkapanProgram
             $covered = [];
             $osTotal = BigDecimal::zero();
             $count=0; $invalid=0;
-            $rows = app(RuangAnggaran::class)->sources($actor,$bid,$estimate)
+            $rows = (clone $template['sources'])
                 ->where('program_aktiviti_id',$program->id)->where('tempat_bertugas_id',$program->tempat_bertugas_id)
                 ->addSelect(['data_sumber','program_slot','program_grade'])->without('tempatBertugas')->orderBy('id')->cursor();
-            $fields = array_column($definition->columns(),'key');
+            $fields = $template['fields'];
             foreach ($rows as $row) {
                 $count++;
                 $source = $row->data_sumber;
