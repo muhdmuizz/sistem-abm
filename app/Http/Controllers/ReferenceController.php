@@ -105,6 +105,8 @@ class ReferenceController extends Controller
             return redirect()->route('references', ['section' => $section] + $filters + ($last > 1 ? ['page' => $last] : []));
         }
         $records = $query->paginate(25, total: $count)->appends($filters);
+        $scopedCodeCounts = !$canManage && $section === 'aktiviti'
+            ? $mappings->groupBy('aktiviti_kewangan_id')->map(fn ($rows) => $rows->pluck('kod_aktiviti_id')->filter()->unique()->count()) : collect();
         $rows = $records->getCollection()->map(fn ($record) => match ($section) {
             'ptj' => [app(\App\Services\RujukanStrukturBerkitaran::class)->ptj($record)['kod_ptj'], $record->nama, $record->kategori, app(\App\Services\RujukanStrukturBerkitaran::class)->ptj($record)['daerah'] ?? '—'],
             'aktiviti' => [$record->nama, $record->singkatan ?? '—', $record->kod_aktiviti_count],

@@ -32,9 +32,9 @@ final class RujukanStrukturController extends Controller
             $query->whereIn('id', $mappings->pluck('id'));
         }
         if (!empty($filters['aktiviti'])) {
-            $selected = AktivitiKewangan::findOrFail($filters['aktiviti']);
-            abort_unless($canManage || $mappings->contains('aktiviti_kewangan_id',$selected->id),403);
-            $query->where('aktiviti_kewangan_id',$selected->idPemetaan());
+            $selected = AktivitiKewangan::find($filters['aktiviti']);
+            if (!$selected || (!$canManage && !$mappings->contains('aktiviti_kewangan_id',$selected->id))) $query->whereRaw('1 = 0');
+            else $query->where('aktiviti_kewangan_id',$selected->idPemetaan());
         }
         if (!empty($filters['q'])) {
             $term='%'.trim($filters['q']).'%';
