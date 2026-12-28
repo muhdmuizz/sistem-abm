@@ -53,14 +53,12 @@ Route::middleware(['auth', EnsureAbmSession::class])->group(function () {
         ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.draft-show');
     Route::put('/bida-peruntukan/{bid}/gaji-emolumen/draf', [\App\Http\Controllers\DrafGajiEmolumenController::class, 'update'])
         ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.draft-update');
+    Route::get('/bida-peruntukan/{bid}/gaji-emolumen/rumusan', [BidaPeruntukanController::class, 'gajiSummary'])
+        ->whereNumber('bid')->name('gaji.summary');
     Route::get('/bida-peruntukan/{bid}/gaji-emolumen', [BidaPeruntukanController::class, 'gajiPermanent'])
         ->whereNumber('bid')->name('gaji.permanent');
     Route::post('/bida-peruntukan/{bid}/gaji-emolumen', [BidaPeruntukanController::class, 'gajiPermanent'])
         ->whereNumber('bid')->middleware('throttle:30,1')->name('gaji.permanent-open');
-    Route::get('/bida-peruntukan/{bid}/gaji-emolumen/pratonton', [BidaPeruntukanController::class, 'gajiPreview'])
-        ->whereNumber('bid')->name('gaji.preview');
-    Route::put('/bida-peruntukan/{bid}/gaji-emolumen/pratonton/draf', [BidaPeruntukanController::class, 'saveGajiPreview'])
-        ->whereNumber('bid')->middleware('throttle:60,1')->name('gaji.preview-save');
 
     Route::get('/bida-peruntukan', [BidaPeruntukanController::class, 'index'])->name('bids.index');
     Route::get('/bida-peruntukan/kitaran/{cycle}/ptj/{ptj}/aktiviti/{activity}/aktifkan', [BidaPeruntukanController::class, 'bidForm'])->whereNumber(['cycle','ptj','activity'])->name('bids.activate-form');

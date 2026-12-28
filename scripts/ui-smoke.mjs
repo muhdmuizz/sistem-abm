@@ -2373,6 +2373,105 @@ for (const fixture of ['travel-empty', 'travel-programme', 'travel-copy', 'trave
  await payrollPage.close();
 }
 {
+    // Batch 202: synthetic No. Kad Pengenalan is persisted only in permanent payroll.
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.goto('http://127.0.0.1:4173/payroll-identity.html');
+    await page.locator('[data-editor-lock]').waitFor({state:'hidden'});
+    await page.getByRole('tab',{name:'Terperinci'}).click();
+    const filled = page.locator('[data-wizard-rows] tr:not(.gaji-vacant)').first();
+    const vacant = page.locator('[data-wizard-rows] tr.gaji-vacant').first();
+    const field = filled.locator('[data-no-kp]');
+    if (await field.inputValue() !== '000000-00-1234' || await field.getAttribute('type') !== 'text'
+        || !await vacant.locator('[data-no-kp]').isDisabled() || await vacant.locator('[data-no-kp]').inputValue() !== '') {
+        throw Error('Payroll No. Kad Pengenalan display/leading zero/vacancy');
+    }
+    if (await filled.locator('[data-officer-salary]').inputValue() !== '5000'
+        || await filled.locator('select[aria-label="Gred SSPA"]').inputValue() !== 'WA9') {
+        throw Error('No. Kad Pengenalan column shifted salary fields');
+    }
+    for (const width of [1920,1440,1280,1100,768,390,320]) {
+        await page.setViewportSize({width,height:900});
+        const geometry=await page.locator('.gaji-wizard-grid').evaluate(grid=>{
+            const scroll=grid.closest('.anggaran-grid-scroll');
+            const head=grid.querySelector('thead .gaji-frozen-no-kp');
+            const cell=grid.querySelector('tbody .gaji-frozen-no-kp');
+            return {
+                contained:document.documentElement.scrollWidth<=innerWidth+1,
+                internal:scroll.scrollWidth>scroll.clientWidth,
+                preceding:head.previousElementSibling.textContent.trim(),
+                following:head.nextElementSibling.textContent.trim(),
+                headWidth:head.getBoundingClientRect().width,
+                bodyWidth:cell.getBoundingClientRect().width,
+                frozen:getComputedStyle(cell).position==='sticky'
+            };
+        });
+        if(!geometry.contained||!geometry.internal||geometry.preceding!=='Nama Pegawai'||geometry.following!=='Gred'
+            ||Math.abs(geometry.headWidth-geometry.bodyWidth)>1||(width>=1440)!==geometry.frozen) {
+            throw Error('No. Kad Pengenalan column layout '+width+' '+JSON.stringify(geometry));
+        }
+        await page.screenshot({path:'storage/app/ui-qa/payroll-identity-'+width+'.png',fullPage:true});
+    }
+    const requests=[];
+    await page.route('**/gaji-emolumen/draf',async route=>{
+        requests.push(route.request().postDataJSON());
+        await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({revision:2+requests.length})});
+    });
+    await field.fill('000000-00-12');
+    await page.locator('[data-save-status]').filter({hasText:'No. Kad Pengenalan belum lengkap'}).waitFor();
+    if(requests.length!==0||await field.inputValue()!=='000000-00-12'||await field.getAttribute('aria-invalid')!=='true') {
+        throw Error('Incomplete No. Kad Pengenalan transmitted or discarded');
+    }
+    await field.fill('000000008765');
+    await page.waitForFunction(()=>document.querySelector('[data-save-area]').dataset.state==='saved');
+    const sent=Object.values(requests[0]?.snapshot?.workplaces??{})[0]?.wizard;
+    if(requests.length!==1||await field.inputValue()!=='000000-00-8765'||sent?.[0]?.no_kp!=='000000008765'
+        ||sent[0].fields.length!==8||sent[0].fields[1]!=='5000'||Object.hasOwn(sent[1],'no_kp')) {
+        throw Error('Permanent payroll identity save must preserve canonical fields and no vacant identity');
+    }
+    await field.fill('');
+    await page.waitForFunction(()=>document.querySelector('[data-save-area]').dataset.state==='saved');
+    if(requests.length!==2||Object.hasOwn(Object.values(requests[1].snapshot.workplaces)[0].wizard[0],'no_kp')) {
+        throw Error('Blank No. Kad Pengenalan must omit optional metadata');
+    }
+    if(pageErrors.length)throw Error('Payroll identity runtime errors: '+pageErrors.join(' | '));
+    await page.close();
+}
+{
+    // Batch 202: Penyedia Bidaan sees aggregate payroll, never the personnel editor.
+    const page=await browser.newPage();
+    for(const width of [1440,390]) {
+        await page.setViewportSize({width,height:900});
+        await page.goto('http://127.0.0.1:4173/payroll-summary.html');
+        await page.getByRole('heading',{name:'Rumusan Gaji & Emolumen',exact:true}).waitFor();
+        const region=page.getByRole('region',{name:'Rumusan OS Gaji dan Emolumen'});
+        if(!await region.isVisible()||!await page.getByRole('link',{name:'Kembali ke Senarai Anggaran'}).isVisible()
+            ||await page.locator('[data-gaji-preview],[data-draft],[data-no-kp]').count()
+            ||await page.getByText('Pratonton',{exact:true}).count()
+            ||await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)) {
+            throw Error('Payroll aggregate view scope or layout '+width);
+        }
+        if(await region.locator('tbody tr').count()!==3
+            ||await page.getByText('PAYROLL-PRIVATE-FIXTURE-NAME',{exact:true}).count()) {
+            throw Error('Payroll aggregate must show exactly three OS and no private detail at '+width);
+        }
+        for(const [code,amount] of [['OS11000','RM 125.50'],['OS12000','RM 74.50'],['OS13000','RM 0.00']]) {
+            const row=region.getByRole('row').filter({has:page.getByRole('rowheader',{name:code,exact:true})});
+            if(await row.count()!==1||!await row.getByRole('cell',{name:amount,exact:true}).isVisible()
+                ||!await row.getByRole('cell',{name:'Lengkap',exact:true}).isVisible()) {
+                throw Error('Payroll aggregate row mismatch at '+width+': '+code+' / '+amount);
+            }
+        }
+        const total=region.getByRole('row').filter({has:page.getByRole('rowheader',{name:'Jumlah Gaji & Emolumen',exact:true})});
+        if(await total.count()!==1||!await total.getByRole('cell',{name:'RM 200.00',exact:true}).isVisible()) {
+            throw Error('Payroll aggregate total mismatch at '+width);
+        }
+        await page.screenshot({path:'storage/app/ui-qa/payroll-summary-'+width+'.png',fullPage:true});
+    }
+    await page.close();
+}
+{
  const review = await browser.newPage();
  for (const width of [1440, 390]) {
   await review.setViewportSize({width, height:900});

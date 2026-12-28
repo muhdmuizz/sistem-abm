@@ -68,6 +68,7 @@
     --gaji-grade-width: 145px;
     min-width: 3618px;
 }
+.gaji-wizard-grid-with-kp { --gaji-no-kp-width: 168px; min-width: 3786px; }
 .gaji-wizard-grid .gaji-amount-column { width: 130px; }
 .gaji-wizard-grid thead { position: sticky; top: 0; z-index: 3; }
 .gaji-wizard-grid :is(th, td) { vertical-align: middle; }
@@ -95,6 +96,16 @@
         inset-inline-start: calc(var(--gaji-number-width) + var(--gaji-position-width) + var(--gaji-officer-width));
         box-shadow: 1px 0 var(--line);
     }
+    .gaji-wizard-grid-with-kp .gaji-frozen-no-kp {
+        inset-inline-start: calc(var(--gaji-number-width) + var(--gaji-position-width) + var(--gaji-officer-width));
+    }
+    .gaji-wizard-grid-with-kp .gaji-frozen-grade {
+        inset-inline-start: calc(var(--gaji-number-width) + var(--gaji-position-width) + var(--gaji-officer-width) + var(--gaji-no-kp-width));
+    }
+}
+/* The additional personnel column must not cover the financial columns on a smaller desktop. */
+@media (min-width: 1100px) and (max-width: 1439px) {
+    .gaji-wizard-grid-with-kp :is(th, td).gaji-frozen { position: static; inset-inline-start: auto; box-shadow: none; }
 }
 
 .jik-totals {

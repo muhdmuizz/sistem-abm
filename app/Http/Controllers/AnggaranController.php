@@ -45,7 +45,7 @@ class AnggaranController extends Controller
             $actor = $request->user();
             $preparing = in_array($record->status, [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan], true);
             $canRead = $projection->canSeeHeadcount($actor, $record);
-            $canEditJik = $preparing && app()->environment('local') && app(SkopPeranan::class)->meliputi(
+            $canEditJik = $preparing && app(SkopPeranan::class)->meliputi(
                 $actor->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
             ) && ($workspace->admin($actor) || $workspace->open($record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id));
             $payroll = $navigation->filter(fn ($item) => in_array($item['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));

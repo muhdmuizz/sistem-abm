@@ -133,8 +133,13 @@
         </div>
         @if($payrollActivation['active'])
             <div class="bid-card-actions">
-                <a class="button primary" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label><span class="sr-only"> Gaji &amp; Emolumen</span></a>
-                <a class="button" href="{{ route('gaji.preview', $bid->id) }}" title="Pratonton"><x-abm-action-label icon="eye" :compact="true">Pratonton</x-abm-action-label></a>
+                @if($canOpenPayrollEditor)
+                    <a class="button primary" href="{{ route('gaji.permanent', $bid->id) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label><span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                @elseif($canOpenPayrollSummary)
+                    <a class="button primary" href="{{ route('gaji.summary', $bid->id) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label><span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                @else
+                    <p class="small">Penyediaan Gaji &amp; Emolumen mengikut skop Penyedia Anggaran.</p>
+                @endif
                 @if(($payrollCards->first()['deactivation'] ?? false) && ($payrollActivation['open'] && $payrollActivation['central'] || $payrollActivation['needs_reason']))
                     <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $payrollCards->first()['os']->id]) }}" title="Nyahaktifkan OS"><x-abm-action-label icon="power-off" :compact="true">Nyahaktifkan OS</x-abm-action-label></a>
                 @endif

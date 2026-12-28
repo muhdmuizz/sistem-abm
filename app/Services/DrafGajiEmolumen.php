@@ -300,16 +300,20 @@ class DrafGajiEmolumen
             'draft.jik.*.2' => 'present|nullable|integer|min:0|max:10000',
             'draft.jik.*.3' => 'required|uuid|distinct:ignore_case',
             'draft.wizard' => 'present|array|list|max:10000',
-            'draft.wizard.*' => 'required|array:position,vacant,fields,other,jikId',
+            'draft.wizard.*' => 'required|array:position,vacant,fields,other,jikId,no_kp',
             'draft.wizard.*.position' => 'required|string|max:200',
             'draft.wizard.*.vacant' => 'required|boolean',
             'draft.wizard.*.fields' => 'required|array|list|size:8',
             'draft.wizard.*.fields.*' => 'present|nullable|string|max:200',
+            'draft.wizard.*.no_kp' => ['sometimes', 'nullable', 'bail', 'string', 'regex:/^(?:[0-9]{12}|[0-9]{6}-[0-9]{2}-[0-9]{4})$/D'],
             'draft.wizard.*.other' => 'present|array|list|max:100',
             'draft.wizard.*.other.*' => 'required|array|list|size:2',
             'draft.wizard.*.other.*.*' => 'present|nullable|string|max:120',
             'draft.wizard.*.jikId' => 'required|uuid',
             'draft.ketua' => 'present|nullable|string|max:10',
+        ], [
+            'draft.wizard.*.no_kp.string' => 'No. Kad Pengenalan mesti dalam format 000000-00-0000.',
+            'draft.wizard.*.no_kp.regex' => 'No. Kad Pengenalan mesti dalam format 000000-00-0000.',
         ])->validate()['draft'];
 
         $positions = [];
@@ -323,6 +327,19 @@ class DrafGajiEmolumen
         }
 
         foreach ($draft['wizard'] as $index => $row) {
+            // A personnel identifier is optional metadata, never part of the eight salary fields.
+            // Leave old/blank rows unchanged and retain leading zeros in the encrypted payload.
+            $noKp = $row['no_kp'] ?? null;
+            if ($noKp === null || $noKp === '') {
+                unset($draft['wizard'][$index]['no_kp']);
+            } else {
+                if ($row['vacant']) {
+                    throw ValidationException::withMessages([
+                        "draft.wizard.$index.no_kp" => 'Jawatan kosong tidak boleh mempunyai No. Kad Pengenalan.',
+                    ]);
+                }
+                $draft['wizard'][$index]['no_kp'] = str_replace('-', '', $noKp);
+            }
             if (($positions[strtolower($row['jikId'])] ?? null) !== $row['position']) {
                 throw ValidationException::withMessages([
                     "draft.wizard.$index.jikId" => 'Butiran pegawai mesti sepadan dengan Jawatan dalam JIK.',

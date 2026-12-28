@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Peranan;
+use App\Enums\StatusBidaan;
 use App\Models\Bidaan;
 use App\Models\Kitaran;
 use App\Models\Ptj;
@@ -12,10 +13,8 @@ use App\Services\RuangBidaPeruntukan;
 use App\Services\SkopPeranan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -68,7 +67,8 @@ class BidaPeruntukanController extends Controller
         $cards = $this->osCards($request, $record, $workspace);
         $open = $workspace->open($record->kitaran_id, $record->ptj_id, $record->aktiviti_kewangan_id);
         [$payrollCards, $otherCards] = $cards->partition(fn ($card) =>
-            app()->environment('local') && in_array($card['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
+            in_array($card['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
+        $payrollActivation = $this->payrollActivation($payrollCards);
 
         $canSubmit = $open && in_array($record->status, [\App\Enums\StatusBidaan::DalamPenyediaan, \App\Enums\StatusBidaan::Dikembalikan], true)
             && $request->user()->penugasanPeranan()->where('peranan', Peranan::PenyediaBidaan->value)
@@ -100,7 +100,9 @@ class BidaPeruntukanController extends Controller
             'submissionReadiness' => $submissionReadiness,
             'bid' => $record, 'cards' => $cards, 'open' => $open,
             'payrollCards' => $payrollCards, 'otherCards' => $otherCards, 'mystepCards' => $mystepCards,
-            'payrollActivation' => $this->payrollActivation($payrollCards),
+            'payrollActivation' => $payrollActivation,
+            'canOpenPayrollEditor' => $this->canOpenPayrollEditor($request, $record, $workspace, $payrollActivation),
+            'canOpenPayrollSummary' => $payrollActivation['active'] && $this->canViewPayrollSummary($request, $record),
         ]);
     }
 
@@ -150,9 +152,88 @@ class BidaPeruntukanController extends Controller
         ];
     }
 
-    private function payrollPreviewContext(Request $request, int $bid, RuangBidaPeruntukan $workspace): array
+    /** Advisory entry-point visibility only; the permanent service rechecks every write/read guard. */
+    private function canOpenPayrollEditor(Request $request, Bidaan $record, RuangBidaPeruntukan $workspace, array $activation): bool
     {
-        abort_unless(app()->environment('local'), 404);
+        if (! $record->diaktifkan || ! $activation['active'] || ! in_array($record->status, [
+            StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan,
+        ], true)) {
+            return false;
+        }
+
+        $actor = $request->user();
+        if (! $workspace->admin($actor) && (! $activation['central'] || ! $activation['open'])) {
+            return false;
+        }
+        $roles = app(SkopPeranan::class);
+        $wide = $roles->meliputi($actor->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id);
+        if ($record->ptj->kategori !== 'PPD') {
+            return $wide;
+        }
+
+        $costCentres = TempatBertugas::where('ptj_id', $record->ptj_id)->where('jenis', '!=', 'sektor');
+        if ($wide) {
+            return $record->aktivitiKewangan->ialahPpnKanonik() || $costCentres->exists();
+        }
+
+        return $actor->tempat_bertugas_id !== null && $roles->meliputi(
+            $actor->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
+            $actor->tempat_bertugas_id,
+        ) && $costCentres->whereKey($actor->tempat_bertugas_id)->exists();
+    }
+
+    private function canViewPayrollSummary(Request $request, Bidaan $record): bool
+    {
+        return $record->diaktifkan && app(SkopPeranan::class)->meliputi(
+            $request->user()->id, Peranan::PenyediaBidaan, $record->ptj_id, $record->aktiviti_kewangan_id,
+        );
+    }
+
+    /** Aggregate-only: reuse the same authorised draft/revision or submitted-snapshot report as Analisis Bidaan. */
+    public function gajiSummary(Request $request, int $bid, RuangBidaPeruntukan $workspace,
+        \App\Services\SkopAnalisis $scope, \App\Services\AnalisisBidaan $analysis)
+    {
+        return DB::transaction(function () use ($request, $bid, $workspace, $scope, $analysis) {
+            if (DB::transactionLevel() === 1 && DB::connection()->getDriverName() === 'pgsql') {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+            }
+
+            $record = $this->bidContext($request, $bid, $workspace);
+            abort_unless($this->canViewPayrollSummary($request, $record), 403);
+            $cards = $this->osCards($request, $record, $workspace)
+                ->filter(fn ($card) => in_array($card['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
+            abort_unless($cards->isNotEmpty(), 404);
+            abort_unless($this->payrollActivation($cards)['active'], 409, 'Aktifkan OS Gaji & Emolumen terlebih dahulu.');
+
+            $key = $record->aktiviti_kewangan_id.':'.$record->ptj_id;
+            $pair = $scope->pairs($request->user(), null, 'analisis')[$key] ?? null;
+            abort_unless($pair && $pair['work'], 403);
+            // The card scope and the report scope must both allow the estimate.
+            // Do not inherit reviewer-only access to a wider submitted snapshot.
+            $pair['refs'] = array_values(array_intersect($pair['refs'], $cards->pluck('os.id')->all()));
+            $pair['review'] = false;
+            $report = $analysis->report($record->kitaran, [$key => $pair], PengaktifanKewangan::PAYROLL_OS, [], 'semasa', null, []);
+
+            $rows = $cards->map(function ($card) use ($report, $pair) {
+                $os = $card['os'];
+                $row = $report['rows'][(string) $os->kod_objek];
+                $amount = in_array($os->id, $pair['refs'], true) ? $row['selected'] : null;
+                return ['code' => (string) $os->kod_objek, 'label' => $os->label(),
+                    'amount' => $amount === null ? null : (string) $amount,
+                    'complete' => $amount !== null && ! $row['partial']];
+            });
+            $total = $rows->every(fn ($row) => $row['complete']) && $report['total']['selected'] !== null
+                ? (string) $report['total']['selected'] : null;
+
+            return response()->view('abm.estimates.gaji-summary', [
+                'bid' => $record, 'rows' => $rows, 'total' => $total,
+                'preparing' => in_array($record->status, [StatusBidaan::DalamPenyediaan, StatusBidaan::Dikembalikan], true),
+            ])->header('Cache-Control', 'private, no-store');
+        });
+    }
+
+    private function payrollContext(Request $request, int $bid, RuangBidaPeruntukan $workspace): array
+    {
         $record = $this->bidContext($request, $bid, $workspace);
 
         $cards = $this->osCards($request, $record, $workspace)
@@ -188,20 +269,6 @@ class BidaPeruntukanController extends Controller
         return [$record, $workplaces];
     }
 
-    public function gajiPreview(Request $request, int $bid, RuangBidaPeruntukan $workspace, \App\Services\RujukanJawatan $jawatan)
-    {
-        [$record, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
-        $saved = DB::table('draf_pratonton_gaji')->where('bidaan_id', $bid)
-            ->where('user_id', $request->user()->id)->first();
-        $draft = $saved ? json_decode(Crypt::decryptString($saved->payload), true, flags: JSON_THROW_ON_ERROR) : null;
-        if ($draft !== null) {
-            $draft['workplaces'] = array_intersect_key($draft['workplaces'], $workplaces ?: ['default' => true]);
-            $draft['included'] = array_values(array_intersect($draft['included'], array_keys($workplaces)));
-        }
-
-        return $this->payrollView($record, $jawatan, $workplaces, $draft, (int) ($saved->revision ?? 0));
-    }
-
     public function gajiPermanent(
         Request $request,
         int $bid,
@@ -209,7 +276,7 @@ class BidaPeruntukanController extends Controller
         \App\Services\RujukanJawatan $jawatan,
         \App\Services\DrafGajiEmolumen $drafts,
     ) {
-        [$record, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
+        [$record, $workplaces] = $this->payrollContext($request, $bid, $workspace);
         $initialTab = $request->validate(['tab' => 'nullable|in:jik'])['tab'] ?? null;
         $combined = $record->ptj->kategori === 'PPD' && app(SkopPeranan::class)->meliputi(
             $request->user()->id, Peranan::PenyediaAnggaran, $record->ptj_id, $record->aktiviti_kewangan_id,
@@ -291,59 +358,6 @@ class BidaPeruntukanController extends Controller
         ]);
     }
 
-    public function saveGajiPreview(Request $request, int $bid, RuangBidaPeruntukan $workspace)
-    {
-        [, $workplaces] = $this->payrollPreviewContext($request, $bid, $workspace);
-        $data = $request->validate(['revision' => 'required|integer|min:0', 'snapshot' => 'required|json|max:2000000']);
-        $snapshot = json_decode($data['snapshot'], true, flags: JSON_THROW_ON_ERROR);
-        abort_unless(is_array($snapshot), 422);
-        Validator::make($snapshot, [
-            'included' => 'present|array|list',
-            'included.*' => 'required|string|distinct',
-            'workplaces' => 'present|array',
-            'workplaces.*' => 'required|array:jik,wizard,ketua',
-            'workplaces.*.ketua' => 'present|nullable|string|max:10',
-            'workplaces.*.jik' => 'present|array|list',
-            'workplaces.*.jik.*' => 'required|array|list|min:3|max:4',
-            'workplaces.*.jik.*.*' => 'present|nullable|string|max:200',
-            'workplaces.*.wizard' => 'present|array|list',
-            'workplaces.*.wizard.*' => 'required|array:position,vacant,fields,other,jikId',
-            'workplaces.*.wizard.*.jikId' => 'sometimes|nullable|uuid',
-            'workplaces.*.wizard.*.position' => 'required|string|max:200',
-            'workplaces.*.wizard.*.vacant' => 'required|boolean',
-            'workplaces.*.wizard.*.fields' => 'required|array|list|min:7|max:8',
-            'workplaces.*.wizard.*.fields.*' => 'present|nullable|string|max:200',
-            'workplaces.*.wizard.*.other' => 'present|array|list',
-            'workplaces.*.wizard.*.other.*' => 'required|array|list|size:2',
-            'workplaces.*.wizard.*.other.*.*' => 'present|nullable|string|max:120',
-        ])->validate();
-
-        $allowed = array_keys($workplaces ?: ['default' => true]);
-        abort_if(array_diff(array_keys($snapshot['workplaces']), $allowed)
-            || array_diff($snapshot['included'], array_keys($workplaces)), 403);
-
-        $revision = DB::transaction(function () use ($bid, $request, $data) {
-            Bidaan::whereKey($bid)->lockForUpdate()->firstOrFail();
-            $key = ['bidaan_id' => $bid, 'user_id' => $request->user()->id];
-            $table = DB::table('draf_pratonton_gaji');
-            $saved = (clone $table)->where($key)->first();
-            $revision = (int) ($saved->revision ?? 0);
-            $expected = (int) $data['revision'];
-            if ($saved && $revision === $expected + 1 && Crypt::decryptString($saved->payload) === $data['snapshot']) {
-                return $revision;
-            }
-            abort_unless($revision === $expected, 409);
-            $table->updateOrInsert($key, [
-                'revision' => $revision + 1,
-                'payload' => Crypt::encryptString($data['snapshot']),
-            ]);
-
-            return $revision + 1;
-        });
-
-        return response()->json(['revision' => $revision]);
-    }
-
     public function bidForm(Request $request, int $cycle, int $ptj, int $activity, RuangBidaPeruntukan $workspace)
     {
         $record = Kitaran::findOrFail($cycle);
@@ -400,7 +414,7 @@ class BidaPeruntukanController extends Controller
         $estimate = $record->anggaran()->where('rujukan_os_id', $os)->first();
         $activation = $workspace->activation($request->user(), $record->kitaran_id, $record->ptj_id,
             $record->aktiviti_kewangan_id, $record, $reference, $estimate);
-        $payrollGroup = app()->environment('local') && in_array($reference->kod_objek, PengaktifanKewangan::PAYROLL_OS, true);
+        $payrollGroup = in_array($reference->kod_objek, PengaktifanKewangan::PAYROLL_OS, true);
         if ($payrollGroup) {
             $cards = $this->osCards($request, $record, $workspace)
                 ->filter(fn ($card) => in_array($card['os']->kod_objek, PengaktifanKewangan::PAYROLL_OS, true));
@@ -489,7 +503,7 @@ class BidaPeruntukanController extends Controller
         $record = $this->bidContext($request, $bid, $workspace);
         $reference = $workspace->catalogue($request->user(), $record)->firstWhere('id', $os);
         abort_unless($reference, 404);
-        $payrollGroup = app()->environment('local') && in_array($reference->kod_objek, PengaktifanKewangan::PAYROLL_OS, true);
+        $payrollGroup = in_array($reference->kod_objek, PengaktifanKewangan::PAYROLL_OS, true);
         $data = $request->validate(['semakan' => 'required|integer|min:0', 'reason' => 'nullable|string|max:1000']);
         try {
             if ($payrollGroup) {

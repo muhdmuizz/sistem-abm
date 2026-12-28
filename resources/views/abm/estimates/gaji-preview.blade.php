@@ -3,23 +3,22 @@
 @section('cycle-context', 'Kitaran ABM '.$year)
 @section('page-variant', 'workspace')
 @section('content')
-<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=185' }}">
+<link rel="stylesheet" href="{{ asset('anggaran-grid.css').'?v=202' }}">
 <script src="{{ asset('abm-money.js') }}" defer></script>
 <script src="{{ asset('gaji-calculation.js') }}" defer></script>
-<script src="{{ asset('gaji-preview.js') }}" defer></script>
+<script src="{{ asset('gaji-preview.js').'?v=202' }}" defer></script>
 
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Anggaran</p>
         <h1>Gaji &amp; Emolumen</h1>
-        <p class="intro">{{ ($permanent ?? false) ? '' : 'Pratonton · ' }}{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
+        <p class="intro">{{ $bid->ptj->nama }} · {{ $bid->aktivitiKewangan->nama }} · Kitaran {{ $year }}</p>
     </x-slot:heading>
     <x-slot:navigation>
         <a class="button subtle return-action" href="{{ route('bids.show', $bid->id) }}" title="Kembali ke Aktiviti Kewangan"><x-abm-action-label icon="arrow-left" :compact="true">Kembali ke Aktiviti Kewangan</x-abm-action-label></a>
     </x-slot:navigation>
 </x-abm-page-header>
-@if($permanent ?? false)
-    @if(($permanentPlaces ?? []) !== [])
+@if(($permanentPlaces ?? []) !== [])
         <form method="get" action="{{ route('gaji.permanent', $bid->id) }}" class="grid-toolbar" data-live-filter>
             <label for="permanent-place">Tempat Bertugas</label>
             <select id="permanent-place" name="tempat">
@@ -29,24 +28,21 @@
             </select>
             <button class="button info-action" type="submit" data-live-filter-submit title="Buka Tempat Bertugas"><x-abm-action-label icon="folder-open" :compact="true">Buka Tempat Bertugas</x-abm-action-label></button>
         </form>
-    @endif
-    @isset($summaryPlace)
-        <p class="small">Rumusan untuk {{ $summaryPlace }}.</p>
-    @endisset
-@else
-    <p class="notice">Gunakan data contoh sahaja. Draf pratonton disimpan secara automatik untuk akaun anda.</p>
 @endif
+@isset($summaryPlace)
+    <p class="small">Rumusan untuk {{ $summaryPlace }}.</p>
+@endisset
 
 <div data-gaji-preview data-year="{{ $year }}" data-salary-rates="{{ json_encode($salaryRates, JSON_THROW_ON_ERROR) }}" data-personnel-active="{{ json_encode(app(\App\Services\RujukanJawatan::class)->activeGrades(), JSON_THROW_ON_ERROR) }}" data-personnel-labels="{{ json_encode(app(\App\Services\RujukanJawatan::class)->labels(), JSON_THROW_ON_ERROR) }}"
     data-vu7-policy="{{ json_encode($vu7Policy ?? \App\Services\RujukanJawatan::vu7Policy(), JSON_THROW_ON_ERROR) }}"
     data-allowance-rates="{{ json_encode($allowanceRows, JSON_THROW_ON_ERROR) }}"
     data-workplace-district="{{ $workplaceDistrict }}"
     data-draft="{{ json_encode($draft, JSON_THROW_ON_ERROR) }}" data-draft-revision="{{ $draftVersion }}"
-    data-editor-account="{{ auth()->id() }}" data-save-url="{{ route(($permanent ?? false) ? 'gaji.draft-update' : 'gaji.preview-save', $bid->id) }}" data-csrf="{{ csrf_token() }}"
+    data-editor-account="{{ auth()->id() }}" data-save-url="{{ route('gaji.draft-update', $bid->id) }}" data-csrf="{{ csrf_token() }}"
     data-permanent-combined="{{ ($permanentCombined ?? false) ? 'yes' : 'no' }}"
     @if(($initialTab ?? null) === 'jik') data-initial-tab="jik" @endif
     @if(!empty($payrollReason)) data-payroll-reason="{{ $payrollReason }}" @endif
-    data-permanent="{{ ($permanent ?? false) ? 'yes' : 'no' }}" data-permanent-workplace="{{ $permanentWorkplaceId ?? '' }}">
+    data-permanent="yes" data-permanent-workplace="{{ $permanentWorkplaceId ?? '' }}">
     <div class="notice" data-editor-lock role="status">Menyemak akses penyuntingan…</div>
     <button type="button" class="button" data-editor-reload hidden title="Muat Semula"><x-abm-action-label icon="refresh" :compact="true">Muat Semula</x-abm-action-label></button>
     @if($workplaces !== [])
@@ -224,9 +220,9 @@
         </div>
         <p role="status" class="small" data-payroll-filter-empty hidden>Tiada baris sepadan dengan penapis.</p>
         <div class="anggaran-grid-scroll" tabindex="0" role="region" aria-label="Jadual Gaji dan Emolumen">
-            <table class="anggaran-grid gaji-wizard-grid">
+            <table class="anggaran-grid gaji-wizard-grid gaji-wizard-grid-with-kp">
                 <colgroup>
-                    @foreach (['number', 'position', 'officer', 'grade'] as $column)
+                    @foreach (['number', 'position', 'officer', 'no-kp', 'grade'] as $column)
                         <col style="width: var(--gaji-{{ $column }}-width)">
                     @endforeach
                     <col style="width: 105px">
@@ -241,7 +237,7 @@
                 <colgroup><col class="gaji-amount-column"></colgroup>
                 <thead>
                     <tr>
-                        @foreach (['number' => '#', 'position' => 'Jawatan', 'officer' => 'Nama Pegawai', 'grade' => 'Gred'] as $column => $label)
+                        @foreach (['number' => '#', 'position' => 'Jawatan', 'officer' => 'Nama Pegawai', 'no-kp' => 'No. Kad Pengenalan', 'grade' => 'Gred'] as $column => $label)
                             <th scope="col" rowspan="2" class="gaji-frozen gaji-frozen-{{ $column }}">{{ $label }}</th>
                         @endforeach
                         <th scope="col" rowspan="2">TPG {{ $year }}</th>
@@ -328,12 +324,13 @@
         <th scope="row" class="gaji-frozen gaji-frozen-number" data-row-number></th>
         <td class="gaji-frozen gaji-frozen-position" data-position></td>
         <td class="gaji-frozen gaji-frozen-officer">
-            <input aria-label="Nama Pegawai" maxlength="100">
+            <input data-officer-name aria-label="Nama Pegawai" maxlength="100">
             <strong class="gaji-position-status" data-vacancy hidden>Kosong</strong>
         </td>
+        <td class="gaji-frozen gaji-frozen-no-kp"><input data-no-kp type="text" inputmode="numeric" maxlength="14" autocomplete="off" spellcheck="false" aria-label="No. Kad Pengenalan" placeholder="000000-00-0000" title="Format: 000000-00-0000"></td>
         <td class="gaji-frozen gaji-frozen-grade"><select aria-label="Gred SSPA"><option value="">Pilih gred</option></select></td>
         <td><select aria-label="Tarikh Pergerakan Gaji"><option value="">Pilih TPG</option><option value="1">01/01</option><option value="4">01/04</option><option value="7">01/07</option><option value="10">01/10</option></select></td>
-        <td class="gaji-group-start"><input aria-label="Gaji Asal (RM)" inputmode="decimal" maxlength="16" placeholder="0.00"></td>
+        <td class="gaji-group-start"><input data-officer-salary aria-label="Gaji Asal (RM)" inputmode="decimal" maxlength="16" placeholder="0.00"></td>
         @foreach (['asal-months', 'asal-subtotal', 'kgt', 'baharu', 'baharu-months', 'baharu-subtotal', 'total'] as $field)
             <td @class(['grid-numeric', 'gaji-group-start' => in_array($field, ['kgt', 'baharu', 'total'], true), 'gaji-total' => $field === 'total']) data-value="{{ $field }}">—</td>
         @endforeach
