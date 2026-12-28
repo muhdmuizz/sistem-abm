@@ -29,7 +29,7 @@ class EnsureAbmSession
         // renewal count. Background draft requests must never renew the idle clock,
         // even when a client requests HTML instead of JSON.
         $navigation = $request->header('Sec-Fetch-Mode');
-        $background = $request->routeIs('gaji.draft-show', 'gaji.draft-update', 'gaji.preview-save', 'session.status')
+        $background = $request->routeIs('gaji.draft-show', 'gaji.draft-update', 'session.status')
             || ($navigation !== null && $navigation !== 'navigate')
             || $request->expectsJson() || $request->ajax();
         if ($request->routeIs('session.continue') || ! $background) {
