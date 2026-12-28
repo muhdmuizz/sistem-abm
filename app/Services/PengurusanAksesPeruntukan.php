@@ -115,6 +115,14 @@ class PengurusanAksesPeruntukan
                 || !$activity->membenarkanPtj($target['ptj_id'])
                 || !$activity->membenarkanTempat($target['tempat_bertugas_id'] ?? null)), 403);
             $state = $this->keadaan($target, $activity);
+            // The simplified form posts one decision. Legacy two-field packets
+            // remain accepted and are validated by the same existing rules.
+            $input['activity'] = $this->normaliseChoice($input['activity'] ?? null, $kind, true, 'activity');
+            if (is_array($input['settings'] ?? null)) {
+                foreach ($input['settings'] as $id => $setting) {
+                    $input['settings'][$id] = $this->normaliseChoice($setting, $kind, false, 'settings.'.$id);
+                }
+            }
             $data = Validator::make($input, [
                 'revision' => ['required', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
                 'reason' => ['required', 'string', 'max:1000'],
@@ -163,6 +171,19 @@ class PengurusanAksesPeruntukan
                 );
             });
         });
+    }
+
+    private function normaliseChoice(mixed $setting, string $kind, bool $parent, string $field): mixed
+    {
+        if (!is_array($setting) || !array_key_exists('choice', $setting)) return $setting;
+        $options = ['allow', 'deny'];
+        if ($kind !== 'kategori') $options[] = 'inherit';
+        elseif (!$parent) $options[] = 'unset';
+        if (array_keys($setting) !== ['choice'] || !in_array($setting['choice'], $options, true)) {
+            throw ValidationException::withMessages([$field => 'Pilih tetapan akses yang sah.']);
+        }
+        return ['configured' => in_array($setting['choice'], ['allow', 'deny'], true),
+            'allowed' => $setting['choice'] === 'allow'];
     }
 
     private function write(array $target, int $activityId, ?int $osId, array $setting): void

@@ -291,7 +291,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $this->get('/pentadbiran/aktiviti-kewangan?page=2')->assertOk()->assertSee('Halaman 2 daripada 3');
         $this->get('/pentadbiran/aktiviti-kewangan?q=41620101')->assertOk()->assertSee('1 PTJ');
         $category = $this->get('/pentadbiran/aktiviti-kewangan/kategori/ppd')->assertOk()->assertSee('Tetapan Asas Kategori — PPD')->assertDontSee('Lalai Kategori');
-        $ptj = $this->get('/pentadbiran/aktiviti-kewangan/ptj/'.$this->ppd->id)->assertOk()->assertSee('Tetapan khusus')->assertSee('Tetapan asas kategori:');
+        $ptj = $this->get('/pentadbiran/aktiviti-kewangan/ptj/'.$this->ppd->id)->assertOk()->assertSee('Ikut Tetapan Kategori')->assertSee('Tetapan asas kategori:');
         foreach (RujukanOs::where('dikecualikan', true)->get() as $excluded) { $category->assertDontSee($excluded->butiran_perbelanjaan); }
         $this->get('/pentadbiran/aktiviti-kewangan/kategori/unknown')->assertNotFound();
         $this->get('/pentadbiran/aktiviti-kewangan/ptj/999999')->assertNotFound();
@@ -315,7 +315,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $this->service()->simpan('kategori', 'ppd', $this->activity->id, $category);
         $resolver = app(AksesPeruntukan::class);
         $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
-        $this->get(route('permissions.edit', ['ptj', $this->ppd->id]))->assertOk()->assertSee('Tetapan Tempat Bertugas')
+        $ptjWithPlaces = $this->get(route('permissions.edit', ['ptj', $this->ppd->id]))->assertOk()->assertSee('Tetapan Tempat Bertugas')
             ->assertSee(route('permissions.edit', ['tempat', $place->id]), false);
         $page = $this->get(route('permissions.edit', ['tempat', $place->id]))->assertOk()
             ->assertSee('Tetapan PTJ:')->assertSee('tidak boleh melebihi kebenaran PTJ');
@@ -365,7 +365,62 @@ class PengurusanAksesPeruntukanTest extends TestCase
             $directory = storage_path('app/ui-qa');
             if (!is_dir($directory)) { mkdir($directory, 0775, true); }
             file_put_contents($directory.'/permissions-workplace.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $page->getContent()));
+            file_put_contents($directory.'/permissions-ptj-with-places.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $ptjWithPlaces->getContent()));
         }
+    }
+
+    public function test_single_choice_forms_save_reset_and_reject_invalid_or_ambiguous_decisions(): void
+    {
+        $choicePacket = function (string $kind, string $key): array {
+            $packet = $this->packet($kind, $key);
+            $convert = fn ($setting) => ['choice' => $setting['configured']
+                ? ($setting['allowed'] ? 'allow' : 'deny') : ($kind === 'kategori' ? 'unset' : 'inherit')];
+            $packet['activity'] = $convert($packet['activity']);
+            $packet['settings'] = array_map($convert, $packet['settings']);
+            return $packet;
+        };
+        $category = $choicePacket('kategori', 'ppd');
+        $os = $this->state('kategori', 'ppd')['rows']->first()['os'];
+        $category['activity'] = ['choice' => 'allow'];
+        $category['settings'][$os->id] = ['choice' => 'allow'];
+        $this->post($this->url('kategori', 'ppd'), $category)->assertRedirect();
+        $resolver = app(AksesPeruntukan::class);
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
+        $key = (string) $this->ppd->id;
+        $ptj = $choicePacket('ptj', $key);
+        $ptj['settings'][$os->id] = ['choice' => 'deny'];
+        $this->post($this->url('ptj', $key), $ptj)->assertRedirect();
+        $this->assertFalse($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
+        $ptj = $choicePacket('ptj', $key);
+        $ptj['settings'][$os->id] = ['choice' => 'inherit'];
+        $this->post($this->url('ptj', $key), $ptj)->assertRedirect();
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
+        $this->assertSame(0, TetapanAksesPtj::whereNotNull('ptj_id')->count());
+
+        $place = TempatBertugas::create(['ptj_id' => $this->ppd->id, 'nama' => 'Sektor Ujian Pilihan', 'jenis' => 'sektor']);
+        $placeKey = (string) $place->id;
+        $workplace = $choicePacket('tempat', $placeKey);
+        $workplace['settings'][$os->id] = ['choice' => 'deny'];
+        $this->post($this->url('tempat', $placeKey), $workplace)->assertRedirect();
+        $this->assertFalse($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
+        $workplace = $choicePacket('tempat', $placeKey);
+        $workplace['settings'][$os->id] = ['choice' => 'inherit'];
+        $this->post($this->url('tempat', $placeKey), $workplace)->assertRedirect();
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
+        $this->assertDatabaseCount('tetapan_akses_tempat_bertugas', 0);
+
+        $auditCount = RekodAudit::count();
+        $bad = $choicePacket('ptj', $key);
+        $bad['settings'][$os->id] = ['choice' => 'grant'];
+        $this->postJson($this->url('ptj', $key), $bad)->assertUnprocessable()->assertJsonValidationErrors('settings.'.$os->id);
+        $bad['settings'][$os->id] = ['choice' => 'deny', 'configured' => 1, 'allowed' => 1];
+        $this->postJson($this->url('ptj', $key), $bad)->assertUnprocessable()->assertJsonValidationErrors('settings.'.$os->id);
+        $bad = $choicePacket('kategori', 'ppd');
+        $bad['activity'] = ['choice' => 'inherit'];
+        $this->postJson($this->url('kategori', 'ppd'), $bad)->assertUnprocessable()->assertJsonValidationErrors('activity');
+        $this->assertSame($auditCount, RekodAudit::count());
+        $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id));
     }
 
 }
