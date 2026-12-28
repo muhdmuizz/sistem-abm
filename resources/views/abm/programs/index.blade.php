@@ -3,7 +3,7 @@
 @section('cycle-context', 'Kitaran ABM '.$bid->kitaran->tahun)
 @section('page-variant', 'index')
 @section('content')
-<link rel="stylesheet" href="{{ asset('programs.css').'?v=194' }}">
+<link rel="stylesheet" href="{{ asset('programs.css').'?v=197' }}">
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Bida Peruntukan</p><h1>Program/ Aktiviti</h1><p class="intro">{{ $bid->aktivitiKewangan->nama }} · {{ $bid->ptj->nama }} · {{ $bid->kitaran->tahun }}</p>
@@ -18,6 +18,7 @@
     @if($tab === 'takwim')
         <input type="hidden" name="paparan" value="takwim">
         <input type="hidden" name="bulan" value="{{ $calendarMonth->month }}">
+        @if($calendarDay)<input type="hidden" name="hari" value="{{ $calendarDay->day }}">@endif
     @endif
     <label>PTJ
         <select name="ptj" data-live-filter-context>
@@ -44,16 +45,16 @@
     </label>
     <div class="programme-filter-actions">
         <button class="button primary" type="submit" data-live-filter-submit title="Tapis"><x-abm-action-label icon="filter" :compact="true">Tapis</x-abm-action-label></button>
-        <a class="button subtle filter-reset" href="{{ route('programs.index', [$bid->id] + $origin + ($tab === 'takwim' ? ['paparan' => 'takwim', 'bulan' => $calendarMonth->month] : [])) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
+        <a class="button subtle filter-reset" href="{{ route('programs.index', [$bid->id] + $origin + ($tab === 'takwim' ? (['paparan' => 'takwim', 'bulan' => $calendarMonth->month] + ($calendarDay ? ['hari' => $calendarDay->day] : [])) : [])) }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a>
     </div>
 </form>
 <div id="programme-results" data-live-filter-results>
 <nav class="report-tabs programme-tabs" aria-label="Paparan Program/ Aktiviti">
     <a class="button {{ $tab === 'senarai' ? 'primary' : 'subtle' }}" href="{{ route('programs.index', [$bid->id] + $filters + $origin) }}" @if($tab === 'senarai') aria-current="page" @endif><x-abm-action-label icon="list">Senarai</x-abm-action-label></a>
-    <a class="button {{ $tab === 'takwim' ? 'primary' : 'subtle' }}" href="{{ route('programs.index', [$bid->id] + $filters + $origin + ['paparan' => 'takwim']) }}" @if($tab === 'takwim') aria-current="page" @endif><x-abm-action-label icon="calendar">Takwim</x-abm-action-label></a>
+    <a class="button {{ $tab === 'takwim' ? 'primary' : 'subtle' }}" href="{{ route('programs.index', [$bid->id] + $filters + $origin + (['paparan' => 'takwim'] + ($calendarMonth ? ['bulan' => $calendarMonth->month] : []))) }}" @if($tab === 'takwim') aria-current="page" @endif><x-abm-action-label icon="calendar">Takwim</x-abm-action-label></a>
 </nav>
 <div class="programme-results-heading">
-    <p class="small" data-live-filter-count>{{ $tab === 'takwim' ? $scheduled->count() : $programs->total() }} Program/ Aktiviti{{ $tab === 'takwim' ? ' dalam bulan ini' : '' }}</p>
+    <p class="small" data-live-filter-count>{{ $tab === 'takwim' ? ($calendarDay ? $dayPrograms->count() : $scheduled->count()) : $programs->total() }} Program/ Aktiviti{{ $tab === 'takwim' ? ($calendarDay ? ' pada hari ini' : ' dalam bulan ini') : '' }}</p>
     @if($editable)<a class="button primary" href="{{ route('programs.create',[$bid->id] + $origin) }}"><x-abm-action-label icon="plus">Tambah Program/ Aktiviti</x-abm-action-label></a>@endif
 </div>
 @if(!$editable)<p class="notice">Paparan sahaja. Penyediaan memerlukan Penyedia Anggaran, Bidaan aktif dalam status penyediaan dan Fasa yang dibuka.</p>@endif
