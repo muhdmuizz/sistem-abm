@@ -76,6 +76,22 @@ try {
             if (!(await page.locator('[data-calendar-date="2028-02-01"] .programme-calendar-day-label').isVisible())) violations.push('Mobile programme date missing');
         }
         await page.screenshot({path:join(root,`programme-calendar-b194-${width}.png`),fullPage:true});
+        await page.goto('http://127.0.0.1:4173/program-calendar-crowded.html');
+        const crowded = page.locator('[data-calendar-date="2028-02-29"]');
+        const normal = page.locator('[data-calendar-date="2028-02-01"]');
+        if (await crowded.locator('[data-calendar-program]').count() !== 3) violations.push(`Expected three visible entries at ${width}`);
+        const more = crowded.locator('[data-calendar-overflow="18"]');
+        if (!(await more.isVisible()) || !(await more.getAttribute('href')).includes('hari=29') ||
+            !(await more.getAttribute('title')).includes('Program Tambahan 4')) violations.push(`Overflow navigation or preview broken at ${width}`);
+        const a = await crowded.boundingBox(), b = await normal.boundingBox(), m = await more.boundingBox();
+        if (!a || !b || !m || Math.abs(a.height-b.height)>1 || m.y+m.height>a.y+a.height+1) violations.push(`A crowded cell changes height or clips overflow at ${width}`);
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) violations.push(`Crowded calendar overflows at ${width}`);
+        await page.screenshot({path:join(root,`programme-calendar-crowded-${width}.png`),fullPage:true});
+        await page.goto('http://127.0.0.1:4173/program-calendar-day.html');
+        if (await page.locator('[data-day-program]').count() !== 21) violations.push(`Daily view lost programmes at ${width}`);
+        const back = page.getByRole('link',{name:'Kembali ke Takwim'});
+        if (!(await back.getAttribute('href')).includes('bulan=2') || !(await back.getAttribute('href')).includes('jenis=Umum')) violations.push(`Daily view lost filter/month context at ${width}`);
+        if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) violations.push(`Daily view overflows at ${width}`);
     }
 } finally {
     await browser.close();

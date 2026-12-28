@@ -716,8 +716,20 @@ SQL);
             $copy = $span->replicate();
             $copy->forceFill(['nama' => 'Program Tambahan '.$i, 'tarikh_mula' => '2028-02-28', 'tarikh_tamat' => '2028-02-29'])->save();
         }
-        $full = $this->get($url)->assertOk()->assertSee('Program Tambahan 21');
+        $full = $this->get($url)->assertOk()->assertSee('Program Tambahan 1')
+            ->assertSee('data-calendar-overflow="18"', false)->assertDontSee('Program Tambahan 21');
         $this->assertCount(23, $full->viewData('scheduled'));
+        $this->capture('program-calendar-crowded', $full);
+        $dayUrl = route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 2, 'hari' => 29, 'jenis' => 'Umum']);
+        $day = $this->get($dayUrl)->assertOk()->assertSee('29 Februari 2028')
+            ->assertSee('Program Tambahan 21')->assertSee('Kembali ke Takwim')
+            ->assertDontSee('SECRET CALENDAR PROGRAM')->assertDontSee('Program Sukan Tapis');
+        $this->assertCount(21, $day->viewData('dayPrograms'));
+        $this->assertSame('2028-02-29', $day->viewData('calendarDay')->toDateString());
+        $this->capture('program-calendar-day', $day);
+        $this->get(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 2, 'hari' => 29, 'jenis' => 'Sukan']))
+            ->assertOk()->assertSee('Tiada Program/ Aktiviti dijadualkan pada tarikh ini.')->assertDontSee('Program Tambahan');
+        $this->get(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 2, 'hari' => 30]))->assertNotFound();
         $this->get(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 3]))
             ->assertOk()->assertSee('Tiada Program/ Aktiviti dijadualkan dalam bulan ini.')->assertDontSee('Program Rentas Bulan');
         $this->getJson(route('programs.index', [$this->bid->id, 'paparan' => 'takwim', 'bulan' => 13]))

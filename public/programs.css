@@ -285,27 +285,34 @@
 .programme-calendar > :nth-child(7n) { border-inline-end: 0; }
 .programme-calendar > :nth-last-child(-n+7) { border-block-end: 0; }
 .programme-calendar-weekday { background: var(--table-header); text-align: center; font-weight: 500; }
-.programme-calendar-day { min-height: 88px; }
+.programme-calendar-day, .programme-calendar-blank { height: 140px; box-sizing: border-box; }
+.programme-calendar-day { overflow: hidden; }
 .programme-calendar-blank { background-color: #f4f6f8; }
+.programme-calendar-date-link { display: inline-flex; align-items: center; min-height: 20px; color: inherit; text-decoration: none; }
+.programme-calendar-date-link:hover { color: #315d88; text-decoration: underline; }
 .programme-calendar-day-number { font-variant-numeric: tabular-nums; font-weight: 500; }
 .programme-calendar-day-label { display: none; }
-.programme-calendar-events { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); }
+.programme-calendar-events { list-style: none; padding: 0; margin: var(--space-1) 0 0; display: grid; gap: var(--space-1); }
 .programme-calendar-events li { min-width: 0; }
 .programme-calendar-events a {
-    display: grid;
-    gap: var(--space-1);
-    padding: var(--space-2);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 22px;
+    box-sizing: border-box;
+    padding: 0 var(--space-1);
     background: #e4edf6;
     color: #173d63;
-    border: 1px solid #c4d4e2;
-    border-radius: 4px;
-    overflow-wrap: anywhere;
+    border-inline-start: 3px solid #567fa4;
+    border-radius: 3px;
     text-decoration: none;
 }
-.programme-calendar-events a strong { font-size: 12px; font-weight: 500; }
-.programme-calendar-events a span { font-size: 11px; }
-.programme-calendar-events a:hover { text-decoration: underline; }
-.programme-calendar-events a:focus-visible { outline: 2px solid #315d88; outline-offset: -2px; }
+.programme-calendar-events a[data-programme-kind="sukan"] { background: #e2eee5; color: #244b35; border-inline-start-color: #648c72; }
+.programme-calendar-events a[data-programme-kind="kokurikulum"] { background: #f1ebdc; color: #5b4824; border-inline-start-color: #a98c48; }
+.programme-calendar-events a strong { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 500; }
+.programme-calendar-events a:hover, .programme-calendar-more:hover { text-decoration: underline; }
+.programme-calendar-events a:focus-visible, .programme-calendar-more:focus-visible, .programme-calendar-date-link:focus-visible { outline: 2px solid #315d88; outline-offset: -2px; }
+.programme-calendar-more { display: block; margin-top: var(--space-1); padding-inline: var(--space-1); color: #315d88; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
 .programme-calendar-undated { margin-block-start: var(--space-3); }
 
 @media (min-width: 1100px) {
@@ -325,18 +332,20 @@
     .programme-calendar[data-calendar-empty] { display: none; }
     .programme-calendar > :is(.programme-calendar-weekday, .programme-calendar-blank, .programme-calendar-day-empty) { display: none; }
     .programme-calendar-day {
-        display: grid;
-        gap: var(--space-2);
-        min-height: 0;
-        padding: var(--space-3);
+        display: block;
+        height: 212px;
+        padding: var(--space-2) var(--space-3);
         border-inline-end: 0;
         border-block-end: 1px solid var(--table-divider);
     }
     .programme-calendar > .programme-calendar-day:nth-last-child(-n+7) { border-block-end: 1px solid var(--table-divider); }
     .programme-calendar-day-number { display: none; }
     .programme-calendar-day-label { display: inline; font-weight: 500; }
-    .programme-calendar-events { margin: 0; }
-    .programme-calendar-events a { min-height: 44px; }
+    .programme-calendar-date-link { min-height: 28px; }
+    .programme-calendar-events { margin: var(--space-1) 0 0; }
+    .programme-calendar-events a { height: 36px; }
+    .programme-calendar-events a strong { font-size: 13px; }
+    .programme-calendar-more { min-height: 36px; line-height: 36px; }
     .programme-results-heading { align-items: flex-start; }
 }
 

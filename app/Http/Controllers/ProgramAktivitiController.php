@@ -78,6 +78,7 @@ class ProgramAktivitiController extends Controller
             'page' => 'nullable|integer|min:1',
             'paparan' => ['nullable', Rule::in(['senarai', 'takwim'])],
             'bulan' => 'nullable|integer|between:1,12',
+            'hari' => 'nullable|integer|between:1,31',
             'ptj' => 'nullable|integer|min:1',
             'sektor' => 'nullable|integer|min:1',
             'jenis' => ['nullable', Rule::in(DrafProgramAktiviti::JENIS)],
@@ -95,7 +96,7 @@ class ProgramAktivitiController extends Controller
             $destination = $bids->get($ptj);
             abort_unless($destination, 404);
 
-            return redirect()->route('programs.index', ['bid' => $destination->id] + array_intersect_key($filters, array_flip(['jenis', 'kategori', 'paparan', 'bulan'])));
+            return redirect()->route('programs.index', ['bid' => $destination->id] + array_intersect_key($filters, array_flip(['jenis', 'kategori', 'paparan', 'bulan', 'hari'])));
         }
 
         $workplaces = $scope->workplaces($actor, $record);
@@ -109,6 +110,8 @@ class ProgramAktivitiController extends Controller
         $tab = $filters['paparan'] ?? 'senarai';
         $calendarMonth = null;
         $calendarDays = [];
+        $calendarDay = null;
+        $dayPrograms = collect();
         $scheduled = collect();
         $undatedCount = 0;
 
@@ -140,6 +143,13 @@ class ProgramAktivitiController extends Controller
             }
             $trailing = (7 - count($calendarDays) % 7) % 7;
             $calendarDays = array_merge($calendarDays, array_fill(0, $trailing, null));
+            if (isset($filters['hari'])) {
+                $day = (int) $filters['hari'];
+                abort_if($day > $calendarMonth->daysInMonth, 404);
+                $calendarDay = $calendarMonth->addDays($day - 1);
+                $dayPrograms = collect($calendarDays)->first(fn ($cell) =>
+                    $cell && $cell['date']->day === $day)['programs'];
+            }
         }
 
         $programs = $tab === 'senarai'
@@ -163,6 +173,7 @@ class ProgramAktivitiController extends Controller
             'types' => DrafProgramAktiviti::JENIS, 'categories' => DrafProgramAktiviti::KATEGORI,
             'origin' => $origin, 'tab' => $tab, 'calendarMonth' => $calendarMonth,
             'calendarDays' => $calendarDays, 'scheduled' => $scheduled, 'undatedCount' => $undatedCount,
+            'calendarDay' => $calendarDay, 'dayPrograms' => $dayPrograms, 'choices' => $choices,
         ] + $this->access($request, $record));
     }
 
