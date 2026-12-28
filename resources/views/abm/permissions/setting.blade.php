@@ -11,5 +11,5 @@
 @endif
 <input type="hidden" name="{{ $prefix }}[allowed]" value="0">
 <label class="check-label"><input type="checkbox" class="permission-allowed" name="{{ $prefix }}[allowed]" value="1" @checked($allowed) @disabled(! $configured && !($target['kind'] === 'kategori' && $isParent))>Benarkan{{ $isParent ? ' Aktiviti Kewangan' : '' }}</label>
-<span class="small permission-source">@if($target['kind'] === 'ptj')Lalai kategori: {{ $setting['inherited'] === null ? 'Belum ditetapkan' : ($setting['inherited'] ? 'Benarkan' : 'Sekat') }}@else{{ $setting['configured'] ? 'Nilai kategori disimpan' : 'Belum ditetapkan' }}@endif</span>
+<span class="small permission-source">@if($target['kind'] === 'ptj')Tetapan asas kategori: {{ $setting['inherited'] === null ? 'Belum ditetapkan' : ($setting['inherited'] ? 'Benarkan' : 'Sekat') }}@else{{ $setting['configured'] ? 'Nilai kategori disimpan' : 'Belum ditetapkan' }}@endif</span>
 </div>
