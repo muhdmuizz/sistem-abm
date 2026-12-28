@@ -155,9 +155,7 @@ window.abmRememberComparison = async (select, cycle) => {
         const select = document.getElementById(id);
         const query = event.target.value.toLocaleLowerCase();
         for (const option of select.options) {
-            const restrictedPlace = document.getElementById('registration-activity')?.selectedOptions[0]?.dataset.restrictedPlace;
-            const invalidParent = (id === 'identity-workplace' && !!option.value && option.dataset.parent !== document.getElementById('identity-ptj')?.value)
-                || (id === 'registration-place' && !!option.value && !!restrictedPlace && option.value !== restrictedPlace);
+            const invalidParent = id === 'identity-workplace' && !!option.value && option.dataset.parent !== document.getElementById('identity-ptj')?.value;
             option.hidden = invalidParent || (!!option.value && !option.selected && !option.text.toLocaleLowerCase().includes(query));
             option.disabled = invalidParent;
         }
@@ -166,14 +164,15 @@ window.abmRememberComparison = async (select, cycle) => {
     const registrationActivity = document.getElementById('registration-activity');
     const registrationPlace = document.getElementById('registration-place');
     if (registrationActivity && registrationPlace) {
-        const search = document.querySelector('[data-search-select="registration-place"]');
         const updatePlaces = () => {
             const restricted = registrationActivity.selectedOptions[0]?.dataset.restrictedPlace;
-            if (restricted && registrationPlace.value && registrationPlace.value !== restricted) registrationPlace.value = '';
-            if (search) {
-                search.value = '';
-                search.dispatchEvent(new Event('input', {bubbles:true}));
+            for (const option of registrationPlace.options) {
+                const invalid = !!option.value && !!restricted && option.value !== restricted;
+                option.hidden = invalid;
+                option.disabled = invalid;
             }
+            if (registrationPlace.selectedOptions[0]?.disabled) registrationPlace.value = '';
+            registrationPlace.dispatchEvent(new Event('change',{bubbles:true}));
         };
         registrationActivity.addEventListener('change',updatePlaces);
         updatePlaces();
@@ -328,7 +327,7 @@ window.abmRememberComparison = async (select, cycle) => {
         const select = root.querySelector('select');
         if (!select || !select.options.length) return;
         const fieldLabel = root.dataset.ptjCombobox || 'PTJ';
-        const choices = [...select.options].filter(option => option.value && !option.disabled).map(option => ({ value: option.value, label: option.text }));
+        const choices = () => [...select.options].filter(option => option.value && !option.disabled).map(option => ({ value: option.value, label: option.text }));
         const shell = document.createElement('div'); shell.className = 'ptj-picker';
         const input = document.createElement('input'); input.id = select.id + '-search'; input.type = 'text'; input.autocomplete = 'off'; input.placeholder = 'Pilih atau cari ' + fieldLabel; input.required = select.required;
         input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-haspopup', 'listbox');
@@ -337,8 +336,8 @@ window.abmRememberComparison = async (select, cycle) => {
         const status = document.createElement('span'); status.className = 'sr-only'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
         shell.append(input, button, list, status); root.append(shell);
         const label = document.querySelector('label[for="' + select.id + '"]'); if (label) label.htmlFor = input.id;
-        let filtered = choices, active = -1, query = '';
-        function selectedLabel() { return choices.find(choice => choice.value === select.value)?.label || ''; }
+        let filtered = choices(), active = -1, query = '';
+        function selectedLabel() { return choices().find(choice => choice.value === select.value)?.label || ''; }
         input.value = selectedLabel(); select.hidden = true; select.required = false;
         function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }
         function highlight(index) {
@@ -349,11 +348,12 @@ window.abmRememberComparison = async (select, cycle) => {
             else input.removeAttribute('aria-activedescendant');
         }
         function choose(choice) {
+            if (!choices().some(item => item.value === choice.value)) { close(); return; }
             select.value = choice.value; input.value = choice.label; query = ''; input.setCustomValidity(''); close();
             select.dispatchEvent(new Event('change', { bubbles: true })); input.focus({ preventScroll: true }); close();
         }
         function draw() {
-            filtered = choices.filter(choice => choice.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+            filtered = choices().filter(choice => choice.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
             list.replaceChildren(); active = -1; input.removeAttribute('aria-activedescendant');
             filtered.forEach((choice, i) => {
                 const option = document.createElement('li'); option.id = list.id + '-' + i; option.setAttribute('role', 'option'); option.setAttribute('aria-selected', String(choice.value === select.value)); option.textContent = choice.label;
@@ -375,7 +375,7 @@ window.abmRememberComparison = async (select, cycle) => {
         button.addEventListener('click', () => { if (!list.hidden) close(); else { input.focus(); query = ''; draw(); } });
         root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
         document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
-        select.addEventListener('change', () => { input.value = selectedLabel(); input.setCustomValidity(''); });
+        select.addEventListener('change', () => { query = ''; input.value = selectedLabel(); input.setCustomValidity(''); close(); });
     });
 
     const reviewBulk = document.getElementById('review-bulk');

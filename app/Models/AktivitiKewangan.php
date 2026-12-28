@@ -4,12 +4,27 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['nama', 'singkatan'])]
 class AktivitiKewangan extends Model
 {
+    /** Reference presentation follows the existing accounting families and their codes. */
+    public function scopeSusunHierarki(Builder $query): Builder
+    {
+        $familyCode = KodAktiviti::query()->selectRaw('MIN(kod_aktiviti)')
+            ->whereRaw('kod_aktivitis.aktiviti_kewangan_id = COALESCE(aktiviti_kewangans.aktiviti_induk_id, aktiviti_kewangans.kod_aktiviti_induk_id, aktiviti_kewangans.id)');
+        $ownCode = KodAktiviti::query()->selectRaw('MIN(kod_aktiviti)')
+            ->whereRaw('kod_aktivitis.aktiviti_kewangan_id = COALESCE(aktiviti_kewangans.kod_aktiviti_induk_id, aktiviti_kewangans.id)');
+
+        return $query->orderBy($familyCode)
+            ->orderByRaw('(aktiviti_kewangans.aktiviti_induk_id IS NOT NULL OR aktiviti_kewangans.kod_aktiviti_induk_id IS NOT NULL)')
+            ->orderBy($ownCode)
+            ->orderBy('aktiviti_kewangans.nama')->orderBy('aktiviti_kewangans.id');
+    }
+
     public function skopTerhad(): bool
     {
         return $this->tempat_bertugas_terhad_id !== null;

@@ -43,7 +43,7 @@ final class RujukanStrukturController extends Controller
                 ->orWhereExists(fn($v)=>$v->selectRaw('1')->from(RujukanStrukturBerkitaran::TABLE)->whereColumn('rujukan_id','pemetaan_os.id')->where('jenis','pemetaan')->whereNull('kitaran_id')->whereRaw("data->>'kod_aktiviti' ilike ?",[$term])));
         }
         $records=$query->orderBy('aktiviti_kewangan_id')->orderBy('id')->paginate(25)->withQueryString();
-        $activities=AktivitiKewangan::orderBy('nama')->when(!$canManage, fn ($q) => $q->whereIn('id', $mappings->pluck('aktiviti_kewangan_id')->unique()))->get(['id','nama']);
+        $activities=AktivitiKewangan::susunHierarki()->when(!$canManage, fn ($q) => $q->whereIn('id', $mappings->pluck('aktiviti_kewangan_id')->unique()))->get(['id','nama']);
         return view('abm.structure.index',compact('records','activities','filters','canManage'));
     }
     private function record(string $kind,int $id)

@@ -18,6 +18,35 @@
 <div><dt>Pemohon</dt><dd>{{ $entry->pemohon->name }} · {{ str($entry->peranan_pemohon)->headline() }}</dd></div>
 <div><dt>Status</dt><dd><span class="status-pill {{ $entry->status==='diluluskan'?'positive':'' }}">{{ \App\Models\PermohonanPendaftaran::LABELS[$entry->status] }}</span></dd></div>
 </dl></section>
+@if($admin && ($coverage??null))
+<section class="form-section registration-decision-context" aria-labelledby="registration-coverage-heading">
+    <h2 id="registration-coverage-heading">Penyedia Anggaran Sedia Ada</h2>
+    <dl class="form-grid registration-facts registration-coverage-facts">
+        <div><dt>Jumlah akaun aktif (PTJ &amp; Aktiviti Kewangan ini)</dt><dd><strong data-registration-count="total">{{ $coverage['total'] }}</strong></dd></div>
+        <div><dt>Tempat Bertugas sama (khusus)</dt><dd><strong data-registration-count="same">{{ $coverage['same'] }}</strong></dd></div>
+        <div><dt>Skop seluruh PTJ</dt><dd><strong data-registration-count="wide">{{ $coverage['wide'] }}</strong></dd></div>
+    </dl>
+    <p class="small">Jumlah dikira sekali bagi setiap akaun. Penugasan khusus dan seluruh PTJ boleh bertindih.</p>
+    <div class="data-table"><table><thead><tr><th scope="col">Pengguna</th><th scope="col">Skop Penugasan</th></tr></thead><tbody>
+    @forelse($coverage['accounts'] as $account)
+        <tr><td data-label="Pengguna"><div><strong>{{ $account['name'] }}</strong><br><span class="small">{{ $account['email'] }}</span></div></td>
+            <td data-label="Skop Penugasan"><div>
+                @if($account['same'])<p><span class="status-pill positive">Tempat Bertugas sama</span> {{ $entry->tempatBertugas->nama }}</p>@endif
+                @if($account['wide'])<p><span class="status-pill">Seluruh PTJ</span></p>@endif
+                @foreach($account['other'] as $place)<p>{{ $place }}</p>@endforeach
+            </div></td></tr>
+    @empty<tr><td colspan="2" class="table-empty">Tiada Penyedia Anggaran aktif dalam skop ini.</td></tr>@endforelse
+    </tbody></table></div>
+    <div class="notice registration-applicant-context">
+        <strong>Akaun calon pendaftaran</strong>
+        @if(!$coverage['applicant'])<p>Belum berdaftar dengan e-mel ini.</p>
+        @else
+            <p>{{ $coverage['applicant']['active']?'Akaun sedia ada: Aktif.':'Akaun sedia ada: Tidak aktif.' }} {{ $coverage['applicant']['matches']?'Identiti dan organisasi sepadan.':'Identiti atau organisasi tidak sepadan.' }}</p>
+            @if($coverage['applicant']['matchingAssignment'])<p>Penugasan Penyedia Anggaran sedia ada merangkumi Tempat Bertugas ini.</p>@else<p>Tiada penugasan Penyedia Anggaran yang sepadan.</p>@endif
+        @endif
+    </div>
+</section>
+@endif
 @if($entry->status==='menunggu')
 <section class="form-section"><h2>{{ $admin?'Keputusan Superadmin':'Tarik Balik Permohonan' }}</h2>
 <form method="post" action="{{ route($admin?'users.registrations.decide':'registration.withdraw',$entry->id) }}" data-confirm="{{ $admin?'Sahkan keputusan permohonan ini?':'Tarik balik permohonan ini?' }}">
@@ -26,8 +55,8 @@
 <textarea id="registration-reason" name="alasan" required maxlength="1000" rows="3">{{ old('alasan') }}</textarea>
 <div class="form-actions">
 @if($admin)
-<button type="submit" name="tindakan" value="diluluskan" class="button positive-action"><x-abm-action-label icon="check">Luluskan</x-abm-action-label></button>
 <button type="submit" name="tindakan" value="ditolak" class="button caution"><x-abm-action-label icon="x">Tolak</x-abm-action-label></button>
+<button type="submit" name="tindakan" value="diluluskan" class="button positive-action"><x-abm-action-label icon="check">Luluskan</x-abm-action-label></button>
 @else
 <button type="submit" class="button caution"><x-abm-action-label icon="archive">Tarik Balik</x-abm-action-label></button>
 @endif

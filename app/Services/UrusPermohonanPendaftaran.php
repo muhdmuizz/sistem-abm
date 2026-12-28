@@ -27,7 +27,7 @@ final class UrusPermohonanPendaftaran
     {
         $ids = $actor->penugasanPeranan()->whereIn('peranan', [Peranan::PenyediaBidaan->value, Peranan::PenolongPenyediaBidaan->value])
             ->where('ptj_id',$actor->ptj_id)->pluck('aktiviti_kewangan_id')->unique();
-        return AktivitiKewangan::whereIn('id',$ids)->whereNull('nyahaktif_pada')->orderBy('nama')->get()
+        return AktivitiKewangan::whereIn('id',$ids)->whereNull('nyahaktif_pada')->susunHierarki()->get()
             ->filter(fn ($a) => $this->access->perananPemohon($actor, $actor->ptj_id, $a->id) !== null)->values();
     }
 

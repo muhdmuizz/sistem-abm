@@ -19,7 +19,7 @@ class ReferenceController extends Controller
         $canManage = $scope->canManage($actor);
         $definitions = [
             'ptj' => ['PTJ', Ptj::query()->susunHierarki(), ['Kod PTJ', 'Nama PTJ', 'Kategori', 'Daerah']],
-            'aktiviti' => ['Aktiviti Kewangan', AktivitiKewangan::query()->select('aktiviti_kewangans.*')->addSelect(['kod_aktiviti_count' => \App\Models\KodAktiviti::selectRaw('count(*)')->whereRaw('kod_aktivitis.aktiviti_kewangan_id = COALESCE(aktiviti_kewangans.kod_aktiviti_induk_id, aktiviti_kewangans.id)')])->orderBy('nama'), ['Aktiviti Kewangan', 'Singkatan', 'Bil. Kod Aktiviti']],
+            'aktiviti' => ['Aktiviti Kewangan', AktivitiKewangan::query()->select('aktiviti_kewangans.*')->addSelect(['kod_aktiviti_count' => \App\Models\KodAktiviti::selectRaw('count(*)')->whereRaw('kod_aktivitis.aktiviti_kewangan_id = COALESCE(aktiviti_kewangans.kod_aktiviti_induk_id, aktiviti_kewangans.id)')])->susunHierarki(), ['Aktiviti Kewangan', 'Singkatan', 'Bil. Kod Aktiviti']],
             'tempat-bertugas' => ['Tempat Bertugas', TempatBertugas::query()->with('ptj')->orderBy('nama'), ['Tempat Bertugas', 'Jenis', 'PTJ']],
             'os' => ['OS', RujukanOs::query()->withCount('pemetaan')->denganPenggunaan(), ['Kod Objek', 'Butiran Perbelanjaan', 'Pemetaan', 'Status Rujukan']],
         ];
@@ -31,7 +31,7 @@ class ReferenceController extends Controller
                 if ($section === 'aktiviti') {
                     $query = AktivitiKewangan::query()->whereIn('id', $mappings->pluck('aktiviti_kewangan_id')->unique())
                         ->select('aktiviti_kewangans.*')->addSelect(['kod_aktiviti_count' => \App\Models\KodAktiviti::selectRaw('count(*)')->whereRaw('kod_aktivitis.aktiviti_kewangan_id = COALESCE(aktiviti_kewangans.kod_aktiviti_induk_id, aktiviti_kewangans.id)')->whereIn('id', $mappings->pluck('kod_aktiviti_id')->filter()->unique())])
-                        ->whereNull('nyahaktif_pada')->orderBy('nama');
+                        ->whereNull('nyahaktif_pada')->susunHierarki();
                 } else {
                     $query = RujukanOs::untukPelaksanaan()->whereIn('id', $mappings->pluck('rujukan_os_id')->unique())
                         ->withCount(['pemetaan' => fn ($q) => $q->whereIn('id', $mappings->pluck('id'))]);

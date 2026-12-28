@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Audit\PeristiwaAudit;
 use App\Enums\Peranan;
+use App\Models\AktivitiKewangan;
 use App\Models\Kitaran;
 use App\Models\RujukanOs;
 use App\Services\EkstrakGaji;
@@ -31,8 +32,9 @@ final class EkstrakExcelController extends Controller
         $perspective=$filters['paparan']??'semasa';
         $candidates=$cycle?$scope->candidates($request->user(),$cycle,$perspective):[];
         // Presentation order only; the export selection and snapshot logic are unchanged.
+        $activityOrder=AktivitiKewangan::whereIn('id',collect($candidates)->pluck('bid.aktiviti_kewangan_id')->unique())->susunHierarki()->pluck('id')->flip();
         $candidates=collect($candidates)->sort(fn($a,$b)=>($a['bid']->ptj->hierarchyKey() <=> $b['bid']->ptj->hierarchyKey())
-            ?: ($a['bid']->aktivitiKewangan->nama <=> $b['bid']->aktivitiKewangan->nama) ?: ($a['bid']->id <=> $b['bid']->id))->all();
+            ?: ($activityOrder[$a['bid']->aktiviti_kewangan_id] <=> $activityOrder[$b['bid']->aktiviti_kewangan_id]) ?: ($a['bid']->id <=> $b['bid']->id))->all();
         $refs=collect($candidates)->flatMap(fn($c)=>$c['refs'])->unique()->all();
         $objects=RujukanOs::whereIn('id',$refs)->orderBy('kod_objek')->orderBy('butiran_perbelanjaan')->get();
         // Advisory UI metadata only: derive the reason condition from already-authorised

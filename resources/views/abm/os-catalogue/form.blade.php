@@ -40,8 +40,8 @@
     @endif
     @error('semakan')<p class="field-error">{{ $message }}</p>@enderror
     <div class="form-actions">
-        <button class="button primary" type="submit" title="Simpan OS"><x-abm-action-label icon="save" :compact="true">Simpan OS</x-abm-action-label></button>
         <a class="button return-action cancel-action" href="{{ route('references', ['section' => 'os'] + $filters) }}" title="Batal"><x-abm-action-label icon="x" :compact="true">Batal</x-abm-action-label></a>
+        <button class="button primary" type="submit" title="Simpan OS"><x-abm-action-label icon="save" :compact="true">Simpan OS</x-abm-action-label></button>
     </div>
 </form>
 @endsection

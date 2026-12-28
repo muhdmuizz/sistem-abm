@@ -16,11 +16,11 @@
     <div><p class="small">PTJ</p><p>{{ $ptj->nama }}</p></div>
     <div><p class="small">Peranan</p><p>Penyedia Anggaran</p></div>
     <div><label for="registration-activity">Aktiviti Kewangan <span class="required">*</span></label><select id="registration-activity" name="aktiviti_kewangan_id" required><option value="">Pilih Aktiviti Kewangan</option>@foreach($activities as $activity)<option value="{{ $activity->id }}" data-restricted-place="{{ $activity->tempat_bertugas_terhad_id }}" @selected(old('aktiviti_kewangan_id')==$activity->id)>{{ $activity->nama }}</option>@endforeach</select></div>
-    <div><label for="registration-place">Tempat Bertugas <span class="required">*</span></label><input type="search" class="selector-search" data-search-select="registration-place" aria-label="Cari Tempat Bertugas" placeholder="Cari Tempat Bertugas"><select id="registration-place" name="tempat_bertugas_id" required><option value="">Pilih Tempat Bertugas</option>@foreach($places as $place)<option value="{{ $place->id }}" @selected(old('tempat_bertugas_id')==$place->id)>{{ $place->nama }}</option>@endforeach</select></div>
+    <div><label for="registration-place">Tempat Bertugas <span class="required">*</span></label><div data-ptj-combobox="Tempat Bertugas"><select id="registration-place" name="tempat_bertugas_id" required><option value="">Pilih Tempat Bertugas</option>@foreach($places as $place)<option value="{{ $place->id }}" @selected(old('tempat_bertugas_id')==$place->id)>{{ $place->nama }}</option>@endforeach</select></div></div>
 </div>
 @if(request()->attributes->get(\App\Services\UjiPeranan::ACTOR))<p class="small">Untuk ujian peranan, gunakan alamat rekaan @role-test.invalid.</p>@endif
 <p class="small">Akses hanya diberikan selepas kelulusan Superadmin. Pengguna berdaftar boleh menerima penugasan tambahan tanpa akaun pendua.</p>
 </section>
-<div class="form-actions"><button class="button primary" type="submit"><x-abm-action-label icon="send">Hantar Permohonan</x-abm-action-label></button><a class="button subtle return-action" href="{{ route('registration.index') }}"><x-abm-action-label icon="x">Batal</x-abm-action-label></a></div>
+<div class="form-actions"><a class="button return-action cancel-action" href="{{ route('registration.index') }}" title="Batal"><x-abm-action-label icon="x">Batal</x-abm-action-label></a><button class="button primary" type="submit"><x-abm-action-label icon="send">Hantar Permohonan</x-abm-action-label></button></div>
 </form>
 @endsection
