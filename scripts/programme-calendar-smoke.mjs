@@ -48,6 +48,13 @@ try {
         await page.screenshot({path:join(root,`programme-filters-b194-${width}.png`),fullPage:true});
         await page.goto('http://127.0.0.1:4173/program-calendar.html');
         await page.getByRole('heading',{name:'Februari 2028'}).waitFor();
+        // JDS: month heading uses the left edge, paired controls the right edge,
+        // with the compact mobile button labels retained at every width.
+        const nav=await page.locator('.programme-calendar-nav').boundingBox();
+        const controls=await page.locator('.programme-calendar-controls').boundingBox();
+        const heading=await page.getByRole('heading',{name:'Februari 2028'}).boundingBox();
+        if (!nav || !controls || !heading || Math.abs(nav.x+nav.width-controls.x-controls.width)>2 ||
+            Math.abs(heading.x-controls.x)>2) violations.push(`Calendar month controls not right-aligned at ${width}`);
         const weekdays = page.locator('.programme-calendar-weekday');
         if ((await weekdays.allTextContents()).join('|') !== 'Ahad|Isnin|Selasa|Rabu|Khamis|Jumaat|Sabtu') {
             violations.push('Calendar weekday order must begin on Sunday');
