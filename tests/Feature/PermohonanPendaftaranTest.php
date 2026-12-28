@@ -117,6 +117,24 @@ final class PermohonanPendaftaranTest extends TestCase
         $this->assertSame(1,$target->penugasanPeranan()->count());
     }
 
+    public function test_admin_status_filter_defaults_to_pending_and_preserves_explicit_all_statuses(): void
+    {
+        $pending=$this->nominate(['nama'=>'PENDING TEST','email'=>'pending-filter@moe.gov.my']);
+        $decided=$this->nominate(['nama'=>'DECIDED TEST','email'=>'decided-filter@moe.gov.my']);
+        $this->login($this->admin);
+        $this->decide($decided,'ditolak')->assertRedirect();
+        $default=$this->get(route('users.registrations.index'))->assertOk()
+            ->assertSee('data-live-filter-submit',false)->assertDontSee('>Papar<',false)
+            ->assertSee('PENDING TEST')->assertDontSee('DECIDED TEST');
+        $this->assertSame('menunggu',$default->viewData('status'));
+        $this->get(route('users.registrations.index',['status'=>'ditolak']))->assertOk()
+            ->assertSee('DECIDED TEST')->assertDontSee('PENDING TEST');
+        $all=$this->get(route('users.registrations.index').'?status=')->assertOk()
+            ->assertSee('PENDING TEST')->assertSee('DECIDED TEST');
+        $this->assertSame('',$all->viewData('status'));
+        $this->assertSame('menunggu',$pending->fresh()->status);
+    }
+
     public function test_admin_detail_displays_deduplicated_scoped_active_coverage_and_existing_candidate_only_to_admin(): void
     {
         $otherPlace=TempatBertugas::where('ptj_id',$this->ptj->id)->whereKeyNot($this->place->id)->firstOrFail();

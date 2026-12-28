@@ -16,10 +16,12 @@ try {
             if (f.startsWith('registration-requester') && await page.locator('.registration-decision-context').count())throw Error('Requester saw admin roster');
             if (f.startsWith('registration-requester') && await page.locator('main [value="diluluskan"]').count())throw Error('Requester approval control');
             if (f==='registration-admin-list') {
+                await page.locator('.registration-filter [data-live-filter-submit]').waitFor({state:'hidden'});
                 const geometry=await page.locator('.registration-filter .inline-controls').evaluate(el=>{
-                    const rect=[...el.children].map(x=>x.getBoundingClientRect());
+                    const rect=[...el.children].filter(x=>x.getClientRects().length).map(x=>x.getBoundingClientRect());
                     return {bottoms:rect.map(x=>x.bottom),heights:rect.map(x=>x.height)};
                 });
+                if(geometry.bottoms.length!==2)throw Error('Expected status and reset only at '+width);
                 if (Math.max(...geometry.bottoms)-Math.min(...geometry.bottoms)>2 || Math.max(...geometry.heights)-Math.min(...geometry.heights)>2)
                     throw Error('Filter controls misaligned at '+width);
             }
@@ -59,5 +61,18 @@ try {
     if(await opts.count()!==choices.length)throw Error('Workplace options not restored on unrestricted activity');
     await input.fill('NOT A WORKPLACE');
     if(await native.inputValue()||!await input.evaluate(el=>el.validity.customError))throw Error('Unchosen text accepted as an identity');
-    console.log('Registration: 42 fixture/viewport checks, role-safe roster, JDS action order and dependent picker selection.');
+    // Use the actual rendered form and shared JS; intercept the synthetic fixture's server navigation.
+    await page.route('**/pentadbiran/pengguna/permohonan?*',route=>route.fulfill({contentType:'text/html',body:'<h1>Filtered</h1>'}));
+    for (const status of ['diluluskan','']) {
+        await page.goto('http://127.0.0.1:4173/registration-admin-list.html');
+        await page.locator('.registration-filter [data-live-filter-submit]').waitFor({state:'hidden'});
+        const navigation=page.waitForURL(url=>url.pathname==='/pentadbiran/pengguna/permohonan'&&url.searchParams.has('status')&&url.searchParams.get('status')===status);
+        await page.locator('#registration-status').selectOption(status);
+        await navigation;
+    }
+    const fallback=await browser.newPage({javaScriptEnabled:false});
+    await fallback.goto('http://127.0.0.1:4173/registration-admin-list.html');
+    if(!await fallback.locator('.registration-filter [data-live-filter-submit]').isVisible())throw Error('Missing no-JS Tapis fallback');
+    await fallback.close();
+    console.log('Registration: 42 fixture/viewport checks, scoped roster, dependent picker, automatic status filtering and no-JS fallback.');
 } finally { await browser.close(); }
