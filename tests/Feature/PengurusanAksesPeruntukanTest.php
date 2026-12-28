@@ -317,6 +317,12 @@ class PengurusanAksesPeruntukanTest extends TestCase
         $this->assertTrue($resolver->bolehAksesOs($this->ppd->id, $this->activity->id, $os->id, $place->id));
         $ptjWithPlaces = $this->get(route('permissions.edit', ['ptj', $this->ppd->id]))->assertOk()->assertSee('Tetapan Tempat Bertugas')
             ->assertSee(route('permissions.edit', ['tempat', $place->id]), false);
+        $hierarchy = $this->get(route('permissions.index'))->assertOk()
+            ->assertSeeInOrder(['data-permission-category="jpnt"', 'data-permission-category="ppd"', 'data-permission-category="smk-ptj"'], false)
+            ->assertSee(route('permissions.edit', ['tempat', $place->id]), false);
+        $this->get(route('permissions.index', ['q' => $other->nama]))->assertOk()->assertSee('1 PTJ')
+            ->assertSee($other->nama)->assertSee(route('permissions.edit', ['tempat', $other->id]), false)
+            ->assertDontSee($place->nama);
         $page = $this->get(route('permissions.edit', ['tempat', $place->id]))->assertOk()
             ->assertSee('Tetapan PTJ:')->assertSee('tidak boleh melebihi kebenaran PTJ');
         $input = $this->packet('tempat', $key);
@@ -366,6 +372,7 @@ class PengurusanAksesPeruntukanTest extends TestCase
             if (!is_dir($directory)) { mkdir($directory, 0775, true); }
             file_put_contents($directory.'/permissions-workplace.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $page->getContent()));
             file_put_contents($directory.'/permissions-ptj-with-places.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $ptjWithPlaces->getContent()));
+            file_put_contents($directory.'/permissions-hierarchy.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $hierarchy->getContent()));
         }
     }
 

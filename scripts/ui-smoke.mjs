@@ -393,6 +393,17 @@ for(const width of [1440,768,390,320]){
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Workplace settings overflow '+width);
     if([1440,390].includes(width))await page.screenshot({path:'storage/app/ui-qa/permissions-workplace-'+width+'.png',fullPage:true});
 }
+for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:900});
+    await page.goto('http://127.0.0.1:4173/permissions-hierarchy.html');
+    const groups=await page.locator('[data-permission-category]').evaluateAll(nodes=>nodes.map(node=>node.dataset.permissionCategory));
+    if(groups.join(',')!=='jpnt,ppd,smk-ptj,ipg')throw Error('Permission hierarchy category order changed');
+    const tree=page.locator('.permission-tree').filter({hasText:'Sektor Ujian A'}).first();
+    await tree.locator('summary').click();
+    if(!await tree.getByText('Sekolah Ujian B',{exact:true}).isVisible())throw Error('School is not nested under parent PPD');
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw Error('Permission hierarchy overflows '+width);
+    if([1440,390].includes(width))await page.screenshot({path:'storage/app/ui-qa/permissions-hierarchy-'+width+'.png',fullPage:true});
+}
 await page.setViewportSize({width:390,height:844});
 await page.goto('http://127.0.0.1:4173/permissions.html');
 if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw Error('Mobile PTJ permission list overflow');
