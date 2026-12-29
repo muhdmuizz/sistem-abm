@@ -1689,3 +1689,17 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .registration-filter .inline-controls > .button { flex:0 0 auto; white-space:nowrap; }
 .registration-results > .small { margin:0 0 8px; }
 .registration-results > .data-table { margin-block:0; }
+
+/* Reserve the role/scope column before any user disclosure opens. */
+.user-directory :is(td, .scope-details) { overflow-wrap:anywhere; }
+.user-directory:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+@media (min-width:768px) {
+    .user-directory table { table-layout:fixed; min-inline-size:48rem; }
+    .user-directory-name { inline-size:24%; }
+    .user-directory-status { inline-size:6.5rem; }
+    .user-directory-scope { inline-size:34%; }
+    .user-directory-action { inline-size:6rem; }
+}
+@media (max-width:767px) {
+    .user-directory colgroup { display:none; }
+}

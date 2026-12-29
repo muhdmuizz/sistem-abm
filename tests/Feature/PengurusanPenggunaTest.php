@@ -372,6 +372,35 @@ class PengurusanPenggunaTest extends TestCase
         $this->get('/utama')->assertOk();
     }
 
+    public function test_user_list_renders_disclosures_for_multiple_accounts_with_long_scope_text(): void
+    {
+        $longScope = 'Penyelarasan pembangunan pendidikan daerah dan pengurusan program '.str_repeat('Rujukan', 16);
+        $this->activity->forceFill(['nama' => $longScope])->save();
+
+        $officer = $this->registeredUser(Peranan::PenyediaAnggaran);
+        $officer->forceFill(['name' => 'Aminah Ujian'])->save();
+        $officer->penugasanPeranan()->create([
+            'peranan' => Peranan::PenyeliaBidaan,
+            'aktiviti_kewangan_id' => $this->activity->id,
+        ]);
+
+        $reviewer = $this->registeredUser(Peranan::PenyeliaBidaan);
+        $reviewer->forceFill(['name' => 'Zainab Ujian'])->save();
+
+        $page = $this->get(route('users.index'))->assertOk()
+            ->assertSee('Aminah Ujian')->assertSee('Zainab Ujian')
+            ->assertSee('2 penugasan')->assertSee($longScope);
+
+        if (getenv('ABM_UI_CAPTURE') === '1') {
+            $directory = storage_path('app/ui-qa');
+            if (! is_dir($directory)) {
+                mkdir($directory, 0775, true);
+            }
+            $html = preg_replace('/data-deadline="\d+"/', 'data-deadline="'.(time() + 3600).'"', $page->getContent());
+            file_put_contents($directory.'/users-long-scopes.html', str_replace('http://localhost', 'http://127.0.0.1:4173', $html));
+        }
+    }
+
     public function test_forms_search_pagination_and_escaped_identity_are_rendered_without_secret_values(): void
     {
         $response = $this->get('/pentadbiran/pengguna')->assertOk()->assertSee('Pengguna &amp; Peranan', false);
