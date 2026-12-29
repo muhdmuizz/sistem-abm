@@ -14,7 +14,16 @@
 <form class="search-form" method="get" data-live-filter="user-results"><label for="user-search">Cari nama atau e-mel</label><div class="inline-controls"><x-abm-reference-search id="user-search" :value="$search" placeholder="Nama atau e-mel"/><button class="button" type="submit" data-live-filter-submit title="Cari"><x-abm-action-label icon="search" :compact="true">Cari</x-abm-action-label></button><a class="button subtle filter-reset" href="{{ route('users.index') }}" title="Set Semula"><x-abm-action-label icon="reset" :compact="true">Set Semula</x-abm-action-label></a></div></form>
 <div id="user-results" data-live-filter-results>
 <p class="small" data-live-filter-count>{{ $users->total() }} pengguna</p>
-<div class="data-table"><table><thead><tr><th>Pengguna</th><th>Organisasi</th><th>Status</th><th>Peranan & Skop</th><th class="abm-action-heading">Tindakan</th></tr></thead><tbody>
+<div class="data-table user-directory" tabindex="0" role="region" aria-label="Senarai Pengguna">
+<table>
+<colgroup>
+    <col class="user-directory-name">
+    <col>
+    <col class="user-directory-status">
+    <col class="user-directory-scope">
+    <col class="user-directory-action">
+</colgroup>
+<thead><tr><th scope="col">Pengguna</th><th scope="col">Organisasi</th><th scope="col">Status</th><th scope="col">Peranan &amp; Skop</th><th class="abm-action-heading" scope="col">Tindakan</th></tr></thead><tbody>
 @forelse($users as $account)
 <tr><td data-label="Pengguna"><div><strong>{{ $account->name }}</strong><br><span class="small">{{ $account->email }}</span></div></td>
 <td data-label="Organisasi"><div>{{ $account->ptj?->nama ?? 'Belum ditetapkan' }}<br><span class="small">{{ $account->tempatBertugas?->nama }}</span></div></td>
