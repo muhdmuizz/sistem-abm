@@ -367,4 +367,27 @@ class KitaranFasaTest extends TestCase
             foreach(['abm.css','abm.js','fasa.js'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
         }
     }
+
+    public function test_combined_phase_picker_has_one_native_fallback_and_preserves_edit_selection(): void
+    {
+        $path = '/pentadbiran/kitaran/'.$this->cycle->id.'/fasa';
+        $create = $this->get($path.'/tambah')->assertOk()
+            ->assertSee('data-ptj-combobox', false)
+            ->assertDontSee('data-search-select="pair-ptj-', false);
+        $phase = $this->makePhase(['jenis_skop'=>'gabungan','pasangan'=>[
+            ['ptj_id'=>$this->ptjA->id,'aktiviti_kewangan_id'=>$this->activityA->id],
+        ]]);
+        $edit = $this->get($this->phasePath($phase,'/pinda'))->assertOk()
+            ->assertSee('data-ptj-combobox', false)
+            ->assertDontSee('data-search-select="pair-ptj-', false)
+            ->assertSee('name="pasangan[0][ptj_id]"', false)
+            ->assertSee('value="'.$this->ptjA->id.'" selected', false);
+        if (getenv('ABM_UI_CAPTURE')==='1') {
+            $directory=storage_path('app/ui-qa'); if(!is_dir($directory)) mkdir($directory,0775,true);
+            foreach(['phase-picker-create'=>$create,'phase-picker-edit'=>$edit] as $name=>$response) {
+                file_put_contents($directory.'/'.$name.'.html',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent()));
+            }
+            foreach(['abm.css','abm.js','fasa.js'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
+        }
+    }
 }

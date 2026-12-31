@@ -10,7 +10,7 @@
 @php($selectedPtjs = $useOld && is_array(old('ptj_ids')) ? old('ptj_ids') : ($useOld ? [] : ($phase?->skop->pluck('ptj_id')->filter()->all() ?? [])))
 @php($selectedActivities = $useOld && is_array(old('aktiviti_ids')) ? old('aktiviti_ids') : ($useOld ? [] : ($phase?->skop->pluck('aktiviti_kewangan_id')->filter()->all() ?? [])))
 @php($pairs = $useOld && is_array(old('pasangan')) ? old('pasangan') : ($useOld ? [] : ($phase && $phase->jenis_skop === 'gabungan' ? $phase->skop->map(fn($s) => ['ptj_id'=>$s->ptj_id,'aktiviti_kewangan_id'=>$s->aktiviti_kewangan_id])->all() : [])))
-<script src="{{ asset('fasa.js') }}" defer></script>
+<script src="{{ asset('fasa.js').'?v=210' }}" defer></script>
 <x-abm-page-header>
     <x-slot:heading>
         <p class="eyebrow">Kitaran {{ $cycle->tahun }}</p><h1>{{ $phase ? 'Pinda '.$phase->label() : 'Tambah Fasa' }}</h1>
