@@ -253,6 +253,33 @@ class MystepSpreadsheetTest extends TestCase
         $this->assertDatabaseCount('rekod_audit', 0);
     }
 
+    public function test_mystep_card_requires_activation_before_showing_buka(): void
+    {
+        $bid = $this->workspaceBid();
+        $url = route('bids.show', $bid->id);
+        $summary = route('mystep.show', $bid->id);
+        $activation = route('bids.os-form', [$bid->id, $this->os->id]);
+        $inactive = $this->get($url)->assertOk()
+            ->assertSee('class="bid-card inactive" id="os-mystep"', false)
+            ->assertSee('Belum Aktif')->assertSee($activation)->assertDontSee('href="'.$summary.'"', false);
+        $this->workspaceCapture('mystep-card-never-activated', $inactive);
+        $this->assertDatabaseCount('anggaran', 0);
+        $this->post(route('bids.os-activate', [$bid->id, $this->os->id]), ['semakan' => $bid->fresh()->semakan])
+            ->assertRedirect($url);
+        $active = $this->get($url)->assertOk()->assertSee('class="bid-card" id="os-mystep"', false)
+            ->assertSee('Diaktifkan')->assertSee('href="'.$summary.'"', false);
+        $this->workspaceCapture('mystep-card-active', $active);
+        $estimate = $bid->anggaran()->sole();
+        $estimate->forceFill(['diaktifkan' => false])->save();
+        $this->get($url)->assertOk()->assertSee('class="bid-card inactive" id="os-mystep"', false)
+            ->assertSee('Aktifkan Semula OS')->assertSee($activation)->assertDontSee('href="'.$summary.'"', false);
+        $this->assertDatabaseCount('anggaran', 1);
+        $this->phase->forceFill(['dibuka' => false])->save();
+        $closed = $this->get($url)->assertOk()->assertDontSee('href="'.$summary.'"', false)
+            ->assertDontSee('href="'.$activation.'"', false)->assertSee('Belum Aktif');
+        $this->workspaceCapture('mystep-card-closed', $closed);
+    }
+
     public function test_mystep_summary_keeps_management_only_on_the_bid_card(): void
     {
         [$bid, $estimate] = $this->gridContext();
@@ -326,6 +353,10 @@ class MystepSpreadsheetTest extends TestCase
         // The first catalogue category is inactive while its sibling is active.
         // Shared navigation represents the family once and derives its state from either category.
         $guru->forceFill(['diaktifkan' => false])->save();
+        $mixedCard = $this->get(route('bids.show', $bid->id))->assertOk()
+            ->assertSee('class="bid-card" id="os-mystep"', false)->assertSee('Diaktifkan')
+            ->assertSee('href="'.route('mystep.show', $bid->id).'"', false);
+        $this->workspaceCapture('mystep-card-mixed', $mixedCard);
         $mixed = $this->get(route('mystep.show', $bid->id))->assertOk()->assertSee('Buka Jadual Butiran');
         $familyItems = $mixed->viewData('navigation')->where('url', route('mystep.show', $bid->id));
         $this->assertCount(1, $familyItems);

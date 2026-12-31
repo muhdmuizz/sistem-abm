@@ -167,18 +167,26 @@
 @endphp
 @foreach($catalogueCards as $card)
 @if($card === null)
-<article class="bid-card" id="os-mystep">
+@php
+    $mystepActive = $mystepCards->contains(fn ($mapped) => $mapped['estimate']?->diaktifkan);
+    $mystepCanActivate = $mystepCards->contains(fn ($mapped) => $mapped['activation']['allowed']);
+@endphp
+<article @class(['bid-card', 'inactive' => ! $mystepActive]) id="os-mystep">
     <div class="bid-card-heading">
         <div>
             @foreach($mystepCards as $mapped)<span id="os-{{ $mapped['os']->id }}"></span>@endforeach
             <p class="os-reference">OS29000</p><h3>MySTEP</h3>
         </div>
+        <span class="status-pill {{ $mystepActive ? 'positive' : '' }}">{{ $mystepActive ? 'Diaktifkan' : 'Belum Aktif' }}</span>
     </div>
-    @if($mystepCards->contains(fn ($mapped) => $mapped['estimate']?->diaktifkan))
+    @if($mystepActive)
         <p class="small">Sediakan butiran melalui jadual draf.</p>
     @endif
+    @if($mystepActive || $mystepCanActivate)
     <div class="bid-card-actions">
-        <a class="button primary" href="{{ route('mystep.show', $bid->id) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label><span class="sr-only"> OS29000 MySTEP</span></a>
+        @if($mystepActive)
+            <a class="button primary" href="{{ route('mystep.show', $bid->id) }}"><x-abm-action-label icon="folder-open" :compact="true">Buka</x-abm-action-label><span class="sr-only"> OS29000 MySTEP</span></a>
+        @endif
         @foreach($mystepCards as $mapped)
             @php
                 $mappedEstimate = $mapped['estimate'];
@@ -193,6 +201,11 @@
             @endif
         @endforeach
     </div>
+    @else
+        @foreach($mystepCards->pluck('activation.explanation')->filter()->unique() as $explanation)
+            <p class="small">{{ $explanation }}</p>
+        @endforeach
+    @endif
 </article>
 @else
 @php($estimate=$card['estimate'])

@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 212 - MySTEP activation card state](batch-212-mystep-card-state.md): Buka only with an active category; 14 feature tests/301 assertions and 16 rendered state checks.
+
 [Batch 211 - Direct Bidaan activation](batch-211-direct-bid-activation.md): ordinary one-click activation; Superadmin reason form retained. Isolated 48 tests/460 assertions; six browser flow checks passed.
 
 [Batch 210 - Searchable Fasa PTJ picker](batch-210-phase-ptj-picker.md) starts from Batch 209 dev `d763a8c`. Isolated Fasa regression (22/194) and five rendered create/edit viewport checks passed. Local training installed with unchanged records; full CI and merge pending.
