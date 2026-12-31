@@ -257,6 +257,28 @@ class PayrollNavigationTest extends TestCase
             $actor->penugasanPeranan()->create(['peranan' => Peranan::PenyediaAnggaran,
                 'ptj_id' => $owner->id, 'aktiviti_kewangan_id' => $activity->id]);
             $this->authenticate($actor);
+            $catalogue = $this->get(route('bids.show', $bid->id))->assertOk()
+                ->assertSee('action="'.route('bids.os-activate', [$bid->id, $osIds['11000']]).'" data-os-activate', false)
+                ->assertDontSee('href="'.route('bids.os-form', [$bid->id, $osIds['11000']]).'"', false)
+                ->assertSee('Ketiga-tiga OS akan diaktifkan bersama');
+            if (getenv('ABM_UI_CAPTURE')==='1') {
+                $directory=storage_path('app/ui-qa');
+                if (!is_dir($directory)) mkdir($directory,0775,true);
+                foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
+                file_put_contents($directory.'/os-activation-payroll-direct.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+3600).'"',str_replace('http://localhost','http://127.0.0.1:4173',$catalogue->getContent())));
+            }
+            $catalogue = $this->get(route('bids.show', $bid->id))->assertOk()
+                ->assertSee('action="'.route('bids.os-activate', [$bid->id, $osIds['11000']]).'" data-os-activate', false)
+                ->assertDontSee('href="'.route('bids.os-form', [$bid->id, $osIds['11000']]).'"', false)
+                ->assertSee('Ketiga-tiga OS akan diaktifkan bersama');
+            if (getenv('ABM_UI_CAPTURE')==='1') {
+                $directory=storage_path('app/ui-qa');
+                if (!is_dir($directory)) mkdir($directory,0775,true);
+                foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
+                file_put_contents($directory.'/os-activation-payroll-direct.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+3600).'"',str_replace('http://localhost','http://127.0.0.1:4173',$catalogue->getContent())));
+            }
             $this->get(route('bids.os-form', [$bid->id, $osIds['11000']]))->assertOk();
             $this->post(route('bids.os-activate', [$bid->id, $osIds['11000']]), ['semakan' => $bid->semakan])
                 ->assertRedirect(route('bids.show', $bid->id));
@@ -264,6 +286,11 @@ class PayrollNavigationTest extends TestCase
 
             $editor = route('gaji.permanent', $bid->id);
             $page = $this->get(route('bids.show', $bid->id))->assertOk()->assertSee($editor);
+            if (getenv('ABM_UI_CAPTURE')==='1') {
+                $directory=storage_path('app/ui-qa');
+                file_put_contents($directory.'/os-activation-payroll-success.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+3600).'"',str_replace('http://localhost','http://127.0.0.1:4173',$page->getContent())));
+            }
             $this->assertTrue($page->viewData('canOpenPayrollEditor'));
             $this->get($editor)->assertOk()->assertSee('data-permanent="yes"', false)
                 ->assertSee('data-permanent-combined="yes"', false)->assertDontSee('Pratonton');

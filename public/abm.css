@@ -1816,3 +1816,6 @@ input[type=number],output{font-variant-numeric:tabular-nums}
 .login-identity {
     background-image: linear-gradient(112deg, var(--brand-ink), #2B4D6D);
 }
+/* Batch 215: one-click OS actions keep the existing inline action geometry. */
+.bid-card-actions > .os-activation-form { display:flex; flex:0 1 auto; width:auto; max-width:100%; min-width:0; margin:0; }
+.os-activation-form > .button { max-width:100%; min-width:0; }

@@ -146,7 +146,14 @@ class FotostatLinkTest extends TestCase
         TetapanAksesPtj::where('rujukan_os_id',$this->meter->id)->update(['dibenarkan'=>false]);
         $this->httpFailure(403,fn()=>$service->aktifkanOs($bid->id,$this->os->id,$bid->semakan));$this->assertDatabaseCount('anggaran',0);$this->assertDatabaseCount('rekod_audit',0);
         TetapanAksesPtj::where('rujukan_os_id',$this->meter->id)->update(['dibenarkan'=>true]);
-        $r=$service->aktifkanOs($bid->id,$this->os->id,$bid->semakan);$this->assertTrue($r->diaktifkan);$this->assertTrue($this->meterEstimate($bid)->diaktifkan);
+        $url=route('bids.show',$bid->id);$path=route('bids.os-activate',[$bid->id,$this->os->id]);
+        $meterPath=route('bids.os-activate',[$bid->id,$this->meter->id]);
+        $page=$this->get($url)->assertOk()->assertSee('action="'.$path.'" data-os-activate',false)
+            ->assertDontSee('action="'.$meterPath.'"',false)->assertDontSee('href="'.$path.'"',false)
+            ->assertSee('OS29000 Bacaan Meter akan diaktifkan bersama. Draf sedia ada dikekalkan.');
+        $this->gridCapture('os-activation-fotostat-direct',$page);
+        $this->post($path,['semakan'=>$bid->semakan])->assertRedirect($url)->assertSessionHas('status','OS diaktifkan.');
+        $r=$bid->anggaran()->where('rujukan_os_id',$this->os->id)->sole();$this->assertTrue($r->diaktifkan);$this->assertTrue($this->meterEstimate($bid)->diaktifkan);
         $this->assertDatabaseCount('anggaran',2);$rev=$bid->fresh()->semakan;$audit=RekodAudit::count();$service->aktifkanOs($bid->id,$this->os->id,$rev);$this->assertSame($audit,RekodAudit::count());
         $this->httpFailure(409,fn()=>$service->aktifkanOs($bid->id,$this->meter->id,$rev));
         $this->gridCapture('fotostat-activation',$this->get(route('bids.show',$bid->id))->assertOk());

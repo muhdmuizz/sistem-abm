@@ -150,8 +150,13 @@
                 @endif
             </div>
         @elseif($payrollActivation['allowed'])
+            <p class="small">Ketiga-tiga OS akan diaktifkan bersama untuk membuka Gaji &amp; Emolumen.</p>
             <div class="bid-card-actions">
-                <a class="button positive-action" href="{{ route('bids.os-form', [$bid->id, $payrollActivation['selector']]) }}"><x-abm-action-label icon="power" :compact="true">Aktifkan OS</x-abm-action-label><span class="sr-only"> Gaji &amp; Emolumen</span></a>
+                @include('abm.bids.os-activate-action', [
+                    'osId' => $payrollActivation['selector'], 'activation' => $payrollActivation,
+                    'actionIcon' => 'power', 'actionCompact' => true,
+                    'actionText' => 'Aktifkan OS', 'accessibleSuffix' => 'Gaji & Emolumen',
+                ])
             </div>
         @else
             <p class="small">{{ $payrollActivation['explanation'] }}</p>
@@ -197,7 +202,12 @@
             @if($mappedEstimate?->diaktifkan && ($mapped['deactivation'] ?? false) && ($activation['admin'] || ($activation['central'] && $activation['open'])))
                     <a class="button caution" href="{{ route('bids.os-deactivate-form', [$bid->id, $mapped['os']->id]) }}"><x-abm-action-label icon="power-off" :compact="$suffix === ''">Nyahaktifkan OS{{ $suffix }}</x-abm-action-label></a>
             @elseif(! $mappedEstimate?->diaktifkan && $activation['allowed'])
-                    <a class="button positive-action" href="{{ route('bids.os-form', [$bid->id, $mapped['os']->id]) }}"><x-abm-action-label :icon="$mappedEstimate ? 'archive-restore' : 'power'" :compact="$suffix === ''">{{ $mappedEstimate ? 'Aktifkan Semula OS' : 'Aktifkan OS' }}{{ $suffix }}</x-abm-action-label></a>
+                    @include('abm.bids.os-activate-action', [
+                        'osId' => $mapped['os']->id, 'activation' => $activation,
+                        'actionIcon' => $mappedEstimate ? 'archive-restore' : 'power', 'actionCompact' => $suffix === '',
+                        'actionText' => ($mappedEstimate ? 'Aktifkan Semula OS' : 'Aktifkan OS').$suffix,
+                        'accessibleSuffix' => '',
+                    ])
             @endif
         @endforeach
     </div>

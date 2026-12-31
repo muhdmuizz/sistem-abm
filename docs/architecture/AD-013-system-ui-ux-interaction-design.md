@@ -506,3 +506,6 @@ Project-specific owner-approved exception to gradient restraint: branding-only b
 ## Batch 214 - Compact navigation boundaries (31 December 2026)
 
 When sidebar headings are hidden in the 80px collapsed desktop rail, preserve the approved grouping by rendering a restrained 1px separator and 8px spacing rhythm before each non-empty authorised disclosure, including Alat Ujian when available. Preserve leaf icons, ordering, accessible names, current state, tooltips and independent disclosure preferences. Keep the expanded desktop and mobile geometry unchanged. Their tree connector must form a T at continuing children and an L at the final leaf centre (including single-child and wrapped labels); avoid a trailing vertical stem that falsely indicates more items.
+## Batch 215 - Direct OS catalogue activation (31 December 2026)
+
+Extend the Batch 211 interaction pattern to ordinary OS, Gaji & Emolumen and each MySTEP category: native direct POST of the existing authorised activation with CSRF and latest Bidaan revision, then server-confirmed status on the refreshed catalogue. Keep the separate reason form only for Superadmin override and preserve the read-only legacy GET. Show grouped payroll and paired rental/meter activation effects on the card before action. Do not alter deactivation, audit, approval, scope or calculation rules.
