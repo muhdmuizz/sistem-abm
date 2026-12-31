@@ -52,6 +52,44 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         return $phase;
     }
 
+    private function assertSidebarHierarchy($response, bool $admin, string $active = 'Utama', string $current = 'page'): void
+    {
+        $doc = new \DOMDocument();
+        @$doc->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($doc);
+        $navs = $xpath->query('//nav[@aria-label="Navigasi utama"]');
+        $this->assertCount(2, $navs);
+        $copies = [];
+        $ordering = ['Ruang Kerja','Analisis & Laporan','Pentadbiran','Rujukan','Alat Ujian'];
+        foreach ($navs as $nav) {
+            $home = $xpath->query('./a[@aria-label="Utama"]', $nav);
+            $this->assertCount(1, $home);
+            $groups = [];
+            foreach ($xpath->query('./details[@data-nav-group]', $nav) as $group) {
+                $this->assertTrue($group->hasAttribute('open'));
+                $this->assertCount(1, $xpath->query('./summary', $group));
+                $links = $xpath->query('./div/a', $group);
+                $this->assertGreaterThan(0, $links->length);
+                $labels = [];
+                foreach ($links as $link) {
+                    $labels[] = $link->getAttribute('aria-label');
+                    $this->assertCount(1, $xpath->query('./svg', $link));
+                }
+                $groups[$group->getAttribute('aria-label')] = $labels;
+            }
+            $this->assertSame(array_values(array_intersect($ordering, array_keys($groups))), array_keys($groups));
+            $this->assertSame($admin, isset($groups['Pentadbiran']));
+            $this->assertSame($admin ? ['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas','Perbelanjaan Terdahulu'] : ['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas'], $groups['Rujukan']);
+            if ($admin) $this->assertSame(['Kitaran ABM','Aktiviti Kewangan','Item Baharu','Pengguna & Peranan'], $groups['Pentadbiran']);
+            $selected = $xpath->query('.//a[@aria-current]', $nav);
+            $this->assertCount(1, $selected);
+            $this->assertSame($active, $selected->item(0)->getAttribute('aria-label'));
+            $this->assertSame($current, $selected->item(0)->getAttribute('aria-current'));
+            $this->assertCount($active === 'Utama' ? 0 : 1, $xpath->query('./details[@data-active-group="true"]', $nav));
+            $copies[] = $groups;
+        }
+        $this->assertSame($copies[0], $copies[1]);
+    }
     public static function roles(): array
     {
         return array_map(fn ($role)=>[$role], Peranan::cases());
@@ -96,6 +134,8 @@ final class UtamaReferenceReadOnlyTest extends TestCase
         }
         $ptj=$this->get(route('references','ptj'))->assertOk();
         $rpm=$this->get(route('rpm.index'))->assertOk();
+        $this->assertSidebarHierarchy($home, $admin);
+        $this->assertSidebarHierarchy($ptj, $admin, 'PTJ');
         $admin ? $ptj->assertSee('Tambah PTJ') : $ptj->assertDontSee('Tambah PTJ')->assertDontSee('reference-action-heading',false);
         $admin ? $rpm->assertSee('Tambah Rujukan') : $rpm->assertDontSee('Tambah Rujukan')->assertDontSee('reference-action-heading',false);
         if (!$admin) {
@@ -155,6 +195,12 @@ final class UtamaReferenceReadOnlyTest extends TestCase
             $ptj=Ptj::where('kategori',$category)->firstOrFail();
             $this->actor($ptj,[['peranan'=>Peranan::PenyediaBidaan,'ptj_id'=>$ptj->id,'aktiviti_kewangan_id'=>$ppn->id],
                 ['peranan'=>Peranan::PemantauBidaan,'ptj_id'=>$ptj->id]]);
+            $combined=$this->get(route('home'))->assertOk();
+            $this->assertSidebarHierarchy($combined, false);
+            $combined->assertSee('aria-label="Bida Peruntukan"',false)
+                ->assertSee('aria-label="Analisis Bidaan"',false)
+                ->assertSee('aria-label="Jana Laporan"',false)
+                ->assertDontSee('aria-label="Pentadbiran"',false);
             $this->get(route('structure.index',['aktiviti'=>$pk->id,'q'=>'010802']))->assertOk()
                 ->assertViewHas('records',fn($records)=>$records->total()===0)->assertDontSee('PPN - Pusat Kokurikulum');
             $this->get(route('references','aktiviti'))->assertOk()->assertDontSee('PPN - Pusat Kokurikulum');

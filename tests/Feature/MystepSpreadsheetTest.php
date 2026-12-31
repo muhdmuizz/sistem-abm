@@ -230,7 +230,7 @@ class MystepSpreadsheetTest extends TestCase
         $summary = $this->get($family)->assertOk()
             ->assertSeeInOrder(['Kitaran ABM', 'PTJ', 'Aktiviti Kewangan', 'Status Bidaan', 'Anggaran (OS)', 'Rumusan Anggaran'])
             ->assertSee('aria-label="Navigasi OS"', false)->assertSee('rel="next"', false);
-        $this->assertMatchesRegularExpression('/<a aria-label="Bida Peruntukan"[^>]+class="nav-link selected"[^>]+aria-current="page"/',
+        $this->assertMatchesRegularExpression('/<a aria-label="Bida Peruntukan"[^>]+class="nav-link selected"[^>]+aria-current="location"/',
             $summary->getContent());
         $this->assertSame($this->os->id, $summary->viewData('currentNavigationOsId'));
         $this->assertSame($normal, $summary->viewData('next')['url']);

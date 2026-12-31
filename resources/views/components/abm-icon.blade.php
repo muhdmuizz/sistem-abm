@@ -19,6 +19,12 @@
 @case('search')<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>@break
 @case('arrow-down')<path d="M12 5v14m-7-7 7 7 7-7"/>@break
 @case('arrow-left')<path d="M19 12H5m7-7-7 7 7 7"/>@break
+@case('briefcase')<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18M10 13v3h4v-3"/>@break
+@case('chart-line')<path d="M3 3v18h18M7 15l4-4 4 2 5-7"/>@break
+@case('landmark')<path d="M4 7h16M7 7v11M17 7v11M4 18h16M3 4h18M3 21h18M10 7v11M14 7v11"/>@break
+@case('book-open')<path d="M4 4h6a2 2 0 0 1 2 2v15a3 3 0 0 0-3-3H4zM20 4h-6a2 2 0 0 0-2 2v15a3 3 0 0 1 3-3h5z"/>@break
+@case('flask')<path d="M9 3h6M10 3v7l-6 9a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2l-6-9V3M7 15h10"/>@break
+@case('user-plus')<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M19 8v6m-3-3h6"/>@break
 @case('home')<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>@break
 @case('wallet')<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/>@break
 @case('review')<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8m-8 4 2 2 4-4"/>@break

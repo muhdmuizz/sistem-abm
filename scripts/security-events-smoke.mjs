@@ -13,7 +13,7 @@ try {
                 await page.getByRole('link',{name:'Tambah Pengguna',exact:true}).waitFor();
             } else {
                 await page.getByRole('heading',{name:'Peristiwa Keselamatan',exact:true}).waitFor();
-                if(await page.locator('.sidebar [aria-current="page"]').count()!==1) throw Error('Parent navigation state');
+                if(await page.locator('.sidebar [aria-current="location"]').count()!==1) throw Error('Parent navigation state');
                 if(await page.getByRole('button',{name:'Tapis',exact:true}).isVisible()) throw Error('Live filter exposed redundant submit');
                 const geometry=await page.locator('.security-events-filter').evaluate(form=>{
                     const select=form.querySelector('select'),reset=form.querySelector('a[title="Set Semula"]');

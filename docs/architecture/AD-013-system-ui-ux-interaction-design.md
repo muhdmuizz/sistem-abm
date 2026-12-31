@@ -497,3 +497,9 @@ Owner approved the scope in [#301](https://github.com/muhdmuizz/sistem-abm/issue
 ## Batch 191 - Penolong Penyedia Bidaan (27 December 2026)
 
 Add the seventh functional role to the existing Superadmin Pengguna & Peranan form. Use the same JDS role group, exact PTJ/Aktiviti Kewangan assignment, validation and count conventions, with explicit scope guidance and no free-form role fields. Analisis Bidaan and Jana Laporan navigation remains available only in the user's authorised PTJ/activity scope; Bida Peruntukan and Semakan Bidaan are not granted by this role alone. Local Uji Peranan supports a synthetic profile for the new role, without resetting existing training records. Registration request forms, approval, withdrawal and notification workflow remain a separate approved implementation batch.
+
+## Batch 213 - Navigation hierarchy and identity surfaces (31 December 2026)
+
+Owner approved the second preview together with the restrained branding gradient at 15:27 MYT. Utama is standalone; Ruang Kerja and Analisis & Laporan are distinct, role-gated groups; Pentadbiran and Rujukan retain their approved ordering, and Alat Ujian remains conditional on access. Use native disclosures, default-open with independently persisted desktop and mobile preferences, visible keyboard focus, indented children and quiet tree guides. Empty groups are omitted; the active group opens at page load and nested routes identify parent location. Collapsed desktop rail exposes every authorised leaf regardless of expanded-sidebar preferences. Preserve route and scope authorization.
+
+Project-specific owner-approved exception to gradient restraint: branding-only background from the existing brand-ink token (#203E5C) to #2B4D6D, on the sidebar brand and login identity only. Preserve crest, dimensions, contrast and text; all other surfaces stay flat. This exception does not revise the global JDS or colour token.

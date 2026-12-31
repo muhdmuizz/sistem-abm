@@ -85,14 +85,35 @@ window.abmRememberComparison = async (select, cycle) => {
         showProposalExamples();
     }
 
+    // Keep disclosure preferences separate for the desktop sidebar and mobile drawer.
+    // The compact desktop rail always exposes every authorised leaf.
+    const groups = Array.from(document.querySelectorAll('details[data-nav-group]')).map(group => {
+        const desktop = !!group.closest('.sidebar');
+        const key = 'abm.nav-group.' + (desktop ? 'desktop.' : 'mobile.') + group.dataset.navGroup;
+        let preferred = true;
+        try { preferred = localStorage.getItem(key) !== 'closed'; } catch (_) {}
+        if (group.hasAttribute('data-active-group')) preferred = true;
+        const state = {group, desktop, preferred};
+        group.querySelector('summary')?.addEventListener('click', event => {
+            event.preventDefault();
+            state.preferred = !group.open;
+            group.open = state.preferred;
+            try { localStorage.setItem(key, state.preferred ? 'open' : 'closed'); } catch (_) {}
+        });
+        return state;
+    });
+    const applyGroups = collapsed => {
+        for (const state of groups) state.group.open = (state.desktop && collapsed) || state.preferred;
+    };
     const toggle = document.getElementById('sidebar-toggle');
     const apply = (collapsed) => {
         document.body.classList.toggle('sidebar-collapsed', collapsed);
+        applyGroups(collapsed);
         toggle?.setAttribute('aria-expanded', String(!collapsed));
         toggle?.setAttribute('aria-label', collapsed ? 'Kembangkan navigasi' : 'Runtuhkan navigasi');
         toggle?.setAttribute('title', collapsed ? 'Kembangkan navigasi' : 'Runtuhkan navigasi');
     };
-    try { apply(localStorage.getItem('abm.sidebar.collapsed') === 'yes'); } catch (_) {}
+    try { apply(localStorage.getItem('abm.sidebar.collapsed') === 'yes'); } catch (_) { apply(document.body.classList.contains('sidebar-collapsed')); }
     toggle?.addEventListener('click', () => {
         const collapsed = !document.body.classList.contains('sidebar-collapsed');
         apply(collapsed);
