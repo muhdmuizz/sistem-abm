@@ -122,6 +122,11 @@ window.abmRememberComparison = async (select, cycle) => {
     const navigation = document.getElementById('mobile-navigation');
     document.getElementById('mobile-open')?.addEventListener('click', () => navigation.showModal());
     document.getElementById('mobile-close')?.addEventListener('click', () => navigation.close());
+    const activeAssignment = select => {
+        const row = select.closest('[data-assignment-row]');
+        return !row || (!!row.closest('.role-group')?.querySelector('.role-enabled')?.checked
+            && !!row.querySelector('input[name$="[selected]"]')?.checked);
+    };
     const refreshSelectors = (clearInvalid = false) => {
         const identityPtj = document.getElementById('identity-ptj')?.value;
         const identityWorkplace = document.getElementById('identity-workplace');
@@ -132,6 +137,9 @@ window.abmRememberComparison = async (select, cycle) => {
                 option.disabled = invalid;
             }
             if (clearInvalid && identityWorkplace.selectedOptions[0]?.disabled) identityWorkplace.value = '';
+            identityWorkplace.dataset.pickerValidation = identityWorkplace.selectedOptions[0]?.disabled
+                ? 'Pilih semula Tempat Bertugas daripada PTJ pengguna.' : '';
+            window.abmRefreshPtjPicker?.(identityWorkplace);
         }
         document.querySelectorAll('[data-own-workplace]').forEach(select => {
             let selectedInvalid = false;
@@ -141,15 +149,21 @@ window.abmRememberComparison = async (select, cycle) => {
                 if (invalid && option.selected) selectedInvalid = true;
                 option.hidden = invalid && !option.selected;
                 option.disabled = invalid && !option.selected;
+                // Preserve the stale selected ID for review, but do not offer it as an eligible choice.
+                if (invalid) option.dataset.pickerIneligible = 'true';
+                else delete option.dataset.pickerIneligible;
             }
             // Never turn a withdrawn own-workplace restriction into an all-workplaces grant.
-            select.setCustomValidity(selectedInvalid ? 'Pilih semula skop Tempat Bertugas selepas perubahan organisasi.' : '');
+            select.dataset.pickerValidation = selectedInvalid ? 'Pilih semula skop Tempat Bertugas selepas perubahan organisasi.' : '';
+            if (!select.hidden) select.setCustomValidity(activeAssignment(select) ? select.dataset.pickerValidation : '');
+            window.abmRefreshPtjPicker?.(select);
         });
         document.querySelectorAll('.role-group').forEach(group => {
             const enabled = group.querySelector('.role-enabled').checked;
             const count = group.querySelectorAll('[data-assignment-row] input[type=checkbox]:checked').length;
             group.querySelector('.assignment-count').textContent = enabled ? (group.dataset.role === 'superadmin' ? 'Seluruh sistem' : count + ' dipilih') : 'Tidak diberi';
         });
+        document.querySelectorAll('[data-assignment-row] select[name$="[ptj_id]"]').forEach(select => window.abmRefreshPtjPicker?.(select));
     };
     let nextRow = 100000;
     document.addEventListener('click', event => {
@@ -157,8 +171,10 @@ window.abmRememberComparison = async (select, cycle) => {
         if (add) {
             const group = add.closest('.role-group');
             const html = group.querySelector('template').innerHTML.replaceAll('NEWROW', String(nextRow++));
-            group.querySelector('.assignment-rows').insertAdjacentHTML('beforeend', html);
+            const rows = group.querySelector('.assignment-rows');
+            rows.insertAdjacentHTML('beforeend', html);
             refreshSelectors();
+            window.abmEnhancePtjPickers?.(rows);
         }
         const remove = event.target.closest('.remove-assignment');
         if (remove) {
@@ -167,20 +183,13 @@ window.abmRememberComparison = async (select, cycle) => {
         }
     });
     document.addEventListener('change', event => {
+        // A search field blur is not a committed organisational change.
+        // Only the native select's explicit selection refreshes dependent scopes.
+        if (event.target.matches('[data-picker-preserve-selection] input[role=combobox]')) return;
         if (event.target.matches('#identity-ptj, #identity-workplace, select[name$="[ptj_id]"]')) refreshSelectors(true);
         else refreshSelectors();
     });
-    document.addEventListener('input', event => {
-        const id = event.target.dataset.searchSelect;
-        if (!id) return;
-        const select = document.getElementById(id);
-        const query = event.target.value.toLocaleLowerCase();
-        for (const option of select.options) {
-            const invalidParent = id === 'identity-workplace' && !!option.value && option.dataset.parent !== document.getElementById('identity-ptj')?.value;
-            option.hidden = invalidParent || (!!option.value && !option.selected && !option.text.toLocaleLowerCase().includes(query));
-            option.disabled = invalidParent;
-        }
-    });
+
     refreshSelectors();
     const registrationActivity = document.getElementById('registration-activity');
     const registrationPlace = document.getElementById('registration-place');
@@ -345,14 +354,21 @@ window.abmRememberComparison = async (select, cycle) => {
     });
     // Progressive enhancement: the scoped native select remains usable without JavaScript.
     const pickerClosers = new WeakMap();
+    const pickerRefreshers = new WeakMap();
+    window.abmRefreshPtjPicker = select => pickerRefreshers.get(select.closest('[data-ptj-combobox]'))?.();
     window.abmEnhancePtjPickers = (container = document) => container.querySelectorAll('[data-ptj-combobox]').forEach(root => {
         if (pickerClosers.has(root)) return;
         const select = root.querySelector('select');
         if (!select || !select.options.length) return;
         const fieldLabel = root.dataset.ptjCombobox || 'PTJ';
-        const choices = () => [...select.options].filter(option => option.value && !option.disabled).map(option => ({ value: option.value, label: option.text }));
+        const preserveSelection = root.hasAttribute('data-picker-preserve-selection');
+        const includeEmpty = root.hasAttribute('data-picker-empty-option');
+        const choices = () => [...select.options].filter(option => (option.value || includeEmpty) && !option.disabled && !option.hidden && !option.dataset.pickerIneligible)
+            .map(option => ({ value: option.value, label: option.text }));
         const shell = document.createElement('div'); shell.className = 'ptj-picker';
         const input = document.createElement('input'); input.id = select.id + '-search'; input.type = 'text'; input.autocomplete = 'off'; input.placeholder = 'Pilih atau cari ' + fieldLabel; input.required = select.required;
+        for (const attribute of ['aria-describedby','aria-invalid']) if (select.hasAttribute(attribute)) input.setAttribute(attribute,select.getAttribute(attribute));
+        let serverInvalid = select.getAttribute('aria-invalid') === 'true';
         input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-haspopup', 'listbox');
         const button = document.createElement('button'); button.type = 'button'; button.className = 'ptj-picker-toggle'; button.setAttribute('aria-label', 'Buka senarai ' + fieldLabel); button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
         const list = document.createElement('ul'); list.id = select.id + '-options'; list.className = 'ptj-options'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', 'Pilihan ' + fieldLabel); list.hidden = true; input.setAttribute('aria-controls', list.id);
@@ -360,8 +376,23 @@ window.abmRememberComparison = async (select, cycle) => {
         shell.append(input, button, list, status); root.append(shell);
         const label = document.querySelector('label[for="' + select.id + '"]'); if (label) label.htmlFor = input.id;
         let filtered = choices(), active = -1, query = '';
-        function selectedLabel() { return choices().find(choice => choice.value === select.value)?.label || ''; }
+        function selectedLabel() {
+            if (preserveSelection) return (select.value || includeEmpty) ? (select.selectedOptions[0]?.text || '') : '';
+            return choices().find(choice => choice.value === select.value)?.label || '';
+        }
+        function validateInput(message = '') {
+            const active = !preserveSelection || activeAssignment(select);
+            input.setCustomValidity(active ? message : '');
+            if (active && (message || serverInvalid)) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid');
+        }
+        if (preserveSelection) input.addEventListener('invalid', () => {
+            // A selected, invalid scope must remain blocking even if its group was collapsed.
+            const group = select.closest('.role-group');
+            if (group && activeAssignment(select)) group.open = true;
+        });
         input.value = selectedLabel(); select.hidden = true; select.required = false;
+        // The visible proxy must own validation; an invalid hidden select cannot receive focus.
+        if (preserveSelection) { select.setCustomValidity(''); validateInput(select.dataset.pickerValidation || ''); }
         function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; }
         function highlight(index) {
             active = index;
@@ -372,7 +403,8 @@ window.abmRememberComparison = async (select, cycle) => {
         }
         function choose(choice) {
             if (!choices().some(item => item.value === choice.value)) { close(); return; }
-            select.value = choice.value; input.value = choice.label; query = ''; input.setCustomValidity(''); close();
+            select.value = choice.value; input.value = choice.label; query = '';
+            serverInvalid = false; validateInput(''); close();
             select.dispatchEvent(new Event('change', { bubbles: true })); input.focus({ preventScroll: true }); close();
         }
         function draw() {
@@ -387,18 +419,31 @@ window.abmRememberComparison = async (select, cycle) => {
         }
         input.addEventListener('focus', () => { query = ''; input.select(); draw(); });
         input.addEventListener('click', () => { if (list.hidden) { query = ''; draw(); } });
-        input.addEventListener('input', () => { query = input.value; select.value = ''; input.setCustomValidity(query ? 'Pilih ' + fieldLabel + ' daripada senarai.' : ''); draw(); });
+        input.addEventListener('input', () => {
+            query = input.value;
+            // Scope/account search is not a selection. In particular, typing or
+            // clearing a query must never implicitly widen a workplace restriction.
+            if (!preserveSelection) select.value = '';
+            validateInput(preserveSelection || query ? 'Pilih ' + fieldLabel + ' daripada senarai.' : '');
+            draw();
+        });
         input.addEventListener('keydown', event => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); if (list.hidden) draw(); highlight(filtered.length ? (active < 0 ? (event.key === 'ArrowDown' ? 0 : filtered.length - 1) : (active + (event.key === 'ArrowDown' ? 1 : -1) + filtered.length) % filtered.length) : -1); }
             else if (event.key === 'Enter' && !list.hidden) { event.preventDefault(); if (active >= 0) choose(filtered[active]); }
-            else if (event.key === 'Escape') { event.preventDefault(); close(); }
+            else if (event.key === 'Escape') { event.preventDefault(); if (preserveSelection) syncCommitted(); else close(); }
             else if (event.key === 'Tab') close();
         });
         button.addEventListener('mousedown', event => event.preventDefault());
         button.addEventListener('click', () => { if (!list.hidden) close(); else { input.focus(); query = ''; draw(); } });
         root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
+        function syncCommitted() {
+            query = ''; input.value = selectedLabel();
+            validateInput(preserveSelection ? (select.dataset.pickerValidation || '') : '');
+            close();
+        }
         pickerClosers.set(root, close);
-        select.addEventListener('change', () => { query = ''; input.value = selectedLabel(); input.setCustomValidity(''); close(); });
+        pickerRefreshers.set(root, syncCommitted);
+        select.addEventListener('change', syncCommitted);
     });
 
     window.abmEnhancePtjPickers();

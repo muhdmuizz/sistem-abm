@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 216 - Single searchable organisation selectors](batch-216-searchable-selectors.md): legacy search/select pairs removed. 25 feature tests/218 assertions, 15 rendered user scenarios, existing Fasa and registration picker regressions passed. Full CI and training acceptance pending.
+
 [Batch 215 - Direct OS activation](batch-215-direct-os-activation.md): nine feature tests/231 assertions, 36 native browser workflows and 16 MySTEP states passed; full CI and training acceptance pending.
 
 [Batch 214 - Compact sidebar group separation](batch-214-collapsed-sidebar-groups.md): 15 isolated feature tests/1,277 assertions, 20 compact rail states, 28 role/viewport and four dedicated tree-termination states, and 20 unchanged desktop/mobile geometry comparisons passed; CI and training acceptance pending.

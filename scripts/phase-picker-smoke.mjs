@@ -1,7 +1,7 @@
 const { chromium } = await import(process.env.ABM_PLAYWRIGHT_MODULE || '@playwright/test');
 import assert from 'node:assert/strict';
 const base=process.env.ABM_UI_BASE || 'http://127.0.0.1:4173';
-const browser=await chromium.launch();
+const browser=await chromium.launch(process.env.ABM_CHROMIUM_PATH ? {executablePath:process.env.ABM_CHROMIUM_PATH} : {});
 try {
     const page=await browser.newPage();
     const errors=[];
