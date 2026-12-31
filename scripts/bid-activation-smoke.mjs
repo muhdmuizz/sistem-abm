@@ -1,15 +1,40 @@
 const { chromium } = await import(process.env.ABM_PLAYWRIGHT_MODULE || '@playwright/test');
 import assert from 'node:assert/strict';
 const base = process.env.ABM_UI_BASE || 'http://127.0.0.1:4173';
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.ABM_CHROMIUM_PATH ? {executablePath: process.env.ABM_CHROMIUM_PATH} : {});
 try {
     for (const javascriptEnabled of [true, false]) {
         const page = await browser.newPage({ javaScriptEnabled: javascriptEnabled });
+        // Geometry compares two synthetic pages under a single, deterministic font policy.
+        // Remote Google Fonts may resolve for only one page (or swap while measuring).
+        // Test the real declared system fallback on both pages, rather than depend on CI network.
+        await page.route('https://fonts.googleapis.com/**', route => route.abort());
+        await page.route('https://fonts.gstatic.com/**', route => route.abort());
+        const settleLayout = async () => {
+            // In a scripting-disabled context the browser may suppress page-scheduled
+            // callbacks, so poll FontFaceSet.status and force synchronous layout instead.
+            if (javascriptEnabled) await page.evaluate(() => document.fonts.ready.then(() => true));
+            let previous;
+            for (let attempt = 0; attempt < 40; attempt++) {
+                const state = await page.evaluate(() => {
+                    const card = document.querySelector('.bid-card').getBoundingClientRect();
+                    const action = document.querySelector('.bid-card .button').getBoundingClientRect();
+                    return { fonts: document.fonts.status, card: [card.x,card.y,card.width,card.height],
+                        action: [action.x,action.y,action.width,action.height] };
+                });
+                const current = JSON.stringify(state);
+                if (state.fonts === 'loaded' && current === previous) return;
+                previous = current;
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            throw Error('Activation card layout did not settle with loaded fonts');
+        };
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         for (const width of [320, 390, 1440]) {
             await page.setViewportSize({ width, height: 900 });
-            await page.goto(base + '/btn-01-preparer-2028.html');
+            await page.goto(base + '/btn-01-preparer-2028.html', {waitUntil: 'load'});
+            await settleLayout();
             const form = page.locator('form[data-bid-activate]');
             const action = form.getByRole('button', { name: 'Aktifkan Bidaan' });
             const target = await form.getAttribute('action');
@@ -45,7 +70,8 @@ try {
             await page.waitForURL(base + '/bid-os.html');
             assert.equal(posts, 1);
             await page.unroute(target);
-            await page.goto(base + '/btn-01-admin-2028.html');
+            await page.goto(base + '/btn-01-admin-2028.html', {waitUntil: 'load'});
+            await settleLayout();
             assert.equal(await page.locator('form[data-bid-activate]').count(), 0);
             const override = page.getByRole('link', { name: 'Aktifkan Bidaan' });
             assert.equal(await override.count(), 1);

@@ -1,5 +1,5 @@
 // Batch 181: rendered mobile priority invariants; no live data or requests.
-import { chromium } from '@playwright/test';
+const { chromium } = await import(process.env.ABM_PLAYWRIGHT_MODULE || '@playwright/test');
 import fs from 'node:fs';
 const dir='storage/app/ui-qa';
 const all=fs.readdirSync(dir).filter(name=>name.endsWith('.html'));
@@ -110,9 +110,13 @@ try {
                 if(['mystep-navigation-active.html','mystep-navigation-mixed.html'].includes(fixture)&&chosen!=='OS29000 - MySTEP')throw Error(fixture+' incorrect family selection');
                 if(fixture==='mystep-navigation-normal.html'&&(!chosen.includes('Pakej')||await nav.locator('[rel=prev]').count()!==1))throw Error(fixture+' previous family destination');
                 if(fixture.startsWith('uniform-')&&!chosen.includes('Pakaian Seragam'))throw Error(fixture+' uniform selection');
-                const links=await page.locator('a[aria-label="Bida Peruntukan"]').all();
-                for(const link of links)if(await link.getAttribute('aria-current')!=='page')throw Error(fixture+' incorrect sidebar highlighting');
-                if(!links.length)throw Error(fixture+' missing sidebar');
+                const links=await page.locator('.sidebar a[aria-label="Bida Peruntukan"], #mobile-navigation a[aria-label="Bida Peruntukan"]').all();
+                // These estimate/OS routes are nested destinations, not the Bida Peruntukan index.
+                if(links.length!==2)throw Error(fixture+' missing desktop/mobile sidebar');
+                for(const link of links) {
+                    if(await link.getAttribute('aria-current')!=='location' || !await link.evaluate(el=>el.classList.contains('selected') && !!el.closest('[data-nav-group="work"][data-active-group="true"]')))
+                        throw Error(fixture+' incorrect sidebar parent or active group');
+                }
                 if(await page.locator('main').getByText('Status Kategori MySTEP',{exact:true}).count())throw Error(fixture+' duplicate status returned');
                 if(width===390||width===1440)await page.screenshot({path:dir+'/'+fixture.replace('.html','-batch187-'+width+'.png'),fullPage:true});
             }
