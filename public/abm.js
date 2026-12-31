@@ -323,7 +323,9 @@ window.abmRememberComparison = async (select, cycle) => {
         });
     });
     // Progressive enhancement: the scoped native select remains usable without JavaScript.
-    document.querySelectorAll('[data-ptj-combobox]').forEach(root => {
+    const pickerClosers = new WeakMap();
+    window.abmEnhancePtjPickers = (container = document) => container.querySelectorAll('[data-ptj-combobox]').forEach(root => {
+        if (pickerClosers.has(root)) return;
         const select = root.querySelector('select');
         if (!select || !select.options.length) return;
         const fieldLabel = root.dataset.ptjCombobox || 'PTJ';
@@ -374,8 +376,15 @@ window.abmRememberComparison = async (select, cycle) => {
         button.addEventListener('mousedown', event => event.preventDefault());
         button.addEventListener('click', () => { if (!list.hidden) close(); else { input.focus(); query = ''; draw(); } });
         root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
-        document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); });
+        pickerClosers.set(root, close);
         select.addEventListener('change', () => { query = ''; input.value = selectedLabel(); input.setCustomValidity(''); close(); });
+    });
+
+    window.abmEnhancePtjPickers();
+    document.addEventListener('pointerdown', event => {
+        document.querySelectorAll('[data-ptj-combobox]').forEach(root => {
+            if (!root.contains(event.target)) pickerClosers.get(root)?.();
+        });
     });
 
     const reviewBulk = document.getElementById('review-bulk');

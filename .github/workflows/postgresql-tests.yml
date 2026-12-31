@@ -84,6 +84,7 @@ jobs:
           python3 -m http.server 4173 --directory storage/app/ui-qa > /tmp/abm-ui-server.log 2>&1 &
           node scripts/user-scope-table-smoke.mjs
           node scripts/action-colors.mjs
+          node scripts/phase-picker-smoke.mjs
           node scripts/ui-smoke.mjs
           node scripts/permissions-jds-smoke.mjs
           node scripts/jana-laporan-smoke.mjs

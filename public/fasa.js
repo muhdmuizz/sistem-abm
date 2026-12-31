@@ -5,6 +5,7 @@
     let nextPair = 100000;
     const addPair = () => {
         pairs.insertAdjacentHTML('beforeend', document.getElementById('pair-template').innerHTML.replaceAll('NEWPAIR', String(nextPair++)));
+        window.abmEnhancePtjPickers?.(pairs);
     };
     const update = () => {
         document.querySelectorAll('[data-scope-mode]').forEach(panel => {
@@ -21,6 +22,9 @@
     };
     mode.addEventListener('change', update);
     document.addEventListener('change', update);
+    pairs.addEventListener('input', event => {
+        if (event.target.matches('[role=combobox]')) update();
+    });
     document.querySelector('.add-pair').addEventListener('click', () => { addPair(); update(); });
     document.addEventListener('click', event => {
         const remove = event.target.closest('.remove-pair');
