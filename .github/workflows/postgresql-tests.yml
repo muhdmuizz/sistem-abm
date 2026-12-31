@@ -85,6 +85,7 @@ jobs:
           node scripts/user-scope-table-smoke.mjs
           node scripts/action-colors.mjs
           node scripts/phase-picker-smoke.mjs
+          node scripts/bid-activation-smoke.mjs
           node scripts/ui-smoke.mjs
           node scripts/permissions-jds-smoke.mjs
           node scripts/jana-laporan-smoke.mjs

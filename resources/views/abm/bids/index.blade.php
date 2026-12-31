@@ -52,7 +52,16 @@
 </div>
 @elseif($card['activation']['allowed'])
 <p class="small">Aktifkan Bidaan sebelum menyediakan OS.</p>
+@if($card['activation']['needs_reason'])
 <div class="bid-card-actions"><a class="button positive-action" href="{{ route('bids.activate-form',[$cycle->id,$ptj->id,$card['activity']->id]) }}" title="Aktifkan Bidaan"><x-abm-action-label icon="power" :compact="true">Aktifkan Bidaan</x-abm-action-label></a></div>
+@else
+<form class="bid-card-actions" method="post" action="{{ route('bids.activate',[$cycle->id,$ptj->id,$card['activity']->id]) }}" data-bid-activate>
+    @csrf
+    <input type="hidden" name="activation_context" value="bid/{{ $cycle->id }}/{{ $ptj->id }}/{{ $card['activity']->id }}">
+    <input type="hidden" name="semakan" value="{{ $bid?->semakan ?? 0 }}">
+    <button class="button positive-action" type="submit" title="Aktifkan Bidaan"><x-abm-action-label icon="power" :compact="true">Aktifkan Bidaan</x-abm-action-label></button>
+</form>
+@endif
 @else<p class="small">{{ $card['activation']['explanation'] }}</p>@endif
 </article>
 @endforeach

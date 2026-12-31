@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 211 - Direct Bidaan activation](batch-211-direct-bid-activation.md): ordinary one-click activation; Superadmin reason form retained. Isolated 48 tests/460 assertions; six browser flow checks passed.
+
 [Batch 210 - Searchable Fasa PTJ picker](batch-210-phase-ptj-picker.md) starts from Batch 209 dev `d763a8c`. Isolated Fasa regression (22/194) and five rendered create/edit viewport checks passed. Local training installed with unchanged records; full CI and merge pending.
 
 [Batch 209 — Stable Senarai Pengguna columns](batch-209-users-scope-columns.md) starts from merged Batch 208 dev `5d42987`. Isolated route and responsive geometry checks passed. Full CI and Windows localhost:8000 installation are tracked in the review.
