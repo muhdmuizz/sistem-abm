@@ -201,12 +201,40 @@ final class UtamaReferenceReadOnlyTest extends TestCase
                 ->assertSee('aria-label="Analisis Bidaan"',false)
                 ->assertSee('aria-label="Jana Laporan"',false)
                 ->assertDontSee('aria-label="Pentadbiran"',false);
+            if (getenv('ABM_UI_CAPTURE')==='1') {
+                $directory=storage_path('app/ui-qa');
+                if (!is_dir($directory)) mkdir($directory,0775,true);
+                foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset), $directory.'/'.$asset);
+                file_put_contents($directory.'/utama-combined-'.($category==='PPD'?'ppd':'smk').'-home.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$combined->getContent())));
+            }
             $this->get(route('structure.index',['aktiviti'=>$pk->id,'q'=>'010802']))->assertOk()
                 ->assertViewHas('records',fn($records)=>$records->total()===0)->assertDontSee('PPN - Pusat Kokurikulum');
             $this->get(route('references','aktiviti'))->assertOk()->assertDontSee('PPN - Pusat Kokurikulum');
         }
     }
 
+    public function test_training_only_navigation_group_renders_when_authorised(): void
+    {
+        $this->actor(Ptj::where('kategori','JPNT')->sole(),[['peranan'=>Peranan::Superadmin]]);
+        $this->phase(Kitaran::create(['tahun'=>2028]));
+        // Exercise presentation of the existing training-only capability without
+        // using the live training DB or enabling role switching in this test.
+        $this->partialMock(\App\Services\UjiPeranan::class, function ($mock) {
+            $mock->shouldReceive('available')->andReturn(true);
+        });
+        $response=$this->get(route('home'))->assertOk();
+        $this->assertSidebarHierarchy($response, true);
+        $this->assertSame(2, substr_count($response->getContent(), 'data-nav-group="test-tools"'));
+        $this->assertSame(2, substr_count($response->getContent(), 'aria-label="Uji sebagai Peranan"'));
+        if (getenv('ABM_UI_CAPTURE')==='1') {
+            $directory=storage_path('app/ui-qa');
+            if (!is_dir($directory)) mkdir($directory,0775,true);
+            foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset), $directory.'/'.$asset);
+            file_put_contents($directory.'/utama-superadmin-training-home.html',
+                preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+1800).'"',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+        }
+    }
     public function test_single_active_annual_cycle_fallback_without_a_selector(): void
     {
         $this->actor(Ptj::where('kategori','JPNT')->sole(),[['peranan'=>Peranan::Superadmin]]);
