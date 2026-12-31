@@ -3644,7 +3644,7 @@ for (const width of [1920,1440,768,390,320]) {
 {
     const p=await browser.newPage();
     const formFixtures={
-        'user-form':['#name','#email','#identity-ptj'],
+        'user-form':['#name','#email','#identity-ptj-search','#identity-workplace-search'],
         'phase-form':['#phase-start','#phase-end','#phase-scope'],
         'reference-rate-form':['#revised-rate','#rate-reason']
     };
@@ -3652,6 +3652,12 @@ for (const width of [1920,1440,768,390,320]) {
         await p.setViewportSize({width,height:900});
         for(const [fixture,selectors] of Object.entries(formFixtures)){
             await p.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            if(fixture==='user-form'){
+                for(const id of ['identity-ptj','identity-workplace']){
+                    const native=p.locator('#'+id),picker=p.locator('#'+id+'-search');
+                    if(await native.isVisible()||await picker.count()!==1||await picker.getAttribute('role')!=='combobox')throw Error('User organisation picker not enhanced: '+id);
+                }
+            }
             for(const selector of selectors){
                 const control=p.locator(selector);
                 await control.waitFor({state:'visible'});
