@@ -261,7 +261,7 @@ class MystepSpreadsheetTest extends TestCase
         $activation = route('bids.os-form', [$bid->id, $this->os->id]);
         $inactive = $this->get($url)->assertOk()
             ->assertSee('class="bid-card inactive" id="os-mystep"', false)
-            ->assertSee('Belum Aktif')->assertSee($activation)->assertDontSee('href="'.$summary.'"', false);
+            ->assertSee('Belum Aktif')->assertSee('action="'.$activation.'" data-os-activate', false)->assertDontSee('href="'.$activation.'"', false)->assertDontSee('href="'.$summary.'"', false);
         $this->workspaceCapture('mystep-card-never-activated', $inactive);
         $this->assertDatabaseCount('anggaran', 0);
         $this->post(route('bids.os-activate', [$bid->id, $this->os->id]), ['semakan' => $bid->fresh()->semakan])
@@ -272,11 +272,11 @@ class MystepSpreadsheetTest extends TestCase
         $estimate = $bid->anggaran()->sole();
         $estimate->forceFill(['diaktifkan' => false])->save();
         $this->get($url)->assertOk()->assertSee('class="bid-card inactive" id="os-mystep"', false)
-            ->assertSee('Aktifkan Semula OS')->assertSee($activation)->assertDontSee('href="'.$summary.'"', false);
+            ->assertSee('Aktifkan Semula OS')->assertSee('action="'.$activation.'" data-os-activate', false)->assertDontSee('href="'.$summary.'"', false);
         $this->assertDatabaseCount('anggaran', 1);
         $this->phase->forceFill(['dibuka' => false])->save();
         $closed = $this->get($url)->assertOk()->assertDontSee('href="'.$summary.'"', false)
-            ->assertDontSee('href="'.$activation.'"', false)->assertSee('Belum Aktif');
+            ->assertDontSee('href="'.$activation.'"', false)->assertDontSee('data-os-activate', false)->assertSee('Belum Aktif');
         $this->workspaceCapture('mystep-card-closed', $closed);
     }
 
@@ -297,7 +297,7 @@ class MystepSpreadsheetTest extends TestCase
         $this->workspaceCapture('mystep-family-summary-active', $active);
 
         $estimate->forceFill(['diaktifkan' => false])->save();
-        $this->get($listUrl)->assertOk()->assertSee($activate)->assertDontSee($deactivate);
+        $this->get($listUrl)->assertOk()->assertSee('action="'.$activate.'" data-os-activate', false)->assertDontSee($deactivate);
         $inactive = $this->get($summaryUrl)->assertOk()
             ->assertSee('Tiada butiran lengkap untuk dirumuskan.')->assertSee($listUrl)
             ->assertDontSee($editorUrl)->assertDontSee('Status Kategori MySTEP')

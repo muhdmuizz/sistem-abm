@@ -1,7 +1,7 @@
 const { chromium } = await import(process.env.ABM_PLAYWRIGHT_MODULE || '@playwright/test');
 import assert from 'node:assert/strict';
 const base = process.env.ABM_UI_BASE || 'http://127.0.0.1:4173';
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.ABM_CHROMIUM_PATH ? {executablePath:process.env.ABM_CHROMIUM_PATH} : {});
 try {
     const page = await browser.newPage();
     const errors=[];
@@ -17,7 +17,7 @@ try {
             assert.equal(await card.locator('.status-pill').innerText(),active?'Diaktifkan':'Belum Aktif');
             assert.equal(await card.evaluate(el=>el.classList.contains('inactive')),!active);
             assert.equal(await card.locator('a.button.primary').count(),active?1:0);
-            assert.equal(await card.locator('a.button.positive-action').count(),activation?1:0);
+            assert.equal(await card.locator('form[data-os-activate] > button.positive-action').count(),activation?1:0);
             assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
             assert.equal(await card.evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
             if (width===390||width===1440) await card.screenshot({path:'storage/app/ui-qa/mystep-'+name+'-'+width+'.png'});

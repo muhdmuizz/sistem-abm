@@ -11,5 +11,15 @@
 @endif
 </div>
 @elseif($card['activation']['allowed'])
-<div class="bid-card-actions"><a class="button positive-action" href="{{ route('bids.os-form',[$bid->id,$card['os']->id]) }}"><x-abm-action-label :icon="$estimate ? 'archive-restore' : 'power'" :compact="true">{{ $estimate ? 'Aktifkan Semula OS' : 'Aktifkan OS' }}</x-abm-action-label><span class="sr-only"> OS{{ $card['os']->kod_objek }} {{ $card['os']->label() }}</span></a></div>
+@if(app(\App\Services\PautanFotostat::class)->rental($card['os']))
+    <p class="small">OS24000 Sewaan Mesin Fotostat dan Riso dan OS29000 Bacaan Meter akan diaktifkan bersama. Draf sedia ada dikekalkan.</p>
+@endif
+<div class="bid-card-actions">
+    @include('abm.bids.os-activate-action', [
+        'osId' => $card['os']->id, 'activation' => $card['activation'],
+        'actionIcon' => $estimate ? 'archive-restore' : 'power', 'actionCompact' => true,
+        'actionText' => $estimate ? 'Aktifkan Semula OS' : 'Aktifkan OS',
+        'accessibleSuffix' => 'OS'.$card['os']->kod_objek.' '.$card['os']->label(),
+    ])
+</div>
 @else<p class="small">{{ $card['activation']['explanation'] }}</p>@endif

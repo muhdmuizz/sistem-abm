@@ -241,17 +241,73 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $response = $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('OS14000')
             ->assertDontSee('OS15000')->assertDontSee('RM 0')->assertDontSee('Lengkap');
         $path = route('bids.os-activate', [$bid->id, $this->os->id]);
-        $this->get($path)->assertOk()->assertSee('Aktifkan OS');
-        $this->post($path, ['semakan' => 1])->assertRedirect(route('bids.show', $bid->id));
+        $response->assertSee('method="post" action="'.$path.'" data-os-activate', false)
+            ->assertSee('name="_token"', false)->assertSee('name="semakan" value="1"', false)
+            ->assertSee('name="activation_context" value="os/'.$bid->id.'/'.$this->os->id.'"', false)
+            ->assertDontSee('href="'.$path.'"', false);
+        $this->get($path)->assertOk()->assertSee('Aktifkan OS'); // legacy GET remains read-only
+        $this->assertDatabaseCount('anggaran', 0);
+        $this->from(route('bids.show', $bid->id))->post($path, ['semakan' => 1,
+            'activation_context' => 'os/'.$bid->id.'/'.$this->os->id])
+            ->assertRedirect(route('bids.show', $bid->id))->assertSessionHas('status', 'OS diaktifkan.');
         $estimate = Anggaran::sole();
         $this->assertTrue($estimate->diaktifkan);
         $this->assertSame($this->os->id, $estimate->rujukan_os_id);
         $this->assertSame('estimate.activated', RekodAudit::sole()->tindakan);
-        $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('Penyediaan butiran OS ini belum dibuka.');
+        $active = $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('Penyediaan butiran OS ini belum dibuka.')
+            ->assertSee('OS diaktifkan.')->assertDontSee('data-os-activate', false);
+        $this->from(route('bids.show', $bid->id))->post($path, ['semakan' => 1])
+            ->assertRedirect(route('bids.show', $bid->id))->assertSessionHasErrors('save')->assertSessionMissing('status');
+        $this->assertDatabaseCount('anggaran', 1);
+        $this->assertDatabaseCount('rekod_audit', 1);
         $this->assertDatabaseCount('butiran_anggaran', 0);
         $this->workspaceCapture('bid-os', $response);
+        $this->workspaceCapture('os-activation-direct', $response);
+        $this->workspaceCapture('os-activation-success', $active);
     }
 
+    public function test_multiple_os_can_be_activated_from_the_refreshed_catalogue_without_confirmation_pages(): void
+    {
+        TetapanAksesPtj::create(['kategori_ptj' => 'JPNT', 'aktiviti_kewangan_id' => $this->activity->id,
+            'rujukan_os_id' => $this->unconfigured->id, 'dibenarkan' => true]);
+        $bid = $this->workspaceBid();
+        $url = route('bids.show', $bid->id);
+        $first = route('bids.os-activate', [$bid->id, $this->os->id]);
+        $second = route('bids.os-activate', [$bid->id, $this->unconfigured->id]);
+        $initial = $this->get($url)->assertOk()
+            ->assertSee('action="'.$first.'" data-os-activate',false)->assertSee('action="'.$second.'" data-os-activate',false);
+        $this->workspaceCapture('os-activation-multi-initial', $initial);
+        $this->post($first, ['semakan' => 1])->assertRedirect($url)->assertSessionHas('status','OS diaktifkan.');
+        $next = $this->get($url)->assertOk()->assertSee('OS diaktifkan.')
+            ->assertDontSee('action="'.$first.'" data-os-activate',false)->assertSee('action="'.$second.'" data-os-activate',false)
+            ->assertSee('name="semakan" value="2"',false);
+        $this->workspaceCapture('os-activation-multi-next', $next);
+        $this->post($second, ['semakan' => 2])->assertRedirect($url);
+        $complete = $this->get($url)->assertOk()->assertDontSee('data-os-activate',false)->assertSee('OS diaktifkan.');
+        $this->workspaceCapture('os-activation-multi-complete', $complete);
+        $this->assertSame(2, $bid->anggaran()->where('diaktifkan',true)->count());
+        $this->assertDatabaseCount('rekod_audit',2);
+    }
+    public function test_os_activation_reason_override_remains_a_link_and_requires_justification(): void
+    {
+        $bid = $this->workspaceBid();
+        $this->operator->penugasanPeranan()->delete();
+        $this->workspaceRole(Peranan::Superadmin);
+        $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
+        $url = route('bids.show', $bid->id);
+        $path = route('bids.os-activate', [$bid->id, $this->os->id]);
+        $catalogue = $this->get($url)->assertOk()->assertSee('href="'.$path.'"', false)->assertDontSee('data-os-activate', false);
+        $form = $this->get($path)->assertOk()->assertSee('Alasan pintasan Superadmin')->assertSee('name="reason"', false);
+        $this->assertDatabaseCount('anggaran', 0);
+        $this->from($path)->post($path, ['semakan' => 1])->assertSessionHasErrors('reason');
+        $this->assertDatabaseCount('anggaran', 0);
+        $this->post($path, ['semakan' => 1, 'reason' => 'Pintasan pengaktifan OS untuk ujian.'])
+            ->assertRedirect($url);
+        $this->assertTrue(Anggaran::sole()->diaktifkan);
+        $this->assertTrue(RekodAudit::sole()->selepas['pintasan']['peranan']);
+        $this->workspaceCapture('os-activation-override', $catalogue);
+        $this->workspaceCapture('os-activation-reason', $form);
+    }
     public function test_cross_scope_context_and_direct_record_ids_are_denied(): void
     {
         $this->get(route('bids.index', ['kitaran_id' => $this->cycle->id, 'ptj_id' => $this->other->id]))->assertForbidden();

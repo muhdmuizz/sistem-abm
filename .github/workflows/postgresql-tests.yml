@@ -86,6 +86,7 @@ jobs:
           node scripts/action-colors.mjs
           node scripts/phase-picker-smoke.mjs
           node scripts/bid-activation-smoke.mjs
+          node scripts/os-activation-smoke.mjs
           node scripts/mystep-card-smoke.mjs
           node scripts/ui-smoke.mjs
           node scripts/permissions-jds-smoke.mjs
