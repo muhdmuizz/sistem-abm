@@ -1,0 +1,5 @@
+# Batch 211 - Direct Bidaan activation
+
+Owner reported the two activation clicks and redundant confirmation page. For ordinary eligible users, Aktifkan Bidaan is now a native POST form on the activity card; the existing service returns directly to the saved Bidaan/OS catalogue after successful activation. No optimistic success. Reuse CSRF, the current revision, the existing shared submit guard, authorization/phase/eligibility checks, transaction and audit. Retain the existing full reason form for Superadmin overrides and confirmation for deactivation. No database or business-rule changes.
+
+Verification: BidaPeruntukanWorkspaceTest ran 48 tests/460 assertions with no failures (local missing .env warnings; first run hit prior isolated test schema residual trigger functions, resolved by verified testing-only schema reset). Actual server-rendered fixtures passed one-click POST payload/redirect and override link checks at 320, 390 and 1440px, with and without JavaScript, and exact ordinary/override button geometry. Browser smoke added to CI. No production data affected.

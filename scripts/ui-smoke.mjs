@@ -646,7 +646,7 @@ for (const width of [1440, 390, 320]) {
     const dimensions = [];
     for (const name of ['btn-01-preparer-2028', 'btn-01-admin-2028', 'btn-01-admin-2029']) {
         await page.goto('http://127.0.0.1:4173/' + name + '.html');
-        const action = page.locator('.bid-card-actions > a.button').first();
+        const action = page.locator('.bid-card-actions > .button').first();
         const size = await action.evaluate(el => {
             const box = el.getBoundingClientRect(), card = el.closest('.bid-card').getBoundingClientRect();
             const style = getComputedStyle(el);

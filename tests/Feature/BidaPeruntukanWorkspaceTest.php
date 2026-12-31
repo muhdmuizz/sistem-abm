@@ -164,7 +164,7 @@ class BidaPeruntukanWorkspaceTest extends TestCase
         $this->operator->penugasanPeranan()->delete();
         $this->workspaceRole(Peranan::Superadmin);
         $this->withSession(['abm_access_revision' => $this->operator->fresh()->access_revision]);
-        $admin = $this->get($this->workspaceIndex())->assertOk()->assertDontSee('Pintasan Superadmin · Aktifkan Bidaan');
+        $admin = $this->get($this->workspaceIndex())->assertOk()->assertDontSee('Pintasan Superadmin · Aktifkan Bidaan')->assertDontSee('data-bid-activate', false)->assertSee('href="'.$this->workspaceActivateUrl().'"', false);
         $this->workspaceCapture('btn-01-admin-2028', $admin);
         $next = Kitaran::create(['tahun' => 2029]);
         $closed = $this->get(route('bids.index', ['kitaran_id' => $next->id, 'ptj_id' => $this->owner->id]))
@@ -218,11 +218,21 @@ class BidaPeruntukanWorkspaceTest extends TestCase
 
     public function test_post_activation_calls_real_service_and_redirects_to_saved_bid(): void
     {
-        $this->from($this->workspaceActivateUrl())->post($this->workspaceActivateUrl(), ['semakan' => 0])->assertRedirect();
+        $this->get($this->workspaceIndex())->assertOk()
+            ->assertSee('method="post" action="'.$this->workspaceActivateUrl().'" data-bid-activate', false)
+            ->assertSee('name="semakan" value="0"', false)
+            ->assertSee('name="_token"', false)
+            ->assertDontSee('href="'.$this->workspaceActivateUrl().'"', false);
+        $this->from($this->workspaceIndex())->post($this->workspaceActivateUrl(), ['semakan' => 0])->assertRedirect();
         $bid = Bidaan::sole();
         $this->assertTrue($bid->diaktifkan);
         $this->assertSame('bid.activated', RekodAudit::sole()->tindakan);
         $this->get(route('bids.show', $bid->id))->assertOk()->assertSee('Dalam Penyediaan')->assertSee('OS tersedia');
+        $this->from($this->workspaceIndex())->post($this->workspaceActivateUrl(), ['semakan' => 0])
+            ->assertRedirect($this->workspaceIndex())->assertSessionHasErrors('save');
+        $this->assertDatabaseCount('bidaan', 1);
+        $this->assertDatabaseCount('rekod_audit', 1);
+        $this->get($this->workspaceIndex())->assertOk()->assertDontSee('data-bid-activate', false);
     }
 
     public function test_os_catalogue_is_exactly_scoped_and_post_activation_persists_and_audits(): void
