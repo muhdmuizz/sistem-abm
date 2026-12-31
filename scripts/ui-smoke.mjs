@@ -252,11 +252,22 @@ await page.goto('http://127.0.0.1:4173/user-form.html');
 if (await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed'))) await page.locator('#sidebar-toggle').click();
 await page.locator('#name').fill('Pegawai Rujukan');
 await page.locator('#email').fill('rujukan@example.test');
-await page.locator('#identity-ptj').selectOption({ label: 'JPNT' });
+const chooseUserOption = async (select, value) => {
+    const label = await select.locator('option').evaluateAll((options,id)=>options.find(o=>o.value===id)?.textContent,value);
+    if (!label) throw Error('Missing user selector option');
+    const root = select.locator('..');
+    const input = root.getByRole('combobox');
+    await input.fill(label);
+    await root.getByRole('option',{name:label,exact:true}).click();
+    if(await select.inputValue()!==value)throw Error('User selector lost committed ID');
+};
+const identityPtj = page.locator('#identity-ptj');
+const jpntId = await identityPtj.locator('option').evaluateAll(options=>options.find(o=>o.textContent==='JPNT')?.value);
+await chooseUserOption(identityPtj,jpntId);
 const workplace = page.locator('#identity-workplace');
-const ownId = await workplace.locator('option').evaluateAll(options => options.find(o => o.textContent === 'Sektor Pengurusan — JPNT')?.value);
+const ownId = await workplace.locator('option').evaluateAll(options => options.find(o => o.textContent.includes('Sektor Pengurusan') && !o.disabled)?.value);
 if (!ownId) throw Error('Real Sektor option missing');
-await workplace.selectOption(ownId);
+await chooseUserOption(workplace,ownId);
 const group = page.locator('[data-role="penyedia_anggaran"]');
 await group.locator('summary').click();
 await group.locator('.role-enabled').check();
@@ -265,16 +276,15 @@ await group.locator('.add-assignment').click();
 if (await group.locator('[data-assignment-row]').count() !== 2) throw Error('Assignment rows not added');
 const ids = await group.locator('[data-assignment-row] [id]').evaluateAll(nodes => nodes.map(n => n.id));
 if (new Set(ids).size !== ids.length || ids.some(id => id.includes('NEWROW'))) throw Error('Dynamic row identity collision');
-await group.locator('[data-assignment-row]').first().locator('[data-search-select]').fill('JPNT');
-await group.locator('[data-assignment-row]').first().locator('select[name$="[ptj_id]"]').selectOption({ label: 'JPNT' });
+await chooseUserOption(group.locator('[data-assignment-row]').first().locator('select[name$="[ptj_id]"]'),jpntId);
 await group.locator('[data-assignment-row]').first().locator('select[name$="[aktiviti_kewangan_id]"]').selectOption({ index: 1 });
-await group.locator('[data-own-workplace]').first().selectOption(ownId);
+await chooseUserOption(group.locator('[data-own-workplace]').first(),ownId);
 if (await group.locator('[data-own-workplace]').first().locator('option:not([disabled])').count() !== 2) throw Error('Own workplace selector leaks other workplaces');
 const otherId = await workplace.locator('option').evaluateAll(options => options.find(o => o.value && !o.disabled && !o.selected)?.value);
-await workplace.selectOption(otherId);
+await chooseUserOption(workplace,otherId);
 if (await group.locator('[data-own-workplace]').first().inputValue() !== ownId) throw Error('Workplace restriction silently broadened');
-if (await group.locator('[data-own-workplace]').first().evaluate(el => el.checkValidity())) throw Error('Invalid own-workplace scope not flagged');
-await workplace.selectOption(ownId);
+if (await group.locator('[data-own-workplace]').first().locator('..').getByRole('combobox').evaluate(el => el.checkValidity())) throw Error('Invalid own-workplace scope not flagged');
+await chooseUserOption(workplace,ownId);
 await group.locator('[data-assignment-row]').last().locator('.remove-assignment').click();
 if (await group.locator('[data-assignment-row]').count() !== 1) throw Error('Assignment removal failed');
 await page.evaluate(() => window.scrollTo(0, 0));
@@ -3634,7 +3644,7 @@ for (const width of [1920,1440,768,390,320]) {
 {
     const p=await browser.newPage();
     const formFixtures={
-        'user-form':['#name','#email','#identity-ptj'],
+        'user-form':['#name','#email','#identity-ptj-search','#identity-workplace-search'],
         'phase-form':['#phase-start','#phase-end','#phase-scope'],
         'reference-rate-form':['#revised-rate','#rate-reason']
     };
@@ -3642,6 +3652,12 @@ for (const width of [1920,1440,768,390,320]) {
         await p.setViewportSize({width,height:900});
         for(const [fixture,selectors] of Object.entries(formFixtures)){
             await p.goto('http://127.0.0.1:4173/'+fixture+'.html');
+            if(fixture==='user-form'){
+                for(const id of ['identity-ptj','identity-workplace']){
+                    const native=p.locator('#'+id),picker=p.locator('#'+id+'-search');
+                    if(await native.isVisible()||await picker.count()!==1||await picker.getAttribute('role')!=='combobox')throw Error('User organisation picker not enhanced: '+id);
+                }
+            }
             for(const selector of selectors){
                 const control=p.locator(selector);
                 await control.waitFor({state:'visible'});

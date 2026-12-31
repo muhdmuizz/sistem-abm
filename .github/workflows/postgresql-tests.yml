@@ -83,6 +83,7 @@ jobs:
           cp public/abm-draft.js storage/app/ui-qa/abm-draft.js
           python3 -m http.server 4173 --directory storage/app/ui-qa > /tmp/abm-ui-server.log 2>&1 &
           node scripts/user-scope-table-smoke.mjs
+          node scripts/user-selector-smoke.mjs
           node scripts/action-colors.mjs
           node scripts/phase-picker-smoke.mjs
           node scripts/bid-activation-smoke.mjs

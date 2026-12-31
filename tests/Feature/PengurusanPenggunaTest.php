@@ -401,10 +401,58 @@ class PengurusanPenggunaTest extends TestCase
         }
     }
 
+    public function test_account_edit_uses_single_searchable_organisation_selectors_and_preserves_invalid_scope_input(): void
+    {
+        $target = $this->registeredUser(Peranan::PenyediaAnggaran);
+        $target->penugasanPeranan()->update(['tempat_bertugas_id'=>$this->place->id]);
+        $target->penugasanPeranan()->create(['peranan'=>Peranan::PemantauBidaan]);
+        $edit = route('users.edit',$target);
+        $page = $this->get($edit)->assertOk()->assertSee('Pinda Pengguna')
+            ->assertDontSee('data-search-select',false)->assertDontSee('selector-search',false)
+            ->assertSee('data-ptj-combobox="PTJ"',false)->assertSee('data-ptj-combobox="Tempat Bertugas"',false)
+            ->assertSee('data-ptj-combobox="Skop Tempat Bertugas"',false);
+        $assertSelected = function ($response, string $id, int $value): void {
+            $doc = new \DOMDocument();
+            @$doc->loadHTML($response->getContent());
+            $xpath = new \DOMXPath($doc);
+            $nodes = $xpath->query('//select[@id="'.$id.'"]/option[@selected]');
+            $this->assertCount(1,$nodes);
+            $this->assertSame((string)$value,$nodes->item(0)->getAttribute('value'));
+        };
+        $assertSelected($page,'identity-ptj',$this->jpnt->id);
+        $assertSelected($page,'identity-workplace',$this->place->id);
+        $assertSelected($page,'scope-workplace-penyedia_anggaran-0',$this->place->id);
+        $foreign = TempatBertugas::where('ptj_id','<>',$this->jpnt->id)->firstOrFail();
+        $payload = $this->registrationInput([
+            'form_kind'=>'account','name'=>$target->name,'email'=>$target->email,
+            'access_revision'=>$target->fresh()->access_revision,'tempat_bertugas_id'=>$foreign->id,
+        ]);
+        $this->from($edit)->put(route('users.update',$target),$payload)
+            ->assertRedirect($edit)->assertSessionHasErrors('tempat_bertugas_id');
+        // The failed PUT above verifies validation and old-input flashing. Render
+        // the serialized Laravel session structure explicitly in this GET fixture.
+        $errors=['default'=>['format'=>':message','messages'=>['tempat_bertugas_id'=>['Tempat Bertugas mesti di bawah PTJ pengguna.']]]];
+        $invalid=$this->withSession(['errors'=>$errors,'_old_input'=>$payload])->get($edit)->assertOk()->assertSee('Perubahan belum disimpan')
+            ->assertSee('identity-workplace-error',false)->assertSee('aria-invalid="true"',false);
+        $assertSelected($invalid,'identity-workplace',$foreign->id);
+        $assertSelected($invalid,'scope-workplace-penyedia_anggaran-0',$this->place->id);
+        $this->assertSame($this->place->id,$target->fresh()->tempat_bertugas_id);
+        $this->assertSame($this->place->id,$target->penugasanPeranan()->where('peranan',Peranan::PenyediaAnggaran)->sole()->tempat_bertugas_id);
+        $this->assertDatabaseCount('rekod_audit',0);
+        if (getenv('ABM_UI_CAPTURE')==='1') {
+            $directory=storage_path('app/ui-qa');
+            if (!is_dir($directory)) mkdir($directory,0775,true);
+            foreach (['abm.css','abm.js','jata-negara.png'] as $asset) copy(public_path($asset),$directory.'/'.$asset);
+            foreach (['user-form-edit'=>$page,'user-form-invalid'=>$invalid] as $name=>$response) {
+                file_put_contents($directory.'/'.$name.'.html',
+                    preg_replace('/data-deadline="\d+"/','data-deadline="'.(time()+3600).'"',str_replace('http://localhost','http://127.0.0.1:4173',$response->getContent())));
+            }
+        }
+    }
     public function test_forms_search_pagination_and_escaped_identity_are_rendered_without_secret_values(): void
     {
         $response = $this->get('/pentadbiran/pengguna')->assertOk()->assertSee('Pengguna &amp; Peranan', false);
-        $form = $this->get('/pentadbiran/pengguna/tambah')->assertOk()->assertSee('Alasan perubahan')->assertSee('Tambah Penugasan');
+        $form = $this->get('/pentadbiran/pengguna/tambah')->assertOk()->assertSee('Alasan perubahan')->assertSee('Tambah Penugasan')->assertDontSee('data-search-select',false)->assertSee('data-ptj-combobox',false);
         $this->get('/pentadbiran/pengguna?q=absent-value')->assertOk()->assertSee('Tiada pengguna ditemui.');
         $this->get('/pentadbiran/pengguna/'.$this->admin->id.'/pinda')->assertOk()->assertSee('Tamatkan Semua Sesi')->assertDontSee($this->admin->google_subject);
         User::factory()->count(27)->create();
