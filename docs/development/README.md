@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 213 - Sidebar hierarchy and brand identity](batch-213-sidebar-hierarchy.md): owner-approved grouped navigation and restrained branding-only gradient. Local application head `4c67158` passed 63 tests / 2,244 assertions and 28 rendered role/viewport checks; CI and training installation pending.
+
 [Batch 212 - MySTEP activation card state](batch-212-mystep-card-state.md): Buka only with an active category; 14 feature tests/301 assertions and 16 rendered state checks.
 
 [Batch 211 - Direct Bidaan activation](batch-211-direct-bid-activation.md): ordinary one-click activation; Superadmin reason form retained. Isolated 48 tests/460 assertions; six browser flow checks passed.
