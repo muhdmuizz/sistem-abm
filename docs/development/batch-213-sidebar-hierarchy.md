@@ -1,0 +1,8 @@
+# Batch 213 — Sidebar hierarchy and brand identity
+
+- Owner approval: 31 December 2026, 15:27 MYT. Baseline dev c5775fea40209f522fc9ac745d2b2e0c6e983fe3, JDS v1.4.0 d5670feb9d4fb5b1da23f319ace03f38ae7d20c4.
+- Replace an undifferentiated link list with standalone Utama, Ruang Kerja, Analisis & Laporan, Pentadbiran, Rujukan and Alat Ujian; do not expose empty or unauthorised groups. Shared mobile and desktop partial, native disclosures, persisted independent preferences, active-group restoration, and accessible collapsed rail.
+- Distinguish parent location from an exact current page. Registration and Item Baharu use different semantic icons.
+- Branding-only gradient on sidebar and login header, from existing brand token to #2B4D6D. No change to global palette, control surfaces, crest or layout. Owner-approved project-specific exception documented in AD-013.
+- No routes, authorization, data, schemas, business rules or deployment configuration changed.
+- Verification: 63 feature tests / 2,244 assertions passed in the isolated test database (FirstInterface, MySTEP and Utama role/reference suites). Chromium passed 28 role/viewport states (all seven roles at 320/390/768/1440px), native no-JS disclosures, independent desktop/mobile preferences, keyboard toggling, active-group restoration, collapsed rail and tooltips, exact shared gradient and AA endpoint contrast. Desktop, mobile, collapsed and login screenshots inspected. JDS audit is specific to affected shell surfaces, not all pages or physical devices. CI and single training installation tracked in review; no production changes.

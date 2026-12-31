@@ -581,8 +581,8 @@ for (const width of [1440, 390]) {
        action.icon===await cancel.locator('svg').evaluate(el=>el.innerHTML) ||
        (width<768 ? (Math.abs(action.w-44)>1 || Math.abs(action.h-44)>1 || action.label>1) : action.label<20)) throw Error('Responsive semantic action failed at '+width);
     if(width===1440) {
-        const groups=await page.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(n=>({name:n.getAttribute('aria-label'),border:getComputedStyle(n).borderTopWidth})));
-        if(groups.slice(0,3).map(g=>g.name).join(',')!=='Ruang Kerja,Pentadbiran,Rujukan' || groups.slice(1).some(g=>g.border!=='1px')) throw Error('Sidebar grouping or separators missing');
+        const groups=await page.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(n=>({name:n.getAttribute('aria-label'),border:getComputedStyle(n.querySelector('.nav-children')).borderInlineStartWidth})));
+        if(groups.slice(0,4).map(g=>g.name).join(',')!=='Ruang Kerja,Analisis & Laporan,Pentadbiran,Rujukan' || groups.some(g=>g.border!=='1px')) throw Error('Sidebar grouping or separators missing');
         const icons=await page.locator('.sidebar .nav-link svg').evaluateAll(nodes=>nodes.map(n=>n.innerHTML));
         if(new Set(icons).size!==icons.length) throw Error('Sidebar route icons are not distinct');
     }
@@ -677,7 +677,7 @@ await page.setViewportSize({width:1440,height:1000});
 for (const name of ['estimate-empty','estimate-populated','estimate-workplace','estimate-readonly','estimate-closed','estimate-validation']) {
     await page.goto('http://127.0.0.1:4173/' + name + '.html');
     if (await page.locator('body').evaluate(el => el.classList.contains('sidebar-collapsed'))) await page.locator('#sidebar-toggle').click();
-    if (!(await page.locator('.sidebar a[aria-label="Bida Peruntukan"][aria-current="page"]').count())) throw Error('Anggaran lost parent navigation context');
+    if (!(await page.locator('.sidebar a[aria-label="Bida Peruntukan"][aria-current="location"]').count())) throw Error('Anggaran lost parent navigation context');
     if (!(await page.getByRole('navigation', { name: 'Navigasi OS' }).count())) throw Error('OS navigation missing');
     if (!(await page.locator('#estimate-os').inputValue())) throw Error('Current OS not selected');
     if (await page.locator('textarea[name=data_sumber],input[name=data_sumber]').count()) throw Error('Opaque source editor exposed');
@@ -956,7 +956,7 @@ for (const name of ['cycles-empty','users-empty']) {
     }
 }
 await page.goto('http://127.0.0.1:4173/program-readonly.html');
-if (!(await page.locator('.sidebar a[aria-label="Bida Peruntukan"][aria-current="page"]').count())) throw Error('Programme active parent missing');
+if (!(await page.locator('.sidebar a[aria-label="Bida Peruntukan"][aria-current="location"]').count())) throw Error('Programme active parent missing');
 if (await page.locator('[data-remove-person]:visible').count()) throw Error('Read-only programme displays row removal controls');
 if (await page.locator('[data-person-count]').first().evaluate(el=>getComputedStyle(el).backgroundColor)!=='rgb(243, 245, 247)') throw Error('Read-only numerical input styling inconsistent');
 await page.goto('http://127.0.0.1:4173/program-edit.html');
@@ -3001,7 +3001,7 @@ auditPageTemplates('resources/views/abm');
         await layoutPage.goto('http://127.0.0.1:4173/structure-mapping-form.html');
         const groups=await layoutPage.locator('.sidebar .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
         const expected=[['Pentadbiran',['Kitaran ABM','Aktiviti Kewangan','Item Baharu','Pengguna & Peranan']],['Rujukan',['Objektif RPM','Aktiviti','OS','PTJ','Tempat Bertugas','Perbelanjaan Terdahulu']]];
-        if(JSON.stringify(groups.slice(1,3))!==JSON.stringify(expected))throw Error('ABM sidebar order is incorrect '+JSON.stringify(groups));
+        if(JSON.stringify(groups.slice(2,4))!==JSON.stringify(expected))throw Error('ABM sidebar order is incorrect '+JSON.stringify(groups));
         const mobile=await layoutPage.locator('#mobile-navigation .nav-section').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('aria-label'),[...node.querySelectorAll('a')].map(a=>a.getAttribute('aria-label'))]));
         if(JSON.stringify(mobile)!==JSON.stringify(groups))throw Error('Desktop/mobile navigation diverged');
         await layoutPage.screenshot({path:'storage/app/ui-qa/layout-sidebar-'+width+'.png',fullPage:true});

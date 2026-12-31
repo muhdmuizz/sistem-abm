@@ -92,6 +92,7 @@ jobs:
           node scripts/jana-laporan-smoke.mjs
           node scripts/security-events-smoke.mjs
           node scripts/utama-reference-smoke.mjs
+          node scripts/sidebar-hierarchy-smoke.mjs
           node scripts/mobile-priority-smoke.mjs
           node scripts/batch-190-training-smoke.mjs
           node scripts/registration-smoke.mjs
