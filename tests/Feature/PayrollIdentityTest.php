@@ -196,7 +196,7 @@ final class PayrollIdentityTest extends TestCase
         // an impossible combination directly in the probe's database fixture.
         $this->put('/pentadbiran/pengguna/'.$dual->id,[
             'name'=>$dual->name,'email'=>$dual->email,'is_active'=>'1','ptj_id'=>$hq->id,
-            'access_revision'=>$dual->access_revision,'reason'=>'Synthetic ASVS role scope probe',
+            'access_revision'=>$dual->fresh()->access_revision,'reason'=>'Synthetic ASVS role scope probe',
             'roles'=>[
                 'penyedia_bidaan'=>['enabled'=>'1','rows'=>[['selected'=>'1','ptj_id'=>$this->ptj->id,
                     'aktiviti_kewangan_id'=>$this->activity->id]]],
