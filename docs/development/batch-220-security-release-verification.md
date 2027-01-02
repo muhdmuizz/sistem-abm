@@ -12,7 +12,7 @@
 - `HistoricalWorkbookReaderTest` / `HistoricalExpenditureImportTest`: known shape, physical row limits, annual sheet scope, streaming representative 20,000 rows, rejected invalid/duplicate rows, non-admin denial. `BacaPerbelanjaanSejarah` ZIP preflight checks entry count, aggregate uncompressed size, archive path/name, external links and macros; upload controller bytes/type checks; `PenjanaPdf` private temporary workspace, offline renderer, bounded process/size; existing actual report tests. Target file scan policy and complete parser adversarial assurance unverified.
 - Additional test-only candidate: (1) raw four-sheet OOXML formula-like text inertness, string preservation, no formula/hyperlink or external link/relationship; (2) real export POST mixed permitted+foreign PTJ/year, duplicate/oversized selection, zero generated audit/file on denial and permitted result control; (3) tampered synthetic authenticated payroll ciphertext rejected before read/write, no payload leakage or financial/audit mutation, authorised original fixture recovery; (4) small unsafe archive member/entry-limit preflight tests. Tests in current suites; no unapproved production fixtures.
 - Additional CI evidence job checks exact candidate Composer lock and npm lock (including dev/build) with official advisory tools; bounded high-confidence textual token/private-key/current tracked source + compiled public/build scan prints only scope/category counts, never secrets. It does **not** scan Git history, binary/obfuscated/unknown secret formats or deployed untracked config. A vulnerability finding requires review, not silent remediation/waiver. Existing action tags/versions and lockfile provenance surveyed; immutable release artifact and human high-risk review remain gate.
-- Initial candidate exact CI pending. No new test count/result asserted before execution. Record actual proof and unresolved findings before merge. Failed normative diagnostic preserved independently; no assertion weakening or auto business-logic change.
+- Initial candidate [CI 53278022767](https://github.com/muhdmuizz/sistem-abm/actions/runs/53278022767) reached independent advisory/secret job; PHP test runner stopped at a syntax error in two new fixture tests (overescaped PHP namespace). Corrected only those test namespaces; all substantive assertions retained. Current lock advisory gate separately failed; do not weaken or waive it. Corrected candidate CI pending. Record actual test proof and unresolved findings; do not merge a failing gate. Failed normative diagnostic preserved independently; no assertion weakening or auto business-logic change.
 
 ## ASVS scoped ledger
 
@@ -65,7 +65,7 @@ Count of scoped rows: 118 evidence-linked partial, 82 conditional/provider revie
 | PR-05 | Partial | Durable security-alert worker, exact dedupe, uncertain handoff and synthetic real TLS verified; no actual worker/gateway operation. App/host operator. |
 | PR-06 | Partial; release-blocking target gap | CSRF, scoped download headers and local HTTP observed; actual HTTPS origin, redirects, Secure session cookies, CSP/HSTS/frame/nosniff/referrer/CORS need controlled verification. VPS operator. |
 | PR-07 | Partial; release-blocking | Batch217 runbooks, Batch218/219 synthetic incidents and loopback delivery; no actual authorised monitor/receiver, staffed coverage, fallback/receipt or target trial. Accountable support owner/backup to be designated by application owner. |
-| PR-08 | Partial | Locked manifests, reviewed prior dependency audit and exact CI source/build; current advisory/secret checks pending; no complete asset/version/support/renewal/KEV, Git history, signed-off high-risk source review, target patch/privilege/deployment artifact evidence. Application/VPS owner. |
+| PR-08 | Partial | Locked manifests, reviewed prior dependency audit and exact CI source/build; current Composer advisory gate failed; targeted secret/npm scans passed with scope limitations; no complete asset/version/support/renewal/KEV, Git history, signed-off high-risk source review, target patch/privilege/deployment artifact evidence. Application/VPS owner. |
 | PR-09 | Partial; release-blocking | Framework encrypted payroll/snapshots, redacted logs, isolated encryption/restore and real loopback TLS; actual key inventory/custody/rotation, target transit/storage configuration and independent operator recovery unverified. Institutional key/data custodians. |
 
 ## SSDF 1.1 (final SP 800-218) practice scope
@@ -76,6 +76,23 @@ Count of scoped rows: 118 evidence-linked partial, 82 conditional/provider revie
 | PS.1–3 | Partial: GitHub reviewed candidate/merge identities and exact-tested trees, lockfiles, protected synthetic backup/restore | Restricted repository/release identities, immutable build artifact/source provenance, independently protected release/backup retention, operator custody. |
 | PW.1/2/4/5/6/7/8/9 | Partial: ADs, transactional scopes, maintained primitives, locked dependencies, CI build and extensive negative tests, proposed new targeted checks | Full requirement review, current advisory triage, independent high-risk review, target hardening/least privilege and production-equivalent verification; selected L3 actual separation decision. |
 | RV.1–3 | Partial: previous vulnerability maintenance, security events, incident runbooks/delivery and documented correction/retest | Continuous actual advisory/exposure/patch monitoring, accountable triage/deadlines, real escalation, demonstrated mitigation/recovery and recurrence review. |
+
+## Current exact-lockfile advisory evidence (2 January, 17:24 MYT)
+
+Independent [CI job 164993998269](https://github.com/muhdmuizz/sistem-abm/actions/runs/53278022767/job/164993998269) used baseline unchanged Composer lock Git blob `27aad1165c0823e49ae99127fb543893859b04e1` and npm lock `ebc1de84a1697a250308cd121fc77aa7ec4cb07e`. `composer audit --locked --no-interaction --format=json` returned 13 current advisories, four high, seven medium, two low, six locked PHP packages, zero abandoned. Known advisory presence is not proven reachable exploitation in ABM; owner triage/patch review required before production. No lockfile change, waiver or suppression.
+
+| Package / exact locked version | Current advisory IDs (GitHub advisory identifiers) | Severity count |
+|---|---|---|
+| egulias/email-validator 4.0.4 | GHSA-gqww-hx7q-rvqm, GHSA-8fc8-4g95-gg3h, GHSA-9h5m-6mj8-8r36 | 3 high |
+| league/commonmark 2.11.5 | GHSA-5gh6-chcf-gvwv | 1 medium |
+| masterminds/html5 2.13.0 | GHSA-c8mh-53w2-xfxq, GHSA-87m3-7x6p-7883, GHSA-qx53-78cf-2vg2 | 1 high, 2 medium |
+| nesbot/carbon 3.16.1 | GHSA-5cvh-686p-h46c, GHSA-3hfg-7jjg-93f8 | 1 medium, 1 low |
+| nette/utils 4.1.6 | GHSA-hccp-p4jh-xqp3 | 1 low |
+| openspout/openspout 5.16.2 | GHSA-2fvc-2hc6-3v92, GHSA-7g7f-p94m-g5hm, GHSA-pq3h-25qj-3r5g | 3 medium |
+
+Prioritise reachability review of framework identity/email validation paths, actual PDF rendering dependency and spreadsheet import parser; the admin-only import and existing bounded preflight do not prove parser resilience. Review Markdown/date/transitive pathways and actual exploitability before prioritising fixes. Do not execute exploit/DoS tests against target or publish a reproduction. **PR-08 noncompliant for this candidate's current advisory gate**, unresolved until owner-authorised remediation/controlled exception with verified evidence. `npm audit --package-lock-only --audit-level=low --json` reported zero vulnerabilities on this snapshot. Dependency audit freshness 2 Jan 2027, not a permanent guarantee.
+
+The bounded current-tree/build scan examined 873 tracked paths and three compiled public asset paths; 854 text paths scanned, 22 non-text excluded, zero high-confidence finding categories. History, non-text, unknown/obfuscated formats and untracked deployed config are not covered. Current scan scope only; no full secret-free assertion. Corrected exact-candidate scan/negative test logs remain pending.
 
 ## Decision
 

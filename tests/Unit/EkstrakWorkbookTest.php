@@ -132,7 +132,7 @@ final class EkstrakWorkbookTest extends TestCase
             } finally { $reader->close(); }
             // Inspect the actual OOXML, not just reader-converted values. No formula
             // nodes, hyperlinks, external links or external relationship targets.
-            $zip=new \\ZipArchive;
+            $zip=new \ZipArchive;
             $this->assertTrue($zip->open($path));
             try {
                 $worksheets=0;
@@ -141,16 +141,16 @@ final class EkstrakWorkbookTest extends TestCase
                     $this->assertFalse(str_starts_with($part,'xl/externalLinks/'));
                     if(preg_match('~^xl/worksheets/sheet[0-9]+\\.xml$~',$part)) {
                         $worksheets++;
-                        $xml=new \\DOMDocument;
+                        $xml=new \DOMDocument;
                         $this->assertTrue($xml->loadXML($zip->getFromIndex($i),LIBXML_NONET));
-                        $xp=new \\DOMXPath($xml);
+                        $xp=new \DOMXPath($xml);
                         $this->assertCount(0,$xp->query('//*[local-name()="f" or local-name()="hyperlink"]'),$part);
                         $this->assertGreaterThanOrEqual(count($payloads),$xp->query('//*[local-name()="c"][@t="inlineStr" or @t="s"]')->length);
                     }
                     if(str_ends_with($part,'.rels')) {
-                        $xml=new \\DOMDocument;
+                        $xml=new \DOMDocument;
                         $this->assertTrue($xml->loadXML($zip->getFromIndex($i),LIBXML_NONET));
-                        $this->assertCount(0,(new \\DOMXPath($xml))->query('//*[@TargetMode="External"]'),$part);
+                        $this->assertCount(0,(new \DOMXPath($xml))->query('//*[@TargetMode="External"]'),$part);
                     }
                 }
                 $this->assertSame(4,$worksheets);

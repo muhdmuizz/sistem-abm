@@ -53,8 +53,8 @@ final class HistoricalWorkbookReaderTest extends TestCase
         foreach($cases as [$member,$expected]) {
             $path=tempnam(sys_get_temp_dir(),'abm-zip-probe-');
             try {
-                $zip=new \\ZipArchive;
-                $this->assertTrue($zip->open($path,\\ZipArchive::CREATE|\\ZipArchive::OVERWRITE));
+                $zip=new \ZipArchive;
+                $this->assertTrue($zip->open($path,\ZipArchive::CREATE|\ZipArchive::OVERWRITE));
                 $zip->addFromString('xl/workbook.xml','<workbook/>');
                 if($member!==null) {
                     $zip->addFromString($member,'synthetic inert fixture');
