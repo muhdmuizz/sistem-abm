@@ -170,6 +170,51 @@ class BackupJobTests(unittest.TestCase):
         self.assertEqual(self.status(2800),1)
         self.assertEqual(self.status(3601),2)
 
+    def test_status_cli_read_only_monitor_signals_and_safe_failure(self):
+        # Execute the actual CLI entry point against the temporary synthetic config.
+        # A status probe must not invoke a backup, database or transfer command.
+        import sys
+
+        def read_status():
+            before = self.job.state.read_bytes() if self.job.state.exists() else None
+            out, err = io.StringIO(), io.StringIO()
+            previous_mask = os.umask(0o077)
+            try:
+                with patch.object(sys, "argv", ["backup_job.py", "--config", str(self.cfg_path),
+                                                "status", "--max-age", "3600"]), \
+                     patch.object(backup.Job, "run_command") as command, \
+                     patch.object(backup.Job, "run") as run, \
+                     contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = backup.main()
+                command.assert_not_called()
+                run.assert_not_called()
+            finally:
+                os.umask(previous_mask)
+            after = self.job.state.read_bytes() if self.job.state.exists() else None
+            self.assertEqual(before, after)
+            raw = out.getvalue() or err.getvalue()
+            for private in (str(self.pgpass), str(self.remote), str(self.root),
+                            self.config["recipient"], self.config["db_user"]):
+                self.assertNotIn(private, raw)
+            return code, json.loads(raw)
+
+        self.assertEqual(read_status(), (2, {"status": "missing", "max_age_seconds": 3600}))
+        for age, expected_code, expected_status in ((10, 0, "verified"), (2800, 1, "warning"),
+                                                    (3601, 2, "breached")):
+            with self.subTest(age=age):
+                self.status(age)  # Write only a synthetic local receipt; no actual backup.
+                code, payload = read_status()
+                self.assertEqual(code, expected_code)
+                self.assertEqual(payload["status"], expected_status)
+                self.assertEqual(payload["max_age_seconds"], 3600)
+                self.assertGreaterEqual(payload["age_seconds"], age)
+                self.assertEqual(set(payload), {"status", "age_seconds", "max_age_seconds", "pending", "archive"})
+
+        self.job.state.write_text("malformed synthetic receipt")
+        code, payload = read_status()
+        self.assertEqual(code, 2)
+        self.assertEqual(payload, {"status": "failed", "reason": "invalid_configuration_or_io"})
+
     def test_changed_destination_or_key_invalidates_pending_and_receipt(self):
         self.pending()
         changed = dict(self.job.c, recipient="age1" + "b" * 58)

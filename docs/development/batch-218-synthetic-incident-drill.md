@@ -1,0 +1,24 @@
+# Batch 218 — Synthetic incident detection and alert-delivery drill
+
+**Owner direction:** 2 January 2027 (MYT), proceed with isolated operational-support tests following [Batch 217](batch-217-operational-support-pilot.md). Baseline is dev `a9d5a87e1fca28ec425c1de368852b6baa910f45` (Batch 217 evidence-only follow-up [PR #390](https://github.com/muhdmuizz/sistem-abm/pull/390), [CI 53234902537](https://github.com/muhdmuizz/sistem-abm/actions/runs/53234902537) passed PG16/18). Training runtime remains separate; this batch is test/docs only.
+
+## Scope and safeguards
+
+- AD-012/AD-011 and existing approved [security alert](batch-176-security-alert-delivery.md), [recovery](batch-178-recovery-runbook.md) and [backup](batch-179-unattended-backup-job.md) controls remain authoritative; no new architecture, permission, policy, app pins, recipients or paid services.
+- Verify the actual request-to-event-to-delivery-worker path, not a simulated success message. Requests and accounts use synthetic data in the guarded testing database only, with HTTP/notifications faked and a dedicated in-memory mail transport. The configured provider and mailbox are fictional. No Windows training DB or live system touched, no actual email, no actual backup, no financial changes, no production activation.
+- Read-only CLI inspection must neither plan nor deliver events. Uncertain delivery is escalated for operator reconciliation; it cannot be automatically requeued. Never treat an acknowledged in-memory or SMTP handoff as proof of user inbox receipt.
+- Backup status is a separate read-only local receipt check. Missing, overdue or invalid receipt is not proof of a lost backup or successful remote retention; escalate for verification. Raw archive metadata and source details do not belong in unrestricted external alerts.
+
+## Cases and acceptance
+
+| Drill | Required evidence |
+|---|---|
+| Four rejected OAuth callbacks | Rejected/guest, no attention marker or delivery even after the processing CLI runs. |
+| Fifth/repeated callback | One grouped attention marker; status/outstanding inspection does not plan or send. Existing processing CLI reaches the dedicated in-memory mailer only, sends one scoped Superadmin notice with stable opaque ID; repeat callback and worker runs never duplicate. No secrets, source IP or identity in stored signal or message body, no privileged/audit mutation. |
+| Uncertain transport handoff | Fake exception yields an uncertain durable receipt, redacted status/outstanding metadata, no retry even after time advances; explicit blocked-only retry refuses uncertain. No real mail or provider requests. |
+| Backup CLI | Temporary synthetic config/receipt, no database/transfer invocation. Missing, healthy, warning, breached and malformed receipt output/exit code verified, no mutation, no private config paths or credentials in output. |
+| Existing regression coverage | Existing request authorization, role/phase/OS constraints, concurrent save, submission/version/audit and reporting tests remain in full PG16/18 CI; existing security alert tests cover pre-handoff backoff, interruption, revocation, no recipient and role-specific notice. Existing recovery tests remain; not a new restore drill. |
+
+## Verification status
+
+Candidate `cc568b7957a725f5a17dcf10eda06a8b85cdc25e` passed [CI 53239201178](https://github.com/muhdmuizz/sistem-abm/actions/runs/53239201178) on both guarded PostgreSQL 16 and 18. Actual job logs [PG16](https://github.com/muhdmuizz/sistem-abm/actions/runs/53239201178/job/164870241012) and [PG18](https://github.com/muhdmuizz/sistem-abm/actions/runs/53239201178/job/164870240557) show `php artisan test` 860 tests / 16,293 assertions each; both newly added feature drills passed. The existing concurrency, PDF transport, frontend build, session lifecycle and browser layout regressions passed both jobs. `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/operations -v` passed 14 tests on each matrix runner; the exact backup module and test files independently passed all 14 in a temporary Dot Cloud directory. Test data and transport were synthetic; PHP execution times are not field latency. Pinned JES v1.3.0 PR-04/05, EH-04/07/11, testing standard and Laravel/PostgreSQL profile reviewed; no claim of full JES or newer unpinned compliance. This evidence-only documentation update changes no tests or runtime; final exact-head CI and merge pending. No runtime edits, staging host outage simulation, external alert routing, live alert latency measurement, service-side automated recovery, physical training acceptance or release acceptance in this batch. Phase C remains gated by a separately verified staging transport and host signals; Phase D remains gated by explicit owner-approved production operations and routing. Support model must not be represented as 24/7 active merely because these synthetic drills pass.
