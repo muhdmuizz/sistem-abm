@@ -44,4 +44,4 @@ E. Update playbook after independently verified incident resolution; record dete
 
 ## Verification and status
 
-Source-reviewed at exact baseline above; documents-only scope, no runtime tests executed as part of this review yet. Candidate PR/CI and merge evidence pending. Local 8000, Cloud, shared VPS, live systems, credentials, business logic and historical records untouched.
+Source-reviewed at exact baseline above; documents-only scope, no runtime tests executed as part of this review yet. [PR #389](https://github.com/muhdmuizz/sistem-abm/pull/389) exact candidate `2c1570b758ce7eeef459b41b35b996db0291bd79` passed [CI 53232233356](https://github.com/muhdmuizz/sistem-abm/actions/runs/53232233356) (PostgreSQL 16/18 workflow). Merged dev `a0ba4ad8dfade6d9a660eb5a7d16430d89139de1`; both documents verified against candidate. No local installation required for documentation-only change. Local 8000, Cloud, shared VPS, live systems, credentials, business logic and historical records untouched.
