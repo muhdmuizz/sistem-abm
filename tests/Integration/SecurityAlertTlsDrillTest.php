@@ -150,6 +150,13 @@ class SecurityAlertTlsDrillTest extends TestCase
         return json_decode(trim(Artisan::output()), true, 512, JSON_THROW_ON_ERROR);
     }
 
+    private function stages(): string
+    {
+        $trace = substr($this->receipt, 0, -strlen('.receipt')).'.trace';
+
+        return is_file($trace) ? trim(file_get_contents($trace)) : 'no socket stage observed';
+    }
+
     private function records(): array
     {
         if (! is_file($this->receipt)) {
@@ -162,7 +169,7 @@ class SecurityAlertTlsDrillTest extends TestCase
 
     private function assertSyntheticRecord(object $event): void
     {
-        $this->assertCount(1, $this->records());
+        $this->assertCount(1, $this->records(), $this->stages());
         $record = $this->records()[0];
         $this->assertTrue($record['authenticated']);
         $this->assertContains($record['tls'], ['TLSv1.2', 'TLSv1.3']);
@@ -186,6 +193,7 @@ class SecurityAlertTlsDrillTest extends TestCase
         $this->assertSame(['no_recipient'=>0], $this->runWorker(['--status'=>true]));
         $this->assertSame([], $this->records());
         $this->runWorker();
+        $this->assertSame('sent', DB::table('security_alert_deliveries')->sole()->status, $this->stages());
         $this->assertDatabaseHas('security_alert_deliveries', ['event_id'=>$event->id,'status'=>'sent','attempts'=>1]);
         $this->runWorker();
         $this->runWorker();
@@ -221,6 +229,11 @@ class SecurityAlertTlsDrillTest extends TestCase
         ]);
         $this->runWorker();
         $this->assertSame([], $this->records());
+        $deadline = microtime(true) + 2;
+        while (! str_contains($this->stages(), 'tls_rejected') && microtime(true) < $deadline) {
+            usleep(25000);
+        }
+        $this->assertStringContainsString('tls_rejected', $this->stages());
         $this->assertDatabaseCount('security_alert_deliveries', 1);
         Http::assertNothingSent();
         Notification::assertNothingSent();
