@@ -61,6 +61,20 @@ jobs:
       - run: php artisan test
         env:
           ABM_UI_CAPTURE: '1'
+      - name: Loopback SMTPS security incident acceptance
+        run: |
+          set -eu
+          drill=$(mktemp -d "${RUNNER_TEMP}/abm-smtps-drill.XXXXXXXX")
+          trap 'rm -rf -- "$drill"' EXIT
+          chmod 700 "$drill"
+          for identity in trusted untrusted; do
+            openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+              -subj /CN=127.0.0.1 -addext "subjectAltName=IP:127.0.0.1" \
+              -addext "basicConstraints=critical,CA:TRUE" \
+              -keyout "$drill/$identity.key" -out "$drill/$identity.crt" >/dev/null 2>&1
+          done
+          openssl verify -CAfile "$drill/trusted.crt" "$drill/trusted.crt"
+          ABM_SMTP_DRILL_DIR="$drill" php -d openssl.cafile="$drill/trusted.crt" vendor/bin/phpunit tests/Integration/SecurityAlertTlsDrillTest.php
       - name: Concurrent draft writers (14 sectors and same-row contention)
         run: php scripts/concurrent-draft-check.php
       - name: Backup job isolation and retry regressions

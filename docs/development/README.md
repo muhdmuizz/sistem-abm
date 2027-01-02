@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 219 — Actual loopback SMTPS acceptance and local edge evidence](batch-219-smtps-edge-drill.md): actual training read-only HTTP evidence and transport fixture verified locally; explicit Laravel SMTPS integration PG16/18 CI pending. No production edge, external gateway, or runtime changes.
+
 [Batch 218 — Synthetic incident detection and alert-delivery drill](batch-218-synthetic-incident-drill.md): request-to-worker-to-in-memory-delivery and read-only backup status acceptance tests, based on Batch 217 evidence follow-up `a9d5a87`. [PR #391](https://github.com/muhdmuizz/sistem-abm/pull/391) actual candidate `cc568b7`: [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/53239201178) PG16/18 each 860 tests / 16,293 assertions, 14 backup tests, browser regressions passed. Final evidence-only candidate `9905fc1` [CI 53241207175](https://github.com/muhdmuizz/sistem-abm/actions/runs/53241207175) passed both PostgreSQL jobs; PR merged into `dev` at `e32a8b6`. No runtime or live activation.
 
 [Batch 217 — Operational support pilot](batch-217-operational-support-pilot.md): source-reviewed runbooks and read-only triage boundaries under AD-012; documentation candidate from Batch 216 merged dev `fe00e6d`, CI #52950660704 success. No runtime, training or production changes. [PR #389](https://github.com/muhdmuizz/sistem-abm/pull/389) merged at `a0ba4ad8` after [exact-head CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/53232233356) passed.
