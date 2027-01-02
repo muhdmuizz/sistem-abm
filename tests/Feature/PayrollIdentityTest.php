@@ -203,15 +203,16 @@ final class PayrollIdentityTest extends TestCase
             $response->assertStatus(500)->assertDontSee(self::IC_DIGITS)->assertDontSee(self::IC_FORMATTED)
                 ->assertDontSee('PEGAWAI SINTETIK')->assertDontSee('DecryptException')->assertDontSee($tampered);
         }
-        $this->assertSame($tampered,$table->value('payload'));
-        $this->assertSame((int)$original->revision,(int)$table->value('revision'));
+        $after=DB::table('draf_gaji_emolumen')->where('bidaan_id',$this->bid->id)->sole();
+        $this->assertTrue(hash_equals($tampered,$after->payload),'Injected synthetic ciphertext changed unexpectedly');
+        $this->assertSame((int)$original->revision,(int)$after->revision);
         $this->assertEquals($totals,DB::table('hasil_gaji_anggaran')->orderBy('anggaran_id')->get()->all());
         $this->assertSame($bidRevision,$this->bid->fresh()->semakan);
         $this->assertSame($auditCount,DB::table('rekod_audit')->where('tindakan','payroll.draft_saved')->count());
         $this->assertDatabaseCount('penghantaran_bidaan',0);
         // Restore only our injected disposable fixture, prove authorised read
         // succeeds again with the original authenticated ciphertext.
-        $table->update(['payload'=>$original->payload]);
+        DB::table('draf_gaji_emolumen')->where('bidaan_id',$this->bid->id)->update(['payload'=>$original->payload]);
         $this->open()->assertOk()->assertJsonPath('revision',1)
             ->assertJsonPath('draft.wizard.0.no_kp',self::IC_DIGITS);
     }
