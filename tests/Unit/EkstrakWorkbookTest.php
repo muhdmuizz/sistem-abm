@@ -87,6 +87,77 @@ final class EkstrakWorkbookTest extends TestCase
         } finally { @unlink($path); }
     }
 
+    public function test_all_four_ooxml_sheets_keep_formula_like_payloads_inert(): void
+    {
+        $bid=(new Bidaan)->forceFill(['id'=>1]);
+        $bid->setRelation('kitaran',new Kitaran(['tahun'=>2028]));
+        $payloads=['=SUM(1,2)','+1+2','-1+2','@SUM(1,2)',"\t=1+2",
+            '=HYPERLINK("https://example.invalid","Synthetic")'];
+        $bundles=[];
+        foreach($payloads as $payload) {
+            $cells=array_fill(0,30,null);
+            $cells[1]=$payload;
+            $cells[26]='1200';
+            $bundles[]=['bid'=>$bid,'refs'=>[8],'wholeBid'=>true,'data'=>[
+                'activity'=>$payload,'ptj'=>$payload,'kod_ptj'=>'41620101','version'=>$payload,
+                'selectedPayroll'=>[11000],
+                'payroll'=>[
+                    'summary'=>[['place'=>$payload,'counts'=>[1,1,0],'amounts'=>['os11000'=>'1200.00']]],
+                    'detail'=>[['place'=>$payload,'jawatan'=>$payload,'nama'=>$payload,'gred'=>'WA9',
+                        'status'=>'Diisi','tpg'=>'1','gaji'=>[],'amounts'=>['os11000'=>'1200.00']]],
+                ],
+                'programmes'=>[['id'=>5,'name'=>$payload,'nama'=>$payload,'place'=>$payload,
+                    'jenis'=>'Kokurikulum','refs'=>[8]]],
+                'rows'=>[1=>[['cells'=>$cells,'ref_id'=>8,'program_id'=>5]]],
+            ]];
+        }
+        $path=tempnam(storage_path('app/private'),'xlsx-formula-drill-');
+        try {
+            $counts=(new EkstrakWorkbook)->write($path,$bundles);
+            $this->assertSame(array_fill_keys([EkstrakWorkbook::SUMMARY,EkstrakWorkbook::PAYROLL,
+                EkstrakWorkbook::PROGRAMMES,EkstrakWorkbook::EXPENSES],count($payloads)),$counts);
+            $reader=new Reader;
+            $reader->open($path);
+            try {
+                $columns=[EkstrakWorkbook::SUMMARY=>6,EkstrakWorkbook::PAYROLL=>8,
+                    EkstrakWorkbook::PROGRAMMES=>8,EkstrakWorkbook::EXPENSES=>1];
+                foreach($reader->getSheetIterator() as $sheet) {
+                    $rows=[];
+                    foreach($sheet->getRowIterator() as $row)$rows[]=$row->toArray();
+                    $this->assertCount(count($payloads)+1,$rows);
+                    foreach($payloads as $index=>$payload) {
+                        $this->assertSame($payload,$rows[$index+1][$columns[$sheet->getName()]]);
+                    }
+                }
+            } finally { $reader->close(); }
+            // Inspect the actual OOXML, not just reader-converted values. No formula
+            // nodes, hyperlinks, external links or external relationship targets.
+            $zip=new \\ZipArchive;
+            $this->assertTrue($zip->open($path));
+            try {
+                $worksheets=0;
+                for($i=0;$i<$zip->numFiles;$i++) {
+                    $part=$zip->getNameIndex($i);
+                    $this->assertFalse(str_starts_with($part,'xl/externalLinks/'));
+                    if(preg_match('~^xl/worksheets/sheet[0-9]+\\.xml$~',$part)) {
+                        $worksheets++;
+                        $xml=new \\DOMDocument;
+                        $this->assertTrue($xml->loadXML($zip->getFromIndex($i),LIBXML_NONET));
+                        $xp=new \\DOMXPath($xml);
+                        $this->assertCount(0,$xp->query('//*[local-name()="f" or local-name()="hyperlink"]'),$part);
+                        $this->assertGreaterThanOrEqual(count($payloads),$xp->query('//*[local-name()="c"][@t="inlineStr" or @t="s"]')->length);
+                    }
+                    if(str_ends_with($part,'.rels')) {
+                        $xml=new \\DOMDocument;
+                        $this->assertTrue($xml->loadXML($zip->getFromIndex($i),LIBXML_NONET));
+                        $this->assertCount(0,(new \\DOMXPath($xml))->query('//*[@TargetMode="External"]'),$part);
+                    }
+                }
+                $this->assertSame(4,$worksheets);
+            } finally { $zip->close(); }
+        } finally { @unlink($path); }
+    }
+
     public function test_grouped_component_ids_reconcile_without_repeating_totals(): void
     {
         $columns=new PerbelanjaanColumns;

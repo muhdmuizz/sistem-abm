@@ -315,6 +315,42 @@ final class EkstrakExcelTest extends TestCase
         $this->assertEquals(3600,array_sum(array_column(array_slice($rows,1),26)));
     }
 
+    public function test_mixed_scope_and_over_limit_export_requests_fail_before_output_or_audit(): void
+    {
+        [$allowed]=$this->graph();
+        $foreign=$this->bid($this->foreign);
+        $otherCycle=Kitaran::create(['tahun'=>2029]);
+        $otherYear=Bidaan::forceCreate([
+            'kitaran_id'=>$otherCycle->id,'ptj_id'=>$this->hq->id,
+            'aktiviti_kewangan_id'=>$this->activity->id,'diaktifkan'=>true,'semakan'=>5,
+            'status'=>StatusBidaan::DalamPenyediaan,
+        ]);
+        $this->actor(Peranan::PenyediaBidaan,['ptj_id'=>$this->hq->id,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $url=route('exports.download');
+        $base=['kitaran_id'=>$this->cycle->id,'paparan'=>'semasa','skop'=>'bidaan'];
+        $files=fn()=>collect(glob(storage_path('app/private/abm-xlsx-*'))?:[])->sort()->values()->all();
+        $before=$files();
+        // Reject the entire selection; a permitted ID must not mask another scope.
+        $this->postJson($url,$base+['bidaan_ids'=>[$allowed->id,$foreign->id]])->assertForbidden();
+        $this->postJson($url,$base+['bidaan_ids'=>[$allowed->id,$otherYear->id]])->assertForbidden();
+        $this->postJson($url,$base+['bidaan_ids'=>[$allowed->id,$allowed->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['bidaan_ids.0','bidaan_ids.1']);
+        $this->postJson($url,$base+['bidaan_ids'=>range(1,351)])
+            ->assertUnprocessable()->assertJsonValidationErrors('bidaan_ids');
+        $this->assertSame($before,$files());
+        $this->assertSame(0,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());
+        $this->assertDatabaseCount('hasil_pengiraan',0);
+        $this->assertDatabaseCount('penghantaran_bidaan',0);
+        $this->assertSame(3,Bidaan::count());
+        // Fifth permitted request at the current per-actor throttle limit is a real control.
+        $workbook=$this->workbook($base+['bidaan_ids'=>[$allowed->id]]);
+        $rows=$workbook[EkstrakWorkbook::EXPENSES];
+        $this->assertCount(3,$rows);
+        $this->assertEquals(3600,array_sum(array_column(array_slice($rows,1),26)));
+        $this->assertSame(1,DB::table('rekod_audit')->where('tindakan','export.xlsx_generated')->count());
+        $this->assertSame($before,$files());
+    }
+
     public function test_complete_export_is_denied_to_every_non_superadmin_role_before_export(): void
     {
         [$bid]=$this->graph();

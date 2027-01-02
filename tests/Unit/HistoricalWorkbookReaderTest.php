@@ -40,6 +40,41 @@ final class HistoricalWorkbookReaderTest extends TestCase
         }
     }
 
+    public function test_archive_security_preflight_rejects_unsafe_member_names_and_entry_count(): void
+    {
+        $cases=[
+            ['../synthetic-outside.txt','Fail melebihi had keselamatan atau mengandungi pautan luaran/makro.'],
+            ['/synthetic-absolute.txt','Fail melebihi had keselamatan atau mengandungi pautan luaran/makro.'],
+            ['xl\\synthetic.txt','Fail melebihi had keselamatan atau mengandungi pautan luaran/makro.'],
+            ['xl/externalLinks/externalLink1.xml','Fail melebihi had keselamatan atau mengandungi pautan luaran/makro.'],
+            ['xl/vbaProject.bin','Fail melebihi had keselamatan atau mengandungi pautan luaran/makro.'],
+            [null,'Struktur buku kerja tidak disokong.'],
+        ];
+        foreach($cases as [$member,$expected]) {
+            $path=tempnam(sys_get_temp_dir(),'abm-zip-probe-');
+            try {
+                $zip=new \\ZipArchive;
+                $this->assertTrue($zip->open($path,\\ZipArchive::CREATE|\\ZipArchive::OVERWRITE));
+                $zip->addFromString('xl/workbook.xml','<workbook/>');
+                if($member!==null) {
+                    $zip->addFromString($member,'synthetic inert fixture');
+                } else {
+                    // Exceed entry count with small inert members, no large payload.
+                    for($i=0;$i<500;$i++)$zip->addFromString('xl/probe-'.$i.'.txt','x');
+                }
+                $zip->close();
+                $consumeCount=0;
+                try {
+                    (new BacaPerbelanjaanSejarah)->baca($path,2025,null,function()use(&$consumeCount){$consumeCount++;});
+                    $this->fail('Unsafe synthetic archive reached the reader.');
+                } catch(ValidationException $e) {
+                    $this->assertSame([$expected],$e->errors()['fail']);
+                }
+                $this->assertSame(0,$consumeCount);
+            } finally { @unlink($path); }
+        }
+    }
+
     public function test_streams_representative_annual_workbook_under_existing_memory_limit(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'abm-sejarah-');
