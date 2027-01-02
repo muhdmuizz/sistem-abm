@@ -1,6 +1,6 @@
 # Sistem ABM — Development Progress Register
 
-[Batch 218 — Synthetic incident detection and alert-delivery drill](batch-218-synthetic-incident-drill.md): request-to-worker-to-in-memory-delivery and read-only backup status acceptance tests, based on Batch 217 evidence follow-up `a9d5a87`. Exact CI and merge pending; no runtime or live activation.
+[Batch 218 — Synthetic incident detection and alert-delivery drill](batch-218-synthetic-incident-drill.md): request-to-worker-to-in-memory-delivery and read-only backup status acceptance tests, based on Batch 217 evidence follow-up `a9d5a87`. [PR #391](https://github.com/muhdmuizz/sistem-abm/pull/391) actual candidate `cc568b7`: [CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/53239201178) PG16/18 each 860 tests / 16,293 assertions, 14 backup tests, browser regressions passed. Final documentation CI/merge pending; no runtime or live activation.
 
 [Batch 217 — Operational support pilot](batch-217-operational-support-pilot.md): source-reviewed runbooks and read-only triage boundaries under AD-012; documentation candidate from Batch 216 merged dev `fe00e6d`, CI #52950660704 success. No runtime, training or production changes. [PR #389](https://github.com/muhdmuizz/sistem-abm/pull/389) merged at `a0ba4ad8` after [exact-head CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/53232233356) passed.
 
