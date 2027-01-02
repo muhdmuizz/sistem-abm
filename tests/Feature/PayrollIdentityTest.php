@@ -183,6 +183,65 @@ final class PayrollIdentityTest extends TestCase
         }
     }
 
+    /** Normative pre-release audit probe: selected ASVS v5.0.0-2.3.5. */
+    public function test_selected_l3_requires_distinct_submitter_and_finalising_actor(): void
+    {
+        $this->save($this->legacyDraft(),0)->assertOk()->assertJsonPath('revision',1);
+        $hq=Ptj::create(['kod_ptj'=>'41620101','nama'=>'JPNT Sintetik','kategori'=>'JPNT','daerah'=>'Kuala Terengganu']);
+        $admin=User::factory()->create(['is_active'=>true,'ptj_id'=>$hq->id,'google_subject'=>'audit-admin']);
+        $admin->penugasanPeranan()->create(['peranan'=>Peranan::Superadmin]);
+        $dual=User::factory()->create(['is_active'=>true,'ptj_id'=>$hq->id,'google_subject'=>'audit-dual-actor']);
+        $this->login($admin);
+        // Exercise the actual administrative assignment path rather than granting
+        // an impossible combination directly in the probe's database fixture.
+        $this->put('/pentadbiran/pengguna/'.$dual->id,[
+            'name'=>$dual->name,'email'=>$dual->email,'is_active'=>'1','ptj_id'=>$hq->id,
+            'access_revision'=>$dual->access_revision,'reason'=>'Synthetic ASVS role scope probe',
+            'roles'=>[
+                'penyedia_bidaan'=>['enabled'=>'1','rows'=>[['selected'=>'1','ptj_id'=>$this->ptj->id,
+                    'aktiviti_kewangan_id'=>$this->activity->id]]],
+                'ketua_bidaan'=>['enabled'=>'1','rows'=>[['selected'=>'1','aktiviti_kewangan_id'=>$this->activity->id]]],
+            ],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(2,$dual->penugasanPeranan()->count());
+        $this->login($dual);
+        $this->postJson(route('bids.submit',$this->bid->id),[
+            'semakan'=>$this->bid->fresh()->semakan,'semakan_gaji'=>1,
+        ])->assertCreated()->assertJsonPath('versi',1);
+        $submitted=DB::table('penghantaran_bidaan')->where('bidaan_id',$this->bid->id)->sole();
+        $this->assertSame((int)$dual->id,(int)$submitted->penghantar_id);
+        $this->assertSame(StatusBidaan::DalamSemakan,$this->bid->fresh()->status);
+
+        // Official review begins after phase end; reset synthetic session age.
+        $this->travelTo(CarbonImmutable::parse('2028-06-01 12:00:00','Asia/Kuala_Lumpur'));
+        $this->login($dual);
+        $response=$this->postJson(route('reviews.decision',$this->bid->id),[
+            'versi'=>1,'semakan'=>$this->bid->fresh()->semakan,'tindakan'=>'muktamad','sahkan'=>'1',
+        ]);
+        $decisions=DB::table('keputusan_bidaan')->where('penghantaran_id',$submitted->id)->where('tindakan','muktamad');
+        $sameActor=$decisions->where('pelaku_id',$dual->id)->exists();
+        $audit=DB::table('rekod_audit')->where('tindakan','bid.review.muktamad')
+            ->where('pelaku_id',$dual->id)->count();
+        $this->assertFalse($sameActor,sprintf(
+            'Selected ASVS V2.3.5: actual mixed-role actor submitted and finalised own synthetic bid; HTTP %d, final state %s, same-actor finalisation audit count %d.',
+            $response->getStatusCode(),$this->bid->fresh()->status->value,$audit));
+        $response->assertForbidden();
+        $this->assertDatabaseMissing('keputusan_bidaan',['penghantaran_id'=>$submitted->id,'tindakan'=>'muktamad']);
+        $this->assertSame(0,$audit);
+        $this->assertSame(StatusBidaan::DalamSemakan,$this->bid->fresh()->status);
+        $this->assertSame($submitted->snapshot,DB::table('penghantaran_bidaan')->where('id',$submitted->id)->value('snapshot'));
+
+        // Distinct eligible reviewer is the positive control if denial succeeds.
+        $reviewer=User::factory()->create(['is_active'=>true,'ptj_id'=>$hq->id,'google_subject'=>'audit-distinct-reviewer']);
+        $reviewer->penugasanPeranan()->create(['peranan'=>Peranan::KetuaBidaan,'aktiviti_kewangan_id'=>$this->activity->id]);
+        $this->login($reviewer);
+        $this->postJson(route('reviews.decision',$this->bid->id),[
+            'versi'=>1,'semakan'=>$this->bid->fresh()->semakan,'tindakan'=>'muktamad','sahkan'=>'1',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('keputusan_bidaan',['penghantaran_id'=>$submitted->id,'pelaku_id'=>$reviewer->id,'tindakan'=>'muktamad']);
+        $this->assertSame(StatusBidaan::Muktamad,$this->bid->fresh()->status);
+    }
+
     public function test_identity_is_sealed_but_not_disclosed_in_review_reports_or_excel(): void
     {
         $draft=$this->legacyDraft();$draft['wizard'][0]['no_kp']=self::IC_FORMATTED;
