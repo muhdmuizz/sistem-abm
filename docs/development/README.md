@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 217 — Operational support pilot](batch-217-operational-support-pilot.md): source-reviewed runbooks and read-only triage boundaries under AD-012; documentation candidate from Batch 216 merged dev `fe00e6d`, CI #52950660704 success. No runtime, training or production changes. Candidate verification/merge pending.
+
 [Batch 216 - Single searchable organisation selectors](batch-216-searchable-selectors.md): legacy search/select pairs removed. 25 feature tests/218 assertions, 15 rendered user scenarios, existing Fasa and registration picker regressions passed. Full CI and training acceptance pending.
 
 [Batch 215 - Direct OS activation](batch-215-direct-os-activation.md): nine feature tests/231 assertions, 36 native browser workflows and 16 MySTEP states passed; full CI and training acceptance pending.
