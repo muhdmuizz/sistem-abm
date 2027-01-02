@@ -120,3 +120,29 @@ jobs:
           name: first-interface-screenshots-pg${{ matrix.postgresql }}
           path: storage/app/ui-qa/
           if-no-files-found: warn
+
+  security-evidence:
+    name: Exact candidate dependency and bounded secret evidence
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, zip, xmlreader, dom, mbstring, gd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run build
+      - name: Lockfile advisory and current-tree/build secret scans
+        run: |
+          # Read-only advisory checks on both lockfiles, including build tooling.
+          # Do not change dependencies merely to make the assessment green.
+          result=0
+          composer audit --locked --no-interaction --format=json || result=1
+          npm audit --package-lock-only --audit-level=low --json || result=1
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/operations/release_secret_scan.py || result=1
+          exit "$result"

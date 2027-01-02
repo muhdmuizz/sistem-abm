@@ -183,6 +183,40 @@ final class PayrollIdentityTest extends TestCase
         }
     }
 
+    public function test_tampered_encrypted_payroll_fails_closed_without_echoing_or_changing_records(): void
+    {
+        $draft=$this->legacyDraft();$draft['wizard'][0]['no_kp']=self::IC_FORMATTED;
+        $this->save($draft,0)->assertOk()->assertJsonPath('revision',1);
+        $table=DB::table('draf_gaji_emolumen')->where('bidaan_id',$this->bid->id);
+        $original=$table->sole();
+        $totals=DB::table('hasil_gaji_anggaran')->orderBy('anggaran_id')->get()->all();
+        $auditCount=DB::table('rekod_audit')->where('tindakan','payroll.draft_saved')->count();
+        $bidRevision=$this->bid->fresh()->semakan;
+        // Synthetic isolated fault injection: corrupt the authentication MAC,
+        // not a real key, real payload, production database or stored session.
+        $decoded=json_decode(base64_decode($original->payload,true),true,flags:JSON_THROW_ON_ERROR);
+        $decoded['mac'][0]=$decoded['mac'][0]==='a'?'b':'a';
+        $tampered=base64_encode(json_encode($decoded,JSON_THROW_ON_ERROR));
+        $table->update(['payload'=>$tampered]);
+        config(['app.debug'=>false]);
+        foreach([$this->open(),$this->save($draft,1)] as $response) {
+            $response->assertStatus(500)->assertDontSee(self::IC_DIGITS)->assertDontSee(self::IC_FORMATTED)
+                ->assertDontSee('PEGAWAI SINTETIK')->assertDontSee('DecryptException')->assertDontSee($tampered);
+        }
+        $after=DB::table('draf_gaji_emolumen')->where('bidaan_id',$this->bid->id)->sole();
+        $this->assertTrue(hash_equals($tampered,$after->payload),'Injected synthetic ciphertext changed unexpectedly');
+        $this->assertSame((int)$original->revision,(int)$after->revision);
+        $this->assertEquals($totals,DB::table('hasil_gaji_anggaran')->orderBy('anggaran_id')->get()->all());
+        $this->assertSame($bidRevision,$this->bid->fresh()->semakan);
+        $this->assertSame($auditCount,DB::table('rekod_audit')->where('tindakan','payroll.draft_saved')->count());
+        $this->assertDatabaseCount('penghantaran_bidaan',0);
+        // Restore only our injected disposable fixture, prove authorised read
+        // succeeds again with the original authenticated ciphertext.
+        DB::table('draf_gaji_emolumen')->where('bidaan_id',$this->bid->id)->update(['payload'=>$original->payload]);
+        $this->open()->assertOk()->assertJsonPath('revision',1)
+            ->assertJsonPath('draft.wizard.0.no_kp',self::IC_DIGITS);
+    }
+
     public function test_identity_is_sealed_but_not_disclosed_in_review_reports_or_excel(): void
     {
         $draft=$this->legacyDraft();$draft['wizard'][0]['no_kp']=self::IC_FORMATTED;
