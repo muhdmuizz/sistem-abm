@@ -7,7 +7,7 @@ use App\Models\Ptj;
 use App\Models\User;
 use App\Services\SecurityAlertDelivery;
 use Database\Seeders\OrganisationalReferenceSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +19,9 @@ use Tests\TestCase;
 /** Invoked explicitly by CI; real TLS and SMTP over loopback with fictional identities. */
 class SecurityAlertTlsDrillTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions {
+        beginDatabaseTransaction as private beginIsolatedTransaction;
+    }
 
     private ?Process $fixture = null;
 
@@ -27,9 +29,10 @@ class SecurityAlertTlsDrillTest extends TestCase
 
     private string $receipt;
 
-    protected function beforeRefreshingDatabase(): void
+    public function beginDatabaseTransaction(): void
     {
-        // Check actual identity before RefreshDatabase can run migrate:fresh.
+        // The preceding full CI suite already migrated its disposable database.
+        // Reuse its empty schema inside rolled-back transactions, never migrate twice.
         $this->assertTrue($this->app->environment('testing'));
         $this->assertSame('pgsql', config('database.default'));
         $this->assertSame('sistem_abm_testing', config('database.connections.pgsql.database'));
@@ -41,6 +44,10 @@ class SecurityAlertTlsDrillTest extends TestCase
         $this->assertFileExists($root.'/trusted.crt');
         $this->assertSame(realpath($root.'/trusted.crt'), realpath((string) ini_get('openssl.cafile')));
         $this->root = $root;
+        foreach (['users', 'rekod_audit', 'peristiwa_keselamatan', 'security_alert_deliveries'] as $table) {
+            $this->assertSame(0, DB::table($table)->count());
+        }
+        $this->beginIsolatedTransaction();
     }
 
     protected function setUp(): void
