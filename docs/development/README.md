@@ -1,5 +1,7 @@
 # Sistem ABM — Development Progress Register
 
+[Batch 218 — Synthetic incident detection and alert-delivery drill](batch-218-synthetic-incident-drill.md): request-to-worker-to-in-memory-delivery and read-only backup status acceptance tests, based on Batch 217 evidence follow-up `a9d5a87`. Exact CI and merge pending; no runtime or live activation.
+
 [Batch 217 — Operational support pilot](batch-217-operational-support-pilot.md): source-reviewed runbooks and read-only triage boundaries under AD-012; documentation candidate from Batch 216 merged dev `fe00e6d`, CI #52950660704 success. No runtime, training or production changes. [PR #389](https://github.com/muhdmuizz/sistem-abm/pull/389) merged at `a0ba4ad8` after [exact-head CI](https://github.com/muhdmuizz/sistem-abm/actions/runs/53232233356) passed.
 
 [Batch 216 - Single searchable organisation selectors](batch-216-searchable-selectors.md): legacy search/select pairs removed. 25 feature tests/218 assertions, 15 rendered user scenarios, existing Fasa and registration picker regressions passed. Full CI and training acceptance pending.
